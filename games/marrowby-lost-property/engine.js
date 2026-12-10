@@ -419,7 +419,8 @@ var Engine = (function () {
   // The hint ladder: 1 Where, 2 Why, 3 Which (chips to pulse), 4 What (moves to apply, "with help"). One value per hint,
   // so every hint has one reason. Wrong marks route to the mistake rung first; a hint never builds on a wrong mark.
   // Where and Why name a line, a value or a relation, never a hook (HOOK; selfTest); Which and What name the cells.
-  // {X} and {Y} in Where and Why are the logbook's noun phrases ("Priya's", "the windowsill find"), as in factText.
+  // {X} and {Y} in Where and Why are the logbook's noun phrases ("Priya's", "the windowsill find"), as in factText, so
+  // "it" and "its" fit; the choose hints use the chip name instead ("Look at Priya.").
   function hint(puz, s, text) {
     const H = text.hints, N = puz.N, full = (1 << N) - 1, X = (x) => np(puz, x, text, 'subject');
     const pack = (r, cells, acts, what) => Object.assign(r, { where: cap(r.where), why: cap(r.why), which: { cells, text: fmt(H.which, { cells: cellText(puz, cells, text) }) }, what: { actions: acts, text: fmt(what, { moves: cellText(puz, acts, text, true) }) } });
@@ -456,7 +457,7 @@ var Engine = (function () {
       if (!alone) o.known = fmt(one(dom[other]) ? H.known.placed : H.known.narrowed, { X: X(other) });
       Object.assign(r, { line: L.n, lineId: L.id, where: fmt(H.where.clue, o), why: fmt(c.t === 'at' ? H.why.at : alone ? H.why.clue : H.why.known, o) });
     } else {
-      const x = step.item, o = { X: X(x), row: text.rows[rowKey(puz, x)].toLowerCase() };
+      const x = step.item, o = { X: step.rule === 'choose' ? name(puz, x, text) : X(x), row: text.rows[rowKey(puz, x)].toLowerCase() };
       Object.assign(r, { where: fmt(H.where[step.rule], o), why: fmt(H.why[step.rule], o) });
       if (step.rule === 'whatIf') return pack(r, [{ a: Math.floor(x / N), v: x % N, h: step.house, mark: 1 }], acts, H.what.step);
     }

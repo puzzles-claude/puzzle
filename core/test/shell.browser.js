@@ -1,15 +1,17 @@
 'use strict';
 // Browser tests for core/src/shell.js in Playwright Chromium. Run: node core/test/shell.browser.js  (exit code 0 = pass)
 // Serves core/ from 127.0.0.1 (port 5861, shell's own port, or any free port) with the artifact frame's CSP and loads
-// core/test/fixtures/shell.html, which wires all seven modules as in API.md §2.4 (or only input + shell with
-// ?mods=input,shell). Covers API.md §5.2 "shell › browser": layout at 360, 768 and 1240 px (no horizontal scroll,
-// 44 px toolbar targets, the board fits, labels from 480 px, two columns from 900 px); ask (modal, focus, Escape, focus
-// return); dialog labelled by its heading; settings rows bound to prefs both ways; audio unlocking from the settings
-// click; help with input.helpText and the '?' key; toasts (polite, never focused, self-hiding); copy with the clipboard
-// granted and with writeText refused (selected read-only textarea); the win panel (stats, Copy, Next, revealed,
-// __qa.state); bindHistory; the save line (also with localStorage throwing SecurityError); keyboard and CDP touch on the
-// toolbar; the focus ring; light and dark (with and without theme), screenshots; the no-showModal fallback; axe on the
-// page and with each dialog open; and that alert, confirm, prompt and window.open are never called.
+// core/test/fixtures/shell.html, which wires the seven core modules plus the sound and codes blocks as in API.md §2.4
+// (or, without theme, only state + input + feel + shell with ?mods=state,input,feel,shell). Covers API.md §5.2
+// "shell › browser": layout at 360, 768 and 1240 px (no horizontal scroll, 44 px toolbar targets, the board fits, labels
+// from 480 px, the side column from 1180 px); ask (modal, focus, Escape, focus return); dialog labelled by its heading;
+// settings rows bound to prefs both ways (sound off by default, C20; no volume row); audio unlocking from the settings
+// click; help with input.helpText and the '?' key; toasts in the caption line (polite, never focused, self-hiding);
+// copy with the clipboard granted and with writeText refused (selected read-only textarea); the result card (figures
+// that count up, Copy, Next, revealed, __qa.state); bindHistory; the save line (also with localStorage throwing
+// SecurityError); keyboard and CDP touch on the toolbar; the focus ring; light and dark (with and without theme),
+// screenshots; old engines without showModal; no focus moved before a player action; axe on the page and with each
+// dialog open; and that alert, confirm, prompt and window.open are never called.
 const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -288,7 +290,8 @@ const SPY = `window.__forbidden = [];
       await d.waitFor();
       assert.equal(await page.evaluate(() => [window.__qa.state, document.documentElement.dataset.state].join()), 'solved,solved');
       assert.deepEqual(await d.locator('dt').allTextContents(), ['Time', 'Moves']);
-      assert.deepEqual(await d.locator('dd').allTextContents(), ['1:05', '9']);
+      assert.notDeepEqual(await d.locator('dd').allTextContents(), ['1:05', '9'], 'the figures count up (graft 6)');
+      await page.waitForFunction(() => [...document.querySelectorAll('dialog dd')].map((e) => e.textContent).join() === '1:05,9', null, { timeout: 1500 });
       assert.equal(await active(page), 'next');
       await page.click('[data-pz-action=copy]');
       await page.waitForFunction(() => document.querySelector('[data-pz-action=copy]').textContent === 'Copied');
@@ -363,7 +366,9 @@ const SPY = `window.__forbidden = [];
       await page.keyboard.press('Tab');
       assert.equal(await active(page), 'menu', 'first tab stop: the Contents button in the band');
       await page.keyboard.press('Tab');
-      assert.equal(await active(page), 'undo', 'then the first toolbar button');
+      assert.equal(await page.evaluate(() => document.activeElement.getAttribute('role')), 'grid', 'then the board');
+      await page.keyboard.press('Tab');
+      assert.equal(await active(page), 'undo', 'then the first toolbar button, under the board');
       const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, parseFloat(s.outlineWidth)]; });
       assert.equal(ring[0], 'solid'); assert.ok(ring[1] >= 2, 'focus ring width ' + ring[1]);
       for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
@@ -382,8 +387,8 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('light and dark: follows prefers-color-scheme and data-theme, with theme and with input + feel + shell only; screenshots', async () => {
-      for (const query of ['', '?mods=input,feel,shell']) {
+    await check('light and dark: follows prefers-color-scheme and data-theme, with theme and without it (state, input, feel, shell); screenshots', async () => {
+      for (const query of ['', '?mods=state,input,feel,shell']) {
         const tag = query ? 'bare' : 'theme';
         for (const scheme of ['light', 'dark']) {
           const page = await open({ scheme, query, viewport: { width: 360, height: 640 } });
@@ -448,18 +453,20 @@ const SPY = `window.__forbidden = [];
       }
     });
 
-    await check('review: help with a long body on a 360x640 phone opens at the top, heading in view and focused', async () => {
+    await check('review: help with a long body on a 360x640 phone opens at the top, heading in view; focus on Close in the sticky action bar, also in view', async () => {
       const body = Array.from({ length: 8 }, (_, i) => 'Rule ' + (i + 1) + ': tap a light to switch it and its four neighbours. Turn every light on to win.');
       const page = await open({ viewport: { width: 360, height: 640 }, build: { shell: { help: { title: 'How to play', body, controls: { values: ['1', '2'], drag: 'paint', commands: { undo: true } } } } } });
       await page.click('[data-pz-action=help]');
       const d = page.getByRole('dialog', { name: 'How to play' });
       await d.waitFor();
       const m = await page.evaluate(() => { const dl = document.querySelector('dialog'), h = dl.querySelector('h2');
-        return { scroll: dl.scrollTop, overflow: dl.scrollHeight > dl.clientHeight, top: h.getBoundingClientRect().top, focused: document.activeElement === h }; });
+        const a = document.activeElement, r = a.getBoundingClientRect(), dr = dl.getBoundingClientRect();
+        return { scroll: dl.scrollTop, overflow: dl.scrollHeight > dl.clientHeight, top: h.getBoundingClientRect().top,
+          focused: a === h || (a.textContent === 'Close' && r.top >= dr.top && r.bottom <= dr.bottom + 1) }; });
       assert.ok(m.overflow, 'the body is long enough to scroll');
-      assert.equal(m.scroll, 0, 'opens at the top');
+      assert.equal(m.scroll, 0, 'opens at the top: focusing Close does not scroll the text away (APG: long content)');
       assert.ok(m.top >= 0, 'heading in view');
-      assert.ok(m.focused, 'focus on the heading (APG: long content)');
+      assert.ok(m.focused, 'focus on the heading, or on Close kept in view by the sticky action bar');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => !!document.activeElement.closest('dialog')), true, 'Tab stays in the dialog');
       await axe(page, 'long help');
@@ -469,11 +476,15 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('a dialog opened before any player action does not take focus (focus-without-user-activation) and is a __qa warning', async () => {
-      const page = await open({ init: () => { Object.defineProperty(Navigator.prototype, 'userActivation', { get: () => ({ isActive: false, hasBeenActive: false }), configurable: true }); } });
-      await page.evaluate(() => __fx.run('help'));
+    await check('a dialog opened before any player action: the shell moves no focus (focus-without-user-activation) and it is a __qa warning', async () => {
+      const page = await open({ init: () => {
+        Object.defineProperty(Navigator.prototype, 'userActivation', { get: () => ({ isActive: false, hasBeenActive: false }), configurable: true });
+        const f = HTMLElement.prototype.focus; window.__focusCalls = 0;
+        HTMLElement.prototype.focus = function (...a) { window.__focusCalls++; return f.apply(this, a); };
+      } });
+      await page.evaluate(() => { window.__focusCalls = 0; __fx.run('help'); });
       await page.locator('dialog').waitFor();
-      assert.equal(await page.evaluate(() => !!document.activeElement.closest('dialog')), false, 'focus stays where it was');
+      assert.equal(await page.evaluate(() => window.__focusCalls), 0, 'no focus() call (the browser\'s own showModal focusing is its business)');
       assert.match((await page.evaluate(() => window.__qa.warnings)).join('\n'), /opened before any player action/);
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('dialog'));
@@ -481,7 +492,7 @@ const SPY = `window.__forbidden = [];
     });
 
     await check('axe: no WCAG 2.2 AA violations on the page and with ask, help, settings and win open; light and dark; with and without theme', async () => {
-      for (const query of ['', '?mods=input,feel,shell']) {
+      for (const query of ['', '?mods=state,input,feel,shell']) {
         for (const scheme of ['light', 'dark']) {
           for (const width of [360, 1240]) {
             const page = await open({ scheme, query, viewport: { width, height: 800 }, build: { shell: { settings: ['sound', 'volume', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', 'reset'] } } });
