@@ -165,8 +165,8 @@ export function reporter() {
     rows,
     pass: (ref, msg) => add('PASS', ref, msg), warn: (ref, msg) => add('WARN', ref, msg), fail: (ref, msg) => add('FAIL', ref, msg), info: (ref, msg) => add('INFO', ref, msg), review: (ref, msg) => add('REVIEW', ref, msg),
     count: (s) => rows.filter((r) => r.status === s).length,
-    print(title, { json = false } = {}) {
-      if (json) { console.log(JSON.stringify({ title, rows, fails: this.count('FAIL'), warns: this.count('WARN'), reviews: this.count("REVIEW") })); return; }
+    print(title, { json = false, extra = null } = {}) {
+      if (json) { console.log(JSON.stringify({ title, rows, fails: this.count('FAIL'), warns: this.count('WARN'), reviews: this.count("REVIEW"), ...(extra || {}) })); return; }
       console.log(title);
       for (const r of rows) console.log(`[${r.status}]${' '.repeat(7 - r.status.length)}${r.ref ? '#' + r.ref.padEnd(6) : '       '} ${r.msg}`);
       const f = this.count('FAIL'), w = this.count('WARN'), rv = this.count('REVIEW');

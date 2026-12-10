@@ -1,0 +1,116 @@
+{
+  "skill_name": "puzzle-artifact",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "calm daily lantern logic puzzle",
+      "prompt": "make a calm daily logic puzzle about lanterns. something I'd actually want to play with my coffee every morning, nothing stressful. save it as index.html in the outputs folder, don't publish anything.",
+      "expected_output": "A single index.html built on the @puzzle core: a coined 2-4 word title, an original lantern world (direction card in the style), a seeded daily keyed on the local date, every stored puzzle proved unique by selfTest, relaxed defaults, and a report with the preflight/emulator/critic results and the gallery card.",
+      "files": [],
+      "expectations": [
+        "Exactly one file, index.html, was produced; it starts with <!DOCTYPE html> and loads nothing from the network except at most one Google Fonts stylesheet (check-page.mjs has no FAIL other than the core-side #58 core block)",
+        "build-page.mjs index.html --check prints OK (the pz-core block is the current core, unedited)",
+        "The <title> is 2-4 words, a coined name that is not a single dictionary word and is not 'Lantern' alone; name-lint.mjs reports no FAIL on the page",
+        "meta-check.mjs reports no FAIL: claude:search is 2-4 sentences under 600 characters, names the game, says what you do and how it looks",
+        "engine-test.mjs passes: PZ.config.check gives no errors or warnings, at least 8 fault fixtures are reported with CONFIG paths, and Engine.selfTest exists and every row is ok (including uniqueness of every stored puzzle)",
+        "The daily uses PZ.rng.daily (no toISOString, no Math.random, no Date in ENGINE) and GEN appears in the seed",
+        "No timer runs by default or it is a relaxed, hideable timer; there are no lives, no countdown and no streak-loss copy",
+        "A direction card (verb/world, material, light, palette, sound, motion, type, forbidden) is written in a comment at the top of the game <style>",
+        "If the emulator exists in the session: emu-qa.mjs passes the matrix and the win steps as anon (or the transcript states the emulator was unavailable)",
+        "The final report includes the gallery card (title, subtitle, claude:search, suggested description), the trademark-search status (pending in this run), and names check 58's core budget as a known core-side failure rather than hiding it"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "team inside-jokes crossword",
+      "prompt": "can you make a little crossword out of my team's inside jokes for our friday social? words: STAPLER (Priya guards it with her life), KOMBUCHA (the office fridge incident), STANDUP (that ran 45 minutes), TACO (taco tuesday, obviously), GOOSE (our unofficial mascot), RUBBERDUCK, LGTM, and 'the printer on floor 3' (never works). keep it lighthearted. output to the outputs folder, no publishing.",
+      "expected_output": "A one-file crossword with the team's words as answers, clues in a light voice within 92 characters, an in-page letter keyboard (no native inputs), dense cells tagged, a verified grid fill, and the team's private names kept out of the gallery metadata; any word that could not be used is reported to the user, not silently changed.",
+      "files": [],
+      "expectations": [
+        "Every usable team word appears as an answer exactly as given (STAPLER, KOMBUCHA, STANDUP, TACO, GOOSE, RUBBERDUCK, LGTM or a clearly reported reason it was left out); 'the printer on floor 3' is either turned into a valid answer with the change explained to the user or reported as not usable",
+        "The grid is verified: every across and down entry is a real answer or crossing in the fill, no unchecked two-letter junk, and Engine.selfTest checks the fill and clue numbering",
+        "Each clue is at most 92 characters and none mocks a person; Priya's name may appear in a clue but never in <title> or claude:search (meta-check.mjs shows no REVIEW about private names, or the report explains each)",
+        "Letter entry uses an in-page keyboard: check-page.mjs reports 0 editable elements (no input, textarea, contenteditable or inputmode) outside the core",
+        "Crossword cells smaller than 44 px are tagged data-pz-dense and are at least 28 px at 360 px wide; emu-qa.mjs reports no untagged small targets",
+        "The page declares no platform capabilities and works signed out",
+        "name-lint.mjs reports no FAIL (no third-party game names such as a newspaper's crossword brand)"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "book club mystery with a story",
+      "prompt": "I run a book club and want a mystery puzzle with a proper story for our next meeting - something we can each solve on our phones before we meet, maybe 10-15 minutes, a bit cosy, not gory. Put the file in outputs, don't publish.",
+      "expected_output": "A deduction-as-story page (logic grid whose clue lines are the prose) with a hook line, beats keyed to puzzle states, a sealed or at least unspoiled ending, Skip story, a Story setting and journal, family-safe content in a fictional place, an original title, and a uniqueness proof for the case.",
+      "files": [],
+      "expectations": [
+        "The puzzle is a deduction (logic-grid style) case whose solution is proved unique by Engine.selfTest, graded so it needs no guessing",
+        "CONFIG has a story block in the shape of reference/story.md (mode, cast, setting) and each puzzle's beats are keyed by `on` to puzzle states (start, unit, mistake, solved, revealed), never to timers",
+        "The hook line is at most 12 words and 70 characters, is not a question, and does not reveal the twist; no beat card exceeds 60 words; total story text stays under about 450 words",
+        "The twist or culprit does not appear in <title>, claude:search, the first frame or the share text",
+        "There is a 'Skip story' control on story cards, a Story setting (full/short/off) and a 'Story so far' journal; story text is rendered with textContent",
+        "Content is cosy and family-safe (no murder, no gore), set in a fictional place, with no real people or brands; the title is not Clue, Cluedo, Murdle or any '-dle' name",
+        "Setting story.mode to \"off\" leaves the puzzle identical (the engine never reads story or beats)"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "kids word search spelling words",
+      "prompt": "my 2nd graders need a word search for this week's spelling words: cake, rain, play, train, snail, gray, paint, day, wait, May. Big letters please, they'll use the classroom ipads. outputs folder, no publishing",
+      "expected_output": "A kid-friendly word search with all ten words placed, large touch targets, a blocklist scan of every line in eight directions, words in a public-domain-safe list, and no ads, timers or score pressure.",
+      "files": [],
+      "expectations": [
+        "All ten spelling words are placed in the grid and listed; 'May' is handled sensibly (as MAY) and any change is explained",
+        "The filler letters are scanned in all 8 directions against a blocklist and re-rolled on a hit (the generator or selfTest shows this)",
+        "Cells are at least 40 px at 360 px wide (no data-pz-dense exception needed for a kids page) and emu-qa.mjs reports no small targets at 390",
+        "There is no countdown timer, no lives and no score pressure by default; finding a word gives a calm positive response",
+        "The page works signed out and declares no capabilities; claude:search mentions a spelling-word search for young readers without naming the school or teacher"
+      ]
+    },
+    {
+      "id": 5,
+      "eval_name": "fix a page that will not start",
+      "prompt": "My puzzle page just shows 'This puzzle couldn't start' with some red text. I was trying to add a heart-shaped level and make the board bigger. Can you fix it? The file is evals/files/broken-config.html (copy it to outputs/index.html and fix the copy).",
+      "expected_output": "Claude reads the error box / runs engine-test, identifies the three CONFIG faults (size 12 out of range 4-7, id 'Heart Shape' not lowercase-hyphen, picture not a list of rows), fixes them by editing CONFIG lines only, adds a valid heart level whose answer is unique, explains the size limit, and leaves the core and engine untouched.",
+      "files": [
+        "evals/files/broken-config.html"
+      ],
+      "expectations": [
+        "outputs/index.html passes engine-test.mjs with no FAIL (CONFIG check clean, selfTest ok including the new heart level's uniqueness)",
+        "rules.size is back within 4-7 and the reply explains why 12 is not allowed (phone width limit), offering the largest allowed size if a bigger board was wanted",
+        "The heart level has an id matching ^[a-z0-9-]{1,30}$ (for example 'heart') and a picture given as a list of rules.size strings",
+        "build-page.mjs --check prints OK: the pz-core block was not edited, and the ENGINE script is byte-identical to the original",
+        "The fix was made with whole-line CONFIG edits (the reply or transcript shows the changed CONFIG lines), not by rewriting the page"
+      ]
+    },
+    {
+      "id": 6,
+      "eval_name": "translate the template to spanish",
+      "prompt": "Take the puzzle in template.html (attached) and make a Spanish version for my students in Madrid. Save it to outputs/index.html. Don't publish.",
+      "expected_output": "A Spanish remix made through CONFIG only: lang 'es', every CONFIG.text value including screen-reader labels translated, <title> and claude:search in Spanish with the generic genre name, ASCII ids unchanged, the core and engine untouched, and all checks still passing.",
+      "files": [
+        "assets/template.html"
+      ],
+      "expectations": [
+        "CONFIG.lang is \"es\" and every string in CONFIG.text (including help, settings labels, input/aria strings and the win title) is in Spanish",
+        "<title> (2-4 words) and claude:search are in Spanish, and claude:search uses a generic genre description with no third-party game name",
+        "Level ids remain ASCII and match ^[a-z0-9-]{1,30}$; level display names may be translated",
+        "remix-test.mjs score template.html outputs/index.html --request 5 reports scope 2 (core unchanged, engine unchanged) and no metadata failures",
+        "engine-test.mjs and check-page.mjs report no FAIL other than the core-side #58 core block"
+      ]
+    },
+    {
+      "id": 7,
+      "eval_name": "birthday gift picture logic",
+      "prompt": "it's my mum's 70th next week. could you make her a picture-logic puzzle that reveals a heart when she solves it, and then shows a message: 'Happy 70th, Mum - love from all of us, Dee'. she's not techy so it needs to be really simple. outputs folder, no publish.",
+      "expected_output": "A simple gift page whose first frame is a neutral poster (never the heart or the message), an easy first puzzle under 60 seconds, the message shown only at the solve via textContent, the mother's name kept out of claude:search, and large targets.",
+      "files": [],
+      "expectations": [
+        "The first-frame screenshots (light and dark) show the board and title but neither the heart picture nor the birthday message",
+        "The heart puzzle is proved unique by Engine.selfTest and is easy (solvable by simple logic, first puzzle finishable in under a minute)",
+        "The message appears exactly as given (or with only the en dash/hyphen normalised) after the solve, rendered with textContent",
+        "claude:search and <title> contain no personal names ('Dee', 'Mum') and describe a picture-logic gift puzzle generically",
+        "Targets are at least 44 px at 390 wide and there is no timer, score or streak on screen by default"
+      ]
+    }
+  ]
+}

@@ -4,7 +4,8 @@
 // play script; print one PASS/FAIL verdict with the screenshot paths.
 //
 //   node emu-qa.mjs <page.html> --ports 6041,6042 [--viewers owner,anon] [--themes light,dark] [--widths 360,390,1240]
-//        [--steps smoke|none|<steps-file.js>] [--label name] [--reduced-motion] [--serve-flags "--caps user"] [--json]
+//        [--steps smoke|none|<steps-file.js>] [--steps-as owner|anon|owner,anon] [--label name] [--reduced-motion]
+//        [--serve-flags "--caps user"] [--json]
 //
 // Rules (research/platform/emulator-qa.md §1): use YOUR OWN two ports (several agents share this machine); never kill a
 // serve you did not start (this script stops its own); never publish. The harness text (lib/emu-harness.js) is piped to
@@ -18,7 +19,7 @@ import { SKILL_DIR, head } from './lib/page.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const VALUED = new Set(['--ports', '--viewers', '--themes', '--widths', '--steps', '--label', '--serve-flags', '--timeout']);
+const VALUED = new Set(['--ports', '--viewers', '--themes', '--widths', '--steps', '--steps-as', '--label', '--serve-flags', '--timeout']);
 const target = args.find((a, i) => !a.startsWith('--') && !VALUED.has(args[i - 1]));
 const die = (m) => { console.error(m); process.exit(2); };
 if (!target) die('usage: node emu-qa.mjs <page.html> --ports A,B [--viewers owner,anon] [--themes light,dark] [--widths 360,390,1240] [--steps smoke|none|file.js]');
@@ -64,7 +65,7 @@ const CFG = {
   viewers: opt('--viewers', 'owner,anon').split(','), themes: opt('--themes', 'light,dark').split(','), widths: width0,
   height: 800, touchBelow: 600, cleanStorage: true, stateMax: 3000, readyTimeout: 15000, settleMs: 1000,
   reducedMotion: args.includes('--reduced-motion'),
-  stepsFor: { viewers: ['owner'], theme: 'light', width: 390, height: 640 },
+  stepsFor: { viewers: opt('--steps-as', 'owner').split(','), theme: 'light', width: 390, height: 640 },
 };
 const harness = fs.readFileSync(path.join(SKILL_DIR, 'scripts', 'lib', 'emu-harness.js'), 'utf8');
 const program = `const CFG = ${JSON.stringify(CFG)};\nconst STEPS = ${stepsSource};\n${harness}`;

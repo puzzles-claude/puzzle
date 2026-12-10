@@ -87,7 +87,9 @@ else {
     try {
       const r = vm.runInContext('(function(){ const v = PZ.config.check(CONFIG, Engine.SPEC); return JSON.stringify(Engine.selfTest(v.ok ? v.value : CONFIG, PZ)); })()', e.ctx);
       outs.push({ json: r, ms: performance.now() - t, calls: { ...e.calls } });
-    } catch (err) { R.fail(17, 'Engine.selfTest threw: ' + (err && err.stack ? err.stack.split('\n').slice(0, 2).join(' ') : err)); break; }
+    } catch (err) {
+      if (err && /Math\.random was called/.test(err.message)) { R.fail(9, 'the engine called Math.random while Engine.selfTest ran (the tripwire threw): seed everything from PZ.rng'); break; }
+      R.fail(17, (R.rows.some((r) => r.status === 'FAIL' && r.ref === '54') ? '(CONFIG has errors: fix those first) ' : '') + 'Engine.selfTest threw: ' + (err && err.stack ? err.stack.split('\n').slice(0, 2).join(' ') : err)); break; }
   }
   if (outs.length) {
     const res = JSON.parse(outs[0].json);

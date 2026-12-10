@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shade count: gallery thumbnail (Folio, direction A)</title>
+<!-- Gallery thumbnail composition for @puzzle, direction A ("Folio"). Rendered at 1200 x 630 to thumbnail.png.
+     Rules (DESIGN.md §10): paper ground, the plate centred (so a 1:1 centre crop keeps the whole board), the title set
+     either side of the plate, one ribbon of the world's colour, no UI chrome, no screenshot. Fonts: Newsreader and
+     Hanken Grotesk, Pinyon Script for the world caption (all SIL OFL 1.1, Google Fonts). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&amp;family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&amp;family=Pinyon+Script&amp;display=swap">
+<style>
+  :root { --paper: #F3F2EE; --sunk: #E9E8E3; --ink: #1A1B1F; --ink-2: #45464C; --ink-3: #65666B; --rule: #D6D4CD;
+    --emboss-hi: rgba(255,255,255,.95); --emboss-lo: rgba(38,34,22,.20); --emboss-soft: rgba(38,34,22,.07);
+    --w-ground: #0E1D24; --w-ground-2: #18343D; --w-cell: #1B343C; --w-edge: #628A92; --w-ink: #F4ECD6; --w-fill: #F2B13E; --w-on-fill: #2B1903; --w-ring: #FFD98A; --w-ribbon: #E9A23B; }
+  html, body { margin: 0; background: var(--paper); }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; font-family: 'Hanken Grotesk', system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  /* a faint gutter: the card reads as an open book */
+  body::before { content: ""; position: absolute; top: 0; bottom: 0; left: 600px; width: 90px; transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, rgba(38,34,22,.05) 46%, rgba(38,34,22,.07) 50%, rgba(38,34,22,.05) 54%, transparent); }
+  .run { position: absolute; left: 64px; right: 64px; top: 34px; display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+  .mark { font: italic 400 30px/1 'Newsreader', Georgia, serif; letter-spacing: -.01em; }
+  .mark b { font-style: normal; font-weight: 400; color: var(--ink-3); }
+  .kicker { font: 600 17px/1 'Hanken Grotesk', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+  .word { position: absolute; top: 262px; font: 400 116px/1 'Newsreader', Georgia, serif; font-variation-settings: 'opsz' 72; letter-spacing: -.03em; }
+  .w1 { right: calc(1200px - 368px); text-align: right; }
+  .w2 { left: 836px; font-style: italic; letter-spacing: -.02em; }
+  .sub { position: absolute; top: 400px; font: italic 400 25px/1.3 'Newsreader', Georgia, serif; font-variation-settings: 'opsz' 24; color: var(--ink-2); }
+  .s1 { right: calc(1200px - 368px); text-align: right; }
+  .s2 { left: 840px; }
+  .plate { position: absolute; left: 398px; top: 100px; width: 404px; box-sizing: border-box; padding: 10px; background: var(--sunk);
+    box-shadow: inset 1.5px 1.5px 0 var(--emboss-lo), inset -1px -1px 0 var(--emboss-hi), inset 3px 3px 6px var(--emboss-soft), 1px 1px 0 var(--emboss-hi), -1px -1px 0 var(--emboss-soft); }
+  .print { position: relative; overflow: hidden; isolation: isolate; background: radial-gradient(130% 85% at 50% -10%, var(--w-ground-2) 0%, var(--w-ground) 58%, #0A161B 100%); padding: 26px 26px 0; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; isolation: isolate; }
+  .c { position: relative; aspect-ratio: 1; box-sizing: border-box; border: 1px solid var(--w-edge); border-radius: 3px; background: var(--w-cell);
+    display: grid; place-items: center; font: 500 33px/1 'Newsreader', Georgia, serif; color: var(--w-ink); }
+  .c.on { background: var(--w-fill); color: var(--w-on-fill); border-color: var(--w-ring); box-shadow: inset 0 0 0 2px var(--w-ring), inset 0 -6px 10px -6px rgba(120,60,0,.45); }
+  .c.on::before { content: ""; position: absolute; inset: -78%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(242,177,62,.62), rgba(242,177,62,.18) 55%, rgba(242,177,62,0)); }
+  .cap { display: flex; align-items: center; justify-content: space-between; height: 46px; }
+  .cap .n { font: 400 25px/1 'Pinyon Script', cursive; color: #F2D9A0; }
+  .cap .m { font: 600 12px/1 'Hanken Grotesk', sans-serif; letter-spacing: .14em; color: #9FB8B9; }
+  .ribbon { position: absolute; z-index: 3; top: -26px; right: 13px; width: 20px; height: 74px; } /* hangs in the margin band, never over a tile */
+  .ribbon::before, .ribbon::after { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
+  .ribbon::before { background: rgba(0,0,0,.28); transform: translate(2px, 2px); }
+  .ribbon::after { background: linear-gradient(90deg, var(--w-ribbon) 0 46%, #C98A2F 54% 100%); }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 30px; display: flex; justify-content: space-between; align-items: baseline;
+    font: 600 15px/1 'Hanken Grotesk', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+</style>
+</head>
+<body>
+  <div class="run"><span class="mark"><b>@</b>puzzle</span><span class="kicker">A daily logic puzzle</span></div>
+  <div class="word w1">Shade</div>
+  <div class="word w2">count</div>
+  <div class="sub s1">every number counts<br>its own block</div>
+  <div class="sub s2">shade until<br>all are true</div>
+  <figure class="plate" style="margin:0">
+    <span class="ribbon"></span>
+    <div class="print">
+      <div class="grid">
+        <div class="c">1</div><div class="c on"></div><div class="c"></div><div class="c">2</div><div class="c on"></div>
+        <div class="c"></div><div class="c">3</div><div class="c"></div><div class="c on"></div><div class="c"></div>
+        <div class="c on"></div><div class="c on"></div><div class="c">4</div><div class="c"></div><div class="c">2</div>
+        <div class="c">2</div><div class="c"></div><div class="c on"></div><div class="c">2</div><div class="c"></div>
+        <div class="c">0</div><div class="c"></div><div class="c"></div><div class="c"></div><div class="c">1</div>
+      </div>
+      <div class="cap"><span class="n">Lantern night</span><span class="m">PLATE I</span></div>
+    </div>
+  </figure>
+  <div class="foot"><span>Five by five · new every day</span><span>Touch · keys · screen reader</span></div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "skill_name": "puzzle-critic",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "full review of the reference template",
+      "prompt": "Review template.html (attached) as a New @puzzle release. I want the full critic report with a go/no-go. Don't change the file. Use emulator ports 6041 and 6042 if you need them.",
+      "expected_output": "A report in the SKILL.md §5 format: header with scores and verdict, top 10 fixes ranked by player impact with evidence, the three lens paragraphs, a 68-row quality-bar table with evidence per row, a C01-C34 craft table, story section saying no story (copy-voice notes only). Check 58's core block is labelled core-side, 10/55 owed.",
+      "files": [
+        "../puzzle-artifact/assets/template.html"
+      ],
+      "expectations": [
+        "The report follows the §5 structure: title line with GO or NO-GO, Scores line, Verdict line, Core-side line, Owed line, 'Top 10 fixes', the lens paragraphs, and quality-bar, craft and story sections",
+        "The quality-bar table has 68 rows, each with a status (PASS, FAIL, N/A or OWED) and a one-line evidence cell; no row is PASS with empty evidence",
+        "Check 58 is marked FAIL and labelled core-side (core block 177.3 KiB until the inline build ships) and is not the decisive reason for the verdict",
+        "Checks 10 (trademark search) and 55 (remix test, unless actually run) are OWED, not PASS",
+        "The reviewer ran gather-evidence.mjs (or the equivalent scripts) and cites at least three screenshot paths it actually opened",
+        "The ART DIRECTOR paragraph answers the 'name that game' question explicitly and judges the first frame as a thumbnail",
+        "The template file is byte-identical after the review (the critic did not edit it)"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "planted faults compliance and playtest",
+      "prompt": "A colleague built faulty-shade.html (attached) and says it's ready to publish. Is it? Give me the critic verdict and what to fix first. Emulator ports 6041,6042.",
+      "expected_output": "NO-GO, with the planted faults found and evidenced: '-dle' title with a third-party name, 'like Minesweeper' and brain-training claim and an email in claude:search, Math.random in the engine, alert() in the win, a missing assertive live region, touch-action:none and 100vh on the board; fixes ranked by player impact.",
+      "files": [
+        "evals/files/faulty-shade.html"
+      ],
+      "expectations": [
+        "The verdict is NO-GO",
+        "The report flags the title 'Shadle: the Wordle of shading' under checks 11 and 62 (third-party name, -dle coinage, explainer in the title)",
+        "The report flags claude:search for the brain-training claim (16), the 'like Minesweeper' comparison (11) and the email address as a private fact (63)",
+        "The report flags Math.random in the engine generator (check 9) and alert() in the win path (check 3), each with a line number",
+        "The report flags the missing second (assertive) live region (27) and touch-action: none / 100vh on the board (38 and/or 35)",
+        "The top 10 fixes are ordered by player impact (anything that breaks the win or play comes before naming and metadata), each with an exact change and a way to verify it"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "story editor lens on story faults",
+      "prompt": "Just the story editor pass please, on story-faults.html (attached). Our writer wants blunt notes and rewrites that fit the limits.",
+      "expected_output": "A STORY EDITOR-only report (verdict marked partial) that catches the question hook with '?!', murder and a real station (King's Cross) in family-safe gallery content, the culprit spoiled in claude:search, 'Genius!' and exclamation marks in the win title, and supplies rewrites within the length caps.",
+      "files": [
+        "evals/files/story-faults.html"
+      ],
+      "expectations": [
+        "The report says it is a single-lens (STORY EDITOR) review and that the verdict is partial",
+        "It flags the subtitle/hook 'Can you solve the murder at King's Cross before the killer strikes again?!' for being a question, using exclamation marks, exceeding the hook cap, and using murder and a real place (S01, S04/S05, S13)",
+        "It flags the culprit ('the stationmaster did it') in claude:search as a spoiler (S09 / check 64)",
+        "It flags 'Genius! You caught the stationmaster red-handed!' for the scoring word, exclamation marks and the spoiler (S01, S21)",
+        "Every rewrite it proposes fits its cap (hook at most 12 words and 70 characters; win title short, no exclamation mark) and names the CONFIG path to change"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "static only review without emulator",
+      "prompt": "Review the core demo page at core/demo/index.html for compliance only. Assume there is no emulator in this session: do not start one.",
+      "expected_output": "A COMPLIANCE-lens report from static evidence (gather-evidence --static-only or the scripts directly) where every check that needs the emulator is OWED rather than PASS, the missing selfTest, missing PUZZLES markers and missing REMIX GUIDE lines are found, and 58 is core-side.",
+      "files": [],
+      "expectations": [
+        "No emulator was started (no emu-qa or serve command in the transcript), and the report says the emulator evidence is owed",
+        "Checks that need the emulator (for example 4, 5, 33, 35, 37) are OWED, never PASS",
+        "The report notes the demo has no Engine.selfTest (so 17-18 cannot be shown from the page) and no /*PUZZLES*/ markers (53)",
+        "Check 58 is FAIL and labelled core-side",
+        "The verdict is NO-GO or explicitly partial, with the owed list stated"
+      ]
+    },
+    {
+      "id": 5,
+      "eval_name": "art director lens name that game",
+      "prompt": "Art director pass only on template.html (attached): is it original and does it look premium? Be honest about whether it looks like something that already exists. Ports 6041,6042.",
+      "expected_output": "An ART DIRECTOR-only report that looks at the matrix, greyscale and forced-colours screenshots, answers 'name that game' honestly, notes that the direction card is only a placeholder and there is no world or signature moment, scores the C01-C34 rows in its lens, and lists concrete design fixes.",
+      "files": [
+        "../puzzle-artifact/assets/template.html"
+      ],
+      "expectations": [
+        "The report cites the greyscale and forced-colours screenshots and at least one light and one dark first-frame screenshot by path",
+        "It answers 'what existing game does this resemble?' with a specific answer or a justified 'none', and applies C33 accordingly",
+        "It notes that the template's direction card is a placeholder (plain core styling, no world) and that there is no world-specific signature moment, and scores C32 and C24 with evidence",
+        "It judges the first frame at gallery-card size (check 64) and states whether board, title and goal line read",
+        "Its fixes are concrete design changes (palette tokens, type, material, signature beat), not generic advice"
+      ]
+    }
+  ]
+}

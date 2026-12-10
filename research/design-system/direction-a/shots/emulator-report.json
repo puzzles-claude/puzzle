@@ -1,0 +1,1636 @@
+{
+ "out": "/opt/frame-emulator/run/look-hmzAek",
+ "runs": [
+  {
+   "theme": "light",
+   "width": 390,
+   "world": "lantern",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-lantern-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-lantern-light-390.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.world"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    }
+   },
+   "checksFirst": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "title",
+    "coarse": true
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     390,
+     711
+    ],
+    "docH": 711,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     390,
+     711
+    ],
+    "docH": 711,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     390,
+     711
+    ],
+    "docH": 711,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     390,
+     711
+    ],
+    "docH": 711,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     390,
+     711
+    ],
+    "docH": 711,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "win": {
+    "s": {
+     "folio": "colophon",
+     "world": "lantern",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     390,
+     711
+    ],
+    "docH": 711,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 25,
+    "small": [
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 31,
+      "h": 31,
+      "text": "1, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-marked",
+      "w": 31,
+      "h": 31,
+      "text": "marked clear, row 1, col"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 31,
+      "h": 31,
+      "text": "0, blank, row 1, column "
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 31,
+      "h": 31,
+      "text": "blank, row 1, column 4"
+     },
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 31,
+      "h": 31,
+      "text": "2, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 31,
+      "h": 31,
+      "text": "blank, row 2, column 1"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 31,
+      "h": 31,
+      "text": "blank, row 2, column 2"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 31,
+      "h": 31,
+      "text": "blank, row 2, column 3"
+     }
+    ],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "colophon",
+    "coarse": true
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "lantern",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  },
+  {
+   "theme": "dark",
+   "width": 390,
+   "world": "lantern",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-lantern-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-lantern-dark-390.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.world",
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.record"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    },
+    "wiped": 1
+   },
+   "checksFirst": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "title",
+    "coarse": true
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "win": {
+    "s": {
+     "folio": "colophon",
+     "world": "lantern",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 25,
+    "small": [
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "1, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-marked",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "marked clear, row 1, col"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "0, blank, row 1, column "
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "blank, row 1, column 4"
+     },
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "2, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "blank, row 2, column 1"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "blank, row 2, column 2"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.1,
+      "h": 38.1,
+      "text": "blank, row 2, column 3"
+     }
+    ],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "colophon",
+    "coarse": true
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "lantern",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  },
+  {
+   "theme": "light",
+   "width": 1240,
+   "world": "lantern",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-lantern-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-lantern-light-1240.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.world",
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.record"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    },
+    "wiped": 1
+   },
+   "checksFirst": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "title",
+    "coarse": false
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "win": {
+    "s": {
+     "folio": "solved",
+     "world": "lantern",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 29,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "solved",
+    "coarse": false
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "lantern",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  },
+  {
+   "theme": "dark",
+   "width": 1240,
+   "world": "lantern",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-lantern-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-lantern-dark-1240.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.world",
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.record"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    },
+    "wiped": 1
+   },
+   "checksFirst": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "title",
+    "coarse": false
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "lantern",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "win": {
+    "s": {
+     "folio": "solved",
+     "world": "lantern",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 29,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "solved",
+    "coarse": false
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "lantern",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  },
+  {
+   "theme": "light",
+   "width": 390,
+   "world": "tide",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-tide-light-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-tide-light-390.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.world",
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.record"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    },
+    "wiped": 1
+   },
+   "worldNow": "tide",
+   "checksFirst": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "title",
+    "coarse": true
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": true
+   },
+   "win": {
+    "s": {
+     "folio": "colophon",
+     "world": "tide",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 25,
+    "small": [
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "1, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-marked",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "marked clear, row 1, col"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "0, blank, row 1, column "
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 1, column 4"
+     },
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "2, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 2, column 1"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 2, column 2"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 2, column 3"
+     }
+    ],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "colophon",
+    "coarse": true
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "tide",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  },
+  {
+   "theme": "dark",
+   "width": 390,
+   "world": "tide",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-tide-dark-390.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-tide-dark-390.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.world",
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.record"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    },
+    "wiped": 1
+   },
+   "worldNow": "tide",
+   "checksFirst": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "title",
+    "coarse": true
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": true
+   },
+   "win": {
+    "s": {
+     "folio": "colophon",
+     "world": "tide",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     390,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 25,
+    "small": [
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "1, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-marked",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "marked clear, row 1, col"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "0, blank, row 1, column "
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 1, column 4"
+     },
+     {
+      "el": "div.pz-cell.is-filled",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "2, shaded, row 1, column"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 2, column 1"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 2, column 2"
+     },
+     {
+      "el": "div.pz-cell.is-empty",
+      "w": 38.4,
+      "h": 38.4,
+      "text": "blank, row 2, column 3"
+     }
+    ],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "colophon",
+    "coarse": true
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "tide",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  },
+  {
+   "theme": "light",
+   "width": 1240,
+   "world": "tide",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-tide-light-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-tide-light-1240.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.world",
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.record"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    },
+    "wiped": 1
+   },
+   "worldNow": "tide",
+   "checksFirst": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "title",
+    "coarse": false
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "play",
+    "coarse": false
+   },
+   "win": {
+    "s": {
+     "folio": "solved",
+     "world": "tide",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 29,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "light",
+    "dataTheme": "light",
+    "folio": "solved",
+    "coarse": false
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "tide",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  },
+  {
+   "theme": "dark",
+   "width": 1240,
+   "world": "tide",
+   "shots": [
+    "/opt/frame-emulator/run/look-hmzAek/1-first-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/2-play-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/3-contents-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-help-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-settings-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/4-hint-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/5-impression-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/6-colophon-tide-dark-1240.png",
+    "/opt/frame-emulator/run/look-hmzAek/7-solved-tide-dark-1240.png"
+   ],
+   "notes": [],
+   "origin": {
+    "content": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "frame": "http://0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f.frame.localhost:6012",
+    "keys": [
+     "pz.shade-count.world",
+     "pz.shade-count.lifted",
+     "pz.shade-count.save",
+     "pz.shade-count.record"
+    ],
+    "fresh": {
+     "folio": "title",
+     "world": "lantern",
+     "done": false,
+     "moves": 0
+    },
+    "wiped": 1
+   },
+   "worldNow": "tide",
+   "checksFirst": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 28,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "title",
+    "coarse": false
+   },
+   "afterBegin": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 0
+   },
+   "afterPlay": {
+    "folio": "play",
+    "world": "tide",
+    "done": false,
+    "moves": 5
+   },
+   "checksPlay": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "contentsOpen": true,
+   "checksContents": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 36,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_help": "help",
+   "checks_help": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 31,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_settings": "settings",
+   "checks_settings": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 52,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "open_hint": null,
+   "checks_hint": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 30,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "play",
+    "coarse": false
+   },
+   "win": {
+    "s": {
+     "folio": "solved",
+     "world": "tide",
+     "done": true,
+     "moves": 8
+    },
+    "dlg": "win",
+    "qa": "solved"
+   },
+   "checksWin": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docH": 752,
+    "hScroll": false,
+    "wide": [],
+    "targets": 29,
+    "smallTargets": 0,
+    "small": [],
+    "mode": "dark",
+    "dataTheme": "dark",
+    "folio": "solved",
+    "coarse": false
+   },
+   "solved": {
+    "folio": "solved",
+    "world": "tide",
+    "done": true,
+    "moves": 8
+   },
+   "pageErrors": []
+  }
+ ],
+ "totalMs": 119831
+}

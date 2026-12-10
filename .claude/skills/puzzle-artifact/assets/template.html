@@ -41,6 +41,12 @@ Progress stays in this browser on this device; a copy starts with none.
 <script>/* pz early trap: records errors before core loads (with line numbers); if nothing reached PZ.config.guard, it says so on load instead of leaving a blank page */
 window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&__pzErrors.push((e.lineno?'line '+e.lineno+': ':'')+String(e.message||e.error))});addEventListener('unhandledrejection',function(e){__pzErrors.length<20&&__pzErrors.push(String(e.reason&&e.reason.message||e.reason))});addEventListener('load',function(){var d=document.documentElement,a=document.getElementById('pz-app')||document.body;if(d.dataset.ready||window.__qa)return;d.dataset.ready='1';d.dataset.state='error';a.setAttribute('role','alert');a.textContent="This puzzle couldn't start. "+__pzErrors.join(' ')+' A missing comma, quote or bracket near that line is the usual cause.'});</script>
 <style>
+/* DIRECTION  PLACEHOLDER: the template's look is deliberately plain core styling. Replace every line before you ship.
+   VERB+WORLD  shade · plain tiles, no world yet            MATERIAL  none (flat core cells; texture would go on the housing)
+   LIGHT       none                                         PALETTE   core generated tokens from theme.hue (audited)
+   SOUND       core recipes (place, remove, error, solve)   MOTION    core ladder 80/140/300 ms; no signature beat yet
+   TYPE        system UI stack, tabular digits              FORBIDDEN machine-default looks; any existing game's trade dress
+   (reference/design-language.md §5 explains each line) */
 /* Game CSS. It is unlayered, so it wins over core's @layer pz without !important. Colours come from core's --pz-* tokens. */
 #pz-app:empty::before { content: "Loading…"; display: block; padding: 2rem; text-align: center; }
 .pz-cell.is-marked::before { content: ""; position: absolute; width: 22%; height: 22%; border-radius: 50%; background: var(--pz-ink-muted, CanvasText); }
@@ -114,7 +120,7 @@ var CONFIG = {
     moves: "Moves",
     hints: "Hints",
     codeForeign: "That save code is from another game.",
-    shell: {},                                  // overrides for PZ.shell.TEXT (buttons, settings, win panel)
+    shell: { solved: "Solved" },                // overrides for PZ.shell.TEXT (buttons, settings, win panel)
     input: {},                                  // overrides for PZ.input.TEXT (screen-reader words on the board)
     save: {},                                   // overrides for PZ.state.TEXT (the save line)
   },
@@ -2959,6 +2965,10 @@ PZ.config.guard(function main() {
   const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (k in o ? String(o[k]) : m));
   document.documentElement.lang = cfg.lang;
   PZ.config.qa({ version: { game: GAME_VERSION, gen: cfg.rules.gen } });
+  // QA only: the taps that would finish the current board, as [row, col] pairs. emu-qa's win steps click them like a
+  // player would. The engine in this page already makes the answer computable, so this reveals nothing new; never add
+  // such a hook for a sealed story ending.
+  PZ.config.qa({ answer: () => (puz && hist ? puz.sol.reduce((a, v, i) => ((v === 1) !== (hist.state[i] === 1) ? a.concat([[Math.floor(i / n), i % n]]) : a), []) : []) });
 
   const prefs = PZ.state.prefs(APP);            // the settings bus every module reads (sound, motion, colours, ...)
   prefs.subscribe((name) => { if (name === 'checking' && grid) { conflicts = countConflicts(hist.state); grid.refresh(); } });
