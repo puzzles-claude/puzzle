@@ -51,7 +51,7 @@ Weights: criteria 4, 5, 6 and 7 count double. Maximum: 100 raw, 140 weighted.
 | | **Raw total** | **71** | **73** | **60** |
 | | **Weighted total** | **99** | **102** | **83** |
 
-**Winner: B, Case & Inlay (102). Runner-up: A, Folio (99).** C comes third (83). If story counted triple, A would win (107 against B's 108 − 6 + … no: A 107, B 108). The margin between A and B is real but small. It is decided by feel.
+**Winner: B, Case & Inlay (102). Runner-up: A, Folio (99).** C comes third (83). The margin between A and B is real but small, and feel decides it. If story counted three times, B would still lead 108 to 107. A would only win if story counted four times (115 to 114).
 
 ### Evidence, one line per score
 
@@ -95,7 +95,7 @@ Weights: criteria 4, 5, 6 and 7 count double. Maximum: 100 raw, 140 weighted.
   - The "impression" (a 1.2% press) and the blind stamp cannot be seen on a phone (`out/crop-a-stamp.png`).
   - Under reduced motion the colophon opens about 50–60 ms after the last tap, with no hold.
 - **B 8.**
-  - With a mouse, a cell press is scale .965 plus 1.5 px, and a key press is +3 px. Release springs back over about 420 ms with 0.5% overshoot (`press.js` trace).
+  - With a mouse, a cell press is scale .965 plus 1.5 px, and a key press is +3 px. On release it springs from .94 back to 1 in about 85 ms, overshoots to 1.005 and settles about 200 ms after release (`press.js` trace).
   - The ticket arrives at 651 ms (desktop 680), with counting figures, and focus goes to "Next puzzle". No layout shift anywhere.
   - Against it: on a phone the ticket covers the lower 40% of the board and dims the rest. Under emulated touch `:active` never fired (see §6).
 - **C 6.** The most cinematic reward: rings of light flare outward and the sky warms. But the card comes at about 1,200 ms. **The plate glides up, snaps back down 253 px when the card opens at about 1.2 s, then glides up again** (`track.js`: top 77 → 330 → 76; `jury/player-win-sequences.png`, row C at 1,298 ms). Cells have no press.
@@ -118,7 +118,7 @@ Weights: criteria 4, 5, 6 and 7 count double. Maximum: 100 raw, 140 weighted.
 - **C 5.** **No high-contrast setting**: `settings: ['sound','volume','motion','timer','checking','coords','edge','transfer','reset']` drops the core's `colors` row (showcase line 3807, against check 29 ★). The hint ring is invisible under reduced motion (`jury/player-play-states.png`, bottom right). Motes and flames run by default under "Auto".
 
 **9. Engineering cost** (page minus core and engine)
-- **A 7.** An 84 KiB shell with 41 KiB of CSS. A `display: contents` page grid, container queries and three FLIPs make it fragile to remix. Two font requests, including per-world script faces.
+- **A 7.** An 84 KiB shell with 41 KiB of CSS. A `display: contents` page grid, container queries and three FLIPs make it fragile to remix. Two font requests (the house faces plus the world's face), where B and C need one.
 - **B 8.** An 83 KiB shell with 35 KiB of CSS. One `@keyframes`, and springs sampled into `linear()` tokens. The `--w-*` contract is clear.
 - **C 5.** A 108 KiB shell: 61 KiB of CSS, 17 `@keyframes`, 5 infinite loops and a five-layer sky. The page is 294.8 KiB with a toy game, so a real game part will cross the 300 KiB fail line. The double-glide bug shows how fragile the choreography is.
 
@@ -196,7 +196,7 @@ Weights: criteria 4, 5, 6 and 7 count double. Maximum: 100 raw, 140 weighted.
 | Running animations while idle | 0 | 0 | 14 |
 | Cell size at 390×844 / 360×592 | 52.5 / 39 px | 60 / 54 px | 64 / 54 px |
 
-Research targets for comparison: the card at about 700 ms, and C15's window of 600–900 ms.
+Research target for comparison: C15 puts the card at 600–900 ms, with a hold of at least 100 ms.
 
 ---
 
@@ -278,7 +278,7 @@ The text is copied into Contents → "Story so far". This is the best fit of the
 - The header collapses and the board is 11×11 at about 32 px.
 - The horizon and sun pill would have to count *filled* letters, because counting *correct* ones leaks answers while checking is off. That dilutes "light is progress".
 - The dock gives way to the keyboard.
-- *Fights:* motes drift and the flame flickers while you type, and the total height (about 772 px) exceeds the 755 px frame unless the horizon drops.
+- *Fights:* motes drift and the flame flickers while you type. With the keyboard up, the horizon and sun pill compete with the clue bar for the little height left, so the horizon would probably have to drop. This is estimated, not measured.
 
 **Lantern Beds, the win.**
 - *Fits:* the best visual match, since the showcase *is* this world. The garden lights in rings and "The garden is lit." appears.
@@ -288,7 +288,7 @@ The text is copied into Contents → "Story so far". This is the best fit of the
 
 ## 4. Winner and runner-up (the argument, 120 words)
 
-**Winner: B, Case & Inlay. Runner-up: A, Folio.** B is the language that plays best. It has the only real press (cells scale to .965 and drop 1.5 px, keys drop 3 px, measured with a mouse). Its states are triple-coded, and hints sit in a fixed readout, so the board never moves. Its solve lands inside the research window: the ticket arrives at 651 ms and focus goes to Next. The case's keys-and-readout grammar maps directly onto Crossing Notes, the hardest layout. A is the better storyteller: its serif voice, Contents page and colophon are already a logbook, a journal and a chapter end. But it presses nothing, its errors are hard to see, its win leaves a blank band, and its signature stamp is invisible on a phone. C is the most beautiful card, but a buggy, monotone house.
+**Winner: B, Case & Inlay. Runner-up: A, Folio.** B plays best. It has the only real press: cells drop 1.5 px and scale to .965, and keys travel 3 px. Its states are triple-coded, and hints sit in a fixed readout, so the board never moves. Its ticket lands at 651 ms, inside the research window, with focus on Next. Its keys-and-readout grammar fits Crossing Notes, the hardest layout. A tells stories better: its serif voice, Contents page and colophon are already a logbook, a journal and a chapter end. But A presses nothing, hides its errors, leaves a blank band in its win, and its signature stamp is invisible on a phone. C makes the most beautiful card, but a buggy, monotone house.
 
 ## 5. Deal-breakers
 - **C (structural, for a house style).**
