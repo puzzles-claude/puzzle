@@ -508,11 +508,11 @@ Measured for 1.1.0 (gzip -9; "stripped" is `core/build.js` `stripInline`, commen
 | File | Raw | gzip | Stripped | Stripped gzip |
 |---|---|---|---|---|
 | engine.js | 91,846 B (89.7 KiB) | 30,389 B | 80,777 B (78.9 KiB) | 25,598 B |
-| content.js | 19,083 B (18.6 KiB) | 6,728 B | 17,291 B (16.9 KiB) | 6,090 B |
-| **Total** | **110,929 B (108.3 KiB)** | **37,117 B (36.2 KiB)** | **98,068 B (95.8 KiB)** | **31,688 B (30.9 KiB)** |
+| content.js | 19,327 B (18.9 KiB) | 6,832 B | 17,291 B (16.9 KiB) | 6,090 B |
+| **Total** | **111,173 B (108.6 KiB)** | **37,221 B (36.3 KiB)** | **98,068 B (95.8 KiB)** | **31,688 B (30.9 KiB)** |
 | engine.js 1.0.0 minified (terser `-c -m`, `/*!` notice kept; selfTest passes; not re-measured for 1.1, no terser here) | 52,844 B | 20,599 B | | |
 
-- 1.0.0 was 88,609 / 17,547 B raw and 78,770 / 16,004 B stripped. 1.1 adds 2,007 B stripped to the engine (the colour reader for the five theme inputs, `text.page`, the no-leak self-check) and 1,287 B to content (`text.page`). The judge's estimate was ≈ 77.4 KiB for the engine and ≈ 18.0 KiB for content: the engine is 1.5 KiB over, content 1.1 KiB under, so together they are 0.4 KiB over (95.8 against 95.4 KiB).
+- 1.0.0 was 88,609 / 17,547 B raw and 78,770 / 16,004 B stripped. 1.1 adds 2,007 B stripped to the engine (the colour reader for the five theme inputs, `text.page`, the no-leak self-check) and 1,287 B to content (mostly `text.page`). The judge's estimate was ≈ 77.4 KiB for the engine and ≈ 18.0 KiB for content: the engine is 1.5 KiB over, content 1.1 KiB under, so together they are 0.4 KiB over (95.8 against 95.4 KiB).
 - The total sits inside the skill's ≤ 140 KiB budget for the game part, but above its 100 KiB raw warning line (95.8 KiB stripped).
 - The engine sections are, in raw bytes (1.0.0 → 1.1.0):
 
@@ -555,7 +555,7 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 
 ## 7. Tests
 
-`timeout 900 node games/crossing-notes/test/run.js` runs **167 tests in 13 suites, with 0 failures** (1.0.0: 152), in about 10 s. `--quick` runs 164 (1.0.0: 149).
+`timeout 900 node games/crossing-notes/test/run.js` runs **167 tests in 13 suites, with 0 failures** (1.0.0: 152), in about 7 s. `--quick` runs 164 (1.0.0: 149).
 
 | # | Suite | Tests | New in 1.1 |
 |---|---|---|---|
