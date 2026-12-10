@@ -130,7 +130,7 @@ button:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
     return { seconds, peakDbfs: +(20*Math.log10(peak)).toFixed(1), rmsDbfs: +(10*Math.log10(sum/N)).toFixed(1), clippedSamples: clip }; }
   window.__qa = { ready:true, renderOffline,
     set(cellsOn){ cellsOn.forEach(i => { state[i] = true; cells[i].setAttribute('aria-pressed', 'true'); }); render(); },
-    seek(){}, shots:[{name:'half', ms:0, before:'__qa.set([0,1,2,3,4,5,6,7,9,14])'}], metrics: () => renderOffline(8) };
+    seek(){ document.getAnimations().forEach(a => a.finish()); }, shots:[{name:'half', ms:0, before:'__qa.set([0,1,2,3,4,5,6,7,9,14])'}], metrics: () => renderOffline(8) };
 })();
 </script>
 </body>
