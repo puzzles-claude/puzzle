@@ -9,6 +9,7 @@
  *   checkEntries(entries, rules) -> { answers, errors }            content checks before layout (named errors)
  *   layoutCrossword(entries, opts) -> { ok:true, gen, seed, cols, rows, placements, stats }
  *                                   | { ok:false, gen, seed?, errors, best? }
+ *   buildCrossword(entries, opts) -> layoutCrossword result + { lane, letters, tried }   lane policy (LANES)
  *   validateLayout(layout, entries, rules) -> string[]             independent validator; [] = valid
  *   friendliness(layout) -> { entries, crossingsPerEntry, minCrossings, checkedPct, longestUnchecked, density }
  *   numberGrid(cells, cols, rows) -> Map('r,c' -> number)          standard crossword numbering
@@ -545,6 +546,41 @@ function layoutCrossword(entries, opts = {}) {
   return out;
 }
 
+// ---------------------------------------------------------------- lanes (builder policy)
+// Measured in gap-1.md (8,400 lists, both word-length profiles, n >= 8): success is >= 99.4% up to
+// 60 letters in 10x12, 72 letters in 13x13 and 95 letters in 15x15, and falls fast above.
+const LANES = [
+  { id: 'phone', maxCols: 10, maxRows: 12, maxLetters: 60 },  // ~34 px cells across at 360 px
+  { id: 'zoom', maxCols: 13, maxRows: 13, maxLetters: 72 },   // ~26 px cells at 360 px, pinch zoom on
+  { id: 'large', maxCols: 15, maxRows: 15, maxLetters: 95 },  // ~23 px at 360 px: below the 24 px floor, opt-in only
+];
+
+// Try the smallest lane whose letter budget fits, then the next ones up to `maxLane`.
+function buildCrossword(entries, opts = {}) {
+  const o = Object.assign({ lanes: LANES, maxLane: 'zoom' }, DEFAULTS, opts);
+  const last = Math.max(0, o.lanes.findIndex((l) => l.id === o.maxLane));
+  const lanes = o.lanes.slice(0, last + 1), top = lanes[lanes.length - 1];
+  const chk = checkEntries(entries, Object.assign({}, o, { maxCols: top.maxCols, maxRows: top.maxRows }));
+  if (chk.errors.length) return { ok: false, gen: GEN, errors: chk.errors };
+  const letters = chk.answers.reduce((s, a) => s + a.length, 0);
+  if (letters > top.maxLetters) {
+    return { ok: false, gen: GEN, letters, errors: [o.path + '.entries: ' + chk.answers.length + ' answers with ' + letters + ' letters in total; a ' +
+      top.maxCols + 'x' + top.maxRows + ' grid reliably holds about ' + top.maxLetters + '; fix: remove words or use shorter answers to cut ' + (letters - top.maxLetters) + ' letters.'] };
+  }
+  let L = null, tried = [];
+  for (let i = lanes.findIndex((l) => letters <= l.maxLetters); i < lanes.length; i++) {
+    const lane = lanes[i];
+    L = layoutCrossword(entries, Object.assign({}, o, { maxCols: lane.maxCols, maxRows: lane.maxRows }));
+    tried.push(lane.id);
+    if (L.ok) return Object.assign(L, { lane: lane.id, letters, tried });
+  }
+  // Within the letter budget almost every list fits, so a failure here is about the words, not the size.
+  const j = L.best && L.best.unplaced.length ? L.best.unplaced.slice().sort((a, z) => a - z)[0] : null;
+  const errors = j == null ? L.errors : [o.path + '.entries[' + j + '].answer: ' + chk.answers[j] + ' could not cross the other answers in any grid up to ' +
+    top.maxCols + 'x' + top.maxRows + ' (best layout placed ' + L.best.placed + ' of ' + L.best.of + '); fix: add a word that shares letters with it, change it, or remove it.'];
+  return Object.assign(L, { errors, letters, tried });
+}
+
 // ---------------------------------------------------------------- numbering
 
 function numberGrid(cells, cols, rows) {
@@ -674,6 +710,6 @@ function render(layout) {
   return g.map((r) => r.join(' ')).join('\n');
 }
 
-const api = { GEN, normAnswer, lostLetters, hash32, seedFor, checkEntries, layoutCrossword, validateLayout, friendliness, numberGrid, render, DEFAULTS };
+const api = { GEN, LANES, normAnswer, lostLetters, hash32, seedFor, checkEntries, layoutCrossword, buildCrossword, validateLayout, friendliness, numberGrid, render, DEFAULTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else if (typeof globalThis !== 'undefined') globalThis.CrossingLayout = api;

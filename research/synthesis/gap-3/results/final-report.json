@@ -1,0 +1,2557 @@
+{
+ "out": "/opt/frame-emulator/run/look-5O8cWe",
+ "runs": [
+  {
+   "tier": "owner",
+   "theme": "light",
+   "w": 360,
+   "h": 640,
+   "atReady": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "cell": 29
+   },
+   "resizes": [
+    [
+     60,
+     360,
+     592,
+     "boot"
+    ],
+    [
+     124,
+     360,
+     592
+    ]
+   ],
+   "rec": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "floorUsed": 28,
+    "cell": 29,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     322,
+     322
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "compact",
+     "floorUsed": 28,
+     "cell": 29,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "compact",
+     "floorUsed": 32,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 26,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-light-360x640.png",
+   "measure": {
+    "search": [
+     {
+      "L": "full",
+      "f": 24,
+      "max": "9x13",
+      "stage": [
+       328,
+       237
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "full",
+      "f": 28,
+      "max": "8x11",
+      "stage": [
+       328,
+       237
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "full",
+      "f": 32,
+      "max": "7x10",
+      "stage": [
+       328,
+       237
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "full",
+      "f": 36,
+      "max": "6x9",
+      "stage": [
+       328,
+       237
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 24,
+      "max": "13x13",
+      "stage": [
+       328,
+       324
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 28,
+      "max": "11x11",
+      "stage": [
+       328,
+       324
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 32,
+      "max": "10x10",
+      "stage": [
+       328,
+       324
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 36,
+      "max": "8x9",
+      "stage": [
+       328,
+       324
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 24,
+      "max": "15x13",
+      "stage": [
+       328,
+       374
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 28,
+      "max": "13x11",
+      "stage": [
+       328,
+       374
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 32,
+      "max": "11x10",
+      "stage": [
+       328,
+       374
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 36,
+      "max": "10x9",
+      "stage": [
+       328,
+       374
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     }
+    ],
+    "key": {
+     "n": 10,
+     "letterW": 29.19,
+     "keyH": 44,
+     "rowH": 48,
+     "gap": 4,
+     "left": 16,
+     "right": 344,
+     "pitch": 33.19
+    }
+   },
+   "pageErrors": []
+  },
+  {
+   "tier": "owner",
+   "theme": "dark",
+   "w": 360,
+   "h": 640,
+   "atReady": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "cell": 29
+   },
+   "resizes": [
+    [
+     45,
+     360,
+     592,
+     "boot"
+    ],
+    [
+     98,
+     360,
+     592
+    ]
+   ],
+   "rec": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "floorUsed": 28,
+    "cell": 29,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     322,
+     322
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "compact",
+     "floorUsed": 28,
+     "cell": 29,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "compact",
+     "floorUsed": 32,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 26,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-dark-360x640.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "owner",
+   "theme": "light",
+   "w": 390,
+   "h": 844,
+   "atReady": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "cell": 32
+   },
+   "resizes": [
+    [
+     36,
+     390,
+     796,
+     "boot"
+    ],
+    [
+     108,
+     390,
+     796
+    ]
+   ],
+   "rec": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 32,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     355,
+     355
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 29,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-light-390x844.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "owner",
+   "theme": "dark",
+   "w": 390,
+   "h": 844,
+   "atReady": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "cell": 32
+   },
+   "resizes": [
+    [
+     39,
+     390,
+     796,
+     "boot"
+    ],
+    [
+     87,
+     390,
+     796
+    ]
+   ],
+   "rec": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 32,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     355,
+     355
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 29,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-dark-390x844.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "owner",
+   "theme": "light",
+   "w": 1240,
+   "h": 800,
+   "atReady": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "cell": 44
+   },
+   "resizes": [
+    [
+     34,
+     1240,
+     752,
+     "boot"
+    ],
+    [
+     85,
+     1240,
+     752
+    ]
+   ],
+   "rec": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 44,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     487,
+     487
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-light-1240x800.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "owner",
+   "theme": "dark",
+   "w": 1240,
+   "h": 800,
+   "atReady": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "cell": 44
+   },
+   "resizes": [
+    [
+     62,
+     1240,
+     752,
+     "boot"
+    ],
+    [
+     121,
+     1240,
+     752
+    ]
+   ],
+   "rec": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 44,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     487,
+     487
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-dark-1240x800.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "owner",
+   "theme": "light",
+   "w": 320,
+   "h": 568,
+   "atReady": {
+    "frame": [
+     320,
+     520
+    ],
+    "chrome": "min",
+    "cell": 25
+   },
+   "resizes": [
+    [
+     34,
+     320,
+     520,
+     "boot"
+    ]
+   ],
+   "rec": {
+    "frame": [
+     320,
+     520
+    ],
+    "chrome": "min",
+    "floorUsed": 24,
+    "cell": 25,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     278,
+     278
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 25,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x10 f32": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-light-320x568.png",
+   "measure": {
+    "search": [
+     {
+      "L": "full",
+      "f": 24,
+      "max": "6x11",
+      "stage": [
+       288,
+       165
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "full",
+      "f": 28,
+      "max": "5x10",
+      "stage": [
+       288,
+       165
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "full",
+      "f": 32,
+      "max": "5x8",
+      "stage": [
+       288,
+       165
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "full",
+      "f": 36,
+      "max": "4x7",
+      "stage": [
+       288,
+       165
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 24,
+      "max": "10x11",
+      "stage": [
+       288,
+       252
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 28,
+      "max": "8x10",
+      "stage": [
+       288,
+       252
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 32,
+      "max": "7x8",
+      "stage": [
+       288,
+       252
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 36,
+      "max": "6x7",
+      "stage": [
+       288,
+       252
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 24,
+      "max": "12x11",
+      "stage": [
+       288,
+       302
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 28,
+      "max": "10x10",
+      "stage": [
+       288,
+       302
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 32,
+      "max": "9x8",
+      "stage": [
+       288,
+       302
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 36,
+      "max": "8x7",
+      "stage": [
+       288,
+       302
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     }
+    ],
+    "key": {
+     "n": 10,
+     "letterW": 25.19,
+     "keyH": 44,
+     "rowH": 48,
+     "gap": 4,
+     "left": 16,
+     "right": 304,
+     "pitch": 29.19
+    }
+   },
+   "pageErrors": []
+  },
+  {
+   "tier": "owner",
+   "theme": "dark",
+   "w": 320,
+   "h": 568,
+   "atReady": {
+    "frame": [
+     320,
+     520
+    ],
+    "chrome": "min",
+    "cell": 25
+   },
+   "resizes": [
+    [
+     30,
+     320,
+     520,
+     "boot"
+    ],
+    [
+     75,
+     320,
+     520
+    ]
+   ],
+   "rec": {
+    "frame": [
+     320,
+     520
+    ],
+    "chrome": "min",
+    "floorUsed": 24,
+    "cell": 25,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     278,
+     278
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 25,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x10 f32": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-owner-dark-320x568.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "light",
+   "w": 360,
+   "h": 640,
+   "atReady": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "cell": 29
+   },
+   "resizes": [
+    [
+     61,
+     360,
+     592,
+     "boot"
+    ],
+    [
+     127,
+     360,
+     592
+    ],
+    [
+     348,
+     360,
+     551
+    ]
+   ],
+   "rec": {
+    "frame": [
+     360,
+     551
+    ],
+    "chrome": "min",
+    "floorUsed": 28,
+    "cell": 29,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     322,
+     322
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 28,
+     "cell": 29,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 25,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "min",
+     "floorUsed": 32,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-light-360x640.png",
+   "measure": {
+    "search": [
+     {
+      "L": "full",
+      "f": 24,
+      "max": "8x13",
+      "stage": [
+       328,
+       196
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "full",
+      "f": 28,
+      "max": "6x11",
+      "stage": [
+       328,
+       196
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "full",
+      "f": 32,
+      "max": "6x10",
+      "stage": [
+       328,
+       196
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "full",
+      "f": 36,
+      "max": "5x9",
+      "stage": [
+       328,
+       196
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 24,
+      "max": "11x13",
+      "stage": [
+       328,
+       283
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 28,
+      "max": "10x11",
+      "stage": [
+       328,
+       283
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 32,
+      "max": "8x10",
+      "stage": [
+       328,
+       283
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "compact",
+      "f": 36,
+      "max": "7x9",
+      "stage": [
+       328,
+       283
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 24,
+      "max": "13x13",
+      "stage": [
+       328,
+       333
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 28,
+      "max": "11x11",
+      "stage": [
+       328,
+       333
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 32,
+      "max": "10x10",
+      "stage": [
+       328,
+       333
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     },
+     {
+      "L": "min",
+      "f": 36,
+      "max": "9x9",
+      "stage": [
+       328,
+       333
+      ],
+      "clueLines": 5,
+      "clue2": 46,
+      "clueW": 228
+     }
+    ],
+    "key": {
+     "n": 10,
+     "letterW": 29.19,
+     "keyH": 44,
+     "rowH": 48,
+     "gap": 4,
+     "left": 16,
+     "right": 344,
+     "pitch": 33.19
+    }
+   },
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "dark",
+   "w": 360,
+   "h": 640,
+   "atReady": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "cell": 29
+   },
+   "resizes": [
+    [
+     49,
+     360,
+     592,
+     "boot"
+    ],
+    [
+     95,
+     360,
+     592
+    ],
+    [
+     340,
+     360,
+     551
+    ]
+   ],
+   "rec": {
+    "frame": [
+     360,
+     551
+    ],
+    "chrome": "min",
+    "floorUsed": 28,
+    "cell": 29,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     322,
+     322
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 28,
+     "cell": 29,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 25,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "min",
+     "floorUsed": 32,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-dark-360x640.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "light",
+   "w": 390,
+   "h": 844,
+   "atReady": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "cell": 32
+   },
+   "resizes": [
+    [
+     39,
+     390,
+     796,
+     "boot"
+    ],
+    [
+     107,
+     390,
+     796
+    ],
+    [
+     358,
+     390,
+     755
+    ]
+   ],
+   "rec": {
+    "frame": [
+     390,
+     755
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 32,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     355,
+     355
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 29,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 33,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-light-390x844.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "dark",
+   "w": 390,
+   "h": 844,
+   "atReady": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "cell": 32
+   },
+   "resizes": [
+    [
+     54,
+     390,
+     796,
+     "boot"
+    ],
+    [
+     141,
+     390,
+     796
+    ],
+    [
+     432,
+     390,
+     755
+    ]
+   ],
+   "rec": {
+    "frame": [
+     390,
+     755
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 32,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     355,
+     355
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 29,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 33,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-dark-390x844.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "light",
+   "w": 1240,
+   "h": 800,
+   "atReady": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "cell": 44
+   },
+   "resizes": [
+    [
+     58,
+     1240,
+     752,
+     "boot"
+    ],
+    [
+     131,
+     1240,
+     752
+    ]
+   ],
+   "rec": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 44,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     487,
+     487
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-light-1240x800.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "dark",
+   "w": 1240,
+   "h": 800,
+   "atReady": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "cell": 44
+   },
+   "resizes": [
+    [
+     70,
+     1240,
+     752,
+     "boot"
+    ],
+    [
+     127,
+     1240,
+     752
+    ]
+   ],
+   "rec": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 44,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     487,
+     487
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-dark-1240x800.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "light",
+   "w": 320,
+   "h": 568,
+   "atReady": {
+    "frame": [
+     320,
+     502
+    ],
+    "chrome": "min",
+    "cell": 25
+   },
+   "resizes": [
+    [
+     54,
+     320,
+     502,
+     "boot"
+    ],
+    [
+     107,
+     320,
+     503
+    ],
+    [
+     124,
+     320,
+     502
+    ],
+    [
+     353,
+     320,
+     520
+    ],
+    [
+     374,
+     320,
+     465
+    ]
+   ],
+   "rec": {
+    "frame": [
+     320,
+     465
+    ],
+    "chrome": "min",
+    "floorUsed": 24,
+    "cell": 24,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": false,
+    "board": [
+     267,
+     267
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x10 f32": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-light-320x568.png",
+   "measure": {
+    "search": [
+     {
+      "L": "full",
+      "f": 24,
+      "max": "4x11",
+      "stage": [
+       288,
+       110
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "full",
+      "f": 28,
+      "max": "3x10",
+      "stage": [
+       288,
+       110
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "full",
+      "f": 32,
+      "max": "3x8",
+      "stage": [
+       288,
+       110
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "full",
+      "f": 36,
+      "max": "2x0",
+      "stage": [
+       288,
+       110
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 24,
+      "max": "8x11",
+      "stage": [
+       288,
+       197
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 28,
+      "max": "6x10",
+      "stage": [
+       288,
+       197
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 32,
+      "max": "6x8",
+      "stage": [
+       288,
+       197
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "compact",
+      "f": 36,
+      "max": "5x7",
+      "stage": [
+       288,
+       197
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 24,
+      "max": "10x11",
+      "stage": [
+       288,
+       247
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 28,
+      "max": "8x10",
+      "stage": [
+       288,
+       247
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 32,
+      "max": "7x8",
+      "stage": [
+       288,
+       247
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     },
+     {
+      "L": "min",
+      "f": 36,
+      "max": "6x7",
+      "stage": [
+       288,
+       247
+      ],
+      "clueLines": 7,
+      "clue2": 34,
+      "clueW": 188
+     }
+    ],
+    "key": {
+     "n": 10,
+     "letterW": 25.19,
+     "keyH": 44,
+     "rowH": 48,
+     "gap": 4,
+     "left": 16,
+     "right": 304,
+     "pitch": 29.19
+    }
+   },
+   "pageErrors": []
+  },
+  {
+   "tier": "anonFirst",
+   "theme": "dark",
+   "w": 320,
+   "h": 568,
+   "atReady": {
+    "frame": [
+     320,
+     502
+    ],
+    "chrome": "min",
+    "cell": 25
+   },
+   "resizes": [
+    [
+     38,
+     320,
+     502,
+     "boot"
+    ],
+    [
+     105,
+     320,
+     502
+    ],
+    [
+     325,
+     320,
+     520
+    ],
+    [
+     351,
+     320,
+     465
+    ]
+   ],
+   "rec": {
+    "frame": [
+     320,
+     465
+    ],
+    "chrome": "min",
+    "floorUsed": 24,
+    "cell": 24,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": false,
+    "board": [
+     267,
+     267
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x10 f32": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonFirst-dark-320x568.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "light",
+   "w": 360,
+   "h": 640,
+   "atReady": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "cell": 29
+   },
+   "resizes": [
+    [
+     31,
+     360,
+     592,
+     "boot"
+    ],
+    [
+     90,
+     360,
+     592
+    ]
+   ],
+   "rec": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "floorUsed": 28,
+    "cell": 29,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     322,
+     322
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "compact",
+     "floorUsed": 28,
+     "cell": 29,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "compact",
+     "floorUsed": 32,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 26,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-light-360x640.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "dark",
+   "w": 360,
+   "h": 640,
+   "atReady": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "cell": 29
+   },
+   "resizes": [
+    [
+     31,
+     360,
+     592,
+     "boot"
+    ],
+    [
+     60,
+     360,
+     592
+    ]
+   ],
+   "rec": {
+    "frame": [
+     360,
+     592
+    ],
+    "chrome": "compact",
+    "floorUsed": 28,
+    "cell": 29,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     322,
+     322
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "compact",
+     "floorUsed": 28,
+     "cell": 29,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "compact",
+     "floorUsed": 32,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "compact",
+     "floorUsed": 24,
+     "cell": 26,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-dark-360x640.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "light",
+   "w": 390,
+   "h": 844,
+   "atReady": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "cell": 32
+   },
+   "resizes": [
+    [
+     33,
+     390,
+     796,
+     "boot"
+    ],
+    [
+     85,
+     390,
+     796
+    ]
+   ],
+   "rec": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 32,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     355,
+     355
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 29,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-light-390x844.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "dark",
+   "w": 390,
+   "h": 844,
+   "atReady": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "cell": 32
+   },
+   "resizes": [
+    [
+     29,
+     390,
+     796,
+     "boot"
+    ],
+    [
+     60,
+     390,
+     796
+    ]
+   ],
+   "rec": {
+    "frame": [
+     390,
+     796
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 32,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     355,
+     355
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 32,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 29,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 27,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 35,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-dark-390x844.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "light",
+   "w": 1240,
+   "h": 800,
+   "atReady": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "cell": 44
+   },
+   "resizes": [
+    [
+     60,
+     1240,
+     752,
+     "boot"
+    ],
+    [
+     107,
+     1240,
+     752
+    ]
+   ],
+   "rec": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 44,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     487,
+     487
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-light-1240x800.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "dark",
+   "w": 1240,
+   "h": 800,
+   "atReady": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "cell": 44
+   },
+   "resizes": [
+    [
+     39,
+     1240,
+     752,
+     "boot"
+    ],
+    [
+     93,
+     1240,
+     752
+    ]
+   ],
+   "rec": {
+    "frame": [
+     1240,
+     752
+    ],
+    "chrome": "full",
+    "floorUsed": 28,
+    "cell": 44,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     487,
+     487
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "full",
+     "floorUsed": 28,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "full",
+     "floorUsed": 24,
+     "cell": 44,
+     "fits": true
+    },
+    "10x10 f32": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "full",
+     "floorUsed": 32,
+     "cell": 44,
+     "fits": true
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-dark-1240x800.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "light",
+   "w": 320,
+   "h": 568,
+   "atReady": {
+    "frame": [
+     320,
+     502
+    ],
+    "chrome": "min",
+    "cell": 25
+   },
+   "resizes": [
+    [
+     56,
+     320,
+     502,
+     "boot"
+    ],
+    [
+     104,
+     320,
+     502
+    ]
+   ],
+   "rec": {
+    "frame": [
+     320,
+     502
+    ],
+    "chrome": "min",
+    "floorUsed": 24,
+    "cell": 25,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     278,
+     278
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 25,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x10 f32": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 28,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-light-320x568.png",
+   "pageErrors": []
+  },
+  {
+   "tier": "anonLater",
+   "theme": "dark",
+   "w": 320,
+   "h": 568,
+   "atReady": {
+    "frame": [
+     320,
+     502
+    ],
+    "chrome": "min",
+    "cell": 25
+   },
+   "resizes": [
+    [
+     36,
+     320,
+     502,
+     "boot"
+    ],
+    [
+     87,
+     320,
+     502
+    ]
+   ],
+   "rec": {
+    "frame": [
+     320,
+     502
+    ],
+    "chrome": "min",
+    "floorUsed": 24,
+    "cell": 25,
+    "vScroll": false,
+    "hScroll": false,
+    "inStage": true,
+    "board": [
+     278,
+     278
+    ]
+   },
+   "cases": {
+    "11x11 f28 (rec)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 25,
+     "fits": true
+    },
+    "10x12 f24 (gap-1 phone)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "13x13 f24 (gap-1 zoom)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    },
+    "10x10 f32": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 28,
+     "fits": true
+    },
+    "10x12 f32 (SYNTHESIS)": {
+     "chrome": "min",
+     "floorUsed": 24,
+     "cell": 24,
+     "fits": false
+    }
+   },
+   "shot": "/opt/frame-emulator/run/look-5O8cWe/kbfinal-anonLater-dark-320x568.png",
+   "pageErrors": []
+  }
+ ],
+ "axe": [
+  {
+   "label": "owner light 360x640 #r11c11-f28 chrome=compact",
+   "wcagViolations": [],
+   "wcagPasses": 21,
+   "incomplete": [],
+   "bpViolations": []
+  },
+  {
+   "label": "owner dark 360x640 #r11c11-f28 chrome=compact",
+   "wcagViolations": [],
+   "wcagPasses": 21,
+   "incomplete": [],
+   "bpViolations": []
+  },
+  {
+   "label": "anonFirst dark 360x640 #r11c11-f28 chrome=min after taps",
+   "wcagViolations": [],
+   "wcagPasses": 21,
+   "incomplete": [
+    "label-content-name-mismatch x20"
+   ],
+   "bpViolations": []
+  }
+ ],
+ "anonFirstTaps": {
+  "ms": 990,
+  "letters": "PUZZLESANDCROSSWORDS",
+  "n": 20,
+  "pointercancel": 0,
+  "pointerdown": 20
+ }
+}

@@ -289,7 +289,7 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 | `--pz-target` / `--pz-target-min` | `44px` / `24px` |
 | `--pz-gutter` | `16px` |
 
-**Board tokens** (input sets these on the board element): `--pz-cols` and `--pz-rows` (integers), and `--pz-cell-size`, the current cell size in px, kept up to date by a `ResizeObserver`. (It was named `--pz-cell` in v0.1 of this file, which clashed with the `cell` colour token: inside the board the size would have replaced the cell fill.) Games may also set `--pz-gap` (default `2px`; `0px` in overlay mode) and `--pz-cell-max` (default `64px`, the largest cell).
+**Board tokens** (input sets these on the board element): `--pz-cols` and `--pz-rows` (integers), and `--pz-cell-size`, the current cell size in px, kept up to date by a `ResizeObserver`. (It was named `--pz-cell` in v0.1 of this file, which clashed with the `cell` colour token: inside the board the size would have replaced the cell fill.) Games may also set `--pz-gap` (default `2px`; always `0px` in overlay mode) and `--pz-cell-max` (default `64px`, the largest cell), on `:root`, the host or the board: input only reads them.
 
 ### 2.8 Data attributes
 
@@ -945,16 +945,16 @@ PZ.input.grid(host: Element, opts) -> Grid
 | `drag` | `false` | `'paint'`: every entered cell, in order, gap-filled. `'path'`: 4-connected path with backtracking. |
 | `shiftPaint` | `true` when `drag` | Shift+Arrow paints, the keyboard equivalent of dragging |
 | `coords`, `coordStyle` | prefs or `'after'`, `'rc'` | `'before'`\|`'after'`\|`'none'`; `'rc'` ("row 3, column 2") or `'a1'` ("B3") |
-| `edge` | prefs or `'speech'` | `'speech'` \| `'sound'` \| `'none'`. At the edge: say "Edge", call `onCue('edge')`, or nothing. Only arrows and PageUp/PageDown cue; Home/End/Ctrl+Home/End at their target are silent |
+| `edge` | prefs or `'speech'` | `'speech'` \| `'sound'` \| `'none'`. At the edge: say "Edge", call `onCue('edge')`, or nothing. Only arrows and PageUp/PageDown cue; Home/End/Ctrl+Home/End at their target are silent. A held arrow (key repeat) cues once. The same setting gives the feedback for a Shift+Arrow step that a `'path'` refuses: "The path can't go there" (`TEXT.blocked`), `onCue('invalid')`, or nothing |
 | `keys` | `DEFAULT_KEYS` | readout keys `{ readRow:'r', readCol:'c', readRegion:'g', status:'s', nextEmpty:'n', help:'?' }`. They work only while the grid has focus. A readout key that collides with `values` moves to Alt+key automatically. |
 | `pageRows` | `5` | rows moved by PageUp/PageDown |
-| `globalKeys` | `true` | arrows, Home/End, PageUp/PageDown, Enter or Space (with or without Shift) pressed while focus is on `<body>` move focus into the grid and act; the frame doesn't scroll. Value keys are not taken. A board that is not rendered (hidden) takes nothing |
+| `globalKeys` | `true` | arrows, Home/End, PageUp/PageDown, Enter or Space (with or without Shift) pressed while focus is on `<body>` move focus into the grid and act; the frame doesn't scroll. Value keys are not taken. A board whose cell can't take focus (hidden, `visibility: hidden`, inside `inert`, behind a modal) takes nothing: input acts only once focus has landed |
 | `onAction(r, c, name, value)` | — | returns an optional string to announce; otherwise the updated cell label is announced |
 | `onStrokeStart(r, c, name)` | — | return `false` to refuse the stroke |
-| `onStrokeCell(r, c, path?)` / `onStrokeEnd(cells)` / `onStrokeCancel()` | — | `'paint'`: each cell once per stroke, in order, the first cell included. `'path'`: called whenever the path changes (an extension or a step back), with a copy of the path as `path`; `onStrokeEnd` gets the final path. `onStrokeEnd` returns an optional message. Escape or `pointercancel` gives `onStrokeCancel` and "Stroke cancelled" |
+| `onStrokeCell(r, c, path?)` / `onStrokeEnd(cells)` / `onStrokeCancel()` | — | `'paint'`: each cell once per stroke, in order, the first cell included. `'path'`: called whenever the path changes (an extension or a step back), with a copy of the path as `path`; `onStrokeEnd` gets the final path. `onStrokeEnd` returns an optional message. Escape, `pointercancel` or `lostpointercapture` gives `onStrokeCancel` and "Stroke cancelled"; `destroy()` gives `onStrokeCancel` and says nothing. A stroke is always closed by exactly one `onStrokeEnd` or `onStrokeCancel` |
 | `onCursor(r, c)` | — | cursor moved |
 | `onLayout({ width, height, cell, dpr })` | — | after each resize; in overlay mode the canvas is already resized when this runs |
-| `onCue(name)` | `PZ.feel.play` if present | `'edge'`, `'invalid'` |
+| `onCue(name)` | `PZ.feel.play` if present | `'edge'` (an arrow at the edge), `'invalid'` (a Shift+Arrow step the path refuses); only when `edge` is `'sound'` |
 | `commands` | `{}` | `{ undo, redo, check, hint, status: () => string, region: (r, c) => string, help: () => string }`. A string result is announced. For `undo`/`redo` any other result except `false` announces "Undone"/"Redone". Without `status`/`region` the readout says "Not available here"; without `help` it reads `helpText` |
 | `text` | — | overrides `PZ.input.TEXT` |
 
@@ -969,9 +969,9 @@ PZ.input.grid(host: Element, opts) -> Grid
 | `canvas`, `ctx()` | overlay mode only: the canvas, and a 2D context scaled to CSS px |
 | `act(name, value?)` | act at the cursor, for on-screen controls such as a number pad |
 | `command(name)` | run a command, as if its key was pressed: `'undo'`, `'redo'`, `'check'`, `'hint'`, any other own key of `commands`, or a readout: `'row'`, `'col'`, `'region'`, `'status'`, `'next'`, `'prev'`, `'help'`. Anything else throws `RangeError` |
-| `setOption(name, value)` | `coords`, `coordStyle`, `edge`, `tap`, `drag`, `values`, `label` |
+| `setOption(name, value)` | `coords`, `coordStyle`, `edge`, `tap`, `drag`, `values`, `label`. `drag` is checked as in `grid()` (`RangeError`) |
 | `resize(rows, cols)` | rebuild for a new size, keeping the cursor clamped |
-| `destroy()` | |
+| `destroy()` | closes an open stroke with `onStrokeCancel` (silently), then removes the board and its document, window and prefs listeners. Calling it twice is harmless |
 
 **Structure.**
 - `div[role=grid][aria-label]`, then `div[role=row]`, then `div[role=gridcell]`.
@@ -987,7 +987,9 @@ PZ.input.grid(host: Element, opts) -> Grid
 - Ctrl/Cmd+Z undoes. Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo.
 - Readout keys (`keys`) read a row, column, region or status, jump to the next empty cell (Shift: the previous one), or open help. The Alt+key form matches `ev.code` (`KeyR`, `Digit1`), so macOS Option characters still work.
 - Escape cancels a stroke and says "Stroke cancelled".
-- A Shift+Arrow stroke ends when Shift is released, focus leaves the grid, or another key is pressed.
+- A Shift+Arrow stroke ends when Shift is released, focus leaves the grid, or another key is pressed (any key but Shift, handled by the board or not).
+- In `'path'` mode a Shift+Arrow step the path refuses (it would cross itself) keeps the cursor on the path's end and gives the `'invalid'` feedback (see `edge`), so the keyboard pen never leaves the path.
+- A held key (auto-repeat, `ev.repeat`) keeps moving the cursor, and undo/redo repeat, but it acts, reads and cues only once: holding Space does not toggle a cell 30 times a second, and holding an arrow at the edge does not repeat "Edge".
 
 **Pointer:**
 - One `pointerdown` listener on the grid, with `setPointerCapture`.
@@ -997,7 +999,10 @@ PZ.input.grid(host: Element, opts) -> Grid
 - Taps act on `pointerup`, so the `click` that follows is swallowed: a `click` within 1 s of a pointer event on the grid is ignored.
 - Long-press: touch and pen only, 450 ms within the slop gives secondary.
 - Right-click (and macOS Ctrl+click): `contextmenu` is prevented, and the action is secondary. A `contextmenu` that a touch or pen press raises is ignored, judged by the pointer type of the last press rather than by time, so a right-click right after a tap still works.
-- `pointercancel` and `lostpointercapture` give `onStrokeCancel`.
+- `pointercancel` and `lostpointercapture` give `onStrokeCancel`. (On a normal release browsers fire `lostpointercapture` after `pointerup`, when the press is already over; before it, capture was taken away.)
+- A new primary press of the same pointer type cancels a press whose release was never seen (capture failed and the button came up outside), so it can neither block the board nor make the next `pointerup` tap the old cell.
+- A right-click in the middle of a drag is ignored (its menu is still prevented); the drag goes on and ends with `onStrokeEnd`.
+- A fast drag can cross many cells in one `pointermove`: each gets `onStrokeCell` at once, but the board refreshes once per event (in a microtask), not once per cell, and before it moves focus.
 - A `click` with no pointer sequence before it is treated as a tap on that cell. That is how screen-reader double-taps and switch access arrive.
 - The cell from `pointerdown` is remembered, because capture retargets `click` to the grid.
 - The first `pointerdown` moves the roving focus there with `focus({ preventScroll: true })`.
@@ -1013,7 +1018,8 @@ PZ.input.pointer(el, opts) -> { destroy() }
         onTap(cell, ev), onLongPress(cell, ev), onDragStart(cell, ev), onDrag(cell, ev) /* per new cell */,
         onDragEnd(cells, ev), onCancel()
         longPressMs = 450, slopPx = 8, touchAction = 'pinch-zoom', rightClick = true
-  longPressMs 0 turns long-press off; touchAction null leaves el.style alone.
+  longPressMs 0 turns long-press off; touchAction null leaves el.style alone. Without cellAt, rows and cols must be
+  integers (else TypeError).
   A right-click calls onLongPress(cell, ev) with ev.type 'contextmenu'. Callbacks that throw are logged, not rethrown.
 
 PZ.input.announce(text, priority = 'polite') -> void    uses the [data-pz-live] regions (creates them if missing);
@@ -1041,8 +1047,9 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 - `.pz-grid`: CSS grid of `repeat(var(--pz-cols), 1fr)` with `aspect-ratio: var(--pz-cols) / var(--pz-rows)`
 - cell states, as in §2.12. `is-bad` is not colour alone: dashed border, underline and a corner mark. `is-marked` falls back to `CanvasText`.
 - the focus ring (`:focus-visible`, solid) and the cursor (`is-current`, dashed)
-- sizing tokens from §2.7: `--pz-cell-size` (set by layout), `--pz-gap`, `--pz-cell-max`; every `var(--pz-*)` has a system-colour fallback
-- overlay mode: transparent cells and gap 0, so cell (r, c) is at (c × cell, r × cell) on the canvas; the outline stays visible
+- sizing tokens from §2.7: `--pz-cell-size` (set by layout), `--pz-gap`, `--pz-cell-max`; every `var(--pz-*)` has a system-colour fallback. Core only reads `--pz-gap` and `--pz-cell-max`, never sets them, so a game can set them on `:root`, the host or the board
+- overlay mode: transparent cells and gap 0 (whatever `--pz-gap` says), so cell (r, c) is at (c × cell, r × cell) on the canvas; the outline stays visible. The canvas also follows `devicePixelRatio` changes that leave the board's CSS size alone (browser zoom, a move to another screen), through a `(resolution: Ndppx)` media query
+- `direction: ltr` on the board, so columns run left to right on a `dir="rtl"` page too (hit-testing and "column 1" rely on it); `-webkit-tap-highlight-color: transparent`, so mobile browsers don't flash the whole board on each tap
 - `forced-colors` and `prefers-reduced-motion` rules
 
 **Events.** The callbacks above.
@@ -1055,7 +1062,7 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 
 **Cut first if over budget:** `coordStyle: 'a1'`, `scan`-style `nextEmpty` readout, `PageUp`/`PageDown`.
 
-**Measured size (2026-12-10):** about 35 KB unminified, against the 14 KB budget and the 16.1 KB hard limit in §4. Rough split: header comment 1.5 KB; setup and `TEXT` 2.4; `keyIntent` and `moveCursor` 2.9; labels and `lineSummary` 1.8; `cellsOnLine` and `extendPath` 1.4; `helpText` 1.1; announcer 1.3; CSS 3.2; `pointer()` 4.0; `grid()` about 15. The three cuts above save about 1.5 KB. Reaching 16 KB would also mean dropping overlay mode, path drag, Shift+Arrow painting and the readout keys, each of which a test covers. That is a budget decision, not an implementation one, so the module ships whole for now.
+**Measured size (2026-12-10, after the review fixes):** 38.7 KB unminified, against the 14 KB budget and the 16.1 KB hard limit in §4. Rough split: header comment 2.8 KB; setup and `TEXT` 2.4; `keyIntent` and `moveCursor` 2.9; labels and `lineSummary` 1.8; `cellsOnLine` and `extendPath` 1.4; `helpText` 1.1; announcer 1.3; CSS 3.4; `pointer()` 4.9; `grid()` 17.2. The review added about 3.5 KB (stale-press and right-click-mid-drag handling, the DPR watch, held-key and path-refusal rules, batched refresh, cancel on `destroy()`). The three cuts above save about 1.5 KB. Reaching 16 KB would also mean dropping overlay mode, path drag, Shift+Arrow painting and the readout keys, each of which a test covers. That is a budget decision, not an implementation one, so the module ships whole for now.
 
 ---
 
@@ -1219,8 +1226,8 @@ PZ.shell.init(opts) -> Shell
 | `title`, `subtitle` | required, — | |
 | `prefs` | — | settings rows read and write it |
 | `toolbar` | `['undo','redo','restart','settings','help']` | from `undo` `redo` `hint` `check` `restart` `new` `settings` `help`, or `{ action, label, icon, run }` for custom buttons (`icon`: an `ICONS` name or 24×24 path data; no icon gives a text button). An unknown name is a RangeError; `hint`, `check` and `new` without their `on` handler are a TypeError. `undo`, `redo` and `restart` without a handler call the bound history. A handler that returns a non-empty string has it announced and shown in the status line. |
-| `settings` | `['sound','motion','colors','timer']` | `haptics` is added automatically (after `timer`) when `navigator.vibrate` exists and `prefs` has `haptics`. Opt-in: `'volume'`, `'checking'`, `'coords'`, `'edge'`, `'transfer'` (needs `on.exportCode` and `on.importCode`), `'reset'` (needs `on.reset`). Custom rows: `{ name, label, options: [{ value, label }], help }` bound to a game pref: radios with `options`, a switch without. Unknown row names are a RangeError; a row for a pref that `prefs` doesn't know throws its TypeError at `init`. Without `prefs` only `transfer` and `reset` show. |
-| `help` | — | `{ title, body: string\|string[]\|Node, controls = true }`. `controls` appends `PZ.input.helpText(...)`: `true` uses its defaults, an object is passed to it as the board's options (`{ values, keys, drag, tap, commands }`), `false` leaves it out. |
+| `settings` | `['sound','motion','colors','timer']` | `haptics` is added automatically when `navigator.vibrate` exists, `prefs` has `haptics` and no row (string or custom) is already named `haptics`: after `timer`, else before `transfer`/`reset`, else last. Opt-in: `'volume'`, `'checking'`, `'coords'`, `'edge'`, `'transfer'` (needs `on.exportCode` and `on.importCode`), `'reset'` (needs `on.reset`). Custom rows: `{ name, label, options: [{ value, label }], help }` bound to a game pref: radios with `options`, a switch without. Unknown row names are a RangeError; a row for a pref that `prefs` doesn't know throws its TypeError at `init`. Without `prefs` only `transfer` and `reset` show. |
+| `help` | — | `{ title, body: string\|string[]\|Node, controls = true }`. `controls` appends `PZ.input.helpText(...)`: `true` uses its defaults, an object is passed to it as the board's options (`{ values, keys, drag, tap, commands }`), `false` leaves it out. Anything but such an object (a string, an array, a Node) is a TypeError at `init`. |
 | `on` | `{}` | handlers: `undo`, `redo`, `hint`, `check`, `restart`, `new`, `reset`, `exportCode() -> string`, `importCode(code) -> bool\|string` (`true` loaded; a string is the message shown; `false` shows "That code didn't work…"). A handler that throws or rejects is reported (`console.error`, `__qa.errors`), never thrown. |
 | `store` | — | shows `store.text()` in the save line and updates it on `'status'` |
 | `timer` | — | shows the elapsed time in the header when `prefs.timer` (`role="timer"`; read aloud by the status key, never live) |
@@ -1228,7 +1235,7 @@ PZ.shell.init(opts) -> Shell
 
 **Layout inside `root`.** Mobile-first single column. From 900 px container width there are two columns: board, and a side panel with controls and status. It uses container queries, and has no horizontal scroll at 360 px.
 
-- `init` replaces `root`'s children with the shell and adds the class `pz-root` (the `pz` container). `destroy` removes both.
+- `init` replaces `root`'s children with the shell and adds the class `pz-root` (the `pz` container). `destroy` removes both. A second `init` on a root that already holds a shell destroys that shell first (its timer, `?` key listener and prefs, history and store subscriptions), so calling `init` again never leaks.
 - The stage is `container-type: size` with `min-height: 18rem`; a `[data-pz-board]` child gets `width: min(100%, cols × --pz-cell-max, 100cqb × cols / rows)`, so a board fits both axes. On a short frame the page scrolls vertically instead of shrinking the board.
 - Shell CSS also sets `html, body { height: 100% }`, the body's margin, background, colour and font, and, only while theme is absent (`:root:not([data-pz-mode])`), `color-scheme` from `data-theme`, else `light dark`. It carries its own `.pz-sr` rule as well.
 
@@ -1251,15 +1258,15 @@ PZ.shell.init(opts) -> Shell
 | `els` | `{ root, header, title, timer, toolbar, stage, controls, status, save }` |
 | `setTitle(title, subtitle?)` | |
 | `setEnabled(action, bool)` | sets or removes `aria-disabled`; an action that is not on the toolbar is a no-op |
-| `bindHistory(history) -> unsubscribe` | keeps undo, redo and restart enabled correctly (restart while `state !== initial`), and sets `__qa.moves`; replaces any previous binding; `null` unbinds |
-| `bindStore(store) -> unsubscribe` | the same as the `store` option; `null` unbinds |
+| `bindHistory(history) -> unsubscribe` | keeps undo, redo and restart enabled correctly (restart while `state !== initial`), and sets `__qa.moves`; replaces any previous binding; `null` unbinds. A value without `subscribe` is a TypeError, thrown before the current binding changes. |
+| `bindStore(store) -> unsubscribe` | the same as the `store` option; `null` unbinds; a bad value throws before the current binding changes |
 | `setStatus(text)` | visible status line, not announced |
 | `announce(text, priority?)` | `PZ.input.announce` + status line. While a modal dialog is open the page behind it is inert (screen readers drop its live regions), so `announce`, toasts and copy results speak through a `role="status"` region inside the top dialog instead. |
-| `toast(text, { ms = 4000, tone = 'info'\|'ok'\|'warn', action: { label, run } }?)` | visible, announced politely, never takes focus; one at a time; stays while focus is inside it; shown inside the top open dialog when there is one. A bad `tone` is a RangeError. |
-| `ask(text, { title, ok = 'OK', cancel = 'Cancel', danger = false }?) -> Promise<bool>` | modal `<dialog>`. Initial focus is on cancel when `danger`, otherwise on ok. Esc gives `false`. Focus returns to the opener. Without `title` the message labels the dialog. |
-| `dialog({ title, body, actions: [{ label, value, primary, danger }], dismissible = true }) -> Promise<value\|null>` | general modal, labelled by its heading. `body`: string, string[] (paragraphs) or a Node. No `actions` gives one Close (`null`); `value` defaults to the label; initial focus is the first primary, non-danger action, else the first. `dismissible: false` refuses Escape (Chromium lets a second Escape without a new click close it; that resolves `null`). |
+| `toast(text, { ms = 4000, tone = 'info'\|'ok'\|'warn', action: { label, run } }?)` | visible, announced politely, never takes focus; one at a time; stays while focus is inside it or the pointer is over it (WCAG 2.2.1); shown inside the top open dialog when there is one. When a toast that holds focus goes (its action clicked, or a newer toast), focus returns to the element that had it when the toast appeared, never to `<body>`. A bad `tone` is a RangeError. |
+| `ask(text, { title, ok = 'OK', cancel = 'Cancel', danger = false }?) -> Promise<bool>` | modal `<dialog>`. Initial focus is on cancel when `danger`, otherwise on ok. Esc gives `false`. Focus returns to the opener. Without `title` the message labels the dialog; with a `title` the message describes it (`aria-describedby`), so screen readers read the question too. |
+| `dialog({ title, body, actions: [{ label, value, primary, danger }], dismissible = true }) -> Promise<value\|null>` | general modal, labelled by its heading. `body`: string, string[] (paragraphs) or a Node. No `actions` gives one Close (`null`); `value` defaults to the label; initial focus is the first primary, non-danger action, else the first. `dismissible: false` refuses Escape (Chromium lets a second Escape without a new click close it; that resolves `null`). **Focus in every shell dialog:** initial focus goes to the control named here; when that control would leave the top of a long dialog out of view (help on a phone), focus goes to the heading instead (`tabindex="-1"`, APG). Shell calls `focus()` without a user-activation check: the artifact frame does not allow `focus-without-user-activation`, but Chromium honours `focus()` there anyway, and a browser that enforces the policy simply ignores the call. A check made dialogs opened more than 5 s after the last gesture start on the wrong control, and left the no-`showModal` fallback without focus at all. |
 | `help() -> Promise`, `settings() -> Promise` | open those dialogs |
-| `win({ title = 'Solved!', stats: [{label, value}], share, link, code, next: { label, run }, revealed = false }) -> Promise<'next'\|'close'>` | modal win panel with stats (a `<dl>`), **Copy result** (if `share`), **Next** (if `next`) and Close. Sets `__qa.state = 'solved'` (also when `revealed`). `share` is a string or `shareText()`'s `{ text, alt }`: the text is shown `aria-hidden` and `alt` is read instead. `link` is added on its own line to the copied text unless the text already has it. `code` shows as "Puzzle code: …". Focus starts on Next, else Copy result, else Close. `next.run` is called after the panel has closed. `revealed` gives the title "Solution shown", a plain summary line and no share (and no celebration). Esc gives `'close'`. Throws `TypeError` (and opens nothing) if `stats` is not an array or `next.run` is not a function. |
+| `win({ title = 'Solved!', stats: [{label, value}], share, link, code, next: { label, run }, revealed = false }) -> Promise<'next'\|'close'>` | modal win panel with stats (a `<dl>`), **Copy result** (if `share`), **Next** (if `next`) and Close. Sets `__qa.state = 'solved'` (also when `revealed`). `share` is a string or `shareText()`'s `{ text, alt }`: the text is shown `aria-hidden` and `alt` is read instead. `link` is added on its own line to the copied text unless the text already has it. `code` shows as "Puzzle code: …". Focus starts on Next, else Copy result, else Close. `next.run` is called after the panel has closed, with `__qa.state` set back to `'playing'` first (the next puzzle is not solved; Close and Escape keep `'solved'`). `revealed` gives the title "Solution shown", a plain summary line and no share (and no celebration). Esc gives `'close'`. Throws `TypeError` (and opens nothing, and leaves `__qa` alone) if `stats` is not an array of objects, `next.run` is not a function, or `share` is neither a string nor an object with `text`. |
 | `copy(text, { button }?) -> Promise<'clipboard'\|'manual'>` | call it from a click (`writeText` is called synchronously, inside the user activation). On failure (no `navigator`, no `clipboard`, a throw or a rejection) it shows a read-only `<textarea>` with the text selected and focused, labelled "Press Ctrl+C (or long-press) to copy": under the buttons when `button` sits in a dialog's action row, otherwise in a small dialog of its own. On success the button reads "Copied" for 2 s and "Copied" is announced. |
 | `destroy()` | |
 
@@ -1275,7 +1282,7 @@ PZ.shell.init(opts) -> Shell
 | Error checking | radio: Off / Rule conflicts / Wrong answers |
 | Coordinates | radio: Before value / After value / Off |
 | At the board edge | radio: Say "edge" / Play a sound / Nothing |
-| Transfer progress | **Copy save code** and **Paste save code** (`on.exportCode`/`on.importCode`; games build them with `PZ.state.exportCode(snapshot(), { app })` and `PZ.state.importCode`, since a store exposes neither its data nor its app id). Paste opens a dialog with a textarea; a good code closes it and toasts "Progress loaded". |
+| Transfer progress | **Copy save code** and **Paste save code** (`on.exportCode`/`on.importCode`; games build them with `PZ.state.exportCode(snapshot(), { app })` and `PZ.state.importCode`, since a store exposes neither its data nor its app id). Paste opens a dialog with a textarea; a good code closes it and toasts "Progress loaded"; a bad one shows its message under the textarea, which it describes (`aria-describedby`), and announces it. |
 | Reset progress | danger button, then `ask()` (focus on Cancel), then the settings dialog closes and `on.reset` runs |
 
 Switches are `<input type="checkbox" role="switch">` and radios are native, inside 44 px tall labels. Initial focus is the first control. Turning Haptics on calls `PZ.feel.haptic(20)` as a test buzz. A value the prefs refuse puts the control back. The dialog's prefs subscription ends when it closes.
@@ -1290,9 +1297,10 @@ The save line always shows `store.text()`.
 PZ.shell.shareText({ title, number, time, moves, hints, grid, link, template, glyphs }?) -> { text, alt }
     template tokens {title} {number} {time} {moves} {hints} {grid} {link}; an unknown token throws TypeError;
     default template '{title} {number} · {time} · {moves} · {hints}\n{grid}\n{link}' -> 'Lattice #42 · 2:05 · 34 moves · 1 hint';
-    number -> '#42'; time in ms (feel's formatTime when loaded, the same output without it); moves -> '1 move' | 'n moves';
+    number -> '#42'; time in ms (the same output as feel's formatTime; shell has its own copy); moves -> '1 move' | 'n moves';
     hints -> 'n hints', left out when 0; grid: int[][] (through shareGrid with glyphs) or a ready string;
-    an empty token drops its ' · ' separator, and a line that only had empty tokens is dropped;
+    an empty token drops its ' · ' separator, and a line that only had empty tokens is dropped; a line with no empty token
+    is kept exactly as written (no trimming: a grid of custom glyphs may start or end with spaces);
     alt is a plain-words version for screen readers: 'Lattice #42: solved, time 2 minutes 5 seconds, 34 moves, 1 hint.'
 PZ.shell.shareGrid(rows: int[][], { glyphs = 'color'|'contrast'|string[] }?) -> string    emoji squares are fine in shared text, never as UI icons
     index 0 white, 1 green (contrast: orange), 2 yellow (contrast: blue), 3 black (U+2B1C, 1F7E9, 1F7E8, 2B1B, 1F7E7, 1F7E6);
@@ -1302,7 +1310,7 @@ PZ.shell.TEXT
 ```
 
 **Degrades.**
-- No `<dialog>`/`showModal` (very old browsers), or `showModal` throws: the same element with `role="dialog"`, `aria-modal="true"`, a fixed centred box with a shadow backdrop, a Tab/Shift+Tab wrap and Escape. The page behind is not made inert.
+- No `<dialog>`/`showModal` (very old browsers), or `showModal` throws: the same element with `role="dialog"`, `aria-modal="true"`, a fixed centred box with a shadow backdrop, a Tab/Shift+Tab wrap (also from a focused heading) and Escape. The page behind is not made inert.
 - Clipboard refused: the textarea fallback.
 - No container queries: the single-column layout.
 - No `ResizeObserver`: no change, since layout is CSS.
@@ -1311,9 +1319,21 @@ PZ.shell.TEXT
 
 **CSS fallbacks that differ from §2.7.** `ink-muted` falls back to `CanvasText`, not `GrayText`: Chromium's `GrayText` is `#808080`, 3.94:1 on a white `Canvas`, and axe failed the subtitle and timer with it (shell.browser.js, input + shell only). The focus ring falls back to `CanvasText`, as in config. `edge` keeps `GrayText` (3:1 is enough for borders).
 
-**Measured size (2026-12-10):** `shell.js` is 36.4 KB raw (13.0 KB gzipped), over the 11 KB budget and the 12.65 KB hard limit, like the other modules. By part: header and TEXT 4.5, icons 1.0, share text 3.0, CSS 5.7, helpers 1.4, init and toolbar 5.3, lines and toasts 2.7, dialogs, ask and help 4.4, settings and paste 3.7, win and copy 3.4 KB. The four cuts above save about 2.5 KB. Reaching 11 KB would also need the fallback dialog, the help and settings dialogs' generality and most comments gone; that is a budget decision, not done here.
+**Measured size (review, 2026-12-10):** `shell.js` is 37.1 KB raw (37,953 bytes; 13.2 KB gzipped), over the 11 KB budget and the 12.65 KB hard limit, like the other modules. The review fixes added about 1.5 KB (the double-init guard, toast focus return and hover, the long-dialog heading focus, the extra programmer-error checks, the share-text whitespace rule) and removed the focus guard and the `formatTime` delegation. Before the review, by part: header and TEXT 4.5, icons 1.0, share text 3.0, CSS 5.7, helpers 1.4, init and toolbar 5.3, lines and toasts 2.7, dialogs, ask and help 4.4, settings and paste 3.7, win and copy 3.4 KB. The four cuts above save about 2.5 KB. Reaching 11 KB would also need the fallback dialog, the help and settings dialogs' generality and most comments gone; that is a budget decision, not done here.
 
 **Tests (2026-12-10).** `node --test core/test/shell.test.js` (34 tests, with a small fake DOM for init, dialogs, settings, copy and failure modes) and `node core/test/shell.browser.js` (16 Chromium checks, including axe on the page and with ask, help, settings and win open, light and dark, with and without theme) pass. A run in the real artifact viewer (frame emulator; one page with all seven modules inlined; light, dark and both system schemes at 360, 720 and 1240 px; settings, copy save code, Escape, `?`, win, Copy result, Next, toast) showed no page errors, no horizontal scroll, no target under 44 px, and the clipboard write from a click succeeded.
+
+**Review (2026-12-10).** An adversarial review added 13 node tests and 3 Chromium checks (47 and 19 in all; each failed against the code before its fix) and serves the browser fixture with `Permissions-Policy: focus-without-user-activation=()`, as the artifact frame has. Fixed:
+- a user-activation guard around `focus()` skipped every focus move made more than 5 s after the last gesture (an Escape after reading help, a win panel opened late): native dialogs started on the first button instead of the documented one, and the no-`showModal` fallback got no focus at all; in the real viewer the old code put a late win panel's focus on Close, not Next;
+- help on a 360×640 phone opened scrolled to the bottom (focus on Close), with the title and rules out of view;
+- `init` twice on one root leaked the first shell's timer interval, `?` listener and subscriptions (in node the interval kept the process alive);
+- `ask` with a title did not expose its question to screen readers;
+- a focused toast button dropped focus to `<body>` when it went; a toast with an action vanished under the pointer;
+- `bindHistory({})` and `bindStore({})` unbound the current binding before throwing; `help: 'text'`, `win({ share: {} })` and `win({ stats: [null] })` failed silently or late;
+- after Next, `__qa.state` stayed `'solved'` for the new puzzle;
+- `shareText` trimmed spaces out of grid lines; a custom `haptics` row was doubled, and the automatic one landed after the Reset button; a `text.rows` string override showed only its first letter; the paste error was not tied to its textarea.
+
+A run in the real viewer after the fixes (ports 5861/5862; owner and anon; light, dark and unset at 360, 720 and 1240 px; 18 runs plus a step script) gave zero page errors, no horizontal scroll and no target under 44 px. It confirmed that the frame's feature policy does not allow `focus-without-user-activation` (only `clipboard-write` of the focus and clipboard features), that a win panel opened 6 s after the last gesture starts on Next, that Escape 6 s after opening help returns focus to the Help button, and that Copy save code reaches the clipboard. The node test's fake elements now print compactly, because one failing `assert.equal` on two elements inspected the whole fake DOM and ran out of memory.
 
 ---
 

@@ -1,0 +1,591 @@
+{
+ "out": "/opt/frame-emulator/run/look-Ndtwa9",
+ "axe": [
+  {
+   "label": "owner light 360x640 #r10c10-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner light 360x640 #r10c10-min",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner light 360x640 #r12c10-full",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner light 360x640 #r10c10-abc-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner light 390x844 #r10c10-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner light 1240x800 #r10c10-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 24,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner dark 360x640 #r10c10-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner dark 360x640 #r10c10-min",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner dark 360x640 #r12c10-full",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner dark 360x640 #r10c10-abc-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner dark 390x844 #r10c10-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner dark 1240x800 #r10c10-compact",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 24,
+    "incomplete": []
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "owner dark 1240x800 mid-solve",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 24,
+    "incomplete": [
+     "label-content-name-mismatch x10: div[data-n=\"1\"] [Unable to determine if the visible text is part of the accessible name] | .in[data-r=\"0\"][data-c=\"1\"] [Unable to determine if the visible text is part of the accessible name]"
+    ]
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  },
+  {
+   "label": "anonFirst dark 360x640 after tests (mid-solve)",
+   "axe": "4.14.1",
+   "wcag": {
+    "violations": [],
+    "passes": 21,
+    "incomplete": [
+     "label-content-name-mismatch x3: div[data-n=\"1\"] [Unable to determine if the visible text is part of the accessible name] | .in[data-r=\"0\"][data-c=\"1\"] [Unable to determine if the visible text is part of the accessible name]"
+    ]
+   },
+   "bestPractice": {
+    "violations": [],
+    "passes": 12
+   }
+  }
+ ],
+ "owner360touch": {
+  "label": "owner light 360x640 compact",
+  "paced20": {
+   "totalMs": 995,
+   "firstToLastDownMs": 950,
+   "letters": "PUZZLESANDCROSSWORDS",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   },
+   "activeAfter": "body"
+  },
+  "burst20": {
+   "totalMs": 640,
+   "firstToLastDownMs": 607,
+   "letters": "PUZZLESANDCROSSWORDS",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "twoThumb": {
+   "ms": 1062,
+   "letters": "THEQUICKBROWNFOXJUMP",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "gaps": [
+   {
+    "n": "Q|W gap",
+    "actionsDelta": 1,
+    "typedDelta": 1,
+    "last": "Qs",
+    "dirBefore": "A",
+    "dirAfter": "A"
+   },
+   {
+    "n": "E/D row gap",
+    "actionsDelta": 1,
+    "typedDelta": 1,
+    "last": "Ds",
+    "dirBefore": "A",
+    "dirAfter": "A"
+   },
+   {
+    "n": "kbd bottom-left",
+    "actionsDelta": 1,
+    "typedDelta": 0,
+    "last": "Ds",
+    "dirBefore": "A",
+    "dirAfter": "D"
+   },
+   {
+    "n": "row2 left edge",
+    "actionsDelta": 1,
+    "typedDelta": 1,
+    "last": "As",
+    "dirBefore": "D",
+    "dirAfter": "D"
+   }
+  ],
+  "touchActionAuto": {
+   "totalMs": 988,
+   "firstToLastDownMs": 950,
+   "letters": "PUZZLESANDCROSSWORDS",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "twoThumbPrimaryOnly": {
+   "letters": "TEUCBONOJM",
+   "n": 10,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 10,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  }
+ },
+ "owner360equiv": {
+  "onScreen": {
+   "state": {
+    "letters": "CATDO...../.#.#.#.#.#/Z........./.#.#.#.#.#/........../.#.#.#.#.#/QEND....../.#.#.#.#.#/........../.#.#.#.#.#",
+    "cur": [
+     6,
+     4
+    ],
+    "dir": "A",
+    "entry": "8A"
+   },
+   "typed": "Cs As Ts Ts Ds Os Xs Ys Zs Qs Es Ns Ds",
+   "active": "gridcell",
+   "counts": {
+    "pointerdown": 23,
+    "pointercancel": 0,
+    "keyPointer": 21,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "physical": {
+   "state": {
+    "letters": "CATDO...../.#.#.#.#.#/Z........./.#.#.#.#.#/........../.#.#.#.#.#/QEND....../.#.#.#.#.#/........../.#.#.#.#.#",
+    "cur": [
+     6,
+     4
+    ],
+    "dir": "A",
+    "entry": "8A"
+   },
+   "typed": "Cp Ap Tp Tp Dp Op Xp Yp Zp Qp Ep Np Dp",
+   "active": "gridcell",
+   "counts": {
+    "pointerdown": 2,
+    "pointercancel": 0,
+    "keyPointer": 0,
+    "keyClickFallback": 0,
+    "physHandled": 21,
+    "physIgnored": 0
+   }
+  },
+  "onScreenNoFocus": {
+   "state": {
+    "letters": "CATDO...../.#.#.#.#.#/Z........./.#.#.#.#.#/........../.#.#.#.#.#/QEND....../.#.#.#.#.#/........../.#.#.#.#.#",
+    "cur": [
+     6,
+     4
+    ],
+    "dir": "A",
+    "entry": "8A"
+   },
+   "active": "body"
+  },
+  "identical": true,
+  "sameLetters": true,
+  "mouseKeyThenPhysical": {
+   "activeAfterMouseKey": "gridcell",
+   "typed": "Ms Kp",
+   "physWorked": true
+  },
+  "physicalOffBoard": {
+   "active": "button#t-help",
+   "stateUnchanged": true,
+   "typed": 0,
+   "physIgnored": 1,
+   "physHandled": 0
+  },
+  "atClick": {
+   "typed": "Qs",
+   "clickFallback": 1,
+   "keyPointer": 0
+  },
+  "tapThenAtClick": {
+   "typed": "Qs Ws Es",
+   "clickFallback": 2,
+   "keyPointer": 1,
+   "ok": true
+  },
+  "nativeEditable": {
+   "editable": 0,
+   "inputmode": 0,
+   "keysTouchAction": "manipulation",
+   "kbdTouchAction": "manipulation",
+   "boardTouchAction": "manipulation"
+  }
+ },
+ "anonFirst360frame": [
+  360,
+  551,
+  32,
+  "{\"vScroll\":false,\"hScroll\":false,\"boardInStage\":true,\"board\":[323,323],\"docH\":551,\"frameH\":551}"
+ ],
+ "anonFirst360touch": {
+  "label": "anon first visit dark 360x640 min",
+  "paced20": {
+   "totalMs": 992,
+   "firstToLastDownMs": 950,
+   "letters": "PUZZLESANDCROSSWORDS",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   },
+   "activeAfter": "body"
+  },
+  "burst20": {
+   "totalMs": 646,
+   "firstToLastDownMs": 610,
+   "letters": "PUZZLESANDCROSSWORDS",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "twoThumb": {
+   "ms": 1054,
+   "letters": "THEQUICKBROWNFOXJUMP",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "gaps": [
+   {
+    "n": "Q|W gap",
+    "actionsDelta": 1,
+    "typedDelta": 1,
+    "last": "Qs",
+    "dirBefore": "A",
+    "dirAfter": "A"
+   },
+   {
+    "n": "E/D row gap",
+    "actionsDelta": 1,
+    "typedDelta": 1,
+    "last": "Ds",
+    "dirBefore": "A",
+    "dirAfter": "A"
+   },
+   {
+    "n": "kbd bottom-left",
+    "actionsDelta": 1,
+    "typedDelta": 0,
+    "last": "Ds",
+    "dirBefore": "A",
+    "dirAfter": "D"
+   },
+   {
+    "n": "row2 left edge",
+    "actionsDelta": 1,
+    "typedDelta": 1,
+    "last": "As",
+    "dirBefore": "D",
+    "dirAfter": "D"
+   }
+  ],
+  "touchActionAuto": {
+   "totalMs": 1003,
+   "firstToLastDownMs": 951,
+   "letters": "PUZZLESANDCROSSWORDS",
+   "n": 20,
+   "ok": true,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 20,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "twoThumbPrimaryOnly": {
+   "letters": "TEUCBONOJM",
+   "n": 10,
+   "counts": {
+    "pointerdown": 20,
+    "pointercancel": 0,
+    "keyPointer": 10,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  }
+ },
+ "anonFirst360equiv": {
+  "onScreen": {
+   "state": {
+    "letters": "CATDO...../.#.#.#.#.#/Z........./.#.#.#.#.#/........../.#.#.#.#.#/QEND....../.#.#.#.#.#/........../.#.#.#.#.#",
+    "cur": [
+     6,
+     4
+    ],
+    "dir": "A",
+    "entry": "8A"
+   },
+   "typed": "Cs As Ts Ts Ds Os Xs Ys Zs Qs Es Ns Ds",
+   "active": "gridcell",
+   "counts": {
+    "pointerdown": 23,
+    "pointercancel": 0,
+    "keyPointer": 21,
+    "keyClickFallback": 0,
+    "physHandled": 0,
+    "physIgnored": 0
+   }
+  },
+  "physical": {
+   "state": {
+    "letters": "CATDO...../.#.#.#.#.#/Z........./.#.#.#.#.#/........../.#.#.#.#.#/QEND....../.#.#.#.#.#/........../.#.#.#.#.#",
+    "cur": [
+     6,
+     4
+    ],
+    "dir": "A",
+    "entry": "8A"
+   },
+   "typed": "Cp Ap Tp Tp Dp Op Xp Yp Zp Qp Ep Np Dp",
+   "active": "gridcell",
+   "counts": {
+    "pointerdown": 2,
+    "pointercancel": 0,
+    "keyPointer": 0,
+    "keyClickFallback": 0,
+    "physHandled": 21,
+    "physIgnored": 0
+   }
+  },
+  "onScreenNoFocus": {
+   "state": {
+    "letters": "CATDO...../.#.#.#.#.#/Z........./.#.#.#.#.#/........../.#.#.#.#.#/QEND....../.#.#.#.#.#/........../.#.#.#.#.#",
+    "cur": [
+     6,
+     4
+    ],
+    "dir": "A",
+    "entry": "8A"
+   },
+   "active": "body"
+  },
+  "identical": true,
+  "sameLetters": true,
+  "mouseKeyThenPhysical": {
+   "activeAfterMouseKey": "gridcell",
+   "typed": "Ms Kp",
+   "physWorked": true
+  },
+  "physicalOffBoard": {
+   "active": "button#t-help",
+   "stateUnchanged": true,
+   "typed": 0,
+   "physIgnored": 1,
+   "physHandled": 0
+  },
+  "atClick": {
+   "typed": "Qs",
+   "clickFallback": 1,
+   "keyPointer": 0
+  },
+  "tapThenAtClick": {
+   "typed": "Qs Ws Es",
+   "clickFallback": 2,
+   "keyPointer": 1,
+   "ok": true
+  },
+  "nativeEditable": {
+   "editable": 0,
+   "inputmode": 0,
+   "keysTouchAction": "manipulation",
+   "kbdTouchAction": "manipulation",
+   "boardTouchAction": "manipulation"
+  }
+ }
+}

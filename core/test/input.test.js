@@ -464,7 +464,7 @@ test('pointer: right-click and macOS Ctrl+click give onLongPress at that cell; r
   assert.equal(m2.defaultPrevented, false); assert.deepEqual(r2.log, []);
 });
 
-test('pointer: pointercancel gives onCancel and nothing else; lostpointercapture ends the press; destroy unbinds', () => {
+test('pointer: pointercancel gives onCancel and nothing else; lostpointercapture cancels the press; destroy unbinds', () => {
   const el = board(), { log, opts } = rec();
   const ptr = I.pointer(el, opts);
   fire(el, 'pointerdown', 50, 50); fire(el, 'pointermove', 250, 50); fire(el, 'pointercancel', 250, 50); fire(el, 'pointerup', 250, 50);
@@ -474,12 +474,17 @@ test('pointer: pointercancel gives onCancel and nothing else; lostpointercapture
   const child = new Event('lostpointercapture'); Object.defineProperty(child, 'target', { value: {} }); child.pointerId = 1;
   el.dispatchEvent(child);
   fire(el, 'pointermove', 150, 50);
+  // review fix: the board's own capture lost before pointerup (removed, released, taken) is a cancel (API.md §3.5), not a
+  // commit. Browsers fire it after pointerup on a normal release, when the press is already over.
   fire(el, 'lostpointercapture', 150, 50);
   fire(el, 'pointerup', 150, 50);
+  assert.deepEqual(log, ['down 0,0', 'start 0,0', 'drag 0,1', 'cancel']);
+  log.length = 0; // the normal order, pointerup then lostpointercapture, is one clean end
+  fire(el, 'pointerdown', 50, 50); fire(el, 'pointermove', 150, 50); fire(el, 'pointerup', 150, 50); fire(el, 'lostpointercapture', 150, 50);
   assert.deepEqual(log, ['down 0,0', 'start 0,0', 'drag 0,1', 'end 0,0 0,1']);
-  // only one pointer drives the board: a second pointerId is ignored mid-press
+  // only one pointer drives the board: a second pointer (never primary while the first is down) is ignored mid-press
   log.length = 0;
-  fire(el, 'pointerdown', 50, 50); fire(el, 'pointerdown', 250, 250, { pointerId: 2 }); fire(el, 'pointerup', 250, 250, { pointerId: 2 });
+  fire(el, 'pointerdown', 50, 50); fire(el, 'pointerdown', 250, 250, { pointerId: 2, isPrimary: false }); fire(el, 'pointerup', 250, 250, { pointerId: 2, isPrimary: false });
   fire(el, 'pointerup', 50, 50);
   assert.deepEqual(log, ['down 0,0', 'tap 0,0']);
   ptr.destroy();
@@ -508,4 +513,37 @@ test('pointer: missing setPointerCapture, custom cellAt in client coordinates, t
   fire(el2, 'pointerdown', 150, 50); fire(el2, 'pointermove', 250, 50); fire(el2, 'pointerup', 250, 50);
   assert.equal(errors.length, 1); assert.match(errors[0], /a game callback threw/);
   assert.deepEqual(r2.log, ['down 0,0', 'down 0,1', 'start 0,1', 'drag 0,2', 'end 0,1 0,2'], 'input keeps working after a throw');
+});
+
+// ---- review regressions (each failed before its fix)
+test('review: a press whose pointerup was missed (no capture, released outside) neither blocks nor misfires the next press', () => {
+  const el = board({ capture: false }), { log, opts } = rec();
+  I.pointer(el, opts);
+  fire(el, 'pointerdown', 50, 50); // its pointerup happens outside the element and never arrives
+  fire(el, 'pointerdown', 250, 250); fire(el, 'pointerup', 250, 250);
+  assert.deepEqual(log, ['down 0,0', 'cancel', 'down 2,2', 'tap 2,2'], 'the stale press is cancelled; the new one taps its own cell');
+  log.length = 0; // the same for a stale drag: it is cancelled, never committed by the next press's pointerup
+  fire(el, 'pointerdown', 50, 50); fire(el, 'pointermove', 150, 50);
+  fire(el, 'pointerdown', 350, 350); fire(el, 'pointerup', 350, 350);
+  assert.deepEqual(log, ['down 0,0', 'start 0,0', 'drag 0,1', 'cancel', 'down 3,3', 'tap 3,3']);
+  log.length = 0; // a second primary of another pointer type (a finger during a mouse drag) still does not take over
+  fire(el, 'pointerdown', 50, 50); fire(el, 'pointerdown', 250, 250, { pointerId: 9, pointerType: 'touch' }); fire(el, 'pointerup', 50, 50);
+  assert.deepEqual(log, ['down 0,0', 'tap 0,0']);
+});
+
+test('review: a right-click in the middle of a left-button drag neither marks nor leaves the drag unfinished', () => {
+  const el = board(), { log, opts } = rec();
+  I.pointer(el, opts);
+  fire(el, 'pointerdown', 50, 50); fire(el, 'pointermove', 150, 50);
+  const m = fire(el, 'contextmenu', 150, 50, { button: 2 });
+  fire(el, 'pointermove', 250, 50); fire(el, 'pointerup', 250, 50);
+  assert.ok(m.defaultPrevented, 'no browser menu over the board');
+  assert.deepEqual(log, ['down 0,0', 'start 0,0', 'drag 0,1', 'drag 0,2', 'end 0,0 0,1 0,2'], 'the drag ends with onDragEnd');
+});
+
+test('review: pointer() without cellAt or integer rows/cols is a programmer error (TypeError), not a silent dead board', () => {
+  assert.throws(() => I.pointer(board(), {}), /PZ\.input\.pointer: give cellAt\(x, y\) or integer rows and cols/);
+  assert.throws(() => I.pointer(board(), { rows: 3 }), TypeError);
+  assert.throws(() => I.pointer(board(), { rows: 3, cols: 2.5 }), TypeError);
+  assert.doesNotThrow(() => I.pointer(board(), { cellAt: () => null }));
 });

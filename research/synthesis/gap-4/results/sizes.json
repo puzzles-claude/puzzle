@@ -1,0 +1,1260 @@
+{
+ "coreSrc": "/tmp/claude-0/s/745098434361/scratchpad/gap4/snap",
+ "measured": "2026-12-10T12:47:16.894Z",
+ "modules": {
+  "config": {
+   "sha256_16": "a191bcbb4e87e080",
+   "header": 1357,
+   "raw": {
+    "raw": 16332,
+    "lines": 255,
+    "gzip": 6582,
+    "brotli": 5744
+   },
+   "stripped": {
+    "raw": 13401,
+    "lines": 231,
+    "gzip": 5230,
+    "brotli": 4586
+   },
+   "terser": {
+    "raw": 9226,
+    "lines": 1,
+    "gzip": 4339,
+    "brotli": 3814
+   },
+   "terserLines": {
+    "raw": 9252,
+    "lines": 101,
+    "gzip": 4370,
+    "brotli": 3852
+   },
+   "esbuild": 9294,
+   "tokens": {
+    "raw": {
+     "chars": 16321,
+     "div4": 4080,
+     "legacyClaude": 5220,
+     "o200k": 4736
+    },
+    "stripped": {
+     "chars": 13397,
+     "div4": 3349,
+     "legacyClaude": 4423,
+     "o200k": 3968
+    },
+    "terser": {
+     "chars": 9222,
+     "div4": 2306,
+     "legacyClaude": 3824,
+     "o200k": 3080
+    }
+   }
+  },
+  "rng": {
+   "sha256_16": "86d851ad53cd10d4",
+   "header": 797,
+   "raw": {
+    "raw": 15720,
+    "lines": 262,
+    "gzip": 6446,
+    "brotli": 5675
+   },
+   "stripped": {
+    "raw": 12431,
+    "lines": 236,
+    "gzip": 4742,
+    "brotli": 4212
+   },
+   "terser": {
+    "raw": 8119,
+    "lines": 1,
+    "gzip": 3800,
+    "brotli": 3427
+   },
+   "terserLines": {
+    "raw": 8138,
+    "lines": 96,
+    "gzip": 3824,
+    "brotli": 3455
+   },
+   "esbuild": 8133,
+   "tokens": {
+    "raw": {
+     "chars": 15717,
+     "div4": 3929,
+     "legacyClaude": 5171,
+     "o200k": 4906
+    },
+    "stripped": {
+     "chars": 12431,
+     "div4": 3108,
+     "legacyClaude": 4235,
+     "o200k": 3983
+    },
+    "terser": {
+     "chars": 8119,
+     "div4": 2030,
+     "legacyClaude": 3602,
+     "o200k": 2975
+    }
+   }
+  },
+  "state": {
+   "sha256_16": "f897066420e839e4",
+   "header": 1405,
+   "raw": {
+    "raw": 28912,
+    "lines": 443,
+    "gzip": 10066,
+    "brotli": 8961
+   },
+   "stripped": {
+    "raw": 23789,
+    "lines": 404,
+    "gzip": 7827,
+    "brotli": 7026
+   },
+   "terser": {
+    "raw": 15035,
+    "lines": 1,
+    "gzip": 6311,
+    "brotli": 5740
+   },
+   "terserLines": {
+    "raw": 15070,
+    "lines": 189,
+    "gzip": 6353,
+    "brotli": 5780
+   },
+   "esbuild": 15155,
+   "tokens": {
+    "raw": {
+     "chars": 28907,
+     "div4": 7227,
+     "legacyClaude": 8783,
+     "o200k": 8255
+    },
+    "stripped": {
+     "chars": 23789,
+     "div4": 5947,
+     "legacyClaude": 7505,
+     "o200k": 6989
+    },
+    "terser": {
+     "chars": 15035,
+     "div4": 3759,
+     "legacyClaude": 6517,
+     "o200k": 5308
+    }
+   }
+  },
+  "theme": {
+   "sha256_16": "0887176948e40889",
+   "header": 1233,
+   "raw": {
+    "raw": 19853,
+    "lines": 254,
+    "gzip": 8368,
+    "brotli": 7330
+   },
+   "stripped": {
+    "raw": 15666,
+    "lines": 228,
+    "gzip": 6301,
+    "brotli": 5614
+   },
+   "terser": {
+    "raw": 10777,
+    "lines": 1,
+    "gzip": 5192,
+    "brotli": 4647
+   },
+   "terserLines": {
+    "raw": 10805,
+    "lines": 107,
+    "gzip": 5221,
+    "brotli": 4679
+   },
+   "esbuild": 10971,
+   "tokens": {
+    "raw": {
+     "chars": 19847,
+     "div4": 4962,
+     "legacyClaude": 7235,
+     "o200k": 7090
+    },
+    "stripped": {
+     "chars": 15666,
+     "div4": 3917,
+     "legacyClaude": 6083,
+     "o200k": 5942
+    },
+    "terser": {
+     "chars": 10777,
+     "div4": 2694,
+     "legacyClaude": 5054,
+     "o200k": 4270
+    }
+   }
+  },
+  "input": {
+   "sha256_16": "976d098e118fc4c8",
+   "header": 1786,
+   "raw": {
+    "raw": 38648,
+    "lines": 562,
+    "gzip": 13697,
+    "brotli": 12090
+   },
+   "stripped": {
+    "raw": 32164,
+    "lines": 509,
+    "gzip": 10698,
+    "brotli": 9572
+   },
+   "terser": {
+    "raw": 21650,
+    "lines": 1,
+    "gzip": 9039,
+    "brotli": 8134
+   },
+   "terserLines": {
+    "raw": 21697,
+    "lines": 242,
+    "gzip": 9095,
+    "brotli": 8183
+   },
+   "esbuild": 21764,
+   "tokens": {
+    "raw": {
+     "chars": 38638,
+     "div4": 9660,
+     "legacyClaude": 12730,
+     "o200k": 11785
+    },
+    "stripped": {
+     "chars": 32163,
+     "div4": 8041,
+     "legacyClaude": 11013,
+     "o200k": 10089
+    },
+    "terser": {
+     "chars": 21649,
+     "div4": 5412,
+     "legacyClaude": 9587,
+     "o200k": 7666
+    }
+   }
+  },
+  "feel": {
+   "sha256_16": "9acbbddc87229359",
+   "header": 1203,
+   "raw": {
+    "raw": 22945,
+    "lines": 327,
+    "gzip": 8923,
+    "brotli": 7885
+   },
+   "stripped": {
+    "raw": 18818,
+    "lines": 304,
+    "gzip": 6908,
+    "brotli": 6138
+   },
+   "terser": {
+    "raw": 12258,
+    "lines": 1,
+    "gzip": 5574,
+    "brotli": 5047
+   },
+   "terserLines": {
+    "raw": 12296,
+    "lines": 143,
+    "gzip": 5622,
+    "brotli": 5119
+   },
+   "esbuild": 12325,
+   "tokens": {
+    "raw": {
+     "chars": 22943,
+     "div4": 5736,
+     "legacyClaude": 7548,
+     "o200k": 7312
+    },
+    "stripped": {
+     "chars": 18818,
+     "div4": 4705,
+     "legacyClaude": 6452,
+     "o200k": 6236
+    },
+    "terser": {
+     "chars": 12258,
+     "div4": 3065,
+     "legacyClaude": 5624,
+     "o200k": 4607
+    }
+   }
+  },
+  "shell": {
+   "sha256_16": "d81aae052faf6e72",
+   "header": 1729,
+   "raw": {
+    "raw": 37293,
+    "lines": 476,
+    "gzip": 13348,
+    "brotli": 11826
+   },
+   "stripped": {
+    "raw": 32656,
+    "lines": 436,
+    "gzip": 11166,
+    "brotli": 10002
+   },
+   "terser": {
+    "raw": 23621,
+    "lines": 1,
+    "gzip": 9544,
+    "brotli": 8519
+   },
+   "terserLines": {
+    "raw": 23678,
+    "lines": 189,
+    "gzip": 9612,
+    "brotli": 8605
+   },
+   "esbuild": 23787,
+   "tokens": {
+    "raw": {
+     "chars": 37274,
+     "div4": 9319,
+     "legacyClaude": 12159,
+     "o200k": 11259
+    },
+    "stripped": {
+     "chars": 32642,
+     "div4": 8161,
+     "legacyClaude": 10969,
+     "o200k": 10090
+    },
+    "terser": {
+     "chars": 23595,
+     "div4": 5899,
+     "legacyClaude": 9583,
+     "o200k": 8089
+    }
+   }
+  }
+ },
+ "bundles": {
+  "full": {
+   "raw": {
+    "raw": 179709,
+    "lines": 2585,
+    "gzip": 62225,
+    "brotli": 53284
+   },
+   "stripped": {
+    "raw": 148925,
+    "lines": 2348,
+    "gzip": 48450,
+    "brotli": 41885
+   },
+   "terser": {
+    "raw": 100672,
+    "lines": 1,
+    "gzip": 39222,
+    "brotli": 34712
+   },
+   "terserLines": {
+    "raw": 100922,
+    "lines": 1055,
+    "gzip": 39550,
+    "brotli": 34986
+   },
+   "esbuild": 102298,
+   "tokens": {
+    "raw": {
+     "chars": 179653,
+     "div4": 44913,
+     "legacyClaude": 58852,
+     "o200k": 55349
+    },
+    "stripped": {
+     "chars": 148906,
+     "div4": 37227,
+     "legacyClaude": 50680,
+     "o200k": 47297
+    },
+    "terser": {
+     "chars": 100641,
+     "div4": 25160,
+     "legacyClaude": 43777,
+     "o200k": 35971
+    }
+   },
+   "headers": 9510,
+   "sameApiAfterMinify": true
+  },
+  "apiIndex": {
+   "raw": {
+    "raw": 9516,
+    "lines": 108,
+    "gzip": 4061,
+    "brotli": 3495
+   },
+   "tokens": {
+    "chars": 9497,
+    "div4": 2374,
+    "legacyClaude": 2959,
+    "o200k": 2676
+   }
+  }
+ },
+ "games": {
+  "base-4.1": {
+   "asked": {
+    "config": [
+     "check",
+     "guard",
+     "ready",
+     "qa",
+     "load"
+    ],
+    "rng": [
+     "seed",
+     "daily",
+     "code",
+     "route",
+     "create"
+    ],
+    "state": [
+     "history",
+     "store",
+     "prefs",
+     "boot"
+    ],
+    "theme": [
+     "init",
+     "tokens",
+     "audit"
+    ],
+    "input": [
+     "announce",
+     "grid"
+    ],
+    "feel": [
+     "win",
+     "ripple",
+     "play",
+     "init",
+     "timer",
+     "formatTime"
+    ],
+    "shell": [
+     "init",
+     "shareText"
+    ]
+   },
+   "addedByCrossModuleCalls": {
+    "config": [],
+    "rng": [],
+    "state": [
+     "storage"
+    ],
+    "theme": [
+     "color",
+     "reducedMotion"
+    ],
+    "input": [
+     "helpText"
+    ],
+    "feel": [
+     "haptic"
+    ],
+    "shell": []
+   },
+   "perModule": {
+    "config": {
+     "raw": 15986,
+     "keptOfAll": "34/35 units"
+    },
+    "rng": {
+     "raw": 10862,
+     "keptOfAll": "29/35 units"
+    },
+    "state": {
+     "raw": 24323,
+     "keptOfAll": "29/35 units"
+    },
+    "theme": {
+     "raw": 19170,
+     "keptOfAll": "55/58 units"
+    },
+    "input": {
+     "raw": 38397,
+     "keptOfAll": "35/36 units"
+    },
+    "feel": {
+     "raw": 19804,
+     "keptOfAll": "41/50 units"
+    },
+    "shell": {
+     "raw": 37234,
+     "keptOfAll": "31/31 units"
+    }
+   },
+   "droppedUnits": {
+    "config": [
+     {
+      "names": "empty",
+      "bytes": 318
+     }
+    ],
+    "rng": [
+     {
+      "names": "link",
+      "bytes": 327
+     },
+     {
+      "names": "drive",
+      "bytes": 789
+     },
+     {
+      "names": "copy",
+      "bytes": 83
+     },
+     {
+      "names": "script",
+      "bytes": 407
+     },
+     {
+      "names": "offThread",
+      "bytes": 2685
+     },
+     {
+      "names": "restore,hash",
+      "bytes": 99
+     }
+    ],
+    "state": [
+     {
+      "names": "fnv",
+      "bytes": 155
+     },
+     {
+      "names": "exportCode",
+      "bytes": 372
+     },
+     {
+      "names": "importCode",
+      "bytes": 871
+     },
+     {
+      "names": "streak",
+      "bytes": 1362
+     },
+     {
+      "names": "B36",
+      "bytes": 51
+     },
+     {
+      "names": "cells",
+      "bytes": 1369
+     }
+    ],
+    "theme": [
+     {
+      "names": "subscribe",
+      "bytes": 158
+     },
+     {
+      "names": "upTo",
+      "bytes": 72
+     },
+     {
+      "names": "TOKENS",
+      "bytes": 325
+     }
+    ],
+    "input": [
+     {
+      "names": "mirror",
+      "bytes": 106
+     }
+    ],
+    "feel": [
+     {
+      "names": "state",
+      "bytes": 195
+     },
+     {
+      "names": "unlock",
+      "bytes": 176
+     },
+     {
+      "names": "motion",
+      "bytes": 402
+     },
+     {
+      "names": "pop",
+      "bytes": 102
+     },
+     {
+      "names": "PULSE",
+      "bytes": 180
+     },
+     {
+      "names": "pulse",
+      "bytes": 122
+     },
+     {
+      "names": "flashes",
+      "bytes": 30
+     },
+     {
+      "names": "shake",
+      "bytes": 784
+     },
+     {
+      "names": "flip",
+      "bytes": 868
+     }
+    ],
+    "shell": []
+   },
+   "missingAfterLoad": [],
+   "raw": {
+    "raw": 165782,
+    "lines": 2371,
+    "gzip": 57655,
+    "brotli": 49335
+   },
+   "stripped": {
+    "raw": 136792,
+    "lines": 2142,
+    "gzip": 44761,
+    "brotli": 38598
+   },
+   "terser": {
+    "raw": 92368,
+    "lines": 1,
+    "gzip": 36043,
+    "brotli": 31961
+   },
+   "terserLines": {
+    "raw": 92601,
+    "lines": 973,
+    "gzip": 36346,
+    "brotli": 32223
+   },
+   "esbuild": 93826,
+   "tokens": {
+    "raw": {
+     "chars": 165726,
+     "div4": 41432,
+     "legacyClaude": 54481,
+     "o200k": 51200
+    },
+    "stripped": {
+     "chars": 136773,
+     "div4": 34193,
+     "legacyClaude": 46754,
+     "o200k": 43603
+    },
+    "terser": {
+     "chars": 92337,
+     "div4": 23084,
+     "legacyClaude": 40302,
+     "o200k": 33093
+    }
+   }
+  },
+  "lantern-beds": {
+   "asked": {
+    "config": [
+     "check",
+     "guard",
+     "ready",
+     "qa",
+     "load"
+    ],
+    "rng": [
+     "seed",
+     "daily",
+     "code",
+     "route",
+     "create",
+     "offThread"
+    ],
+    "state": [
+     "history",
+     "store",
+     "prefs",
+     "boot",
+     "cells",
+     "streak"
+    ],
+    "theme": [
+     "init",
+     "tokens",
+     "audit"
+    ],
+    "input": [
+     "announce",
+     "grid",
+     "pointer",
+     "cellLabel",
+     "keyIntent",
+     "moveCursor",
+     "lineSummary",
+     "cellsOnLine"
+    ],
+    "feel": [
+     "win",
+     "ripple",
+     "play",
+     "init",
+     "timer",
+     "formatTime",
+     "pop"
+    ],
+    "shell": [
+     "init",
+     "shareText",
+     "shareGrid"
+    ]
+   },
+   "addedByCrossModuleCalls": {
+    "config": [],
+    "rng": [],
+    "state": [
+     "storage"
+    ],
+    "theme": [
+     "color",
+     "reducedMotion"
+    ],
+    "input": [
+     "helpText"
+    ],
+    "feel": [
+     "haptic"
+    ],
+    "shell": []
+   },
+   "perModule": {
+    "config": {
+     "raw": 15986,
+     "keptOfAll": "34/35 units"
+    },
+    "rng": {
+     "raw": 15267,
+     "keptOfAll": "33/35 units"
+    },
+    "state": {
+     "raw": 27339,
+     "keptOfAll": "32/35 units"
+    },
+    "theme": {
+     "raw": 19170,
+     "keptOfAll": "55/58 units"
+    },
+    "input": {
+     "raw": 38466,
+     "keptOfAll": "35/36 units"
+    },
+    "feel": {
+     "raw": 19914,
+     "keptOfAll": "42/50 units"
+    },
+    "shell": {
+     "raw": 37245,
+     "keptOfAll": "31/31 units"
+    }
+   },
+   "droppedUnits": {
+    "config": [
+     {
+      "names": "empty",
+      "bytes": 318
+     }
+    ],
+    "rng": [
+     {
+      "names": "link",
+      "bytes": 327
+     },
+     {
+      "names": "restore,hash",
+      "bytes": 99
+     }
+    ],
+    "state": [
+     {
+      "names": "fnv",
+      "bytes": 155
+     },
+     {
+      "names": "exportCode",
+      "bytes": 372
+     },
+     {
+      "names": "importCode",
+      "bytes": 871
+     }
+    ],
+    "theme": [
+     {
+      "names": "subscribe",
+      "bytes": 158
+     },
+     {
+      "names": "upTo",
+      "bytes": 72
+     },
+     {
+      "names": "TOKENS",
+      "bytes": 325
+     }
+    ],
+    "input": [
+     {
+      "names": "mirror",
+      "bytes": 106
+     }
+    ],
+    "feel": [
+     {
+      "names": "state",
+      "bytes": 195
+     },
+     {
+      "names": "unlock",
+      "bytes": 176
+     },
+     {
+      "names": "motion",
+      "bytes": 402
+     },
+     {
+      "names": "PULSE",
+      "bytes": 180
+     },
+     {
+      "names": "pulse",
+      "bytes": 122
+     },
+     {
+      "names": "flashes",
+      "bytes": 30
+     },
+     {
+      "names": "shake",
+      "bytes": 784
+     },
+     {
+      "names": "flip",
+      "bytes": 868
+     }
+    ],
+    "shell": []
+   },
+   "missingAfterLoad": [],
+   "raw": {
+    "raw": 173393,
+    "lines": 2496,
+    "gzip": 60247,
+    "brotli": 51554
+   },
+   "stripped": {
+    "raw": 143143,
+    "lines": 2260,
+    "gzip": 46765,
+    "brotli": 40312
+   },
+   "terser": {
+    "raw": 96470,
+    "lines": 1,
+    "gzip": 37616,
+    "brotli": 33412
+   },
+   "terserLines": {
+    "raw": 96711,
+    "lines": 1016,
+    "gzip": 37908,
+    "brotli": 33658
+   },
+   "esbuild": 97888,
+   "tokens": {
+    "raw": {
+     "chars": 173337,
+     "div4": 43334,
+     "legacyClaude": 56811,
+     "o200k": 53436
+    },
+    "stripped": {
+     "chars": 143124,
+     "div4": 35781,
+     "legacyClaude": 48768,
+     "o200k": 45517
+    },
+    "terser": {
+     "chars": 96439,
+     "div4": 24110,
+     "legacyClaude": 42031,
+     "o200k": 34517
+    }
+   }
+  },
+  "crossing-notes": {
+   "asked": {
+    "config": [
+     "check",
+     "guard",
+     "ready",
+     "qa",
+     "load"
+    ],
+    "rng": [
+     "seed",
+     "daily",
+     "code",
+     "route",
+     "create",
+     "offThread"
+    ],
+    "state": [
+     "history",
+     "store",
+     "prefs",
+     "boot"
+    ],
+    "theme": [
+     "init",
+     "tokens",
+     "audit"
+    ],
+    "input": [
+     "announce",
+     "grid"
+    ],
+    "feel": [
+     "win",
+     "ripple",
+     "play",
+     "init",
+     "timer",
+     "formatTime",
+     "pop"
+    ],
+    "shell": [
+     "init",
+     "shareText"
+    ]
+   },
+   "addedByCrossModuleCalls": {
+    "config": [],
+    "rng": [],
+    "state": [
+     "storage"
+    ],
+    "theme": [
+     "color",
+     "reducedMotion"
+    ],
+    "input": [
+     "helpText"
+    ],
+    "feel": [
+     "haptic"
+    ],
+    "shell": []
+   },
+   "perModule": {
+    "config": {
+     "raw": 15986,
+     "keptOfAll": "34/35 units"
+    },
+    "rng": {
+     "raw": 15267,
+     "keptOfAll": "33/35 units"
+    },
+    "state": {
+     "raw": 24323,
+     "keptOfAll": "29/35 units"
+    },
+    "theme": {
+     "raw": 19170,
+     "keptOfAll": "55/58 units"
+    },
+    "input": {
+     "raw": 38397,
+     "keptOfAll": "35/36 units"
+    },
+    "feel": {
+     "raw": 19914,
+     "keptOfAll": "42/50 units"
+    },
+    "shell": {
+     "raw": 37234,
+     "keptOfAll": "31/31 units"
+    }
+   },
+   "droppedUnits": {
+    "config": [
+     {
+      "names": "empty",
+      "bytes": 318
+     }
+    ],
+    "rng": [
+     {
+      "names": "link",
+      "bytes": 327
+     },
+     {
+      "names": "restore,hash",
+      "bytes": 99
+     }
+    ],
+    "state": [
+     {
+      "names": "fnv",
+      "bytes": 155
+     },
+     {
+      "names": "exportCode",
+      "bytes": 372
+     },
+     {
+      "names": "importCode",
+      "bytes": 871
+     },
+     {
+      "names": "streak",
+      "bytes": 1362
+     },
+     {
+      "names": "B36",
+      "bytes": 51
+     },
+     {
+      "names": "cells",
+      "bytes": 1369
+     }
+    ],
+    "theme": [
+     {
+      "names": "subscribe",
+      "bytes": 158
+     },
+     {
+      "names": "upTo",
+      "bytes": 72
+     },
+     {
+      "names": "TOKENS",
+      "bytes": 325
+     }
+    ],
+    "input": [
+     {
+      "names": "mirror",
+      "bytes": 106
+     }
+    ],
+    "feel": [
+     {
+      "names": "state",
+      "bytes": 195
+     },
+     {
+      "names": "unlock",
+      "bytes": 176
+     },
+     {
+      "names": "motion",
+      "bytes": 402
+     },
+     {
+      "names": "PULSE",
+      "bytes": 180
+     },
+     {
+      "names": "pulse",
+      "bytes": 122
+     },
+     {
+      "names": "flashes",
+      "bytes": 30
+     },
+     {
+      "names": "shake",
+      "bytes": 784
+     },
+     {
+      "names": "flip",
+      "bytes": 868
+     }
+    ],
+    "shell": []
+   },
+   "missingAfterLoad": [],
+   "raw": {
+    "raw": 170297,
+    "lines": 2447,
+    "gzip": 59176,
+    "brotli": 50659
+   },
+   "stripped": {
+    "raw": 140419,
+    "lines": 2213,
+    "gzip": 45877,
+    "brotli": 39614
+   },
+   "terser": {
+    "raw": 94594,
+    "lines": 1,
+    "gzip": 36901,
+    "brotli": 32706
+   },
+   "terserLines": {
+    "raw": 94831,
+    "lines": 995,
+    "gzip": 37191,
+    "brotli": 32979
+   },
+   "esbuild": 96055,
+   "tokens": {
+    "raw": {
+     "chars": 170241,
+     "div4": 42560,
+     "legacyClaude": 55824,
+     "o200k": 52469
+    },
+    "stripped": {
+     "chars": 140400,
+     "div4": 35100,
+     "legacyClaude": 47880,
+     "o200k": 44652
+    },
+    "terser": {
+     "chars": 94563,
+     "div4": 23641,
+     "legacyClaude": 41239,
+     "o200k": 33860
+    }
+   }
+  }
+ },
+ "kits": {
+  "lantern-kit (gap-2)": {
+   "file": "research/synthesis/gap-2/lantern-kit.js",
+   "raw": {
+    "raw": 34377,
+    "lines": 612,
+    "gzip": 10487,
+    "brotli": 9392
+   },
+   "stripped": {
+    "raw": 28967,
+    "lines": 551,
+    "gzip": 8413,
+    "brotli": 7587
+   },
+   "terser": {
+    "raw": 17019,
+    "lines": 1,
+    "gzip": 6879,
+    "brotli": 6217
+   },
+   "tokens": {
+    "chars": 34368,
+    "div4": 8592,
+    "legacyClaude": 11072,
+    "o200k": 10608
+   }
+  },
+  "crossing-layout (gap-1)": {
+   "file": "research/synthesis/gap-1/crossing-layout.js",
+   "raw": {
+    "raw": 39015,
+    "lines": 715,
+    "gzip": 12810,
+    "brotli": 11315
+   },
+   "stripped": {
+    "raw": 33524,
+    "lines": 627,
+    "gzip": 10721,
+    "brotli": 9509
+   },
+   "terser": {
+    "raw": 23134,
+    "lines": 40,
+    "gzip": 9134,
+    "brotli": 8171
+   },
+   "tokens": {
+    "chars": 38996,
+    "div4": 9749,
+    "legacyClaude": 13239,
+    "o200k": 12240
+   }
+  },
+  "USE gift/pack code": {
+   "file": "research/product/use-cases-workplace-education-gifts.code.js",
+   "raw": {
+    "raw": 12736,
+    "lines": 218,
+    "gzip": 5098,
+    "brotli": 4460
+   },
+   "stripped": {
+    "raw": 11081,
+    "lines": 186,
+    "gzip": 4353,
+    "brotli": 3811
+   },
+   "terser": {
+    "raw": 8722,
+    "lines": 11,
+    "gzip": 3924,
+    "brotli": 3446
+   },
+   "tokens": {
+    "chars": 12702,
+    "div4": 3176,
+    "legacyClaude": 4177,
+    "o200k": 3815
+   }
+  },
+  "remix-mini page (whole)": {
+   "file": "probes/remix-mini/index.html",
+   "raw": {
+    "raw": 28349,
+    "lines": 306,
+    "gzip": 11001,
+    "brotli": 9562
+   },
+   "stripped": null,
+   "terser": null,
+   "tokens": {
+    "chars": 28349,
+    "div4": 7087,
+    "legacyClaude": 9620,
+    "o200k": 8811
+   }
+  }
+ },
+ "coreHashes": {
+  "config": "a191bcbb4e87e080",
+  "rng": "86d851ad53cd10d4",
+  "state": "f897066420e839e4",
+  "theme": "0887176948e40889",
+  "input": "976d098e118fc4c8",
+  "feel": "9acbbddc87229359",
+  "shell": "d81aae052faf6e72"
+ }
+}

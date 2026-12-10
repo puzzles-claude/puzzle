@@ -220,7 +220,7 @@
    "seed": "cn:g1:193a915b:1",
    "digest": null,
    "errors": [
-    "CONFIG.puzzles[0].entries[8].answer: FLAVORED did not fit in a 10x12 grid (best layout placed 11 of 12 entries); fix: remove 1 entry, use shorter answers, or allow a larger grid."
+    "CONFIG.puzzles[0].entries[7].answer: DIVAN did not fit in a 10x12 grid (best layout placed 11 of 12 entries); fix: remove 1 entry, use shorter answers, or allow a larger grid."
    ],
    "picture": null
   },

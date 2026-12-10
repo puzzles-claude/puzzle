@@ -1,0 +1,80 @@
+{
+ "r1-space": {
+  "hunks": 21,
+  "hunkUniqueInBase": 21,
+  "lines": 59,
+  "lineUniqueInBase": 59,
+  "fat-full": {
+   "hunksStillUnique": 21,
+   "linesStillUnique": 59,
+   "linesBroken": []
+  },
+  "fat-headers-kept": {
+   "hunksStillUnique": 21,
+   "linesStillUnique": 59,
+   "linesBroken": []
+  },
+  "fat-min": {
+   "hunksStillUnique": 21,
+   "linesStillUnique": 59,
+   "linesBroken": []
+  },
+  "fat-lantern-subset": {
+   "hunksStillUnique": 21,
+   "linesStillUnique": 59,
+   "linesBroken": []
+  }
+ },
+ "r2-spanish": {
+  "hunks": 18,
+  "hunkUniqueInBase": 18,
+  "lines": 75,
+  "lineUniqueInBase": 75,
+  "fat-full": {
+   "hunksStillUnique": 18,
+   "linesStillUnique": 75,
+   "linesBroken": []
+  },
+  "fat-headers-kept": {
+   "hunksStillUnique": 18,
+   "linesStillUnique": 75,
+   "linesBroken": []
+  },
+  "fat-min": {
+   "hunksStillUnique": 18,
+   "linesStillUnique": 75,
+   "linesBroken": []
+  },
+  "fat-lantern-subset": {
+   "hunksStillUnique": 18,
+   "linesStillUnique": 75,
+   "linesBroken": []
+  }
+ },
+ "r3-timer": {
+  "hunks": 20,
+  "hunkUniqueInBase": 20,
+  "lines": 57,
+  "lineUniqueInBase": 57,
+  "fat-full": {
+   "hunksStillUnique": 20,
+   "linesStillUnique": 57,
+   "linesBroken": []
+  },
+  "fat-headers-kept": {
+   "hunksStillUnique": 20,
+   "linesStillUnique": 57,
+   "linesBroken": []
+  },
+  "fat-min": {
+   "hunksStillUnique": 20,
+   "linesStillUnique": 57,
+   "linesBroken": []
+  },
+  "fat-lantern-subset": {
+   "hunksStillUnique": 20,
+   "linesStillUnique": 57,
+   "linesBroken": []
+  }
+ }
+}

@@ -29,11 +29,12 @@ function serve() {
     const file = path.join(CORE, rel);
     if (!file.startsWith(CORE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end('not found'); }
     const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' }[path.extname(file)] || 'application/octet-stream';
-    res.writeHead(200, { 'content-type': type, 'content-security-policy': CSP, 'cache-control': 'no-store' });
+    // the artifact frame does not allow focus-without-user-activation (probe-runtime.md #49): same here
+    res.writeHead(200, { 'content-type': type, 'content-security-policy': CSP, 'permissions-policy': 'focus-without-user-activation=()', 'cache-control': 'no-store' });
     res.end(fs.readFileSync(file));
   });
   const listen = (port) => new Promise((ok, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', () => ok(server)); });
-  return listen(5861).catch(() => listen(0));
+  return listen(5861).catch(() => listen(5862)); // shell's own port pair (API.md §0) only
 }
 
 const results = [];
@@ -426,6 +427,62 @@ const SPY = `window.__forbidden = [];
       await page.keyboard.press('Escape');
       assert.equal(await result(page), false);
       assert.equal(await active(page), 'help');
+      await page.done();
+    });
+
+    await check('review: no fresh user activation (viewer frame policy): dialogs still take focus, native and fallback; Escape returns it', async () => {
+      for (const fallback of [false, true]) {
+        const page = await open({ init: () => { // as long after the last click, when transient activation has run out
+          Object.defineProperty(Navigator.prototype, 'userActivation', { get: () => ({ isActive: false, hasBeenActive: true }), configurable: true });
+        } });
+        if (fallback) await page.evaluate(() => { delete HTMLDialogElement.prototype.showModal; });
+        assert.equal(await page.evaluate(() => document.featurePolicy.allowsFeature('focus-without-user-activation')), false, 'policy as in the frame');
+        const tag = fallback ? 'fallback' : 'native';
+        await page.focus('[data-pz-action=undo]');
+        await page.evaluate(() => __fx.run('ask', 'Start again?', { ok: 'Yes' }));
+        await page.locator('dialog').waitFor();
+        assert.equal(await active(page), 'Yes', tag + ': focus on OK');
+        await page.keyboard.press('Escape');
+        assert.equal(await result(page), false, tag + ': Escape answers');
+        assert.equal(await active(page), 'undo', tag + ': focus back on the opener');
+        await page.evaluate(() => __fx.run('win', { share: 'x', next: { run() {} } }));
+        await page.locator('dialog').waitFor();
+        assert.equal(await active(page), 'next', tag + ': win focus on Next');
+        await page.keyboard.press('Escape');
+        assert.equal(await result(page), 'close');
+        await page.done();
+      }
+    });
+
+    await check('review: help with a long body on a 360x640 phone opens at the top, heading in view and focused', async () => {
+      const body = Array.from({ length: 8 }, (_, i) => 'Rule ' + (i + 1) + ': tap a light to switch it and its four neighbours. Turn every light on to win.');
+      const page = await open({ viewport: { width: 360, height: 640 }, build: { shell: { help: { title: 'How to play', body, controls: { values: ['1', '2'], drag: 'paint', commands: { undo: true } } } } } });
+      await page.click('[data-pz-action=help]');
+      const d = page.getByRole('dialog', { name: 'How to play' });
+      await d.waitFor();
+      const m = await page.evaluate(() => { const dl = document.querySelector('dialog'), h = dl.querySelector('h2');
+        return { scroll: dl.scrollTop, overflow: dl.scrollHeight > dl.clientHeight, top: h.getBoundingClientRect().top, focused: document.activeElement === h }; });
+      assert.ok(m.overflow, 'the body is long enough to scroll');
+      assert.equal(m.scroll, 0, 'opens at the top');
+      assert.ok(m.top >= 0, 'heading in view');
+      assert.ok(m.focused, 'focus on the heading (APG: long content)');
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => !!document.activeElement.closest('dialog')), true, 'Tab stays in the dialog');
+      await axe(page, 'long help');
+      await page.keyboard.press('Escape');
+      await d.waitFor({ state: 'detached' });
+      assert.equal(await active(page), 'help');
+      await page.done();
+    });
+
+    await check('review: a toast with an action stays while the pointer is over it (WCAG 2.2.1)', async () => {
+      const page = await open();
+      await page.evaluate(() => __fx.shell.toast('Saved', { ms: 300, action: { label: 'Undo', run: () => __fx.log.push(['toast-undo']) } }));
+      await page.hover('[data-pz-part=toast]');
+      await sleep(700);
+      assert.equal(await page.locator('[data-pz-part=toast]').count(), 1, 'still shown while hovered');
+      await page.mouse.move(5, 5);
+      await page.locator('[data-pz-part=toast]').waitFor({ state: 'detached', timeout: 2000 });
       await page.done();
     });
 

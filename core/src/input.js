@@ -12,8 +12,9 @@
  *         extendPath(path, cell, {four, backtrack}), helpText({values, keys, drag, tap, commands}) -> string[]
  *   TEXT, DEFAULT_KEYS
  * Notes: taps act on pointerup and the click that follows is swallowed; a click with no pointer press in the last second
- *   is a screen-reader or switch tap. Board CSS vars: --pz-cols, --pz-rows, --pz-cell-size (px, measured), --pz-gap,
- *   --pz-cell-max. Overlay mode has no gaps, so cell (r, c) is drawn at (c * cell, r * cell).
+ *   is a screen-reader or switch tap. A held key moves on every repeat but acts, reads and cues once. Board CSS vars:
+ *   --pz-cols, --pz-rows, --pz-cell-size (px, measured), and --pz-gap, --pz-cell-max (read only: set them anywhere,
+ *   e.g. :root). Overlay mode has no gaps, so cell (r, c) is drawn at (c * cell, r * cell).
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * Sources: research/engineering/accessibility.grid.js + accessibility.md §3, §5, §8; html5-puzzle-engineering.dom.js
  *   (bindBoardPointer), .code.js (cellsOnLine, extendPath), .md §3; research/platform/probe-runtime.md §6
@@ -31,11 +32,12 @@
   }
   const isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
   const lc = (s) => String(s).toLowerCase();
+  const same = (p, q) => !!(p && q && p.r === q.r && p.c === q.c);
 
   const TEXT = Object.freeze({
     blank: 'blank', filled: 'filled', marked: 'marked', given: 'given', wrong: 'wrong', row: 'row', column: 'column',
     Row: 'Row', Column: 'Column', blanks: (n) => (n ? n + (n === 1 ? ' blank' : ' blanks') : 'No blanks'),
-    edge: 'Edge', cancelled: 'Stroke cancelled', noEmpty: 'No more empty cells', none: 'Not available here',
+    edge: 'Edge', cancelled: 'Stroke cancelled', blocked: "The path can't go there", noEmpty: 'No more empty cells', none: 'Not available here',
     undo: 'Undone', redo: 'Redone',
     help: Object.freeze({
       move: 'Arrow keys move one cell and stop at the edge. Home, End, Page Up and Page Down jump; Control+Home and Control+End go to the corners.',
@@ -185,9 +187,11 @@
   // ---- CSS, injected once; game CSS is unlayered and always wins
   const V = (n, f) => 'var(--pz-' + n + ',' + f + ')';
   const CSS = '@layer pz{.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
-    '.pz-grid{--pz-gap:2px;position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,2px);padding:var(--pz-gap,2px);box-sizing:border-box;' +
-    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,64px)));margin-inline:auto;color-scheme:light dark;background:' + V('board', 'Canvas') +
-    ';border-radius:' + V('radius-sm', '8px') + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
+    // --pz-gap is only read here, never set, so a game can set it on :root or any ancestor; columns always run left to
+    // right (hit-testing and "column 1" assume it, also on a dir=rtl page)
+    '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,2px);padding:var(--pz-gap,2px);box-sizing:border-box;' +
+    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,64px)));margin-inline:auto;direction:ltr;color-scheme:light dark;background:' + V('board', 'Canvas') +
+    ';border-radius:' + V('radius-sm', '8px') + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
     '[data-theme=light] .pz-grid{color-scheme:light}[data-theme=dark] .pz-grid{color-scheme:dark}' +
     '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,2px)}' +
     '.pz-cell{position:relative;aspect-ratio:1;min-width:0;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;border:1px solid ' + V('grid', 'GrayText') +
@@ -200,7 +204,8 @@
     '.pz-cell.is-filled.is-bad{color:' + V('on-fill', 'Canvas') + '}.pz-cell.is-filled.is-bad::after{background:' + V('on-fill', 'Canvas') + '}' +
     '.pz-cell.is-current{outline:2px dashed ' + V('sel-ring', 'Highlight') + ';outline-offset:-4px}' +
     '.pz-cell:focus-visible{z-index:1;outline:' + V('focus-w', '3px') + ' solid ' + V('focus', 'Highlight') + ';outline-offset:1px}' +
-    '.pz-grid.is-overlay{--pz-gap:0px;background:none}.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}' +
+    '.pz-grid.is-overlay{gap:0;padding:0;background:none}.pz-grid.is-overlay .pz-row{gap:0}' + // cell (r, c) at (c * cell, r * cell)
+    '.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}' +
     '.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}' +
     '@media (hover:hover){.pz-cell:hover{border-color:' + V('ink', 'CanvasText') + '}}' +
     '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
@@ -214,8 +219,9 @@
   // ---- pointer binder: one listener set, explicit capture, maths hit-testing (touch capture breaks pointerenter)
   function pointer(el, o = {}) {
     if (!el || typeof el.addEventListener !== 'function') throw err('pointer', 'el must be an element', el);
+    if (!o.cellAt && !(isInt(o.rows, 1, 1e4) && isInt(o.cols, 1, 1e4))) throw err('pointer', 'give cellAt(x, y) or integer rows and cols', [o.rows, o.cols]);
     let a = null, rect = null, lastType = ''; // a = the active press; lastType = the last primary pointer's type
-    const fire = (n, ...x) => call(o[n], ...x), same = (p, q) => !!(p && q && p.r === q.r && p.c === q.c);
+    const fire = (n, ...x) => call(o[n], ...x);
     const cellAt = (x, y) => {
       if (o.cellAt) return call(o.cellAt, x, y) || null;
       const b = rect || (rect = el.getBoundingClientRect()), c = Math.floor((x - b.left) / b.width * o.cols), r = Math.floor((y - b.top) / b.height * o.rows);
@@ -224,6 +230,9 @@
     if (o.touchAction !== null) el.style.touchAction = o.touchAction || 'pinch-zoom'; // pinch zoom keeps working
     function down(ev) {
       if (ev.isPrimary) lastType = ev.pointerType;
+      // A new primary press of the same pointer type means the last one was released where we could not see it (no
+      // capture): cancel it, or the next pointerup would end it and tap the old cell.
+      if (a && ev.isPrimary && ev.pointerType === a.type) end({ pointerId: a.id }, true);
       if (a || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return; // right button: contextmenu
       rect = null;
       const cell = cellAt(ev.clientX, ev.clientY);
@@ -264,20 +273,22 @@
     function menu(ev) { // right-click (and Ctrl+click on macOS) means "mark"; touch long-press has its own timer
       if (o.rightClick === false) return;
       ev.preventDefault();
-      if ((a && a.type !== 'mouse') || /touch|pen/.test(ev.pointerType || lastType)) return;
+      // ignored: a touch or pen press's own menu, and a right-click in the middle of a drag (the drag goes on)
+      if ((a && (a.type !== 'mouse' || a.drag)) || /touch|pen/.test(ev.pointerType || lastType)) return;
       rect = null;
       const cell = cellAt(ev.clientX, ev.clientY);
       if (a) a.done = true;
       if (cell) fire('onLongPress', cell, ev);
     }
+    // lostpointercapture comes after pointerup on a normal release; before it, capture was taken away: a cancel
     const on = { pointerdown: down, pointermove: move, pointerup: (e) => end(e, false), pointercancel: (e) => end(e, true),
-      lostpointercapture: (e) => { if (e.target === el) end(e, false); }, contextmenu: menu };
+      lostpointercapture: (e) => { if (e.target === el) end(e, true); }, contextmenu: menu };
     for (const t in on) el.addEventListener(t, on[t]);
     return Object.freeze({ destroy() { if (a) clearTimeout(a.timer); a = null; for (const t in on) el.removeEventListener(t, on[t]); } });
   }
 
   // ---- the board
-  const OPTS = /^(coords|coordStyle|edge|tap|drag|values|label)$/;
+  const OPTS = /^(coords|coordStyle|edge|tap|drag|values|label)$/, DRAG = [undefined, false, 'paint', 'path'];
   function grid(host, opts) {
     if (!host || !host.ownerDocument) throw err('grid', 'host must be an element', host);
     const o = Object.assign({}, opts), doc = host.ownerDocument, win = doc.defaultView || globalThis;
@@ -286,9 +297,10 @@
     if (!o.label) throw err('grid', 'label is required', o.label);
     if (!isInt(o.rows, 1, 60) || !isInt(o.cols, 1, 60)) throw err('grid', 'rows and cols must be integers 1-60', [o.rows, o.cols], RangeError);
     if (![undefined, 'dom', 'overlay'].includes(o.render)) throw err('grid', "render must be 'dom' or 'overlay'", o.render, RangeError);
-    if (![undefined, false, 'paint', 'path'].includes(o.drag)) throw err('grid', "drag must be false, 'paint' or 'path'", o.drag, RangeError);
+    if (!DRAG.includes(o.drag)) throw err('grid', "drag must be false, 'paint' or 'path'", o.drag, RangeError);
     css(doc);
     let R = o.rows, C = o.cols, cur = { r: 0, c: 0 }, cells = [], cache = [], stroke = null, geo = null, lastPtr = 0, warned = false, ro = null;
+    let pending = false, mq = null; // pending: a refresh queued by visit(); mq: the devicePixelRatio watch (overlay)
     const board = doc.createElement('div'), canvas = o.render === 'overlay' ? doc.createElement('canvas') : null;
     board.className = 'pz-grid' + (canvas ? ' is-overlay' : '');
     for (const [k, v] of [['role', 'grid'], ['aria-label', o.label], ['data-pz-board', '']]) board.setAttribute(k, v);
@@ -319,9 +331,11 @@
     }
     function refresh(list) {
       const L = lopts();
-      if (!list) { for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) patch(r, c, L); return; }
+      if (!list) { pending = false; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) patch(r, c, L); return; }
       for (const p of list) if (p && isInt(p.r, 0, R - 1) && isInt(p.c, 0, C - 1)) patch(p.r, p.c, L);
     }
+    // A fast drag can cross 30 cells in one pointermove; one refresh after the event, not one per cell (O(cells) each).
+    function refreshSoon() { if (!pending) { pending = true; queueMicrotask(() => { if (pending) refresh(); }); } }
     const invalidate = () => { for (const row of cache) row.fill(''); refresh(); };
     function build() { // the only place nodes are made; refresh() never rebuilds
       board.textContent = ''; cells = []; cache = []; geo = null;
@@ -347,6 +361,7 @@
         const was = cur, L = lopts(); cells[was.r][was.c].tabIndex = -1; cur = { r, c }; cells[r][c].tabIndex = 0;
         patch(was.r, was.c, L); patch(r, c, L); call(o.onCursor, r, c);
       }
+      if (pending) refresh(); // so the cell read on focus is current
       if (focus) cells[r][c].focus({ preventScroll: !!noScroll }); // screen readers read the focused cell
       else if (announceIt) say(label(r, c));
     }
@@ -378,10 +393,10 @@
       say(typeof m === 'string' && m ? m : label(cur.r, cur.c));
     }
     const tapName = (r, c, ev) => { const t = o.tap || 'primary'; return typeof t === 'function' ? call(t, r, c, ev) : t; };
-    function edge() {
+    function cue(name, words) { // 'edge' and 'invalid' feedback as the player chose (the edge pref): words, a sound or none
       const e = pref('edge', 'speech');
-      if (e === 'speech') say(T.edge);
-      else if (e === 'sound') call(o.onCue || ((n) => PZ.feel && PZ.feel.play(n)), 'edge');
+      if (e === 'speech') say(words);
+      else if (e === 'sound') call(o.onCue || ((n) => PZ.feel && PZ.feel.play(n)), name);
     }
     // strokes: pointer drags and Shift+Arrow share one model; onStrokeEnd commits, cancel rolls back
     function startStroke(p, kb) {
@@ -390,14 +405,15 @@
       visit(p);
       return true;
     }
-    function visit(p) {
+    function visit(p) { // -> false only when a path refuses the cell (it would cross itself or jump)
       const s = stroke;
-      if (!s) return;
-      if (o.drag === 'path') { const n = extendPath(s.path, p); if (n === s.path) return; s.path = n; }
-      else { if (s.seen.has(p.r * C + p.c)) return; s.seen.add(p.r * C + p.c); s.cells.push({ r: p.r, c: p.c }); }
+      if (!s) return true;
+      if (o.drag === 'path') { const n = extendPath(s.path, p); if (n === s.path) return same(n[n.length - 1], p); s.path = n; }
+      else { if (s.seen.has(p.r * C + p.c)) return true; s.seen.add(p.r * C + p.c); s.cells.push({ r: p.r, c: p.c }); }
       s.last = p;
       call(o.onStrokeCell, p.r, p.c, o.drag === 'path' ? s.path.slice() : undefined);
-      refresh();
+      refreshSoon();
+      return true;
     }
     function finish() {
       const s = stroke; if (!s) return null;
@@ -423,31 +439,43 @@
       } else if (name === 'help') m = cmd.help ? call(cmd.help) : helpText(Object.assign({}, o, { text: T })).join(' ');
       else if (name === 'region') m = cmd.region ? call(cmd.region, cur.r, cur.c) : T.none;
       else if (name === 'status') m = cmd.status ? call(cmd.status) : T.none;
-      else if (Object.prototype.hasOwnProperty.call(cmd, name)) { m = call(cmd[name]); refresh(); if (typeof m !== 'string' && m !== false) m = T[name]; }
+      else if (Object.prototype.hasOwnProperty.call(cmd, name)) { // a string result is said; undo/redo also say "Undone"/"Redone"
+        m = call(cmd[name]); refresh();
+        if (typeof m !== 'string') m = m !== false && (name === 'undo' || name === 'redo') ? T[name] : null;
+      }
       else if (!/^(undo|redo|check|hint)$/.test(name)) throw err('command', 'unknown command', name, RangeError);
       say(m);
     }
     function key(ev) {
       if (ev.key === 'Escape' && stroke) { ev.preventDefault(); return cancel(); }
       const it = keyIntent(ev, { values: o.values, keys: o.keys });
+      const paint = !!it && it.type === 'move' && it.paint && paintKeys();
+      if (!paint && ev.key !== 'Shift') endKb(); // any other key ends a Shift+Arrow stroke
       if (!it) return;
       ev.preventDefault(); // only keys we handle, so arrows and Space never scroll the frame; Tab still leaves
-      const paint = it.type === 'move' && it.paint && paintKeys();
-      if (!paint) endKb();
+      if (ev.repeat && (it.type === 'act' || it.type === 'read')) return; // a held key acts or reads once (no toggle storm)
       if (it.type === 'move') {
         const m = moveCursor(cur, it.to, { rows: R, cols: C, pageRows: o.pageRows });
-        if (m.edge) { if (STEP[it.to] || /^page/.test(it.to)) edge(); return; }
-        if (paint && (stroke || startStroke(cur, true))) visit(m); // paint first, so the cell read on focus is current
+        if (m.edge) { // Home or End already there is silent; a held arrow cues once, not 30 times a second
+          if (!ev.repeat && (STEP[it.to] || /^page/.test(it.to))) cue('edge', T.edge);
+          return;
+        }
+        if (paint && (stroke || startStroke(cur, true)) && !visit(m)) { // a path can't cross itself: stay on its end
+          if (!ev.repeat) cue('invalid', T.blocked);
+          return;
+        }
         go(m.r, m.c, true);
       } else if (it.type === 'act') doAct(it.name === 'primary' ? tapName(cur.r, cur.c, ev) : it.name, it.value);
       else command(it.type === 'read' ? it.what : it.name);
     }
     const onGlobalKey = (ev) => { // keys reach the frame before any click, with focus on <body> (probe-runtime §6)
       const ae = doc.activeElement;
-      if (o.globalKeys === false || ev.defaultPrevented || !board.getClientRects().length || (ae && ae !== doc.body && ae !== doc.documentElement)) return;
+      if (o.globalKeys === false || ev.defaultPrevented || (ae && ae !== doc.body && ae !== doc.documentElement)) return;
       const it = keyIntent(ev, {});
       if (!it || !(it.type === 'move' || (it.type === 'act' && it.name !== 'clear'))) return;
-      cells[cur.r][cur.c].focus(); key(ev);
+      const el = cells[cur.r][cur.c];
+      el.focus();
+      if (doc.activeElement === el) key(ev); // hidden, inert or under a modal: the cell can't take focus, so not ours
     };
     const cellOf = (t) => { const el = t && t.closest && t.closest('[data-pz-cell]'); return el && board.contains(el) ? el : null; };
     const L = {
@@ -464,6 +492,7 @@
     const stamp = () => { lastPtr = Date.now(); geo = null; };
     for (const t in L) board.addEventListener(t, L[t]);
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) board.addEventListener(t, stamp, true);
+    board.addEventListener('contextmenu', () => { geo = null; }, true); // the menu key has no press before it: measure again
     doc.addEventListener('keydown', onGlobalKey);
     setTouch();
     const ptr = pointer(board, {
@@ -471,7 +500,7 @@
       longPressMs: o.longPress === false ? 0 : 450,
       onDown: (p) => { endKb(); go(p.r, p.c, true, false, true); },
       onTap: (p, ev) => doAct(tapName(p.r, p.c, ev)),
-      onLongPress: (p) => { go(p.r, p.c, true, false, true); doAct('secondary'); },
+      onLongPress: (p) => { endKb(); go(p.r, p.c, true, false, true); doAct('secondary'); },
       onDragStart: (p) => !!o.drag && startStroke(p, false),
       onDrag: visit,
       onDragEnd: () => { const l = finish(); if (l) go(l.r, l.c, true, false, true); },
@@ -481,6 +510,15 @@
     host.append(board);
     if (typeof win.ResizeObserver === 'function') { ro = new win.ResizeObserver(() => layout()); ro.observe(board); }
     else { win.addEventListener('resize', layout); setTimeout(layout, 0); }
+    // Browser zoom or a move to another screen changes devicePixelRatio but not the board's CSS size, so the
+    // ResizeObserver stays silent and the canvas would blur: watch the resolution media query (re-armed each change).
+    function onDpr() { watchDpr(); layout(); }
+    function watchDpr() {
+      if (mq) mq.removeEventListener('change', onDpr);
+      mq = typeof win.matchMedia === 'function' ? win.matchMedia('(resolution: ' + (win.devicePixelRatio || 1) + 'dppx)') : null;
+      if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', onDpr); else mq = null;
+    }
+    if (canvas) watchDpr();
     let unsub = null;
     try { unsub = o.prefs && o.prefs.subscribe((k) => { if (k === 'coords') invalidate(); }); } catch (e) { /* prefs without subscribe */ }
 
@@ -500,6 +538,7 @@
       act: (name, value) => doAct(name, value),
       setOption(name, v) {
         if (!OPTS.test(name)) throw err('setOption', 'unknown option', name, RangeError);
+        if (name === 'drag' && !DRAG.includes(v)) throw err('setOption', "drag must be false, 'paint' or 'path'", v, RangeError);
         o[name] = v;
         if (name === 'label') board.setAttribute('aria-label', v);
         if (name === 'drag') { cancel(); setTouch(); }
@@ -512,7 +551,8 @@
         if (had) cells[cur.r][cur.c].focus({ preventScroll: true }); // rebuilt nodes: keep focus on the board
       },
       destroy() {
-        ptr.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout);
+        if (stroke) { stroke = null; call(o.onStrokeCancel); } // never leave the game's history inside a stroke; say nothing
+        ptr.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (mq) mq.removeEventListener('change', onDpr);
         doc.removeEventListener('keydown', onGlobalKey); if (typeof unsub === 'function') unsub(); board.remove();
       },
     });

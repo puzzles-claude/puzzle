@@ -1,0 +1,13 @@
+# output of smoke.js (look-YAnFqV). box = iframe [x, y, width, height] in the viewer page; frame = [innerWidth, innerHeight] inside it
+{"tier":"owner","w":360,"h":640,"box":[0,48,360,592],"frame":[360,592],"banner":"no banner text","theme":"light"}
+{"tier":"owner","w":390,"h":844,"box":[0,48,390,796],"frame":[390,796],"banner":"no banner text","theme":"light"}
+{"tier":"owner","w":1240,"h":800,"box":[0,48,1240,752],"frame":[1240,752],"banner":"no banner text","theme":"light"}
+{"tier":"anon#1","w":360,"h":640,"box":[0,89,360,551],"frame":[360,551],"banner":"banner text present"}
+{"tier":"anon#2","w":360,"h":640,"box":[0,89,360,551],"frame":[360,551],"banner":"banner text present","theme":"dark"}
+{"tier":"anon#3 hash","w":360,"h":640,"box":[0,89,360,551],"frame":[360,551],"hash":"#r10c8-abc-compact","cfgCell":32}
+{"tier":"anon#1","w":390,"h":844,"box":[0,89,390,755],"frame":[390,755],"banner":"banner text present"}
+{"tier":"anon#2","w":390,"h":844,"box":[0,89,390,755],"frame":[390,755],"banner":"banner text present","theme":"dark"}
+{"tier":"anon#3 hash","w":390,"h":844,"box":[0,89,390,755],"frame":[390,755],"hash":"#r10c8-abc-compact","cfgCell":44}
+{"tier":"anon#1","w":1240,"h":800,"box":[0,48,1240,752],"frame":[1240,752],"banner":"banner text present"}
+{"tier":"anon#2","w":1240,"h":800,"box":[0,48,1240,752],"frame":[1240,752],"banner":"banner text present","theme":"dark"}
+{"tier":"anon#3 hash","w":1240,"h":800,"box":[0,48,1240,752],"frame":[1240,752],"hash":"#r10c8-abc-compact","cfgCell":44}

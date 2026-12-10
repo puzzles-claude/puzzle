@@ -22,6 +22,9 @@ const show = (label, seed, n, regions, givens) => {
 // 0 + 1. Corrected CONFIG sample = tutorial 1: repair "aabb/aabb/ccdd/ccdd", then light 3 of its 4 lanterns.
 {
   const b = K.parseBeds('aabb/aabb/ccdd/ccdd');
+  const all = S.countSolutions(4, b.regions, 10), hs = S.humanSolve(4, b.regions);
+  console.log(`CONFIG sample aabb/aabb/ccdd/ccdd: ${all.count} solutions (col of row ${all.solutions.map((x) => '[' + Array.from(x) + ']').join(' and ')}); ` +
+    `humanSolve solved=${hs.solved} maxTier=${hs.maxTier} tierCounts=[${hs.tierCounts}]`);
   const r = K.suggestRepair(b.n, b.regions, { where: 'CONFIG.puzzles[0].beds', letters: b.letters });
   console.log('CONFIG sample check(): ' + r.message);
   const fixed = K.applyMoves(4, b.regions, r.moves, b.letters);

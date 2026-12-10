@@ -1,0 +1,462 @@
+{
+ "measured": "2026-12-10T12:49:31.550Z",
+ "pages": {
+  "base": {
+   "raw": 28349,
+   "lines": 306,
+   "gzip": 11001,
+   "brotli": 9562,
+   "tokens": {
+    "chars": 28349,
+    "div4": 7087,
+    "legacyClaude": 9620,
+    "o200k": 8811
+   },
+   "coreBlockBytes": 0,
+   "coreShare": 0,
+   "coreStartsAtLine": null,
+   "coreLines": 0,
+   "gameBytes": 28349
+  },
+  "fat-full": {
+   "raw": 208454,
+   "lines": 2895,
+   "gzip": 72961,
+   "brotli": 61995,
+   "tokens": {
+    "chars": 208396,
+    "div4": 52099,
+    "legacyClaude": 68602,
+    "o200k": 64281
+   },
+   "coreBlockBytes": 180046,
+   "coreShare": 0.864,
+   "coreStartsAtLine": 138,
+   "coreLines": 2588,
+   "gameBytes": 28408
+  },
+  "fat-headers-kept": {
+   "raw": 187213,
+   "lines": 2766,
+   "gzip": 63058,
+   "brotli": 53555,
+   "tokens": {
+    "chars": 187173,
+    "div4": 46793,
+    "legacyClaude": 63398,
+    "o200k": 58922
+   },
+   "coreBlockBytes": 158823,
+   "coreShare": 0.848,
+   "coreStartsAtLine": 138,
+   "coreLines": 2459,
+   "gameBytes": 28390
+  },
+  "fat-min": {
+   "raw": 138996,
+   "lines": 420,
+   "gzip": 53961,
+   "brotli": 47084,
+   "tokens": {
+    "chars": 138944,
+    "div4": 34736,
+    "legacyClaude": 56507,
+    "o200k": 47601
+   },
+   "coreBlockBytes": 110598,
+   "coreShare": 0.796,
+   "coreStartsAtLine": 138,
+   "coreLines": 113,
+   "gameBytes": 28398
+  },
+  "fat-lantern-subset": {
+   "raw": 202159,
+   "lines": 2806,
+   "gzip": 71006,
+   "brotli": 60354,
+   "tokens": {
+    "chars": 202101,
+    "div4": 50525,
+    "legacyClaude": 66569,
+    "o200k": 62377
+   },
+   "coreBlockBytes": 173751,
+   "coreShare": 0.859,
+   "coreStartsAtLine": 138,
+   "coreLines": 2499,
+   "gameBytes": 28408
+  },
+  "base-comma": {
+   "raw": 28348,
+   "lines": 306,
+   "gzip": 11003,
+   "brotli": 9558,
+   "tokens": {
+    "chars": 28348,
+    "div4": 7087,
+    "legacyClaude": 9620,
+    "o200k": 8811
+   },
+   "coreBlockBytes": 0,
+   "coreShare": 0,
+   "coreStartsAtLine": null,
+   "coreLines": 0,
+   "gameBytes": 28348
+  },
+  "fat-full-comma": {
+   "raw": 208453,
+   "lines": 2895,
+   "gzip": 72963,
+   "brotli": 61998,
+   "tokens": {
+    "chars": 208395,
+    "div4": 52099,
+    "legacyClaude": 68602,
+    "o200k": 64281
+   },
+   "coreBlockBytes": 180046,
+   "coreShare": 0.864,
+   "coreStartsAtLine": 138,
+   "coreLines": 2588,
+   "gameBytes": 28407
+  },
+  "base-field": {
+   "raw": 28348,
+   "lines": 306,
+   "gzip": 11000,
+   "brotli": 9516,
+   "tokens": {
+    "chars": 28348,
+    "div4": 7087,
+    "legacyClaude": 9618,
+    "o200k": 8807
+   },
+   "coreBlockBytes": 0,
+   "coreShare": 0,
+   "coreStartsAtLine": null,
+   "coreLines": 0,
+   "gameBytes": 28348
+  },
+  "fat-full-field": {
+   "raw": 208453,
+   "lines": 2895,
+   "gzip": 72960,
+   "brotli": 61997,
+   "tokens": {
+    "chars": 208395,
+    "div4": 52099,
+    "legacyClaude": 68600,
+    "o200k": 64277
+   },
+   "coreBlockBytes": 180046,
+   "coreShare": 0.864,
+   "coreStartsAtLine": 138,
+   "coreLines": 2588,
+   "gameBytes": 28407
+  }
+ },
+ "anchors": {
+  "fat-full": {
+   "uniqueInBase": 319,
+   "broken": 7,
+   "byKind": {
+    "guide line": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG line": {
+     "unique": 38,
+     "broken": 1
+    },
+    "CONFIG key:": {
+     "unique": 25,
+     "broken": 5
+    },
+    "CONFIG key: value": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG string value": {
+     "unique": 51,
+     "broken": 0
+    },
+    "marker": {
+     "unique": 3,
+     "broken": 0
+    },
+    "ENGINE line": {
+     "unique": 144,
+     "broken": 1
+    }
+   },
+   "bannerCounts": [
+    1,
+    1
+   ],
+   "list": [
+    {
+     "kind": "CONFIG line",
+     "anchor": "text: {",
+     "count": 2
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "title:",
+     "count": 4
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "hint:",
+     "count": 4
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "theme:",
+     "count": 3
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "light:",
+     "count": 5
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "dark:",
+     "count": 5
+    },
+    {
+     "kind": "ENGINE line",
+     "anchor": "return false;",
+     "count": 24
+    }
+   ]
+  },
+  "fat-headers-kept": {
+   "uniqueInBase": 319,
+   "broken": 6,
+   "byKind": {
+    "guide line": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG line": {
+     "unique": 38,
+     "broken": 0
+    },
+    "CONFIG key:": {
+     "unique": 25,
+     "broken": 5
+    },
+    "CONFIG key: value": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG string value": {
+     "unique": 51,
+     "broken": 0
+    },
+    "marker": {
+     "unique": 3,
+     "broken": 0
+    },
+    "ENGINE line": {
+     "unique": 144,
+     "broken": 1
+    }
+   },
+   "bannerCounts": [
+    1,
+    1
+   ],
+   "list": [
+    {
+     "kind": "CONFIG key:",
+     "anchor": "title:",
+     "count": 3
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "hint:",
+     "count": 4
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "theme:",
+     "count": 3
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "light:",
+     "count": 5
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "dark:",
+     "count": 5
+    },
+    {
+     "kind": "ENGINE line",
+     "anchor": "return false;",
+     "count": 24
+    }
+   ]
+  },
+  "fat-min": {
+   "uniqueInBase": 319,
+   "broken": 8,
+   "byKind": {
+    "guide line": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG line": {
+     "unique": 38,
+     "broken": 0
+    },
+    "CONFIG key:": {
+     "unique": 25,
+     "broken": 7
+    },
+    "CONFIG key: value": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG string value": {
+     "unique": 51,
+     "broken": 1
+    },
+    "marker": {
+     "unique": 3,
+     "broken": 0
+    },
+    "ENGINE line": {
+     "unique": 144,
+     "broken": 0
+    }
+   },
+   "bannerCounts": [
+    1,
+    1
+   ],
+   "list": [
+    {
+     "kind": "CONFIG key:",
+     "anchor": "title:",
+     "count": 7
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "win:",
+     "count": 3
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "hint:",
+     "count": 4
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "cellLabel:",
+     "count": 2
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "theme:",
+     "count": 3
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "light:",
+     "count": 5
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "dark:",
+     "count": 5
+    },
+    {
+     "kind": "CONFIG string value",
+     "anchor": "\"Hint\"",
+     "count": 2
+    }
+   ]
+  },
+  "fat-lantern-subset": {
+   "uniqueInBase": 319,
+   "broken": 7,
+   "byKind": {
+    "guide line": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG line": {
+     "unique": 38,
+     "broken": 1
+    },
+    "CONFIG key:": {
+     "unique": 25,
+     "broken": 5
+    },
+    "CONFIG key: value": {
+     "unique": 29,
+     "broken": 0
+    },
+    "CONFIG string value": {
+     "unique": 51,
+     "broken": 0
+    },
+    "marker": {
+     "unique": 3,
+     "broken": 0
+    },
+    "ENGINE line": {
+     "unique": 144,
+     "broken": 1
+    }
+   },
+   "bannerCounts": [
+    1,
+    1
+   ],
+   "list": [
+    {
+     "kind": "CONFIG line",
+     "anchor": "text: {",
+     "count": 2
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "title:",
+     "count": 4
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "hint:",
+     "count": 4
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "theme:",
+     "count": 3
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "light:",
+     "count": 5
+    },
+    {
+     "kind": "CONFIG key:",
+     "anchor": "dark:",
+     "count": 5
+    },
+    {
+     "kind": "ENGINE line",
+     "anchor": "return false;",
+     "count": 24
+    }
+   ]
+  },
+  "candidates": 347,
+  "uniqueInBase": 319
+ }
+}

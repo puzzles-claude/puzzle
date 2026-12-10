@@ -1,0 +1,12 @@
+# output of banner-check.js (emulator 4eeb1880802e, shell faf5880affd7, 2026-12-10), 360x640, light; one serve per viewer tier, 5 loads each
+# dwellMs = how long the load stayed open after page-ready; frameHAtReady/AfterDwell = innerHeight in the artifact frame
+{"viewer":"anon","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":551,"termsEl":true,"lsCreatorTerms":null,"ms":648}
+{"viewer":"anon","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":551,"termsEl":true,"lsCreatorTerms":null,"ms":585}
+{"viewer":"anon","dwellMs":2500,"frameHAtReady":592,"frameHAfterDwell":551,"termsEl":true,"lsCreatorTerms":"0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f-","ms":2828}
+{"viewer":"anon","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":592,"termsEl":false,"lsCreatorTerms":"0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f-","ms":611}
+{"viewer":"anon","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":592,"termsEl":false,"lsCreatorTerms":"0e6f8a2c-4b1d-4c3e-9f70-2a5b6c7d8e9f-","ms":599}
+{"viewer":"view-only","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":592,"termsEl":false,"lsCreatorTerms":null,"ms":826}
+{"viewer":"view-only","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":592,"termsEl":false,"lsCreatorTerms":null,"ms":866}
+{"viewer":"view-only","dwellMs":2500,"frameHAtReady":592,"frameHAfterDwell":592,"termsEl":false,"lsCreatorTerms":null,"ms":2914}
+{"viewer":"view-only","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":592,"termsEl":false,"lsCreatorTerms":null,"ms":841}
+{"viewer":"view-only","dwellMs":300,"frameHAtReady":592,"frameHAfterDwell":592,"termsEl":false,"lsCreatorTerms":null,"ms":812}

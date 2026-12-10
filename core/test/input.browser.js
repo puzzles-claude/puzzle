@@ -530,16 +530,16 @@ const NBSP = ' ';
       await page.done();
     });
 
-    await check('axe: no WCAG 2.2 AA violations on the grid, light and dark, 360 and 1240 px', async () => {
+    await check('axe: no WCAG 2.2 AA violations on the grid, light and dark, 360 and 1240 px, and in overlay mode', async () => {
       if (!fs.existsSync(AXE)) throw new Error('axe-core not found at ' + AXE);
       const axeSrc = fs.readFileSync(AXE, 'utf8');
-      for (const [scheme, width] of [['light', 360], ['dark', 360], ['light', 1240], ['dark', 1240]]) {
-        const page = await open({ scheme, ctx: { viewport: { width, height: 800 } }, build: { givens: { '0,0': '2' }, bad: { '1,1': 1 } } });
+      for (const [scheme, width, render] of [['light', 360], ['dark', 360], ['light', 1240], ['dark', 1240], ['dark', 360, 'overlay']]) {
+        const page = await open({ scheme, ctx: { viewport: { width, height: 800 } }, build: { givens: { '0,0': '2' }, bad: { '1,1': 1 }, grid: render ? { render } : {} } });
         await page.evaluate(() => { window.__fx.state[2][2] = 1; window.__fx.state[3][3] = 2; window.__fx.grid.refresh(); window.__fx.grid.focus(); });
         await page.addScriptTag({ content: axeSrc });
         const v = await page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }))
           .violations.map((x) => x.id + ': ' + x.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')));
-        assert.deepEqual(v, [], scheme + ' ' + width);
+        assert.deepEqual(v, [], scheme + ' ' + width + ' ' + (render || 'dom'));
         await page.done();
       }
     });
@@ -583,6 +583,205 @@ const NBSP = ' ';
       await page.evaluate(() => window.__ptr.destroy());
       await page.mouse.click(pt(1, 1).x, pt(1, 1).y);
       assert.equal((await page.evaluate(() => window.__pl)).length, 6, 'destroy removed the listeners');
+      await page.done();
+    });
+
+    // ---- review regressions: each check failed before its fix in src/input.js
+    await check('review: body keys never act on a board that cannot take focus (inert, visibility:hidden)', async () => {
+      const page = await open();
+      for (const hide of ['inert', 'visibility']) {
+        await page.evaluate((h) => {
+          const host = document.getElementById('host');
+          if (h === 'inert') host.inert = true; else host.style.visibility = 'hidden';
+          document.activeElement.blur(); window.__fx.log.length = 0;
+        }, hide);
+        await page.keyboard.press('Enter'); await page.keyboard.press('ArrowDown'); await page.keyboard.press(' ');
+        assert.deepEqual(await log(page, 'action'), [], hide + ': no action on a board behind inert or hidden');
+        assert.deepEqual(await page.evaluate(() => window.__fx.grid.cursor), { r: 0, c: 0 }, hide + ': cursor unchanged');
+        await page.evaluate(() => { const host = document.getElementById('host'); host.inert = false; host.style.visibility = ''; window.scrollTo(0, 0); });
+      }
+      await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press('ArrowDown');
+      assert.deepEqual(await active(page), [1, 0], 'visible again: body keys enter the grid');
+      await page.done();
+    });
+
+    await check('review: --pz-gap set by the game on :root applies; overlay mode keeps gap 0; tap highlight off; rows stay LTR under dir=rtl', async () => {
+      const page = await open({ build: null });
+      const g = await page.evaluate(() => {
+        document.documentElement.style.setProperty('--pz-gap', '6px');
+        window.__fx.build({});
+        const el = window.__fx.grid.el, row = el.querySelector('.pz-row'), cs = getComputedStyle(el);
+        const out = [cs.rowGap, getComputedStyle(row).columnGap, cs.paddingTop, cs.webkitTapHighlightColor];
+        window.__fx.build({ grid: { render: 'overlay' } });
+        const el2 = window.__fx.grid.el, row2 = el2.querySelector('.pz-row');
+        out.push(getComputedStyle(el2).rowGap, getComputedStyle(row2).columnGap, getComputedStyle(el2).paddingTop);
+        document.documentElement.style.removeProperty('--pz-gap');
+        document.documentElement.dir = 'rtl'; window.__fx.build({});
+        return out;
+      });
+      assert.deepEqual(g, ['6px', '6px', '6px', 'rgba(0, 0, 0, 0)', '0px', '0px', '0px']);
+      const p = await at(page, 1, 1); // dir=rtl page: a tap acts on the cell under the pointer, and (0, 0) is still on the left
+      await page.mouse.click(p.x, p.y);
+      assert.deepEqual((await log(page, 'action')).map((e) => e.slice(1, 4)), [[1, 1, 'primary']]);
+      assert.equal(await page.evaluate(() => window.__fx.grid.cellEl(0, 0).getBoundingClientRect().left < window.__fx.grid.cellEl(0, 1).getBoundingClientRect().left), true);
+      await page.done();
+    });
+
+    await check('review: held keys (auto-repeat) never spam: no repeated edge cue, act or readout; moves still repeat', async () => {
+      const page = await open();
+      await page.evaluate(() => {
+        window.__fx.grid.focus();
+        const pol = document.querySelector('[data-pz-live="polite"]'); window.__said = 0;
+        new MutationObserver(() => { window.__said++; }).observe(pol, { childList: true, characterData: true, subtree: true });
+      });
+      const kd = (key, repeat) => page.evaluate(([k, rep]) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, repeat: rep, bubbles: true, cancelable: true })), [key, repeat]);
+      const said = () => page.evaluate(() => window.__said);
+      await kd('ArrowUp', false);
+      assert.equal(await said(), 1, 'the first edge hit is said');
+      for (let i = 0; i < 5; i++) await kd('ArrowUp', true);
+      assert.equal(await said(), 1, 'a held arrow at the edge is not said again');
+      await kd('Enter', false); for (let i = 0; i < 4; i++) await kd('Enter', true);
+      assert.equal((await log(page, 'action')).length, 1, 'a held Enter acts once');
+      const n = await said(); await kd('r', false); for (let i = 0; i < 4; i++) await kd('r', true);
+      assert.equal(await said(), n + 1, 'a held readout key reads once');
+      for (let i = 0; i < 3; i++) await kd('ArrowRight', true);
+      assert.deepEqual(await page.evaluate(() => window.__fx.grid.cursor), { r: 0, c: 3 }, 'held arrows still move');
+      await page.evaluate(() => window.__fx.grid.setOption('edge', 'sound'));
+      await kd('ArrowUp', false); for (let i = 0; i < 4; i++) await kd('ArrowUp', true);
+      assert.deepEqual(await log(page, 'cue'), [['cue', 'edge']], 'one sound for a held arrow at the edge');
+      await page.done();
+    });
+
+    await check('review: a fast drag across a 30x30 board reads the cell views about once per pointer event, not once per visited cell', async () => {
+      const page = await open({ build: { rows: 30, cols: 30, drag: 'paint' } });
+      const r = await page.evaluate(() => {
+        const g = window.__fx.grid, s = g.cellEl(0, 0).getBoundingClientRect(), e = g.cellEl(29, 29).getBoundingClientRect();
+        const mk = (t, x, y) => new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+        g.cellEl(0, 0).dispatchEvent(mk('pointerdown', s.left + 4, s.top + 4));
+        window.__fx.views = 0;
+        const t0 = performance.now();
+        g.el.dispatchEvent(mk('pointermove', e.left + 4, e.top + 4)); // one event that jumps the whole diagonal
+        return new Promise((ok) => setTimeout(() => {
+          const out = { views: window.__fx.views, ms: performance.now() - t0, cells: window.__fx.log.filter((x) => x[0] === 'cell').length,
+            label: g.cellEl(15, 15).getAttribute('aria-label') };
+          g.el.dispatchEvent(mk('pointerup', e.left + 4, e.top + 4));
+          ok(out);
+        }, 0));
+      });
+      assert.equal(r.cells, 30, 'every cell on the diagonal visited');
+      assert.ok(r.views <= 2 * 900, 'cell() calls for one pointermove: ' + r.views + ' (' + Math.round(r.ms) + ' ms)');
+      assert.equal(r.label, 'filled, row 16, column 16', 'the board is up to date before the next event');
+      await page.done();
+    });
+
+    await check('review: Shift+Arrow path drawing: a refused step keeps the cursor on the path end and says why', async () => {
+      const page = await open({ build: { drag: 'path' } });
+      await page.evaluate(() => window.__fx.grid.focus());
+      await page.keyboard.down('Shift');
+      for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) await page.keyboard.press(k); // the last would cross the start
+      const mid = [await active(page), await polite(page)];
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.up('Shift');
+      assert.deepEqual(mid, [[1, 0], "The path can't go there"]);
+      assert.deepEqual(await log(page, 'end'), [['end', '0,0 0,1 1,1 1,0 2,0']]);
+      // with edge: 'sound' the refusal is the 'invalid' cue instead of words
+      await page.evaluate(() => { window.__fx.build({ drag: 'path', grid: { edge: 'sound' } }); window.__fx.grid.focus(); });
+      await page.keyboard.down('Shift');
+      for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) await page.keyboard.press(k);
+      await page.keyboard.up('Shift');
+      assert.deepEqual(await log(page, 'cue'), [['cue', 'invalid']]);
+      await page.done();
+    });
+
+    await check('review: any other key ends a Shift+Arrow stroke (API.md §3.5); the next Shift+Arrow starts a new one', async () => {
+      const page = await open({ build: { drag: 'paint' } });
+      await page.evaluate(() => window.__fx.grid.focus());
+      await page.keyboard.down('Shift');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('X'); // Shift+X is not a board key
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.up('Shift');
+      assert.deepEqual((await log(page, 'end')).map((e) => e[1]), ['0,0 0,1', '0,1 1,1']);
+      await page.done();
+    });
+
+    await check('review: the keyboard context-menu key marks the focused cell, even after a tap and a scroll', async () => {
+      const page = await open({ ctx: { viewport: { width: 800, height: 500 } } });
+      const a = await at(page, 0, 0, 0.2), b = await at(page, 0, 0, 0.8);
+      await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 3 }); await page.mouse.up(); // a tap that moved within its cell
+      await page.evaluate(() => { window.scrollTo(0, 120); window.__fx.grid.cellEl(4, 4).focus({ preventScroll: true }); window.__fx.log.length = 0; });
+      await page.keyboard.press('Shift+F10');
+      assert.deepEqual((await log(page, 'action')).map((e) => e.slice(1, 4)), [[4, 4, 'secondary']]);
+      await page.done();
+    });
+
+    await check('review: destroy() in the middle of a stroke calls onStrokeCancel, so the game history is never left open', async () => {
+      const page = await open({ build: { drag: 'paint' } });
+      await page.evaluate(() => window.__fx.grid.focus());
+      await page.keyboard.down('Shift'); await page.keyboard.press('ArrowRight');
+      const before = await polite(page);
+      await page.evaluate(() => window.__fx.grid.destroy());
+      await page.keyboard.up('Shift');
+      assert.deepEqual((await log(page)).filter((e) => e[0] === 'cancel' || e[0] === 'end'), [['cancel']]);
+      assert.equal(await polite(page), before, 'nothing is said for a board that is going away');
+      // the same for a pointer drag that is still down
+      await page.evaluate(() => window.__fx.build({ drag: 'paint' }));
+      const a = await at(page, 2, 0), b = await at(page, 2, 3);
+      await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 4 });
+      await page.evaluate(() => window.__fx.grid.destroy());
+      await page.mouse.up();
+      assert.deepEqual((await log(page)).filter((e) => e[0] === 'cancel' || e[0] === 'end'), [['cancel'], ['cancel']]);
+      await page.done();
+    });
+
+    await check('review: pointercancel and lostpointercapture mid-drag cancel the stroke out loud and restore the board', async () => {
+      for (const type of ['pointercancel', 'lostpointercapture']) {
+        const page = await open({ build: { drag: 'paint' } });
+        const a = await at(page, 2, 0), b = await at(page, 2, 3);
+        await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 4 });
+        const r = await page.evaluate((t) => {
+          const g = window.__fx.grid;
+          g.el.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'mouse' }));
+          return { said: document.querySelector('[data-pz-live="polite"]').textContent, label: g.cellEl(2, 1).getAttribute('aria-label') };
+        }, type);
+        await page.mouse.up();
+        assert.deepEqual((await log(page)).filter((e) => e[0] === 'cancel' || e[0] === 'end'), [['cancel']], type);
+        assert.deepEqual(r, { said: 'Stroke cancelled', label: 'blank, row 3, column 2' }, type + ': said, and the painted cells are blank again');
+        await page.done();
+      }
+    });
+
+    await check('review: the overlay canvas follows a devicePixelRatio change (browser zoom, another screen)', async () => {
+      const page = await open({ build: { grid: { render: 'overlay' } } });
+      await page.waitForFunction(() => window.__fx.layout);
+      const cdp = await page.context().newCDPSession(page);
+      const before = await page.evaluate(() => window.__fx.grid.el.clientWidth);
+      // CDP re-evaluates media queries only when the viewport changes too (as a real zoom does), so it moves 1 px; the
+      // board keeps its CSS size, so the ResizeObserver stays silent and only a dpr watch can resize the canvas
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 801, height: 700, deviceScaleFactor: 3, mobile: false });
+      await page.waitForFunction(() => window.devicePixelRatio === 3);
+      await sleep(150);
+      const s = await page.evaluate(() => [window.__fx.grid.canvas.width, window.__fx.grid.el.clientWidth, window.__fx.layout.dpr]);
+      assert.equal(s[1], before, 'the board kept its CSS size');
+      await cdp.detach();
+      assert.equal(s[0], Math.round(s[1] * 3), 'canvas backing store at the new dpr');
+      assert.equal(s[2], 3, 'onLayout told the game');
+      await page.done();
+    });
+
+    await check('review: only undo and redo get default words; setOption validates drag like grid() does', async () => {
+      const page = await open({ build: null });
+      const r = await page.evaluate(() => {
+        window.__fx.build({ grid: { commands: { blank: () => {}, undo: () => true, redo: () => false } } });
+        const pol = document.querySelector('[data-pz-live="polite"]'), g = window.__fx.grid, out = [];
+        pol.textContent = ''; g.command('blank'); out.push(pol.textContent);
+        g.command('undo'); out.push(pol.textContent);
+        pol.textContent = ''; g.command('redo'); out.push(pol.textContent);
+        try { g.setOption('drag', 'scribble'); out.push('accepted'); } catch (e) { out.push(e.name); }
+        return out;
+      });
+      assert.deepEqual(r, ['', 'Undone', '', 'RangeError']);
       await page.done();
     });
   } finally {

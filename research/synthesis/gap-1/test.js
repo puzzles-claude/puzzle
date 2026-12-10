@@ -93,6 +93,29 @@ t('minCrossings 2 is honoured (every entry crosses 2) or named', () => {
   }
 });
 
+// ------------------------------------------------------------------ lane policy (buildCrossword)
+t('lanes: a short list stays in the phone lane', () => {
+  const L = X.buildCrossword(E(['BASIL', 'THYME', 'PARSLEY', 'MINT', 'SAGE', 'CHIVES', 'OREGANO', 'DILL']));
+  assert.equal(L.ok, true); assert.equal(L.lane, 'phone');
+});
+t('lanes: 64 letters goes to the 13x13 zoom lane and validates there', () => {
+  const entries = E(['BECAUSE', 'FRIEND', 'AGAIN', 'SAID', 'PEOPLE', 'WOULD', 'COULD', 'SHOULD', 'THEIR', 'THERE', 'WHICH', 'WHERE']);
+  const L = X.buildCrossword(entries);
+  assert.equal(L.ok, true); assert.equal(L.lane, 'zoom'); assert.equal(L.letters, 64);
+  assert.deepEqual(X.validateLayout(L, entries, R({ maxCols: 13, maxRows: 13 })), []);
+});
+t('lanes: over the letter budget is one named error before any search', () => {
+  const L = X.buildCrossword(E(['NOVEL', 'AUTHOR', 'CHAPTER', 'PLOT', 'HERO', 'VILLAIN', 'SETTING', 'THEME', 'GENRE', 'POETRY', 'PROSE', 'DRAMA', 'FABLE', 'MYTH', 'LEGEND', 'SAGA', 'EPIC', 'VERSE', 'RHYME', 'STANZA']));
+  assert.equal(L.ok, false);
+  assert.match(L.errors[0], /^CONFIG\.puzzles\[0\]\.entries: 20 answers with 105 letters in total; a 13x13 grid reliably holds about 72; fix: remove words or use shorter answers to cut 33 letters\.$/);
+});
+t('lanes: a list that fits no grid gets a words-not-size fix (family names, proved impossible up to 15x15)', () => {
+  const L = X.buildCrossword(E(['MARGARET', 'JOHN', 'SARAH', 'DAVID', 'EMMA', 'LUCY', 'PETER', 'GRACE']), { maxLane: 'large' });
+  assert.equal(L.ok, false);
+  assert.match(L.errors[0], /entries\[5\]\.answer: LUCY could not cross the other answers in any grid up to 15x15 \(best layout placed 7 of 8\); fix: add a word that shares letters with it, change it, or remove it\./);
+  assert.deepEqual(L.tried, ['phone', 'zoom', 'large']);
+});
+
 // ------------------------------------------------------------------ validator negative controls
 const base = okLayout(E(['BASIL', 'THYME', 'PARSLEY', 'MINT', 'SAGE', 'CHIVES', 'OREGANO', 'DILL']));
 const baseEntries = E(['BASIL', 'THYME', 'PARSLEY', 'MINT', 'SAGE', 'CHIVES', 'OREGANO', 'DILL']);

@@ -43,7 +43,9 @@
     fx.state = Array.from({ length: rows }, () => new Array(cols).fill(0));
     fx.vals = Array.from({ length: rows }, () => new Array(cols).fill(''));
     fx.givens = opts.givens || {};
+    fx.views = 0; // how many times the board read a cell view (the cost of a refresh)
     const view = (r, c) => {
+      fx.views++;
       const g = fx.givens[r + ',' + c], s = fx.state[r] && fx.state[r][c];
       const text = g || (fx.vals[r] && fx.vals[r][c]) || (s === 2 ? '×' : '');
       return { text, spoken: g || (fx.vals[r] && fx.vals[r][c]) || (s === 2 ? 'marked' : undefined), given: !!g, filled: s === 1, marked: s === 2,

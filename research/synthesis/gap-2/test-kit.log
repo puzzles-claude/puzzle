@@ -1,4 +1,4 @@
-(a) traceSolve == humanSolve (solved, contradiction, maxTier, tierCounts, star) on 500 generated boards (T1..T5 = 27/70/208/160/35), 500 unrepaired maps (11 solved) and 300 random partitions (170 contradictions). Time humanSolve 332 ms vs traceSolve 667 ms for the 500.
+(a) traceSolve == humanSolve (solved, contradiction, maxTier, tierCounts, star) on 500 generated boards (T1..T5 = 27/70/208/160/35), 500 unrepaired maps (11 solved) and 300 random partitions (170 contradictions). Time humanSolve 326 ms vs traceSolve 672 ms for the 500.
 (a) replay: every step is sound (placements on, eliminations off the unique solution) and its stated reason re-checks; trials confirmed by a separate T1+T2 closure. Atomic steps by technique: {"single":3746,"confine":1707,"attack":4241,"pigeonhole":279,"trial":121}
 (b) 13339 steps -> hints; longest where 28 chars, longest why 114 chars: "If row 1, column 2 held a lantern, the moves it forces would leave column 3 with no free square. So it gets a dot."
     T1 single bed                 873  | Look at bed C. | Bed C has only one free square left, at row 3, column 5, so its lantern goes there.
@@ -33,21 +33,21 @@
     T5 trial empties row          370  | Look at row 2, column 7. | If row 2, column 7 held a lantern, the moves it forces would leave row 4 with no free square. So it gets a dot.
 (d) givens-aware counter == brute-force filter on 400 random (beds, lit, dots) cases; traceSolve with random correct partial marks solved 500/500 boards and never needed a higher tier; touching givens rejected.
     nextHint: 200 boards solved from empty by applying only rung-4 hints (3225 hints); a dot on a solution square returns 'mistake'.
-(c) one-slip 6x6: 150 failing boards (92 with >=2 solutions, median 2; 58 with 0). One move fixes 150 (100.0%). suggestRepair p50 0.7 ms, p95 2.5 ms.
-(c) one-slip 8x8: 150 failing boards (99 with >=2 solutions, median 2; 51 with 0). One move fixes 150 (100.0%). suggestRepair p50 2.4 ms, p95 9.9 ms.
-(c) unrepaired planted 6x6: 196 failing boards (196 with >=2 solutions, median 14; 0 with 0). One move fixes 15 (7.7%), two moves 42 more (total 29.1%). suggestRepair p50 0.1 ms, p95 0.4 ms.
-    autoRepair on the rest with >=2 solutions: fixed 137/139, squares changed p50 4 (max 14), time p50 4 ms, p95 10 ms.
-(c) unrepaired planted 8x8: 100 failing boards (100 with >=2 solutions, median 101; 0 with 0). One move fixes 0 (0.0%), two moves 0 more (total 0.0%). suggestRepair p50 0.3 ms, p95 0.8 ms.
-    autoRepair on the rest with >=2 solutions: fixed 79/100, squares changed p50 13 (max 26), time p50 66 ms, p95 136 ms.
+(c) one-slip 6x6: 150 failing boards (92 with >=2 solutions, median 2; 58 with 0). One move fixes 150 (100.0%). suggestRepair p50 0.6 ms, p95 2.9 ms.
+(c) one-slip 8x8: 150 failing boards (99 with >=2 solutions, median 2; 51 with 0). One move fixes 150 (100.0%). suggestRepair p50 2.1 ms, p95 7.7 ms.
+(c) unrepaired planted 6x6: 196 failing boards (196 with >=2 solutions, median 14; 0 with 0). One move fixes 15 (7.7%), two moves 42 more (total 29.1%). suggestRepair p50 0.1 ms, p95 0.5 ms.
+    autoRepair on the rest with >=2 solutions: fixed 137/139, squares changed p50 4 (max 14), time p50 5 ms, p95 10 ms.
+(c) unrepaired planted 8x8: 100 failing boards (100 with >=2 solutions, median 101; 0 with 0). One move fixes 0 (0.0%), two moves 0 more (total 0.0%). suggestRepair p50 0.3 ms, p95 0.7 ms.
+    autoRepair on the rest with >=2 solutions: fixed 79/100, squares changed p50 13 (max 26), time p50 65 ms, p95 136 ms.
 (c) random partitions 6x6: 143 failing boards (56 with >=2 solutions, median 0; 87 with 0). One move fixes 51 (35.7%), two moves 58 more (total 76.2%). suggestRepair p50 0.1 ms, p95 0.6 ms.
-    autoRepair on the rest with >=2 solutions: fixed 16/16, squares changed p50 3 (max 9), time p50 4 ms, p95 9 ms.
-(c) random partitions 8x8: 100 failing boards (38 with >=2 solutions, median 0; 62 with 0). One move fixes 12 (12.0%), two moves 31 more (total 43.0%). suggestRepair p50 0.6 ms, p95 3.1 ms.
-    autoRepair on the rest with >=2 solutions: fixed 18/23, squares changed p50 8 (max 18), time p50 21 ms, p95 78 ms.
+    autoRepair on the rest with >=2 solutions: fixed 16/16, squares changed p50 3 (max 9), time p50 4 ms, p95 8 ms.
+(c) random partitions 8x8: 100 failing boards (38 with >=2 solutions, median 0; 62 with 0). One move fixes 12 (12.0%), two moves 31 more (total 43.0%). suggestRepair p50 0.7 ms, p95 3.3 ms.
+    autoRepair on the rest with >=2 solutions: fixed 18/23, squares changed p50 8 (max 18), time p50 25 ms, p95 79 ms.
 (e) bedColouring: 2000/2000 maps (n = 4..10) 4-coloured with edge-neighbours apart; corner-aware 4-colouring held on 1995/2000 (99.8%), else fell back to edges.
     validateBeds wrong size     -> CONFIG.puzzles[0].beds must have 4 to 10 rows. It has 3.
     validateBeds ragged row     -> CONFIG.puzzles[0].beds has 4 rows, so every row needs 4 squares. Row 2 has 3.
     validateBeds unknown letter -> CONFIG.puzzles[0].beds uses "z" at row 2, column 3. Use bed letters a to j.
     validateBeds too few beds   -> CONFIG.puzzles[0].beds is 4×4, so it needs exactly 4 beds. It has 3 (a, b, c).
     validateBeds split bed      -> CONFIG.puzzles[0].beds splits bed a into 2 pieces. Each bed must be one connected piece.
-    validateBeds not a string   -> CONFIG.puzzles[0].beds must be rows of bed letters separated by "/", for example "aabb/cabb/ccdd/ccdd".
+    validateBeds not a string   -> CONFIG.puzzles[0].beds must be rows of bed letters separated by "/", for example "abbb/aabb/ccdd/ccdd".
 all lantern-kit tests passed

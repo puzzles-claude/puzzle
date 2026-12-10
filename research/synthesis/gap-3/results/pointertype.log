@@ -1,0 +1,3 @@
+# output of pointertype.js: event stream in the artifact frame (owner, 360x640) for one CDP touch tap on key Q and one Playwright click on key W
+{"touchEmulation":false,"cdpTouchTap":["pointerdown:touch:P","touchstart","pointerup:touch:P","touchend","click:touch:nP:d1"],"playwrightClick":["pointerdown:mouse:P","pointerup:mouse:P","click:mouse:nP:d1"],"typed":"Qs Ws","coarse":false,"maxTouchPoints":0}
+{"touchEmulation":true,"cdpTouchTap":["pointerdown:touch:P","touchstart","pointerup:touch:P","touchend","click:touch:nP:d1"],"playwrightClick":["pointerdown:mouse:P","pointerup:mouse:P","click:mouse:nP:d1"],"typed":"Qs Ws","coarse":true,"maxTouchPoints":5}

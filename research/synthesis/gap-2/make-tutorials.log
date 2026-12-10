@@ -1,3 +1,4 @@
+CONFIG sample aabb/aabb/ccdd/ccdd: 2 solutions (col of row [1,3,0,2] and [2,0,3,1]); humanSolve solved=false maxTier=5 tierCounts=[0,0,0,2,1,4]
 CONFIG sample check(): CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.
 tutorial 1 (4x4, three lit): seed repair of the CONFIG sample
   beds   "abbb/aabb/ccdd/ccdd"

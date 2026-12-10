@@ -88,6 +88,8 @@ class FEl {
     return !ev.defaultPrevented;
   }
   click() { this.dispatchEvent(ev('click')); }
+  // a failing assert.equal on two elements would otherwise inspect the whole fake DOM (it ran out of memory once)
+  [require('node:util').inspect.custom]() { return '<' + this.tagName.toLowerCase() + (this.id ? '#' + this.id : '') + ' ' + JSON.stringify(this.textContent.slice(0, 40)) + '>'; }
   focus() { this.ownerDocument.activeElement = this; }
   select() { this.selected = [0, String(this.value).length]; }
 }
@@ -831,4 +833,151 @@ test('destroy: removes the shell, closes open dialogs, stops listening', async (
   assert.equal(p.doc.querySelector('.pz-toast'), null);
   assert.ok(!p.doc.querySelector('#pz-app').classList.contains('pz-root'));
   assert.doesNotThrow(() => prefs.set('timer', false));
+});
+
+// ======================================================================= review regressions (2026-12-10, each failed first)
+test('review: dialogs take focus without a fresh user activation (the viewer frame lacks focus-without-user-activation)', async () => {
+  for (const dialogs of [true, false]) { // native <dialog> and the no-showModal fallback
+    const p = page({ dialogs, nav: { userActivation: { isActive: false, hasBeenActive: true } } });
+    p.doc.featurePolicy = { allowsFeature: () => false }; // as in the artifact frame (probe-runtime.md #49)
+    const sh = p.S.init({ title: 'T' });
+    const opener = p.btn('undo'); opener.focus();
+    let res = sh.ask('Start again?', { ok: 'Yes' });
+    assert.equal(p.doc.activeElement.textContent, 'Yes', (dialogs ? 'native' : 'fallback') + ': focus on OK');
+    p.doc.activeElement.click();
+    assert.equal(await res, true);
+    assert.ok(p.doc.activeElement === opener, 'focus back on the opener'); // ok(===): a failing equal() would inspect the whole fake DOM
+    res = sh.win({ share: 'x', next: { run() {} } });
+    assert.equal(p.doc.activeElement.getAttribute('data-pz-action'), 'next', 'win: focus on Next');
+    p.btn('close', p.dlg()).click(); await res;
+    assert.ok(p.doc.activeElement === opener);
+  }
+});
+test('review: init on a root that already holds a shell destroys that shell first (no leaked key listener, timer or subscriptions)', async () => {
+  const p = page();
+  const prefs = stubPrefs();
+  let ticks = 0;
+  const a = p.S.init({ title: 'A', prefs, timer: { elapsed: () => { ticks++; return 0; } } });
+  const store = { text: () => 'x', subscribe: () => () => { store.off = true; } };
+  a.bindStore(store);
+  const b = p.S.init({ title: 'B', prefs });
+  assert.equal(prefs.subs.size, 1, 'only the live shell listens to prefs');
+  assert.equal(store.off, true, 'the old store binding ended');
+  const before = ticks;
+  await sleep(1100);
+  assert.equal(ticks, before, 'the old timer interval stopped');
+  b.destroy();
+  const e = ev('keydown', { key: '?', target: p.doc.body }); p.doc.dispatchEvent(e);
+  assert.equal(p.dlg(), null, 'no key listener left behind: "?" opens nothing');
+  assert.equal(prefs.subs.size, 0);
+});
+test('review: bindHistory and bindStore throw on a bad argument before the current binding changes', () => {
+  const p = page({ mods: ['state', 'input', 'shell'] });
+  const h = p.PZ.state.history((s, a) => s + 1, 0);
+  const sh = p.S.init({ title: 'T' });
+  sh.bindHistory(h);
+  assert.throws(() => sh.bindHistory({}), isErr('TypeError'));
+  h.dispatch({});
+  assert.equal(p.btn('undo').getAttribute('aria-disabled'), null, 'still bound to h');
+  p.btn('undo').click();
+  assert.equal(h.state, 0, 'the toolbar still falls back to h');
+  let fire;
+  sh.bindStore({ t: 'one', text() { return this.t; }, subscribe(f) { fire = f; return () => { fire = null; }; } });
+  assert.throws(() => sh.bindStore({ text: 'x' }), isErr('TypeError'));
+  assert.ok(fire, 'store still bound');
+});
+test('review: ask with a title is described by its message, so screen readers read the question', () => {
+  const p = page();
+  const sh = p.S.init({ title: 'T' });
+  sh.ask('Start this puzzle again?', { title: 'Restart' });
+  const d = p.dlg();
+  assert.equal(p.doc.querySelector('#' + d.getAttribute('aria-labelledby')).textContent, 'Restart');
+  assert.ok(d.getAttribute('aria-describedby'), 'aria-describedby set');
+  assert.equal(p.doc.querySelector('#' + d.getAttribute('aria-describedby')).textContent, 'Start this puzzle again?');
+});
+test('review: shareText keeps the whitespace of lines that have no empty token (custom glyphs, indented templates)', () => {
+  const { S } = load();
+  assert.equal(S.shareText({ title: 'T', grid: [[0, 1], [1, 0]], glyphs: [' ', '#'] }).text, 'T\n #\n# ');
+  assert.equal(S.shareText({ title: 'T', template: '{title}\n  indented {title}' }).text, 'T\n  indented T');
+  assert.equal(S.shareText({ title: 'Lattice', number: 42, time: 125000, moves: 34, hints: 1 }).text, 'Lattice #42 · 2:05 · 34 moves · 1 hint', 'default unchanged');
+});
+test('review: programmer errors throw at the call: win share without text, help that is not an object', () => {
+  const p = page();
+  assert.throws(() => p.S.init({ title: 'T', help: 'Light every lamp.' }), isErr('TypeError', /help/));
+  assert.equal(p.doc.querySelector('#pz-app').children.length, 0);
+  const sh = p.S.init({ title: 'T' });
+  assert.throws(() => sh.win({ share: { alt: 'only alt' } }), isErr('TypeError', /share/));
+  assert.equal(p.dlg(), null);
+});
+test('review: Next puts __qa.state back to playing before next.run (the new puzzle is not solved)', async () => {
+  const p = page({ mods: ['config', 'input', 'shell'] });
+  const sh = p.S.init({ title: 'T' });
+  let seen = null;
+  const res = sh.win({ next: { run: () => { seen = p.PZ.config.qa().state; } } });
+  assert.equal(p.PZ.config.qa().state, 'solved');
+  p.btn('next', p.dlg()).click();
+  assert.equal(await res, 'next');
+  assert.equal(seen, 'playing');
+  const res2 = sh.win({});
+  p.btn('close', p.dlg()).click(); await res2;
+  assert.equal(p.PZ.config.qa().state, 'solved', 'Close keeps solved: the board is still solved');
+});
+test('review: a toast stays while the pointer is over it', async () => {
+  const p = page();
+  const sh = p.S.init({ title: 'T' });
+  sh.toast('Saved', { ms: 20, action: { label: 'Undo', run() {} } });
+  const t = p.doc.querySelector('[data-pz-part="toast"]');
+  t.matches = (s) => s === ':hover';
+  await sleep(60);
+  assert.ok(t.isConnected, 'hovered: still shown');
+  t.matches = () => false;
+  await sleep(60);
+  assert.ok(!t.isConnected, 'gone once the pointer leaves');
+});
+test('review: a custom haptics row is not doubled by the automatic one', async () => {
+  const p = page();
+  const sh = p.S.init({ title: 'T', prefs: stubPrefs(), settings: ['sound', { name: 'haptics', label: 'Buzz on moves' }] });
+  sh.settings();
+  const labels = p.dlg().querySelectorAll('label').map((l) => l.textContent);
+  assert.deepEqual(labels, ['Sound', 'Buzz on moves']);
+});
+test('review: without a timer row the automatic haptics row goes before transfer and reset, not after the danger button', async () => {
+  const p = page();
+  const sh = p.S.init({ title: 'T', prefs: stubPrefs(), settings: ['sound', 'transfer', 'reset'], on: { exportCode: () => 'c', importCode: () => true, reset() {} } });
+  sh.settings();
+  const d = p.dlg();
+  const order = d.querySelectorAll('label,legend,button').map((n) => n.getAttribute('data-pz-action') || n.textContent).filter((t) => t !== 'close');
+  assert.deepEqual(order, ['Sound', 'Haptics', 'Transfer progress', 'copy-code', 'paste-code', 'reset']);
+});
+test('review: a toast action that had focus hands it back to where it was, not to <body>', () => {
+  const p = page();
+  const sh = p.S.init({ title: 'T' });
+  const back = p.btn('redo'); back.focus();
+  let ran = 0;
+  sh.toast('Cleared row 3', { action: { label: 'Undo', run: () => ran++ } });
+  const b = p.btn('toast'); b.focus(); // a keyboard user tabbed to it
+  b.click();
+  assert.equal(ran, 1);
+  assert.ok(p.doc.activeElement === back, 'focus back on the control that had it before');
+  sh.toast('Again', { action: { label: 'Undo', run() {} } });
+  p.btn('toast').focus();
+  sh.toast('Replaced while focused');
+  assert.ok(p.doc.activeElement === back, 'a newer toast does not strand focus either');
+});
+test('review: win stats items must be objects (TypeError before anything opens); the paste error describes the textarea', () => {
+  const p = page({ mods: ['config', 'input', 'shell'] });
+  const sh = p.S.init({ title: 'T', prefs: stubPrefs(), settings: ['transfer'], on: { exportCode: () => 'c', importCode: () => false } });
+  assert.throws(() => sh.win({ stats: [null] }), isErr('TypeError', /stats/));
+  assert.equal(p.dlg(), null);
+  sh.settings();
+  p.btn('paste-code', p.dlg()).click();
+  const pd = p.doc.querySelectorAll('dialog')[1], ta = pd.querySelector('textarea');
+  p.btn('load', pd).click();
+  assert.equal(p.doc.querySelector('#' + ta.getAttribute('aria-describedby')).textContent, "That code didn't work. Check that all of it was copied.");
+});
+test('review: a text.rows override given as a plain string is the row label (not its first letter)', () => {
+  const p = page();
+  const sh = p.S.init({ title: 'T', prefs: stubPrefs(), settings: ['sound', 'motion'], text: { rows: { sound: 'Audio', motion: ['Animation', 'Device', 'Less', 'More'] } } });
+  sh.settings();
+  assert.deepEqual(p.dlg().querySelectorAll('label,legend').map((l) => l.textContent).slice(0, 3), ['Audio', 'Animation', 'Device']);
 });

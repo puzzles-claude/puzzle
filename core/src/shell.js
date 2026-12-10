@@ -9,10 +9,10 @@
  *       ask(t, {title, ok, cancel, danger}) -> Promise<bool>, dialog({title, body, actions, dismissible}) -> Promise<value|null>,
  *       help(), settings(), win({title, stats, share, link, code, next, revealed}) -> Promise<'next'|'close'>,
  *       copy(text, {button}) -> Promise<'clipboard'|'manual'>, destroy()
- *   pure: shareText({title, number, time, moves, hints, grid, link, template}) -> {text, alt}
+ *   pure: shareText({title, number, time, moves, hints, grid, link, template, glyphs}) -> {text, alt}
  *         shareGrid(rows, {glyphs = 'color'|'contrast'|string[]}) -> string   index 0 white, 1 green/orange, 2 yellow/blue, 3 black
  *   ICONS (names), TEXT
- * Needs PZ.input (announcer, helpText). Uses PZ.theme tokens, PZ.feel (formatTime, haptic), PZ.config.qa when loaded.
+ * Needs PZ.input (announcer, helpText). Uses PZ.theme tokens, PZ.feel.haptic, PZ.config.qa when loaded.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * Sources: research/design/game-feel-and-ux.md §12, §15 + .ux.js (shareText, GLYPH); research/engineering/
  *   html5-puzzle-engineering.dom.js (ask), .md §2.5 (stage CSS); research/platform/probe-runtime.md (clipboard, dialogs)
@@ -60,8 +60,7 @@
     checking: ['off', 'rules', 'answer'], coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], transfer: 0, reset: 0 };
 
   // ---- pure: share text (spoiler-free by construction: the game passes only counts and glyph indexes)
-  function clock(ms, long) { // PZ.feel.formatTime when loaded; the same output without it
-    if (PZ.feel && isFn(PZ.feel.formatTime)) return PZ.feel.formatTime(ms, { long });
+  function clock(ms, long) { // the same output as PZ.feel.formatTime, so shell needs no feel
     const s = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0, h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
     if (long) return [[h, 'hour'], [m, 'minute'], [x, 'second']].filter(([n], i) => n || (i === 2 && !h && !m)).map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ');
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
@@ -85,9 +84,10 @@
       grid: Array.isArray(o.grid) ? shareGrid(o.grid, { glyphs: o.glyphs }) : str(o.grid) };
     const tpl = o.template == null ? '{title} {number} · {time} · {moves} · {hints}\n{grid}\n{link}' : String(o.template);
     const text = tpl.split('\n').map((line) => { // empty tokens drop their ' · ' separator, and their line if nothing is left
-      const out = line.replace(/\{(\w*)\}/g, (m, k) => { if (!TOKENS.includes(k)) throw err('shareText', 'unknown template token', m); return v[k]; })
-        .split(' · ').map((s) => s.trim()).filter(Boolean).join(' · ');
-      return out || !/\{\w*\}/.test(line) ? out : null;
+      let gap = false; // lines without an empty token stay exactly as written (a grid of custom glyphs may hold spaces)
+      const sub = line.replace(/\{(\w*)\}/g, (m, k) => { if (!TOKENS.includes(k)) throw err('shareText', 'unknown template token', m); gap = gap || !v[k]; return v[k]; });
+      const out = gap ? sub.split(' · ').map((s) => s.trim()).filter(Boolean).join(' · ') : sub;
+      return out || !gap ? out : null;
     }).filter((l) => l !== null).join('\n');
     const bits = [v.time && TEXT.time(clock(o.time, true)), v.moves, v.hints].filter(Boolean);
     return { text, alt: TEXT.alt((v.title + ' ' + v.number).trim(), bits) }; // screen readers read every emoji aloud
@@ -157,6 +157,7 @@
     return b;
   }
   const stack = []; // open dialogs, newest last. While one is modal the page behind is inert, so speech goes into it.
+  const mounted = new WeakMap(); // root -> destroy() of the shell in it: a second init on that root replaces it cleanly
 
   function init(o = {}) {
     const doc = D();
@@ -169,6 +170,7 @@
     const T = Object.assign({}, TEXT, tx, { actions: Object.assign({}, TEXT.actions, tx.actions), rows: Object.assign({}, TEXT.rows, tx.rows) });
     if (prefs && !(isFn(prefs.get) && isFn(prefs.set) && isFn(prefs.subscribe))) throw err('init', 'prefs must come from PZ.state.prefs', prefs);
     if (timer && !isFn(timer.elapsed)) throw err('init', 'timer must come from PZ.feel.timer', timer);
+    if (o.help != null && (typeof o.help !== 'object' || Array.isArray(o.help) || o.help.nodeType)) throw err('init', 'help must be { title, body, controls }', o.help);
     const pref = (k, d) => { try { return prefs ? prefs.get(k) : d; } catch (e) { return d; } };
     const tools = (o.toolbar || ['undo', 'redo', 'restart', 'settings', 'help']).map((t) => {
       if (typeof t === 'string') {
@@ -180,7 +182,11 @@
       return t;
     });
     const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).slice();
-    if (typeof navigator === 'object' && navigator && isFn(navigator.vibrate) && !rows.includes('haptics') && pref('haptics', null) !== null) rows.splice(rows.indexOf('timer') + 1 || rows.length, 0, 'haptics');
+    const canBuzz = typeof navigator === 'object' && navigator && isFn(navigator.vibrate) && pref('haptics', null) !== null;
+    if (canBuzz && !rows.some((r) => (r && r.name || r) === 'haptics')) { // after timer, else before transfer and reset, else last
+      const end = rows.findIndex((r) => r === 'transfer' || r === 'reset');
+      rows.splice(rows.indexOf('timer') + 1 || (end < 0 ? rows.length : end), 0, 'haptics');
+    }
     for (const r of rows) {
       const name = typeof r === 'string' ? r : r && r.name;
       if (typeof r === 'string' ? !Object.keys(ROWS).includes(r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
@@ -190,6 +196,7 @@
     }
 
     // ---- layout: header, toolbar, stage, controls, footer; one column, two from 900 px (container queries)
+    if (mounted.has(root)) mounted.get(root)(); // init twice on one root: no leaked timer, key listener or subscriptions
     if (!doc.querySelector('style[data-pz-css="shell"]')) { const st = h('style', { 'data-pz-css': 'shell' }); st.textContent = CSS; (doc.head || doc.body).append(st); }
     const P = (tag, part, cls, a) => h(tag, Object.assign({ 'data-pz-part': part, class: cls }, a));
     const title = P('h1', 'title'), sub = h('p', { class: 'pz-sub' }), timerEl = P('span', 'timer', 'pz-timer', { role: 'timer' });
@@ -199,7 +206,7 @@
     const shellEl = h('div', { class: 'pz-shell' }, header, toolbar, stage, controls, h('footer', { class: 'pz-foot' }, status, save));
     root.classList.add('pz-root');
     root.replaceChildren(shellEl);
-    let hist = null, unHist = noop, unStore = noop, toastEl = null, toastT = 0;
+    let hist = null, unHist = noop, unStore = noop, toastEl = null, toastT = 0, toastBack = null;
     for (const t of tools) {
       const b = btn(t.label, t.action, '', t.icon || (t.run ? null : t.action));
       b.addEventListener('click', () => {
@@ -225,12 +232,6 @@
     };
     doc.addEventListener('keydown', onKey);
 
-    const focus = (el) => { // the viewer frame refuses focus() without a recent user activation (permissions policy)
-      let ok = true;
-      try { const pol = doc.permissionsPolicy || doc.featurePolicy, ua = navigator.userActivation; ok = !pol || pol.allowsFeature('focus-without-user-activation') || !ua || ua.isActive; } catch (e) { /* no navigator: try */ }
-      if (ok) el.focus();
-    };
-
     // ---- lines and announcements
     function say(text, p = 'polite') {
       const top = stack[stack.length - 1], t = String(text);
@@ -244,33 +245,39 @@
       for (const b of toolbar.children) if (b.getAttribute('data-pz-action') === action) yes ? b.removeAttribute('aria-disabled') : b.setAttribute('aria-disabled', 'true');
     }
     function bindHistory(H) { // undo, redo and restart follow the history; __qa.moves too
+      if (H && !isFn(H.subscribe)) throw err('bindHistory', 'needs a PZ.state.history', H); // before the old binding ends
       unHist(); hist = H || null;
       if (!H) return noop;
-      if (!isFn(H.subscribe)) throw err('bindHistory', 'needs a PZ.state.history', H);
       const f = () => { setEnabled('undo', H.canUndo); setEnabled('redo', H.canRedo); setEnabled('restart', H.state !== H.initial); qa({ moves: H.moves }); };
       const u = H.subscribe(f), off = () => { u(); if (hist === H) hist = null; if (unHist === off) unHist = noop; };
       f();
       return (unHist = off);
     }
     function bindStore(S) {
+      if (S && !(isFn(S.text) && isFn(S.subscribe))) throw err('bindStore', 'needs a PZ.state.store', S);
       unStore();
       if (!S) return noop;
-      if (!isFn(S.text) || !isFn(S.subscribe)) throw err('bindStore', 'needs a PZ.state.store', S);
       const f = () => { const t = call(() => S.text()); save.textContent = typeof t === 'string' ? t : ''; };
       const u = S.subscribe((ev) => { if (ev === 'status') f(); }), off = () => { u(); if (unStore === off) unStore = noop; };
       f();
       return (unStore = off);
     }
-    function hideToast() { clearTimeout(toastT); if (toastEl) toastEl.remove(); toastEl = null; }
+    function hideToast() { // a toast button that had focus hands it back, so it never falls to <body>
+      clearTimeout(toastT);
+      const had = toastEl && toastEl.contains(doc.activeElement);
+      if (toastEl) toastEl.remove();
+      if (had && toastBack && toastBack.isConnected) toastBack.focus();
+      toastEl = null;
+    }
     function toast(text, { ms = 4000, tone = 'info', action } = {}) { // one at a time; never takes focus
       if (!['info', 'ok', 'warn'].includes(tone)) throw err('toast', "tone must be 'info', 'ok' or 'warn'", tone, RangeError);
-      hideToast();
+      hideToast(); toastBack = doc.activeElement;
       const el = toastEl = h('div', { class: 'pz-toast', 'data-pz-part': 'toast', 'data-tone': tone }, h('span', {}, String(text)));
       if (action) { const b = btn(String(action.label), 'toast'); b.addEventListener('click', () => { hideToast(); call(action.run); }); el.append(b); }
       const top = stack[stack.length - 1];
       (top ? top.d : doc.body).append(el); // inside an open modal, or it would sit behind the backdrop
       say(text);
-      const arm = () => { toastT = setTimeout(() => (el.contains(doc.activeElement) ? arm() : el === toastEl && hideToast()), ms); };
+      const arm = () => { toastT = setTimeout(() => (el.contains(doc.activeElement) || el.matches(':hover') ? arm() : el === toastEl && hideToast()), ms); };
       arm();
     }
 
@@ -281,15 +288,15 @@
         const x = { d, body: h('div', {}), acts: h('div', { class: 'pz-acts' }), live: h('div', { class: 'pz-sr', role: 'status' }), off: [], done };
         if (head) d.append(h('h2', { id }, String(head)));
         d.append(x.body, x.acts, x.live);
-        const first = fill(x), p = !head && x.body.querySelector('p');
-        if (p) d.setAttribute('aria-labelledby', p.id = uid()); // no heading: the message labels the dialog
+        const first = fill(x), p = (!head || kind === 'ask') && x.body.querySelector('p'); // the message labels the dialog,
+        if (p) d.setAttribute(head ? 'aria-describedby' : 'aria-labelledby', p.id = uid()); // or describes it under a title
         function done(v) {
           const i = stack.indexOf(x);
           if (i < 0) return;
           stack.splice(i, 1); x.off.forEach(call);
           try { if (d.open && isFn(d.close)) d.close(); } catch (e) { /* removed below anyway */ }
           d.remove();
-          if (opener && opener.isConnected && isFn(opener.focus)) focus(opener);
+          if (opener && opener.isConnected && isFn(opener.focus)) opener.focus();
           resolve(v === undefined ? null : v);
         }
         d.addEventListener('cancel', (e) => { e.preventDefault(); if (dismissible) done(dismiss); }); // Escape
@@ -303,11 +310,13 @@
           d.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { e.preventDefault(); if (dismissible) done(dismiss); return; }
             const f = [...d.querySelectorAll('button,input,textarea,select,[href]')].filter((n) => !n.disabled), a = f[0], z = f[f.length - 1];
-            if (e.key === 'Tab' && f.length && doc.activeElement === (e.shiftKey ? a : z)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+            if (e.key === 'Tab' && f.length && (doc.activeElement === (e.shiftKey ? a : z) || !f.includes(doc.activeElement))) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
           });
         }
+        // focus() needs no user activation check: Chromium honours it in the frame, and a browser that refuses ignores it
         const f = first || x.acts.querySelector('button');
-        if (f) { focus(f); if (f.tagName === 'TEXTAREA') f.select(); }
+        if (f) { f.focus(); if (f.tagName === 'TEXTAREA') f.select(); }
+        if (head && d.scrollTop > 0) { const t = d.firstChild; t.tabIndex = -1; t.focus(); } // long content: start at the top (APG)
       });
     }
     function fillBody(el, body) {
@@ -354,7 +363,7 @@
         const sync = [], resync = () => sync.forEach((f) => f());
         const put = (k, v) => { if (!prefs.set(k, v)) resync(); if (k === 'haptics' && v && PZ.feel) call(PZ.feel.haptic, 20); };
         for (const r of rows) {
-          const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : T.rows[name] || [name];
+          const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : [].concat(T.rows[name] || name);
           const vals = own ? r.options && r.options.map((p) => p.value) : ROWS[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
           const nid = note ? uid() : null;
           let el;
@@ -394,7 +403,8 @@
     }
     function paste() {
       return modal('custom', T.pasteCode, (x) => {
-        const id = uid(), ta = h('textarea', { id, rows: 4, class: 'pz-ta', spellcheck: 'false', autocomplete: 'off' }), bad = h('p', { class: 'pz-err' });
+        const id = uid(), bad = h('p', { class: 'pz-err', id: uid() }); // the error message describes the textarea
+        const ta = h('textarea', { id, rows: 4, class: 'pz-ta', spellcheck: 'false', autocomplete: 'off', 'aria-describedby': bad.id });
         const load = btn(T.load, 'load', 'is-primary');
         load.addEventListener('click', () => {
           const r = call(on.importCode, ta.value.trim()); // true, or a message (string) saying why not
@@ -410,8 +420,9 @@
     // ---- win panel and copy
     function win(w = {}) {
       const rev = !!w.revealed, sh = rev || w.share == null ? null : typeof w.share === 'string' ? { text: w.share } : w.share;
-      if (w.stats != null && !Array.isArray(w.stats)) throw err('win', 'stats must be an array of { label, value }', w.stats);
+      if (w.stats != null && !(Array.isArray(w.stats) && w.stats.every((s) => s && typeof s === 'object'))) throw err('win', 'stats must be an array of { label, value }', w.stats);
       if (w.next && !isFn(w.next.run)) throw err('win', 'next.run must be a function', w.next.run);
+      if (sh && (typeof sh !== 'object' || sh.text == null)) throw err('win', 'share must be a string or shareText()\'s { text, alt }', sh);
       qa({ state: 'solved' });
       return modal('win', w.title || (rev ? T.revealed : T.solved), (x) => {
         if (rev) x.body.append(h('p', {}, T.revealedText)); // a plain summary: no share, no celebration
@@ -426,7 +437,10 @@
         }
         if (w.next) { first = closeBtn(x, 'next', String(w.next.label || T.actions.next)); first.setAttribute('data-pz-action', 'next'); }
         return first;
-      }, 'close').then((v) => { if (v === 'next' && w.next) call(w.next.run); return v; });
+      }, 'close').then((v) => { // the next puzzle is not solved: QA sees 'playing' before next.run builds it
+        if (v === 'next' && w.next) { qa({ state: 'playing' }); call(w.next.run); }
+        return v;
+      });
     }
     function copy(text, { button } = {}) { // call it from the click: writeText needs the user activation
       const s = String(text);
@@ -452,10 +466,11 @@
       let w = at.nextElementSibling;
       if (!w || !w.classList.contains('pz-copy')) { w = box(); at.after(w); }
       const ta = w.lastChild;
-      ta.value = s; focus(ta); ta.select();
+      ta.value = s; ta.focus(); ta.select();
     }
     function destroy() {
       clearInterval(tick); unHist(); unStore(); unPrefs(); hideToast(); doc.removeEventListener('keydown', onKey);
+      if (mounted.get(root) === destroy) mounted.delete(root);
       stack.slice().forEach((x) => x.done(null));
       shellEl.remove(); root.classList.remove('pz-root');
     }
@@ -463,6 +478,7 @@
     setTitle(o.title, o.subtitle || '');
     showTimer();
     if (o.store) bindStore(o.store);
+    mounted.set(root, destroy);
     const els = Object.freeze({ root, header, title, timer: timerEl, toolbar, stage, controls, status, save });
     return Object.freeze({ els, setTitle, setEnabled, bindHistory, bindStore, setStatus, announce, toast, ask, dialog, help, settings, win, copy, destroy });
   }

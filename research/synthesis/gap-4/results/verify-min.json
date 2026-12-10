@@ -1,0 +1,118 @@
+{
+ "src": "/tmp/claude-0/s/745098434361/scratchpad/gap4/snap",
+ "measured": "2026-12-10T12:53:46.861Z",
+ "orig": {
+  "config": {
+   "pass": 29,
+   "fail": 0,
+   "failing": [],
+   "timedOut": false
+  },
+  "rng": {
+   "pass": 33,
+   "fail": 0,
+   "failing": [],
+   "timedOut": false
+  },
+  "state": {
+   "pass": 45,
+   "fail": 0,
+   "failing": [],
+   "timedOut": false
+  },
+  "theme": {
+   "pass": 45,
+   "fail": 0,
+   "failing": [],
+   "timedOut": false
+  },
+  "input": {
+   "pass": 24,
+   "fail": 0,
+   "failing": [],
+   "timedOut": false
+  },
+  "feel": {
+   "pass": 38,
+   "fail": 0,
+   "failing": [],
+   "timedOut": false
+  },
+  "shell": {
+   "pass": 42,
+   "fail": 5,
+   "failing": [
+    "review: a custom haptics row is not doubled by the automatic one",
+    "review: without a timer row the automatic haptics row goes before transfer and reset, not after the danger button",
+    "review: a toast action that had focus hands it back to where it was, not to <body>",
+    "review: win stats items must be objects (TypeError before anything opens); the paste error describes the textarea",
+    "review: a text.rows override given as a plain string is the row label (not its first letter)"
+   ],
+   "timedOut": false
+  }
+ },
+ "min": {
+  "config": {
+   "pass": 28,
+   "fail": 1,
+   "failing": [
+    "source rules: no forbidden APIs, header has the ENGINE line, no DOM access at load"
+   ],
+   "timedOut": false
+  },
+  "rng": {
+   "pass": 32,
+   "fail": 1,
+   "failing": [
+    "module shape: node-safe load, frozen API, version, double load keeps the first copy"
+   ],
+   "timedOut": false
+  },
+  "state": {
+   "pass": 44,
+   "fail": 1,
+   "failing": [
+    "module shape: header, node-safe load with only console, frozen API, version, double load keeps the first copy"
+   ],
+   "timedOut": false
+  },
+  "theme": {
+   "pass": 44,
+   "fail": 1,
+   "failing": [
+    "header names the module, its API and the ENGINE line"
+   ],
+   "timedOut": false
+  },
+  "input": {
+   "pass": 23,
+   "fail": 1,
+   "failing": [
+    "static checks (API.md §4): header, ENGINE line, IIFE shape, forbidden APIs, no storage"
+   ],
+   "timedOut": false
+  },
+  "feel": {
+   "pass": 37,
+   "fail": 1,
+   "failing": [
+    "header has the module name, an API section and the exact ENGINE line; IIFE shape; no forbidden APIs"
+   ],
+   "timedOut": false
+  },
+  "shell": {
+   "pass": 40,
+   "fail": 7,
+   "failing": [
+    "static: header names the module, lists the API and ends with the ENGINE line",
+    "static: one IIFE on globalThis.PZ, no forbidden APIs, no URLs but the SVG namespace, no localStorage",
+    "review: a custom haptics row is not doubled by the automatic one",
+    "review: without a timer row the automatic haptics row goes before transfer and reset, not after the danger button",
+    "review: a toast action that had focus hands it back to where it was, not to <body>",
+    "review: win stats items must be objects (TypeError before anything opens); the paste error describes the textarea",
+    "review: a text.rows override given as a plain string is the row label (not its first letter)"
+   ],
+   "timedOut": false
+  }
+ }
+}
