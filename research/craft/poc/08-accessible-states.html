@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 08 · States that survive any eyes</title>
+<!--
+  WOW technique W35 + W36 + W37 + W38 (global-exemplars.md): accessibility done beautifully.
+  - Every state has three cues: hue, a lightness step (works in greyscale), and a shape or pattern.
+      Ember = warm, light, solid, disc mark.   Tide = cool, darker, diagonal stripes, diamond mark.
+      Given = dark keyline + corner pin.        Clash = dashed edge + "!" badge (never colour alone).
+  - Panel 2 runs the SAME board through an SVG feColorMatrix (Machado et al. 2009, severity 1.0, linear RGB)
+    so a designer (or an AI critic) sees deuteranopia / protanopia / tritanopia / greyscale side by side.
+  - Panel 3 is a designed high-contrast theme (also applied automatically under prefers-contrast: more),
+    not a filter: thicker keylines, larger marks, black ground.
+  - Focus is a material: a chalk-yellow ring with a dark keyline (two-tone, visible on light and dark),
+    which snaps in (outline-offset 6 -> 2 px, 120 ms). forced-colors keeps a system outline.
+  - __qa.metrics() reports the minimum OKLab distance between fills under each simulation and the
+    contrast of marks and focus ring.
+-->
+<style>
+:root{
+  --page:#1d2422; --panel:#252e2b; --board:#2c3633; --line:#3b4744; --chalk:#e9eee6; --muted:#a8b5b0;
+  --empty:#3a4541; --ember:#f2b35c; --tide:#4d8fd6; --ink:#121819; --clash:#ff7a6b; --focus:#f4e66a;
+  --edge:0px; --mark:34%;
+}
+.hc{ --page:#000000; --panel:#000000; --board:#000000; --line:#ffffff; --chalk:#ffffff; --muted:#e6e6e6;
+  --empty:#1b1b1b; --ember:#ffc94d; --tide:#2f86ff; --ink:#000000; --clash:#ffffff; --focus:#ffff3a; --edge:2px; --mark:42% }
+@media (prefers-contrast: more){ .theme-default{ --page:#000; --panel:#000; --board:#000; --line:#fff; --chalk:#fff; --muted:#e6e6e6;
+  --empty:#1b1b1b; --ember:#ffc94d; --tide:#2f86ff; --ink:#000000; --clash:#ffffff; --focus:#ffff3a; --edge:2px; --mark:42% } }
+*{box-sizing:border-box}
+body{margin:0; background:var(--page); color:var(--chalk); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x:hidden}
+main{max-width:1180px; margin:0 auto; padding:20px max(16px, 3vw) 32px}
+h1{font-size:clamp(20px, 5vw, 26px); margin:0 0 4px; letter-spacing:.01em}
+.lede{margin:0 0 18px; color:var(--muted); max-width:60ch}
+.panels{display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr))}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:14px; display:grid; gap:12px; align-content:start; color:var(--chalk)}
+.panel h2{margin:0; font-size:15px; font-weight:650; letter-spacing:.02em}
+.panel h2 small{display:block; font-weight:400; color:var(--muted); font-size:13px; margin-top:2px}
+.board{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; padding:10px; border-radius:14px; background:var(--board); max-width:340px; width:100%; justify-self:center}
+.cell{position:relative; min-width:0; aspect-ratio:1; border-radius:12px; border:var(--edge) solid var(--line); background:var(--empty); padding:0; margin:0;
+  color:var(--ink); display:grid; place-items:center; font:inherit; cursor:pointer;
+  box-shadow: 0 2px 0 rgba(255,255,255,.07) inset, 0 -3px 0 rgba(0,0,0,.22) inset;
+  outline:3px solid transparent; outline-offset:6px; transition: outline-offset .12s cubic-bezier(.2,0,0,1), outline-color .12s linear}
+.cell svg{width:var(--mark); height:auto; aspect-ratio:1; overflow:visible}
+.cell[data-s="E"] .m{fill:var(--line)}
+.cell[data-s="A"]{background:var(--ember)}
+.cell[data-s="B"]{background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,.17) 6px 9px), var(--tide)}
+.cell[data-s="A"] .m, .cell[data-s="B"] .m{fill:var(--ink)}
+.cell[data-given]{box-shadow: 0 0 0 3px var(--ink) inset, 0 -3px 0 rgba(0,0,0,.22) inset; cursor:default}
+.cell[data-given]::before{content:""; position:absolute; left:9%; top:9%; width:12%; height:12%; border-radius:50%; background:var(--ink)}
+.cell[data-clash]::after{content:""; position:absolute; inset:-3px; border-radius:14px; border:3px dashed var(--clash); pointer-events:none}
+.badge{position:absolute; right:-6px; top:-6px; width:22px; height:22px; border-radius:50%; background:var(--chalk); color:#121819;
+  border:2px solid var(--clash); font:900 13px/18px system-ui, sans-serif; text-align:center; display:none}
+.cell[data-clash] .badge{display:block}
+.hc .cell[data-s="A"] .m, .hc .cell[data-s="B"] .m{stroke:#000; stroke-width:0}
+.hc .cell[data-given]{box-shadow: 0 0 0 4px #000 inset, 0 0 0 6px #fff inset}
+.hc .badge{background:#fff; color:#000; border-color:#000}
+/* focus as a material: chalk ring + dark keyline, snaps in */
+.cell:focus-visible, .cell.demo-focus{outline-color:var(--focus); outline-offset:2px; box-shadow: 0 0 0 2px var(--ink), 0 2px 0 rgba(255,255,255,.07) inset, 0 -3px 0 rgba(0,0,0,.22) inset}
+.legend{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px 12px; margin:0; padding:0; list-style:none; font-size:13px; color:var(--muted)}
+.legend li{display:flex; gap:8px; align-items:center}
+.sw{flex:none; width:26px; height:26px; border-radius:7px; display:grid; place-items:center; position:relative}
+.sw svg{width:12px; height:12px}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chips button{min-height:44px; min-width:44px; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--chalk); font:600 14px system-ui, sans-serif; cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--chalk); color:var(--page); border-color:var(--chalk)}
+.chips button:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+.status{margin:0; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
+.foot{margin:18px 0 0; font-size:13px; color:var(--muted)}
+.sim{filter:url(#deut)} .sim[data-sim="prot"]{filter:url(#prot)} .sim[data-sim="trit"]{filter:url(#trit)} .sim[data-sim="grey"]{filter:url(#grey)}
+@media (forced-colors: active){
+  .cell{border:2px solid CanvasText; forced-color-adjust:none; background:Canvas}
+  .cell .m{fill:CanvasText !important}
+  .cell:focus-visible{outline:3px solid Highlight}
+  .cell[data-clash]::after{border-color:CanvasText}
+}
+@media (prefers-reduced-motion: reduce){ .cell{transition:none} }
+</style>
+</head>
+<body class="theme-default">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Machado, Oliveira & Fernandes (2009), severity 1.0; applied in linearRGB (the feColorMatrix default) -->
+    <filter id="deut" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+    <filter id="prot" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+    <filter id="trit" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+    <filter id="grey" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"/></filter>
+    <symbol id="disc" viewBox="-10 -10 20 20"><circle class="m" r="9"/></symbol>
+    <symbol id="diam" viewBox="-10 -10 20 20"><path class="m" d="M0-10 10 0 0 10-10 0z"/></symbol>
+    <symbol id="dot" viewBox="-10 -10 20 20"><circle class="m" r="3"/></symbol>
+  </defs>
+</svg>
+<main>
+  <h1>States that survive any eyes</h1>
+  <p class="lede">Each state has a hue, a lightness step and a shape. The middle panel shows the same board as some colour-blind players see it; the right one is a designed high-contrast theme.</p>
+  <div class="panels">
+    <section class="panel" aria-labelledby="p1h">
+      <h2 id="p1h">As designed<small>Tap a cell to cycle it. Arrow keys move.</small></h2>
+      <div class="board" id="b1" role="grid" aria-label="Board, 4 by 4"></div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="sw" style="background:var(--ember)"><svg><use href="#disc"/></svg></span>Ember: warm, solid, disc</li>
+        <li><span class="sw" style="background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.17) 4px 6px),var(--tide)"><svg><use href="#diam"/></svg></span>Tide: cool, striped, diamond</li>
+        <li><span class="sw" style="background:var(--empty); box-shadow:0 0 0 3px var(--ink) inset"></span>Given: keyline and pin</li>
+        <li><span class="sw" style="background:var(--empty); outline:2px dashed var(--clash); outline-offset:1px"><b style="font-size:12px">!</b></span>Clash: dashed edge and badge</li>
+      </ul>
+    </section>
+    <section class="panel" aria-labelledby="p2h">
+      <h2 id="p2h">Simulated<small id="simname">Deuteranopia (no green cones), about 1 in 100 men</small></h2>
+      <div class="board sim" id="b2" data-sim="deut" aria-hidden="true"></div>
+      <div class="chips" role="group" aria-label="Simulation">
+        <button data-sim="deut" aria-pressed="true">Deutan</button><button data-sim="prot" aria-pressed="false">Protan</button><button data-sim="trit" aria-pressed="false">Tritan</button><button data-sim="grey" aria-pressed="false">Greyscale</button>
+      </div>
+    </section>
+    <section class="panel hc" aria-labelledby="p3h">
+      <h2 id="p3h">High contrast<small>A designed theme, used automatically when the system asks for more contrast.</small></h2>
+      <div class="board" id="b3" aria-hidden="true"></div>
+    </section>
+  </div>
+  <p class="foot">POC 08 · hue + lightness + shape for every state · Machado 2009 simulation · focus ring 3 px chalk over a 2 px keyline</p>
+</main>
+<script>
+(() => {
+  const STATE = ['Ag','B','E','A', 'B','Ac','Ac','E', 'E','Bg','A','B', 'A','E','B','Bg'];
+  const NAMES = {E:'empty', A:'Ember', B:'Tide'};
+  const SYM = {E:'dot', A:'disc', B:'diam'};
+  let cells = STATE.map(x => ({ s: x[0], given: x.includes('g'), clash: x.includes('c') }));
+  const boards = ['b1','b2','b3'].map(id => document.getElementById(id));
+  const live = document.getElementById('status');
+  let focusIdx = 0;
+
+  function cellHTML(c){ return `<svg aria-hidden="true"><use href="#${SYM[c.s]}"/></svg><span class="badge" aria-hidden="true">!</span>`; }
+  function render(){
+    boards.forEach((b, bi) => {
+      b.innerHTML = '';
+      cells.forEach((c, i) => {
+        const el = document.createElement(bi === 0 ? 'button' : 'div');
+        el.className = 'cell'; el.dataset.s = c.s;
+        if (c.given) el.dataset.given = ''; if (c.clash) el.dataset.clash = '';
+        el.innerHTML = cellHTML(c);
+        if (bi === 0){
+          el.setAttribute('role', 'gridcell'); el.tabIndex = i === focusIdx ? 0 : -1;
+          el.setAttribute('aria-label', `Row ${Math.floor(i/4)+1}, column ${i%4+1}: ${NAMES[c.s]}${c.given ? ', given' : ''}${c.clash ? ', clash' : ''}`);
+          if (c.given) el.setAttribute('aria-disabled', 'true');
+          el.addEventListener('click', () => cycle(i));
+          el.addEventListener('keydown', e => nav(e, i));
+        }
+        b.appendChild(el);
+      });
+    });
+    const n = k => cells.filter(c => c.s === k).length, cl = cells.filter(c => c.clash).length;
+    live.textContent = `Ember ${n('A')} · Tide ${n('B')} · ${cl ? cl + ' clashes' : 'no clashes'}`;
+  }
+  function recomputeClash(){
+    // demo rule: three of a kind in a row or column clash (binary-puzzle style)
+    cells.forEach(c => c.clash = false);
+    const at = (r, q) => cells[r*4+q];
+    for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++){
+      const run = [0,1,2].map(k => at(r, q+k)); if (run[0].s !== 'E' && run.every(x => x.s === run[0].s)) run.forEach(x => x.clash = true);
+      const col = [0,1,2].map(k => at(q+k, r)); if (col[0].s !== 'E' && col.every(x => x.s === col[0].s)) col.forEach(x => x.clash = true);
+    }
+  }
+  function cycle(i){
+    const c = cells[i]; if (c.given) return;
+    c.s = {E:'A', A:'B', B:'E'}[c.s]; recomputeClash(); focusIdx = i; render(); boards[0].children[i].focus();
+  }
+  function nav(e, i){
+    const d = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-4, ArrowDown:4}[e.key]; if (d === undefined) return;
+    e.preventDefault(); const j = i + d; if (j < 0 || j > 15 || (Math.abs(d) === 1 && Math.floor(j/4) !== Math.floor(i/4))) return;
+    focusIdx = j; [...boards[0].children].forEach((el, k) => el.tabIndex = k === j ? 0 : -1); boards[0].children[j].focus();
+  }
+  const SIMNAME = {deut:'Deuteranopia (no green cones), about 1 in 100 men', prot:'Protanopia (no red cones), about 1 in 100 men', trit:'Tritanopia (no blue cones), rare', grey:'Greyscale (achromatopsia, or a grey e-ink screen)'};
+  function sim(k){
+    boards[1].dataset.sim = k; document.getElementById('simname').textContent = SIMNAME[k];
+    document.querySelectorAll('.chips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sim === k)));
+  }
+  document.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => sim(b.dataset.sim)));
+
+  // ---- measurement: OKLab distance between fills under each simulation ----
+  const M = { none:[1,0,0,0,1,0,0,0,1],
+    deut:[0.367322,0.860646,-0.227968,0.280085,0.672501,0.047413,-0.011820,0.042940,0.968881],
+    prot:[0.152286,1.052583,-0.204868,0.114503,0.786281,0.099216,-0.003882,-0.048116,1.051998],
+    trit:[1.255528,-0.076749,-0.178779,-0.078411,0.930809,0.147602,0.004733,0.691367,0.303900],
+    grey:[0.2126,0.7152,0.0722,0.2126,0.7152,0.0722,0.2126,0.7152,0.0722] };
+  const lin = v => (v /= 255) <= 0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
+  const hexLin = h => [1,3,5].map(i => lin(parseInt(h.slice(i, i+2), 16)));
+  const apply = (m, c) => [0,1,2].map(r => Math.min(1, Math.max(0, m[r*3]*c[0] + m[r*3+1]*c[1] + m[r*3+2]*c[2])));
+  function oklab([r,g,b]){
+    const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b), m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b), s = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
+    return [0.2104542553*l + 0.7936177850*m - 0.0040720468*s, 1.9779984951*l - 2.4285922050*m + 0.4505937099*s, 0.0259040371*l + 0.7827717662*m - 0.8086757660*s];
+  }
+  const dE = (a, b) => 100 * Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+  const Y = c => 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+  const cr = (a, b) => { const x = Y(hexLin(a)), y = Y(hexLin(b)); return +((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)).toFixed(2); };
+  function metrics(){
+    const out = {};
+    for (const theme of ['default', 'hc']){
+      const cs = getComputedStyle(theme === 'hc' ? document.querySelector('.panel.hc') : document.body);
+      const v = n => cs.getPropertyValue(n).trim();
+      const fills = { empty: v('--empty'), ember: v('--ember'), tide: v('--tide') };
+      const res = {};
+      for (const k of Object.keys(M)){
+        const L = Object.fromEntries(Object.entries(fills).map(([n, h]) => [n, oklab(apply(M[k], hexLin(h)))]));
+        const pairs = [['empty','ember'],['empty','tide'],['ember','tide']].map(([a,b]) => [a+'/'+b, +dE(L[a], L[b]).toFixed(1)]);
+        res[k] = Math.min(...pairs.map(p => p[1])); res[k + 'Pair'] = pairs.sort((a,b) => a[1]-b[1])[0][0];
+      }
+      out[theme] = { minOkDeltaE: res, markOnEmber: cr(v('--ink'), fills.ember), markOnTide: cr(v('--ink'), fills.tide),
+        focusOnBoard: cr(v('--focus'), v('--board')), focusOnEmber: cr(v('--focus'), fills.ember), keylineOnEmber: cr(v('--ink'), fills.ember) };
+    }
+    return out;
+  }
+  render();
+  window.__qa = { ready:true, sim, metrics,
+    focusDemo(i){ boards.forEach(b => b.children[i].classList.add('demo-focus')); },
+    seek(){ document.getAnimations().forEach(a => a.finish()); },
+    shots:[ {name:'deutan', ms:0, before:"__qa.focusDemo(6); __qa.sim('deut')"}, {name:'tritan', ms:0, before:"__qa.sim('trit')"}, {name:'grey', ms:0, before:"__qa.sim('grey')"} ] };
+})();
+</script>
+</body>
+</html>

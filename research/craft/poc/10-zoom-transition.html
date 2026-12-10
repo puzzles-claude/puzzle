@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 10 · The level is the door</title>
+<!--
+  WOW technique W16 + W17 (global-exemplars.md): the level thumbnail grows into the board (shared-element zoom, FLIP).
+    0 ms     the other cards sink and fade (180 ms, scale .97); the chosen card's label fades (120 ms)
+    0 ms     the real board, already laid out at its final size, starts at the thumbnail's rect
+             (transform translate+scale, origin top-left) and grows to place: 420 ms, cubic-bezier(.2,0,0,1)
+             Thumbnail and board are the SAME SVG (viewBox 0 0 100 100), so the scale is exact: no jump at either end.
+    260 ms   chrome arrives in a 40 ms stagger: back button, title, counter, hint (200 ms each, rise 8 px)
+    700 ms   focus moves to the board's first cell
+  Back: the same path reversed in 320 ms (exits run about 0.75x of entries); chrome leaves first.
+  Every animation is created at once with delays, so __qa.seek(ms) can freeze any frame.
+  Reduced motion: a 150 ms crossfade between the two screens; nothing moves.
+  Alternative: the View Transitions API (document.startViewTransition + view-transition-name on both boards) gives the
+  same morph with less code where supported, but it cannot be seeked frame by frame and needs a fallback anyway.
+-->
+<style>
+:root{ --paper:#dfe6d8; --paper2:#d2dbca; --sheet:#f3f5ee; --moss:#23342a; --moss2:#3f5646; --persimmon:#d9622b; --ochre:#c99a2e; --sky:#5f8fa8; --muted:#4f6153 }
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0; color:var(--moss); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x:hidden;
+  background: radial-gradient(120% 80% at 50% 0%, var(--paper), var(--paper2))}
+.screen{min-height:100%; width:min(100% - 32px, 1000px); margin:0 auto; padding:24px 0 32px}
+h1{margin:0 0 4px; font-size:clamp(22px, 5.5vw, 30px); letter-spacing:.01em}
+.sub{margin:0 0 18px; color:var(--muted)}
+.cards{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr))}
+.card{display:grid; gap:8px; padding:10px; border-radius:18px; border:0; background:var(--sheet); color:var(--moss); text-align:left; font:inherit; cursor:pointer;
+  box-shadow: 0 1px 0 #fff inset, 0 3px 0 #c2ccb9, 0 12px 20px -14px rgba(35,52,42,.5)}
+.card:focus-visible, .back:focus-visible, .cell:focus-visible{outline:3px solid var(--persimmon); outline-offset:3px}
+.card .lab{display:flex; justify-content:space-between; align-items:baseline; font-weight:650; font-size:14px}
+.card .lab small{font-weight:500; color:var(--muted); font-size:13px}
+svg.bd{display:block; width:100%; height:auto; border-radius:12px}
+.view{position:fixed; inset:0; display:none; overflow:auto}
+.veil{position:fixed; inset:0; background: radial-gradient(120% 80% at 50% 0%, var(--paper), var(--paper2))}
+.vin{position:relative}
+.view.open{display:block}
+.vin{width:min(100% - 32px, 560px); margin:0 auto; padding:16px 0 24px; display:grid; gap:12px}
+.bar{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.back{min-height:44px; min-width:44px; padding:0 16px 0 12px; border-radius:999px; border:1px solid #b7c3ad; background:var(--sheet); color:var(--moss); font:600 15px system-ui, sans-serif; cursor:pointer}
+.count{font-variant-numeric:tabular-nums; color:var(--muted); font-size:14px}
+.vin h2{margin:0; font-size:clamp(20px,5vw,26px)}
+.boardwrap{position:relative; width:min(100%, 68vh, 520px); justify-self:center}
+.boardwrap svg.bd{border-radius:20px; box-shadow: 0 1px 0 #fff inset, 0 4px 0 #c2ccb9, 0 26px 40px -28px rgba(35,52,42,.7)}
+.hint{margin:0; color:var(--muted); text-align:center}
+.foot{margin:18px 0 0; font-size:13px; color:var(--muted)}
+.cellhit{position:absolute; inset:0; display:grid; grid-template-columns:repeat(5,1fr); padding:4%; gap:0}
+.cell{border:0; background:transparent; border-radius:10px; cursor:pointer; min-width:44px; min-height:44px}
+</style>
+</head>
+<body>
+<main class="screen" id="select">
+  <h1>Pressings</h1>
+  <p class="sub">Six gardens to press flat. Each card is the real puzzle, small.</p>
+  <div class="cards" id="cards"></div>
+  <p class="foot">POC 10 · tap a card · the thumbnail becomes the board (FLIP, 420 ms, cubic-bezier(.2,0,0,1)), chrome follows in a 40 ms stagger</p>
+</main>
+<section class="view" id="view" aria-labelledby="vt" aria-hidden="true">
+  <div class="veil" id="veil"></div>
+  <div class="vin">
+    <div class="bar">
+      <button class="back" id="back">&larr; Pressings</button>
+      <span class="count" id="count">0 / 9 leaves</span>
+    </div>
+    <h2 id="vt">Pressing 1</h2>
+    <div class="boardwrap" id="bw"></div>
+    <p class="hint" id="hint">Turn each leaf so its tip points at the light.</p>
+  </div>
+</section>
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EASE = 'cubic-bezier(.2,0,0,1)', IN_MS = 420, OUT_MS = 320;
+  const INKS = ['#3f5646', '#d9622b', '#c99a2e', '#5f8fa8'];
+  const NAMES = ['Fern bank', 'Orchard wall', 'Salt marsh', 'Hedge maze', 'Quarry pond', 'Rooftop'];
+  // seeded generator: same garden every load
+  function rng(seed){ let s = seed * 9301 + 49297; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; }
+  function boardSVG(k, big){
+    const r = rng(k + 3), cells = [];
+    for (let i = 0; i < 25; i++){
+      const x = 4 + (i % 5) * 18.4, y = 4 + Math.floor(i / 5) * 18.4, has = r() < .42, ink = INKS[Math.floor(r() * INKS.length)], rot = Math.floor(r() * 4) * 90 + 45;
+      cells.push(`<rect x="${x + .8}" y="${y + .8}" width="16.8" height="16.8" rx="3.2" fill="${(i + Math.floor(i/5)) % 2 ? '#e8ede2' : '#eef2e8'}"/>`);
+      if (has) cells.push(`<g transform="translate(${x + 9.2} ${y + 9.2}) rotate(${rot})"><path d="M0-6.4C3.6-3.6 3.6 3.6 0 6.4-3.6 3.6-3.6-3.6 0-6.4Z" fill="${ink}"/><path d="M0-5.6V5.6" stroke="#f3f5ee" stroke-width=".7" stroke-linecap="round" opacity=".8"/></g>`);
+    }
+    cells.push(`<circle cx="${4 + (k % 5) * 18.4 + 9.2}" cy="4" r="2.2" fill="#d9622b"/>`);
+    return `<svg class="bd" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" rx="${big ? 4 : 6}" fill="#f3f5ee"/>${cells.join('')}</svg>`;
+  }
+  const cards = document.getElementById('cards');
+  NAMES.forEach((n, k) => {
+    const b = document.createElement('button'); b.className = 'card'; b.dataset.k = k;
+    b.innerHTML = `${boardSVG(k, false)}<span class="lab">${k + 1}. ${n}<small>${k < 2 ? 'pressed' : k === 2 ? 'new' : ''}</small></span>`;
+    b.setAttribute('aria-label', `Pressing ${k + 1}, ${n}${k < 2 ? ', done' : ''}`);
+    b.addEventListener('click', () => open(k)); cards.appendChild(b);
+  });
+  const view = document.getElementById('view'), select = document.getElementById('select'), bw = document.getElementById('bw');
+  const chrome = () => [document.getElementById('back'), document.getElementById('vt'), document.getElementById('count'), document.getElementById('hint')];
+  let current = -1;
+
+  function stopAll(){ document.getAnimations().forEach(a => a.cancel()); }
+  function open(k){
+    stopAll(); current = k;
+    const card = cards.children[k], thumb = card.querySelector('svg');
+    bw.innerHTML = boardSVG(k, true) + `<div class="cellhit">${Array.from({length:25}, (_, i) => `<button class="cell" aria-label="Cell ${i + 1}"></button>`).join('')}</div>`;
+    document.getElementById('vt').textContent = `Pressing ${k + 1} · ${NAMES[k]}`;
+    view.classList.add('open'); view.removeAttribute('aria-hidden'); select.inert = true; view.scrollTop = 0;
+    const big = bw.querySelector('svg');
+    const f = thumb.getBoundingClientRect(), l = big.getBoundingClientRect();
+    if (RM){
+      view.animate([{opacity:0}, {opacity:1}], {duration:150, fill:'both'});
+    } else {
+      const dx = f.left - l.left, dy = f.top - l.top, s = f.width / l.width;
+      // only the paper (veil) fades in; the flying board stays fully opaque from frame 0
+      document.getElementById('veil').animate([{opacity:0}, {opacity:1}], {duration:220, easing:'linear', fill:'both'});
+      thumb.animate([{opacity:0}, {opacity:0}], {duration:IN_MS, fill:'both'});
+      [...cards.children].forEach((c, i) => c.animate([{opacity:1, transform:'scale(1)'}, {opacity:0, transform: i === k ? 'scale(1)' : 'scale(.97)'}], {duration: i === k ? 120 : 180, easing:EASE, fill:'both'}));
+      big.style.transformOrigin = '0 0';
+      big.animate([{transform:`translate(${dx}px, ${dy}px) scale(${s})`, borderRadius: `${12 / s}px`}, {transform:'none', borderRadius:'20px'}], {duration:IN_MS, easing:EASE, fill:'both'});
+      bw.querySelector('.cellhit').animate([{opacity:0}, {opacity:1}], {duration:1, delay:IN_MS, fill:'both'});
+      chrome().forEach((el, i) => el.animate([{opacity:0, transform:'translateY(8px)'}, {opacity:1, transform:'none'}], {duration:200, delay:260 + i * 40, easing:EASE, fill:'both'}));
+    }
+    setTimeout(() => { if (current === k) bw.querySelector('.cell').focus({preventScroll:true}); }, RM ? 150 : 700);
+  }
+  function close(){
+    const k = current; if (k < 0) return;
+    const card = cards.children[k], thumb = card.querySelector('svg'), big = bw.querySelector('svg');
+    stopAll(); select.inert = false;
+    const f = thumb.getBoundingClientRect(), l = big.getBoundingClientRect();
+    const done = () => { view.classList.remove('open'); view.setAttribute('aria-hidden', 'true'); current = -1; stopAll(); card.focus({preventScroll:true}); };
+    if (RM){ view.animate([{opacity:1}, {opacity:0}], {duration:150, fill:'both'}).finished.then(done); return; }
+    const dx = f.left - l.left, dy = f.top - l.top, s = f.width / l.width;
+    chrome().forEach(el => el.animate([{opacity:1}, {opacity:0}], {duration:100, fill:'both'}));
+    document.getElementById('veil').animate([{opacity:1}, {opacity:0}], {duration:OUT_MS * .8, delay:OUT_MS * .2, fill:'both'});
+    [...cards.children].forEach((c, i) => c.animate([{opacity:0}, {opacity:1}], {duration:200, delay: i === k ? OUT_MS - 40 : 80, easing:EASE, fill:'both'}));
+    big.animate([{transform:'none'}, {transform:`translate(${dx}px, ${dy}px) scale(${s})`}], {duration:OUT_MS, easing:'cubic-bezier(.3,0,.8,.15)', fill:'both'}).finished.then(done);
+  }
+  document.getElementById('back').addEventListener('click', close);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && current >= 0) close(); });
+
+  window.__qa = { ready:true, open, close,
+    seek(ms){ document.getAnimations().forEach(a => { a.pause(); a.currentTime = ms; }); },
+    metrics(){ const big = bw.querySelector('svg'); if (!big) return null; const r = big.getBoundingClientRect(); return { boardW: Math.round(r.width), boardTop: Math.round(r.top), viewOpen: view.classList.contains('open') }; },
+    shots:[ {name:'t80', ms:80, before:'__qa.open(4)'}, {name:'t200', ms:200}, {name:'t340', ms:340}, {name:'settled', ms:1000} ] };
+})();
+</script>
+</body>
+</html>

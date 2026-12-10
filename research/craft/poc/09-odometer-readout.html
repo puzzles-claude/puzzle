@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 09 · Readouts that roll</title>
+<!--
+  WOW technique W24 + W25 (global-exemplars.md): a score that is caused, not just changed.
+    0 ms     a "+N" chip pops out of the tapped tile (120 ms, overshoot to 1.08), holds a beat
+    200 ms   the chip flies to the readout on a slight arc, accelerating into it (ease-in), and shrinks
+    620 ms   the readout kicks (scale 1.06, 220 ms) and every changed digit rolls FORWARD on its own drum:
+             450 ms, cubic-bezier(.2,.8,.2,1), staggered 30 ms right to left so it reads as a carry;
+             a new leading digit opens its column (width 0 -> 1ch, 300 ms)
+    660 ms   the context line names the cause ("+36 from the 3-chain")
+  Digits: tabular figures, 1ch columns, drum mask (fade top and bottom), so nothing ever jitters sideways.
+  Screen readers hear only the final value (one polite live region), never the in-between digits.
+  Reduced motion: no flight and no roll; the new value crossfades in 150 ms and the chip appears beside the readout.
+-->
+<style>
+:root{ --stone:#e4e7e2; --stone2:#d5d9d3; --plum:#2a1830; --plum2:#3b2442; --bone:#f6f3ee; --tomato:#d23a22; --ink:#1d1420; --muted:#5d5160 }
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; color:var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x:hidden;
+  background:
+    radial-gradient(3px 3px at 12% 18%, #b9a6b0 50%, transparent 52%), radial-gradient(2px 2px at 71% 33%, #9fb1a6 50%, transparent 52%),
+    radial-gradient(4px 3px at 33% 77%, #c9b49b 50%, transparent 52%), radial-gradient(2px 2px at 88% 81%, #b9a6b0 50%, transparent 52%),
+    radial-gradient(3px 2px at 52% 9%, #9fb1a6 50%, transparent 52%), linear-gradient(var(--stone), var(--stone2));
+  background-size: 180px 160px, 220px 190px, 200px 210px, 170px 230px, 240px 170px, auto}
+main{width:min(100% - 32px, 520px); margin:0 auto; padding:24px 0 32px; display:grid; gap:16px}
+h1{margin:0; font-size:clamp(20px,5vw,26px); letter-spacing:.01em}
+.plate{background:linear-gradient(180deg, var(--plum2), var(--plum)); color:var(--bone); border-radius:20px; padding:16px 18px 14px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.16) inset, 0 -3px 0 rgba(0,0,0,.35) inset, 0 16px 30px -18px rgba(42,24,48,.8);
+  display:grid; grid-template-columns: 1fr auto; gap:4px 16px; align-items:end}
+.lbl{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#cdbfd0; margin:0}
+.readout{display:flex; align-items:baseline; gap:10px; transform-origin: 0 70%}
+.odo{display:inline-flex; font: 700 clamp(44px, 13vw, 60px)/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; letter-spacing:-.01em}
+.col{width:1ch; height:1.1em; overflow:hidden; position:relative;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent)}
+.strip{display:flex; flex-direction:column; will-change:transform}
+.strip span{height:1.1em; line-height:1.1em; text-align:center}
+.unit{font-size:16px; color:#e3d8e5}
+.small .odo{font-size:clamp(28px, 8vw, 34px)}
+.ctx{grid-column:1/-1; margin:6px 0 0; font-size:14px; color:#e3d8e5; min-height:1.45em; font-variant-numeric:tabular-nums}
+.tiles{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px}
+.tile{min-height:72px; border-radius:16px; border:0; background:var(--bone); color:var(--ink); font: 700 22px system-ui, sans-serif; font-variant-numeric:tabular-nums; cursor:pointer;
+  box-shadow: 0 2px 0 #fff inset, 0 -3px 0 rgba(0,0,0,.08) inset, 0 4px 0 #c3c6c0, 0 10px 18px -12px rgba(0,0,0,.4); transition: transform .08s cubic-bezier(.2,0,0,1), box-shadow .08s}
+.tile:active{transform: translateY(3px); box-shadow: 0 2px 0 #fff inset, 0 1px 0 #c3c6c0}
+.tile small{display:block; font-size:12px; font-weight:500; color:var(--muted)}
+.tile:focus-visible{outline:3px solid var(--tomato); outline-offset:3px}
+.chip{position:fixed; left:0; top:0; z-index:5; pointer-events:none; padding:6px 12px; border-radius:999px; background:var(--tomato); color:#fff;
+  font: 800 18px/1 system-ui, sans-serif; font-variant-numeric:tabular-nums; opacity:0; box-shadow: 0 6px 14px -6px rgba(120,20,0,.6)}
+.foot{margin:0; font-size:13px; color:var(--muted)}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Readouts that roll</h1>
+  <section class="plate" aria-label="Score">
+    <div>
+      <p class="lbl">Score</p>
+      <div class="readout" id="scoreR"><span class="odo" id="score" aria-hidden="true"></span><span class="unit">points</span></div>
+    </div>
+    <div class="small">
+      <p class="lbl">Moves</p>
+      <div class="readout" id="movesR"><span class="odo" id="moves" aria-hidden="true"></span></div>
+    </div>
+    <p class="ctx" id="ctx">Best today 210</p>
+    <span class="sr" id="sr" aria-live="polite"></span>
+  </section>
+  <div class="tiles" id="tiles"></div>
+  <p class="foot">POC 09 · tap a tile · chip pops, flies, the drum rolls forward (450 ms, 30 ms stagger) and the context line names the cause</p>
+</main>
+<div class="chip" id="chip" aria-hidden="true"></div>
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VALUES = [[5,'single'],[12,'pair'],[8,'single'],[21,'2-chain'],[36,'3-chain'],[9,'single'],[14,'pair'],[3,'single'],[27,'2-chain']];
+  const EASE_ROLL = 'cubic-bezier(.2,.8,.2,1)';
+  const H = 1.1; // em per digit
+  let score = 98, moves = 12;
+
+  function Odo(el){
+    const cols = [];
+    function build(n){
+      el.innerHTML = ''; cols.length = 0;
+      String(n).split('').forEach(d => addCol(+d));
+    }
+    function addCol(d, front){
+      const c = document.createElement('span'); c.className = 'col';
+      const s = document.createElement('span'); s.className = 'strip';
+      for (let i = 0; i < 20; i++){ const x = document.createElement('span'); x.textContent = i % 10; s.appendChild(x); }
+      s.style.transform = `translateY(${-d*H}em)`; c.appendChild(s);
+      if (front){ el.prepend(c); cols.unshift({c, s, d}); } else { el.appendChild(c); cols.push({c, s, d}); }
+      return cols[front ? 0 : cols.length - 1];
+    }
+    function to(n, delay){
+      const next = String(n).split('').map(Number);
+      // settle any previous roll at its end state
+      cols.forEach(o => { o.s.getAnimations().forEach(a => a.cancel()); o.c.getAnimations().forEach(a => a.cancel()); o.s.style.transform = `translateY(${-o.d*H}em)`; });
+      while (cols.length < next.length){ const o = addCol(0, true); o.isNew = true; }
+      const L = cols.length;
+      next.forEach((d, i) => {
+        const o = cols[i], k = L - 1 - i; // k = position from the right
+        const from = o.d, target = d < from ? d + 10 : d;
+        o.d = d;
+        if (RM){ o.s.style.transform = `translateY(${-d*H}em)`; return; }
+        if (o.isNew){ o.c.animate([{width:'0ch', opacity:0}, {width:'1ch', opacity:1}], {duration:300, delay, easing:'cubic-bezier(.2,0,0,1)', fill:'both'}); o.isNew = false; }
+        if (target !== from) o.s.animate([{transform:`translateY(${-from*H}em)`}, {transform:`translateY(${-target*H}em)`}], {duration:450, delay: delay + k*30, easing:EASE_ROLL, fill:'both'});
+        else o.s.style.transform = `translateY(${-d*H}em)`;
+      });
+      if (RM) el.animate([{opacity:.2}, {opacity:1}], {duration:150, easing:'linear'});
+    }
+    build.call(null, 0);
+    return { build, to };
+  }
+  const S = Odo(document.getElementById('score')), Mv = Odo(document.getElementById('moves'));
+  S.build(score); Mv.build(moves);
+  const sr = document.getElementById('sr'), ctx = document.getElementById('ctx'), chip = document.getElementById('chip');
+
+  const tiles = document.getElementById('tiles');
+  VALUES.forEach(([v, why], i) => {
+    const b = document.createElement('button'); b.className = 'tile'; b.innerHTML = `+${v}<small>${why}</small>`;
+    b.setAttribute('aria-label', `Add ${v} points, ${why}`);
+    b.addEventListener('click', () => tap(i)); tiles.appendChild(b);
+  });
+
+  function tap(i){
+    const [v, why] = VALUES[i];
+    score += v; moves += 1;
+    const tr = tiles.children[i].getBoundingClientRect(), rr = document.getElementById('scoreR').getBoundingClientRect();
+    chip.textContent = `+${v}`;
+    const cw = chip.offsetWidth, ch = chip.offsetHeight;
+    const x0 = tr.left + tr.width/2 - cw/2, y0 = tr.top + tr.height/2 - ch/2;
+    const x1 = rr.left + Math.min(rr.width, 160)/2 - cw/2, y1 = rr.top + rr.height/2 - ch/2;
+    chip.getAnimations().forEach(a => a.cancel());
+    const ARRIVE = 620;
+    if (RM){
+      chip.animate([{transform:`translate(${rr.right + 8}px, ${y1}px)`, opacity:0}, {opacity:1, offset:.2}, {transform:`translate(${rr.right + 8}px, ${y1}px)`, opacity:0}], {duration:900, fill:'both'});
+      S.to(score, 0); Mv.to(moves, 0);
+    } else {
+      const lift = tr.height*0.5 + 6; // pop up clear of the tile's own label
+      const mx = (x0 + x1)/2 + (x1 < x0 ? -40 : 40), my = Math.min(y0, y1) - 60;
+      chip.animate([
+        {transform:`translate(${x0}px, ${y0}px) scale(.6)`, opacity:0, easing:'cubic-bezier(.2,.8,.2,1)'},
+        {transform:`translate(${x0}px, ${y0-lift}px) scale(1.08)`, opacity:1, offset:.19},
+        {transform:`translate(${x0}px, ${y0-lift}px) scale(1)`, opacity:1, offset:.30, easing:'cubic-bezier(.5,0,.9,.6)'},
+        {transform:`translate(${mx}px, ${my}px) scale(.92)`, opacity:1, offset:.68, easing:'cubic-bezier(.4,0,1,1)'},
+        {transform:`translate(${x1}px, ${y1}px) scale(.55)`, opacity:0, offset:1}
+      ], {duration:660, fill:'both'});
+      document.getElementById('scoreR').animate([{transform:'scale(1)'}, {transform:'scale(1.06)', offset:.3}, {transform:'scale(1)'}], {duration:220, delay:ARRIVE, easing:'cubic-bezier(.2,0,0,1)', fill:'both'});
+      S.to(score, ARRIVE); Mv.to(moves, ARRIVE);
+    }
+    ctx.animate([{opacity:0}, {opacity:1}], {duration:200, delay: RM ? 0 : 660, fill:'both'});
+    ctx.textContent = `+${v} from the ${why} · best today 210`;
+    sr.textContent = `Score ${score} points. ${moves} moves.`;
+  }
+
+  window.__qa = { ready:true, tap,
+    seek(ms){ document.getAnimations().forEach(a => { a.pause(); a.currentTime = ms; }); },
+    metrics(){ const cols = [...document.querySelectorAll('#score .col')].map(c => Math.round(c.getBoundingClientRect().width*10)/10); return { score, digitColumnWidths: cols, liveText: sr.textContent }; },
+    shots:[ {name:'t100-pop', ms:100, before:'__qa.tap(4)'}, {name:'t420-flight', ms:420}, {name:'t800-roll', ms:800}, {name:'settled', ms:1600} ] };
+})();
+</script>
+</body>
+</html>
