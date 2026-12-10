@@ -1,0 +1,514 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marrowby Lost Property · D1 · Marrowby Halt: Last Lamp (static mock)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* == MOCK KIT CSS == after direction-c2 shell.css + kit-story.css (press, buttons, sheets, story voice, contents, meter).
+   Tokens (--lm-*) come from K.paint(): .lt = light frame, .dk = dark frame. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:#1b1b1f;color:#eee;font:400 14px/1.4 "Archivo",system-ui,sans-serif}
+body:not(.only){padding:24px}
+#frames{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.fw{margin:0}.fw figcaption{font:600 13px/1.3 "IBM Plex Mono",monospace;color:#bbb;margin:0 0 8px}
+body.only{padding:0;background:transparent}body.only #frames{display:block}body.only .doc{display:none}
+.doc{max-width:900px;margin:0 0 24px;color:#ddd}.doc h1{font:700 22px/1.2 "Archivo";margin:0 0 6px}.doc p{margin:0 0 6px;color:#bbb}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fr{--lm-f:"Archivo",system-ui,sans-serif;--lm-fv:"Newsreader",Georgia,serif;--lm-fm:"IBM Plex Mono",ui-monospace,monospace;
+  position:relative;overflow:hidden;background:var(--lm-page);color:var(--lm-ink);font:400 16px/1.45 var(--lm-f);isolation:isolate}
+.fr button{font:inherit;color:inherit}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pzm{width:16px;height:16px;flex:none}
+/* buttons (C2: 48 px, 12 px radius, primary = band ground) + B's keycap skirt (jury graft 3) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:48px;padding:0 16px;border-radius:12px;
+  border:1px solid var(--lm-line);background:var(--lm-surf);color:var(--lm-ink);font:650 16px/1 var(--lm-f);box-shadow:0 2px 0 var(--lm-line);cursor:pointer}
+.btn.pri{border:0;background:var(--lm-band);color:var(--lm-on-band);box-shadow:0 2px 0 color-mix(in oklab,var(--lm-band),#000 35%)}
+.btn.ico{width:48px;padding:0}.btn.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.btn.is-down{transform:translateY(2px);box-shadow:0 0 0 var(--lm-line)}
+.btn:disabled{opacity:.45}
+/* mast */
+.mast{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 4px 0 14px}
+.mark{display:inline-flex;align-items:center;gap:7px;font:700 15px/1 var(--lm-f)}
+.mast .btn{background:transparent;border:0;box-shadow:none;color:inherit;width:44px;min-height:44px;padding:0}
+.kick{font:700 12px/1.25 var(--lm-f);letter-spacing:.13em;text-transform:uppercase;color:var(--lm-ink2)}
+/* story voice (A's editorial surfaces via C2 kit-story) */
+.serif{font-family:var(--lm-fv)}
+.beat p{margin:0;font:400 18px/1.5 var(--lm-fv)}
+.chap p{margin:0 0 10px;font:400 18px/1.5 var(--lm-fv)}
+.chap p.dc::first-letter{float:left;font:600 3.3em/.8 var(--lm-fv);margin:.07em .09em 0 0}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:2.1em 1fr;padding:7px 0;border-bottom:1px solid var(--lm-rule);font:italic 400 17px/1.4 var(--lm-fv)}
+.log li>b{font:500 12px/2 var(--lm-fm);font-style:normal;color:var(--lm-ink2)}.log p{margin:0}
+.log s,.ln s{text-decoration-thickness:2px}
+.log li.is-mark .t,.ln.is-mark .t{background:linear-gradient(transparent 56%,var(--lm-mark) 56%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* sheets (C2: bottom sheet under the board, never over it; entry = opacity + 8 px rise, 150 ms) */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:var(--lm-surf);color:var(--lm-ink);border-radius:20px 20px 0 0;
+  box-shadow:0 -18px 40px -22px rgb(0 0 0/.55);padding:16px 18px 16px}
+.sheet .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.sheet h2{margin:0;font:600 26px/1.1 var(--lm-fv)}
+.grab{display:block;width:40px;height:4px;border-radius:2px;background:var(--lm-line);margin:0 auto 10px}
+/* contents list with dotted leaders and page numbers (A's TOC graft) */
+.toc{list-style:none;margin:0;padding:0}
+.toc li{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:12px 0 0;font:500 17px/1.2 var(--lm-f)}
+.toc li::after{content:"";order:2;flex:1;border-bottom:2px dotted var(--lm-line);transform:translateY(-4px)}
+.toc small{order:3;font:600 14px var(--lm-f);color:var(--lm-ink2);font-variant-numeric:tabular-nums}
+.colo{margin-top:14px;padding-top:10px;border-top:1px solid var(--lm-line);font-size:13px;line-height:1.5;color:var(--lm-ink2)}
+/* segmented control */
+.seg{display:inline-flex;border:1px solid var(--lm-line);border-radius:12px;overflow:hidden}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 14px;font:650 15px/1 var(--lm-f)}
+.seg span.on{background:var(--lm-ink);color:var(--lm-page)}
+/* toast */
+.toast{position:absolute;left:12px;right:12px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:4px 6px 4px 16px;
+  border-radius:14px;background:var(--lm-ink);color:var(--lm-page);font:500 15px/1.3 var(--lm-f);box-shadow:0 12px 30px -12px rgb(0 0 0/.5)}
+.toast .btn{background:transparent;border:0;box-shadow:none;color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+/* result card bits */
+.curve{display:block;width:100%;height:46px;margin:6px 0 10px}
+.stats{display:flex;gap:22px;margin:0 0 4px}.stats div{display:flex;flex-direction:column}
+.stats dt{font:600 12px/1.2 var(--lm-f);letter-spacing:.1em;text-transform:uppercase;color:var(--lm-ink2)}.stats dd{margin:0;font:800 22px/1.1 var(--lm-f);font-stretch:85%;font-variant-numeric:tabular-nums}
+.sharebox{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--lm-well);font:500 13px/1.45 var(--lm-fm);white-space:pre-wrap;color:var(--lm-ink)}
+.note{font:400 14px/1.4 var(--lm-f);color:var(--lm-ink2)}
+.ann{position:absolute;z-index:40;padding:3px 7px;border-radius:6px;background:#ffeb3b;color:#111;font:700 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:0;box-shadow:0 2px 6px rgb(0 0 0/.35)}
+.timebadge{position:absolute;right:8px;top:8px;z-index:50;padding:4px 8px;border-radius:8px;background:rgb(0 0 0/.65);color:#fff;font:700 13px/1 "IBM Plex Mono",monospace}
+
+/* == D1 · Marrowby Halt: Last Lamp == the C2 world pushed: a station nameboard, five platform lamps hung over the five
+   hook columns, the ledger folds, the logbook is a drawer docked at the counter. Morning douses the lamps in the order
+   the owners came; nobody came for Ticket E, so its lamp stays on. */
+.d1{--lab:84px;--lap:58px;--cell:51px}
+.fr.w360 .d1,.d1.w360{--lab:78px;--cell:46px}
+.d1 .pg{position:absolute;left:0;right:0;top:0}
+.d1 .band{position:relative;background:var(--lm-band);color:var(--lm-on-band);text-align:center;padding:0 0 calc(var(--lap) + 18px)}
+.d1 .band .kick{color:var(--lm-on-band2);margin-top:2px}
+.d1 .band .ib{color:var(--lm-on-band)}
+.nameboard{display:inline-block;margin:10px auto 0;padding:9px 22px 7px;border-radius:7px;background:#f2ecdc;color:#163f33;
+  box-shadow:inset 0 0 0 3px #f2ecdc,inset 0 0 0 5px #163f33,0 8px 18px -8px rgb(0 0 0/.55);font:600 46px/1 var(--lm-fv);letter-spacing:-.01em}
+.d1 .sub{display:block;margin:9px 0 0;font:700 13px/1 var(--lm-f);letter-spacing:.24em;text-transform:uppercase;color:var(--lm-on-band)}
+.d1 .hookline{margin:12px auto 0;max-width:29ch;font:italic 400 17px/1.35 var(--lm-fv);color:var(--lm-on-band2)}
+/* the ledger card; its canopy strip is the platform at night */
+.ledger{position:relative;margin:calc(-1*var(--lap)) 10px 0;padding:0 6px 10px;border-radius:18px;background:var(--lm-surf);box-shadow:0 18px 36px -18px rgb(0 0 0/.5)}
+.d1 .grid5{display:grid;grid-template-columns:var(--lab) repeat(5,minmax(0,1fr));column-gap:3px}
+.canopy{position:relative;margin:0 -6px;height:104px;border-radius:18px 18px 0 0;overflow:hidden;background:var(--night);padding:0 6px}
+.canopy .sky{position:absolute;inset:0;background:var(--morning);opacity:0}
+.canopy .val{position:absolute;left:0;right:0;top:0;height:16px;color:var(--valance)}
+.canopy .val svg{display:block;width:100%;height:16px}
+.canopy .grid5{position:relative;height:100%}
+.canopy .hk{position:absolute;left:0;bottom:12px;font:700 11px/1 var(--lm-f);letter-spacing:.14em;color:var(--canopy-ink);text-transform:uppercase}
+.col{position:relative;height:100%}
+.col .stem{position:absolute;left:50%;top:12px;width:2px;height:9px;margin-left:-1px;background:var(--lamp-body)}
+.col .lamp{position:absolute;left:50%;top:20px;width:12px;height:14px;margin-left:-6px;border-radius:3px 3px 7px 7px;background:var(--lamp-body)}
+.col .glow{position:absolute;left:50%;top:6px;width:54px;height:54px;margin-left:-27px;border-radius:50%;
+  background:radial-gradient(closest-side,var(--lamp) 0 18%,color-mix(in oklab,var(--lamp) 45%,transparent) 42%,transparent)}
+.col .bulb{position:absolute;left:50%;top:29px;width:8px;height:5px;margin-left:-4px;border-radius:0 0 4px 4px;background:var(--lamp)}
+.col .hook{position:absolute;left:50%;top:44px;width:16px;height:16px;margin-left:-8px;color:var(--brass)}
+.col .tag{position:absolute;left:3px;right:3px;top:58px;bottom:6px;border-radius:4px 4px 7px 7px;background:var(--tagc);color:#2b2414;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 2px 0 rgb(0 0 0/.25)}
+.col .tag::before{content:"";position:absolute;top:4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--night);box-shadow:0 0 0 1.5px #b39a5b}
+.col .tag b{font:500 15px/1 var(--lm-fm);margin-top:6px}
+.col .tag i{font:700 12px/1.05 var(--lm-f);font-style:normal;font-stretch:72%;text-align:center;max-width:100%;overflow:hidden}
+.col .tag.home{background:#fbf6e8;box-shadow:0 2px 0 rgb(0 0 0/.25),inset 0 0 0 2px var(--lm-fill)}
+.col .wash{position:absolute;inset:0;background:linear-gradient(var(--lm-light),transparent 85%);opacity:0;mix-blend-mode:normal}
+/* blocks */
+.bh{display:grid;grid-template-columns:1fr auto;align-items:center;height:36px;margin-top:6px}
+.bh .kick{font-size:12px}
+.bh .fold{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 4px 0 10px;border:0;background:none;color:var(--lm-ink2);font:600 13px/1 var(--lm-f)}
+.bh .fold .ic{width:20px;height:20px}
+.row{margin-top:3px}
+.lab{display:flex;align-items:center;min-width:0;padding-right:4px;font:600 14px/1.1 var(--lm-f);font-stretch:82%}
+.c{position:relative;height:var(--cell);border:1px solid var(--lm-edge);border-radius:8px;background:var(--lm-tile);display:grid;place-items:center;color:var(--lm-ink2)}
+.c.x::after{content:"\00d7";font:500 24px/1 var(--lm-f)}
+.c.y{background:var(--lm-fill);border-color:var(--lm-fill-edge);color:var(--lm-on-fill);box-shadow:inset 0 0 0 2px var(--lm-fill-edge)}
+.c.y::before{content:"";position:absolute;inset:0;border-radius:7px;background:radial-gradient(circle at 22% 22%,var(--lm-on-fill) 0 6%,transparent 7%);opacity:.5}
+.c .ck{width:24px;height:24px;stroke:currentColor;stroke-width:2.6;fill:none}
+.c.hint{outline:4px solid var(--lm-focus);outline-offset:-4px}
+.c .wash{position:absolute;inset:-1px;border-radius:8px;background:linear-gradient(160deg,color-mix(in oklab,var(--lm-light) 70%,transparent),transparent 75%);opacity:0}
+.row.sum .c{height:38px;background:var(--lm-well);border-style:dashed;font:700 12px/1.05 var(--lm-f);font-stretch:72%;color:var(--lm-ink);text-align:center;padding:0 2px}
+.row.sum .c.empty{color:var(--lm-ink2)}
+/* the counter dock: tools + the logbook line; a drawer that pulls up */
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--lm-surf);border-radius:18px 18px 0 0;box-shadow:0 -14px 30px -18px rgb(0 0 0/.5);
+  border-top:1px solid var(--lm-line);padding:6px 10px 10px}
+.dock .grab{margin:0 auto 2px}
+.dock .ra{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:48px}
+.dock .ra .btn{min-height:44px;width:44px;padding:0}
+.dock .meter{flex:1;display:flex;align-items:center;gap:8px;padding:0 4px;font:600 14px/1 var(--lm-f);white-space:nowrap;font-variant-numeric:tabular-nums}
+.scale{position:relative;flex:1;height:10px;border-radius:5px;background:var(--lm-well);overflow:hidden}
+.scale::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--lm-tick) calc(10% - 1px) 10%)}
+.scale>i{position:absolute;inset:0;background:var(--lm-glow);transform-origin:0 50%}
+.dock .meter b{font-weight:800;font-size:16px}
+.dock .lh{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.dock .lh .kick{margin:0}
+.lnav{display:flex;align-items:center;gap:0}.lnav .btn{width:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none}
+.lnav span{font:500 13px/1 var(--lm-fm);color:var(--lm-ink2);min-width:54px;text-align:center}
+.ln{display:grid;grid-template-columns:2.1em 1fr;align-items:start;padding:2px 2px 0;font:italic 400 17px/1.4 var(--lm-fv)}
+.ln>b{font:500 12px/2 var(--lm-fm);font-style:normal;color:var(--lm-ink2)}.ln p{margin:0}
+.dock .why{margin:8px 0 0 2.1em;padding:8px 10px;border-radius:10px;background:var(--lm-well);font:400 15px/1.4 var(--lm-f)}
+.rungs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rungs .btn{min-height:44px;padding:0 12px;font-size:14px}
+/* drawer opened */
+.dock.open{padding-bottom:12px}
+.dock.open .log li{font-size:16px;padding:6px 0}
+/* window sheet: the ticket window lights from inside, the owner's name is on the glass */
+.win{position:relative;height:128px;margin:-16px -18px 10px;border-radius:20px 20px 0 0;overflow:hidden;background:var(--lm-band)}
+.win svg.frame{position:absolute;inset:0;width:100%;height:100%}
+.win .glass{position:absolute;left:50%;top:18px;width:214px;height:96px;margin-left:-107px;border-radius:107px 107px 4px 4px/80px 80px 4px 4px;overflow:hidden;background:var(--night)}
+.win .lit{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 100%,#f7dfa0,#d9a85a 40%,#5b4222 100%);opacity:1}
+.win .bars{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 26px,rgb(40 30 10/.28) 26px 28px)}
+.win h2{position:absolute;left:0;right:0;top:44px;margin:0;text-align:center;font:600 28px/1 var(--lm-fv);color:#3a2706;letter-spacing:.01em;text-shadow:0 1px 0 rgb(255 240 200/.6)}
+.win .ledge{position:absolute;left:50%;top:112px;width:260px;height:8px;margin-left:-130px;border-radius:3px;background:var(--brass)}
+.win .bell{position:absolute;left:calc(50% + 84px);top:100px;width:20px;height:12px;border-radius:10px 10px 2px 2px;background:var(--brass)}
+.win.empty .lit{opacity:0}.win.empty h2{color:var(--canopy-ink);font-style:italic;font-weight:400;font-size:20px;top:50px}
+.win.empty .refl{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgb(255 255 255/.07) 31% 38%,transparent 39%)}
+/* chapter end: the drawer becomes the logbook's last page */
+.page{background:var(--paper);color:var(--paper-ink);background-image:repeating-linear-gradient(transparent 0 26px,var(--paper-rule) 26px 27px);background-position:0 6px}
+.page .kick{color:var(--paper-ink2)}
+.sig{margin-top:6px;font:italic 400 18px/1.4 var(--lm-fv);text-align:right}
+.lamprow{display:flex;gap:10px;align-items:center}
+.lampi{position:relative;width:14px;height:18px;border-radius:3px 3px 7px 7px;background:var(--lm-ink2)}
+.lampi.on{background:#e7b85a;box-shadow:0 0 0 3px color-mix(in oklab,#e7b85a 35%,transparent),0 0 14px 4px color-mix(in oklab,#e7b85a 55%,transparent)}
+/* desktop poster */
+.d1p .band{padding-bottom:calc(var(--lap) + 24px)}
+.d1p .nameboard{font-size:58px;padding:10px 30px 8px}
+.d1p .cols3{display:grid;grid-template-columns:300px 420px 300px;justify-content:center;gap:40px;padding:0 40px}
+.d1p .ledger{margin:calc(-1*var(--lap)) 0 0}
+.d1p .side h3{margin:16px 0 6px}
+.mono{font-family:var(--lm-fm)}
+.stick{position:absolute;top:0;left:10px;right:10px;z-index:5;box-shadow:0 10px 18px -12px rgb(0 0 0/.6);border-radius:0 0 14px 14px;overflow:hidden}
+.stick .canopy{margin:0;border-radius:0 0 14px 14px;padding:0 12px}
+.lrow{display:grid;grid-template-columns:1fr 44px;align-items:start;gap:4px}
+.lnav2{display:flex;flex-direction:column}.lnav2 .btn{width:44px;min-height:44px;padding:0}
+.dcap{margin:6px 2px 4px;min-height:60px;font:500 15px/1.4 var(--lm-f)}
+.winsign{position:absolute;left:0;right:0;top:4px;text-align:center;font:700 10.5px/1 var(--lm-f);letter-spacing:.28em;text-transform:uppercase;color:var(--lm-on-band2);opacity:.9}
+.win .glass{top:20px}
+.leave{display:block;margin:12px 0 0}.leave .kick{display:block;margin-bottom:4px}
+.field{display:block;min-height:46px;padding:12px 12px;border-radius:10px;border:1px solid var(--lm-line);background:var(--lm-page);font:italic 400 16px/1.3 var(--lm-fv)}
+.nextl{display:flex;align-items:center;gap:10px;margin:12px 0 0;font:400 15px/1.35 var(--lm-f)}
+.lampi.sm{width:11px;height:14px;flex:none}
+.sheet.tall{top:auto;max-height:92%}
+.jl{list-style:none;margin:8px 0 0;padding:0}.jl li{padding:8px 0;border-bottom:1px solid var(--lm-rule)}.jl p{margin:2px 0 0;font:400 17px/1.4 var(--lm-fv)}
+.srow{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.dep{list-style:none;margin:0;padding:0}
+.dep li{display:grid;grid-template-columns:22px 22px 1fr auto;align-items:center;gap:8px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--lm-rule);font:600 16px/1.25 var(--lm-f)}
+.dep li b{font:500 15px/1 var(--lm-fm);color:var(--lm-ink2)}
+.dep li small{font:600 13px/1 var(--lm-f);color:var(--lm-ink2)}
+.dep li .dt{display:flex;flex-direction:column;gap:3px}
+.dep li em{font:italic 400 15px/1.3 var(--lm-fv);color:var(--lm-ink)}
+.dep li.is-new{background:linear-gradient(90deg,color-mix(in oklab,var(--lm-mark) 70%,transparent),transparent);margin:0 -8px;padding:8px}
+.dep li.is-new small{color:var(--lm-ink)}
+.dep li.is-locked{color:var(--lm-ink2);font-weight:500}
+.dep .lampi{width:12px;height:15px;justify-self:center}
+.whereline{display:flex;align-items:center;gap:6px;margin:2px 0 2px 2px;font:650 14px/1.2 var(--lm-f);color:var(--lm-ink)}
+.whereline .ic{width:18px;height:18px;color:var(--lm-ink2)}
+.win .who{position:absolute;left:50%;bottom:-6px;width:120px;height:74px;margin-left:-60px;opacity:.55;
+  background:radial-gradient(22px 24px at 50% 24px,#4a3416 96%,transparent 100%),radial-gradient(60px 44px at 50% 78px,#4a3416 96%,transparent 100%)}
+.win h2{top:30px;font-size:30px}
+.winsign{top:6px}
+
+</style></head><body>
+<div class="doc"><h1>Marrowby Lost Property · D1 · Marrowby Halt: Last Lamp</h1><p>Pushes C2 Marrowby Halt: the ledger with five lamps over five hooks, a docked logbook drawer, the ticket window, morning douses the lamps in the order the owners came; one stays on.</p><p>Static mock, no game logic. Built on direction-c2 showcase tokens (derive), shell look and story kit. Add <code>?only=&lt;frame id&gt;</code> to render one frame at its real size.</p></div>
+<div id="frames"></div>
+<script>
+/* == MOCK KIT == shared by d1/d2/d3. Static mocks, no game logic.
+   Token derivation is copied verbatim from direction-c2 shell.js (derive, fit, soft, best, oklch, hex).
+   Story text is quoted from games/marrowby-lost-property/story.js and authoring/endings.js (shift 1). */
+(function(){
+'use strict';
+const M=Math;
+const enc=c=>(c<=.0031308?12.92*c:1.055*M.pow(c,1/2.4)-.055),dec=c=>(c<=.04045?c/12.92:M.pow((c+.055)/1.055,2.4));
+function lin([L,C,h]){const t=c=>{const a=c*M.cos(h*M.PI/180),b=c*M.sin(h*M.PI/180),l=(L+.3963378*a+.2158038*b)**3,m=(L-.1055613*a-.06385417*b)**3,s=(L-.08948418*a-1.291486*b)**3;
+  return [4.076742*l-3.307712*m+.2309699*s,-1.268438*l+2.609757*m-.3413194*s,-.004196086*l-.7034186*m+1.707615*s];};
+  const out=v=>v.some(x=>x<-1e-4||x>1.0001);let v=t(C);
+  if(out(v)){let lo=0,hi=C;for(let k=0;k<14;k++){const mid=(lo+hi)/2;out(t(mid))?(hi=mid):(lo=mid);}v=t(lo);}
+  return v.map(x=>M.min(1,M.max(0,x)));}
+function oklch(x){if(Array.isArray(x))return x.slice();const n=parseInt(String(x).slice(1),16),[R,G,B]=[n>>16,(n>>8)&255,n&255].map(c=>dec(c/255));
+  const l=M.cbrt(.4122215*R+.5363325*G+.05144599*B),m=M.cbrt(.2119035*R+.6806995*G+.107397*B),s=M.cbrt(.08830246*R+.2817188*G+.6299787*B);
+  const a=1.977998*l-2.428592*m+.4505937*s,b=.02590404*l+.7827718*m-.8086758*s;return [.2104543*l+.7936178*m-.004072047*s,M.hypot(a,b),(M.atan2(b,a)*180/M.PI+360)%360];}
+const hex=c=>'#'+lin(c).map(x=>M.round(enc(x)*255).toString(16).padStart(2,'0')).join('');
+const Y=c=>{const [r,g,b]=lin(c);return .2126*r+.7152*g+.0722*b;};
+const cr=(a,b)=>(M.max(Y(a),Y(b))+.05)/(M.min(Y(a),Y(b))+.05);
+const fit=(c,bg,min)=>{const d=Y(bg)<.18?.01:-.01,x=c.slice();for(let k=0;k<100&&cr(x,bg)<min&&x[0]>0&&x[0]<1;k++)x[0]=M.min(1,M.max(0,x[0]+d));return x;};
+const soft=(c,bg,min)=>{let lo=0,hi=1;const at=t=>[c[0]+(bg[0]-c[0])*t,c[1]+(bg[1]-c[1])*t,c[2]];for(let k=0;k<16;k++){const t=(lo+hi)/2;cr(at(t),bg)>=min?(lo=t):(hi=t);}return at(lo);};
+const best=(bg,...cs)=>cs.reduce((p,c)=>(cr(c,bg)>cr(p,bg)?c:p));
+function derive(I,dark,hc){
+  const [band0,tile0,ink0,fill0,light0]=['band','tile','ink','fill','light'].map(k=>oklch(I[k])),h=band0[2];
+  const white=[.995,.004,tile0[2]],black=[.17,.02,ink0[2]];
+  let page,band,tile,ink,fill,light,board,surf;
+  if(hc){page=tile=surf=dark?[.12,0,0]:[1,0,0];ink=board=dark?[.99,0,0]:[.13,0,0];band=fit(dark?[.3,band0[1],h]:band0,dark?ink:white,7);fill=light=dark?[.9,M.min(.08,light0[1]),light0[2]]:[.3,M.min(.08,band0[1]),h];}
+  else if(dark){page=[.165,M.min(.03,band0[1]*.3),h];band=[M.min(.33,band0[0]),band0[1]*.85,h];tile=[.255,M.min(.02,M.max(.012,tile0[1]*.4)),tile0[2]];
+    ink=[.955,.01,ink0[2]];fill=[M.max(.74,fill0[0]),fill0[1],fill0[2]];light=[M.max(.8,light0[0]),light0[1],light0[2]];board=[.12,band0[1]*.35,h];surf=[.225,.02,h];}
+  else{page=[.972,M.min(.014,tile0[1]),tile0[2]];band=band0;tile=tile0;ink=ink0;fill=fill0;light=light0;board=[.27,band0[1]*.55,h];surf=white;}
+  const sh=(d,c)=>[page[0]+(dark?d:-d),c,page[2]];
+  const onBand=fit(best(band,white,black),band,hc?7:4.5);
+  let focus=dark?light:band;if(cr(focus,page)<3||cr(focus,tile)<3)focus=fit(focus,page,3.2);if(cr(focus,tile)<3)focus=ink;
+  const T={page,band,tile,ink,fill,light,board,surf,focus,'on-fill':fit(best(fill,black,white,ink),fill,4.5),'on-band':onBand,'on-band2':soft(onBand,band,hc?7:4.6),
+    ink2:soft(ink,dark?surf:page,hc?7:4.6),edge:fit([tile[0]+(dark?.2:-.2),tile[1],tile[2]],tile,3),bad:fit([dark?.72:.5,.19,27],tile,4.5),
+    glow:fit(light,page,3),well:sh(.068,page[1]+.01),tick:sh(.2,.01),line:sh(.15,.015),rule:sh(.095,.015),
+    art:[band[0]+(dark?.1:.12),band[1],h],mark:[dark?.38:.92,light0[1]*.6,light0[2]]};
+  T['fill-edge']=cr(fill,tile)<3?ink:fill;
+  const report=[['on-fill','fill',4.5],['ink','tile',4.5],['ink','page',4.5],['ink2','page',4.5],['ink2','surf',4.5],['ink','mark',4.5],['on-band','band',4.5],['on-band2','band',4.5],
+    ['fill','tile',3],['edge','tile',3],['focus','page',3],['focus','tile',3],['glow','page',3],['bad','tile',4.5]].map(([a,b,min])=>{const r=cr(T[a],T[b]);return {pair:a+'/'+b,ratio:+r.toFixed(2),min,ok:r>=min};});
+  for(const k in T)T[k]=hex(T[k]);
+  return {tokens:T,report};
+}
+// Scoped token sets: .lt = light frame, .dk = dark frame. extra = {lt:{k:v}, dk:{k:v}} world additions (art colours).
+function paint(I,extra){
+  const L=derive(I,0,0),D=derive(I,1,0),css=(sel,T,x)=>sel+'{'+Object.entries(T).map(([k,v])=>'--lm-'+k+':'+v).concat(Object.entries(x||{}).map(([k,v])=>'--'+k+':'+v)).join(';')+'}';
+  const st=document.createElement('style');st.id='lm-tokens';st.textContent=css('.lt',L.tokens,extra&&extra.lt)+'\n'+css('.dk',D.tokens,extra&&extra.dk);document.head.append(st);
+  window.__tokens={light:L,dark:D};
+  const fails=[];[['light',L],['dark',D]].forEach(([n,s])=>s.report.forEach(r=>{if(!r.ok)fails.push(n+' '+r.pair+' '+r.ratio);}));
+  window.__contrastFails=fails;if(fails.length)console.warn('contrast: '+fails.join('; '));
+}
+const el=(tag,a,...kids)=>{const e=document.createElement(tag);for(const k in a||{})if(a[k]!=null&&a[k]!==false)k==='class'?(e.className=a[k]):k==='text'?(e.textContent=a[k]):k==='html'?(e.innerHTML=a[k]):e.setAttribute(k,a[k]);
+  e.append(...kids.flat().filter(x=>x!=null&&x!==false).map(x=>typeof x==='string'?document.createTextNode(x):x));return e;};
+// "my ~~last~~ shift" -> text, <s><span class=vh>crossed out: </span>last</s>, text
+function prose(t,tag){const p=el(tag||'p'),w=el('span',{class:'t'});p.append(w);String(t).split(/(~~[^~]+~~)/).forEach(s=>{if(/^~~/.test(s))w.append(el('s',{},el('span',{class:'vh',text:'crossed out: '}),s.slice(2,-2)));else if(s)w.append(s);});return p;}
+const ROMAN=['i','ii','iii','iv','v','vi','vii','viii','ix'];
+const ICON={undo:'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',redo:'m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
+  bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',menu:'M4 7h16M4 12h16M4 17h16',
+  book:'M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5ZM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5Z',
+  prev:'m15 18-6-6 6-6',next:'m9 18 6-6-6-6',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',share:'M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5',
+  close:'M6 6l12 12M18 6 6 18',lock:'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',check:'m5 12 5 5 9-10'};
+const ico=(k,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','ic '+(cls||''));s.innerHTML='<path d="'+ICON[k]+'"/>';return s;};
+const MARK='<svg viewBox="0 0 16 16" aria-hidden="true" class="pzm"><rect x="1" y="1" width="14" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="5" width="6" height="6" rx="1.5" fill="currentColor"/></svg>';
+
+// ---- Story data (shift 1 "The seed tray"; quoted verbatim) ----
+const S1={
+  n:1,title:'The seed tray',hook:'Five lost things hang at Marrowby Halt tonight. One has no name.',
+  rows:{item:['umbrella','violin case','red glove','cake tin','seed tray'],owner:['Mr Abara','Tomasz','June','Priya','Ticket E'],place:['waiting room','carriage 2','footbridge','platform bench','windowsill']},
+  lines:['22:05, waiting room: one umbrella. First find of my ~~last~~ shift, so hook 1.','The red glove turned up straight after the violin case.',
+    'Tomasz rang from the city. He left his in carriage 2, under the seat.','June crosses the footbridge every evening for the view. That\'s where hers fell.',
+    'Priya rang about a tin. Birthday tomorrow, so it had better be in one piece.','Ticket E goes on the last hook. Don\'t let anyone talk you out of it.',
+    'The windowsill find came straight after the one from the platform bench.','Whatever came out of carriage 2, I found it before June\'s.'],
+  open:'Your first night at Marrowby Halt. The clerk before you has gone home. Five things hang on the lost-property hooks, and her logbook says whose they are, if you read it carefully.',
+  beats:[
+    {who:'Mr Abara',text:'Mr Abara opens the umbrella indoors to check the spokes. ‘It was my wife’s,’ he says. ‘She never trusted the sky here.’ He closes it again. It is not raining.',log:'Mr Abara takes home his late wife’s umbrella. It is not raining.'},
+    {who:'Tomasz',text:'Tomasz runs the length of the platform. He played his audition on a borrowed violin, he says, and they took him anyway. He hugs the case like a dog that found its way home.',log:'Tomasz gets his violin case back. The audition went his way anyway.'},
+    {who:'June',text:'June takes the glove and pulls its partner from her coat pocket. ‘Nine winters, these two.’ She doesn’t put them on. She goes back up the footbridge for the view.',log:'June’s red glove goes home to its partner. Nine winters, those two.'},
+    {who:'Priya',text:'Priya lifts the lid an inch and lets it fall shut. ‘Still in one piece.’ She leaves you a slice on a paper napkin. It still has a candle in it.',log:'Priya’s birthday cake survives the night. You get a slice.'},
+    {who:null,text:'Ticket E has no name on it, only the letter. Nobody comes to the window. The seed tray stays on the sill.',log:'Ticket E is a seed tray. Nobody comes for it.'}],
+  clock:'The station clock says three. Somewhere down the line, a goods train sighs.',
+  margin:'In the margin, in pencil: Read it twice. Nobody minds.',
+  slip:'Crossings-out are allowed. Mine has plenty.',
+  ending:['The last page of the logbook opens. Ticket E is filled in, in the same hand: For whoever comes next.',
+    'That’s you. The seedlings have lived on that sill through forty years of night shifts. Water them on Thursdays. Leave something for the next one. — O. Marsh, night clerk, last shift.'],
+  next:'Next shift: Wednesday 10 February. Tomasz has promised to play something.',
+  recap:'Your first shift: five lost things, a logbook in a careful hand, and one ticket with no name.',
+  arrival:[0,3,1,2,4] // the order hooks came home in the mocked run (Mr Abara, Priya, Tomasz, June, Ticket E)
+};
+const S2={n:2,title:'The sun hat',hook:'Marsh has retired from Marrowby Halt. Her logbook has not.'};
+const S3={n:3,title:'The suitcase'};
+const TEXT={rule:'Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found.',
+  rows:{item:'Item',owner:'Owner',place:'Place'},rungs:['Show me where','Tell me why','Show which','Do it for me','Check my marks','Reveal all'],
+  skip:'Skip story',go:'Go on',journal:'Story so far',sealedWait:'Turning to the last page…',windowEmpty:'Nobody comes to the window yet. Look at that hook again.',
+  winTitle:'All home',winLine:'Every hook is right. The logbook agrees.',prompt:'Leave a line for the next clerk',
+  share:'Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home',bars:'▁▂▂▃▄▄▆▇▇█',
+  whyIII:'Line 3 says Tomasz came from carriage 2, so Tomasz is on hook 2.'};
+// Board states. marks[key][v][h]: 0 blank, 1 ruled out, 2 chosen. Shift 1's answer is value v on hook v.
+const KEYS=['item','owner','place'];
+const blank=()=>({item:[0,1,2,3,4].map(()=>[0,0,0,0,0]),owner:[0,1,2,3,4].map(()=>[0,0,0,0,0]),place:[0,1,2,3,4].map(()=>[0,0,0,0,0])});
+const solved=()=>{const s=blank();KEYS.forEach(k=>s[k].forEach((r,v)=>r.forEach((_,h)=>{r[h]=v===h?2:1;})));return s;};
+const mid=()=>({ // after lines i, vi, iii-v, vii worked a little: hook 1 is complete (Mr Abara came); hook 5 has owner + place
+  item:[[2,1,1,1,1],[1,0,0,0,1],[1,0,0,0,0],[1,0,0,0,0],[1,0,0,0,0]],
+  owner:[[2,1,1,1,1],[1,0,0,0,1],[1,0,0,0,1],[1,0,0,0,1],[1,1,1,1,2]],
+  place:[[2,1,1,1,1],[1,0,0,0,1],[1,0,0,0,1],[1,0,0,0,1],[1,1,0,0,2]]});
+// Frames
+const FR=[];
+function F(id,o,build){FR.push(Object.assign({id,build},o));}
+function boot(){
+  const q=new URLSearchParams(location.search).get('only'),host=document.getElementById('frames');
+  for(const f of FR){
+    if(q&&q!==f.id)continue;
+    const fr=el('div',{class:'fr '+(f.mode==='dark'?'dk':'lt'),id:'f-'+f.id,'data-theme':f.mode,style:'width:'+f.w+'px;height:'+f.h+'px'});
+    const after=f.build(fr,f);
+    const fig=el('figure',{class:'fw'});if(!q)fig.append(el('figcaption',{text:f.id+' · '+f.label+' · '+f.w+'×'+f.h+' '+f.mode}));fig.append(fr);host.append(fig);
+    if(typeof after==='function')after();
+  }
+  if(q){const f=FR.find(x=>x.id===q);document.documentElement.dataset.theme=f?f.mode:'light';document.body.classList.add('only');}
+  window.__frames=FR.map(f=>({id:f.id,w:f.w,h:f.h,mode:f.mode,label:f.label}));
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{document.documentElement.dataset.ready='1';});
+}
+window.K={derive,paint,el,prose,ico,MARK,ROMAN,S1,S2,S3,TEXT,KEYS,blank,solved,mid,F,boot,hex,oklch};
+})();
+
+/* == D1 · Marrowby Halt: Last Lamp == frames. Static states only; the solve frames are the end-state values of each
+   light event sampled at 0/120/300/500/800 ms (see DIRECTIONS.md D1 §4). */
+(function(){
+const {el,prose,ico,MARK,ROMAN,S1,S2,TEXT,KEYS,blank,solved,mid,F,paint}=K;
+paint({band:[.33,.065,165],tile:[.955,.018,92],ink:[.22,.03,170],fill:[.45,.085,165],light:[.90,.05,200]},{
+  lt:{night:'#0e2520',morning:'linear-gradient(#b9d6dd,#e8efe7)',valance:'#0a1d18',lamp:'#f3cf7e','lamp-body':'#081814',brass:'#b8964f',tagc:'#e8dbb7','canopy-ink':'#a9c4bb',
+      paper:'#fbf8ef','paper-ink':'#1d2a26','paper-ink2':'#56645f','paper-rule':'#e6dfcf'},
+  dk:{night:'#06110e',morning:'linear-gradient(#406879,#93abaa)',valance:'#030a08',lamp:'#f0c46a','lamp-body':'#010403',brass:'#a88a48',tagc:'#d8caa4','canopy-ink':'#8fb0a6',
+      paper:'#1d2724','paper-ink':'#eef1ec','paper-ink2':'#a9b8b2','paper-rule':'#2b3834'}});
+const VAL='<svg viewBox="0 0 400 16" preserveAspectRatio="none"><path fill="currentColor" d="M0 0H400V9'+Array.from({length:40},(_,k)=>'L'+(395-k*10)+' 16L'+(390-k*10)+' 9').join('')+'L0 9Z"/></svg>';
+const HOOK='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="0" width="6" height="3" rx="1" fill="currentColor"/><path d="M8 2V8C8 12.5 3 12.5 3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const CK=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','ck');s.innerHTML='<path d="m5 12.5 4.5 4.5L19 7"/>';return s;};
+const ITEM=S1.rows.item,OWN=S1.rows.owner,PLACE=S1.rows.place;
+const short=n=>n.replace('Ticket E','E');
+
+function band(o){
+  return el('header',{class:'band'},
+    el('div',{class:'mast'},el('span',{class:'mark',html:MARK+'@puzzle'}),el('button',{class:'btn ib','aria-label':'Contents'},ico('menu'))),
+    el('div',{class:'kick',text:'Night shift 1 · The seed tray'}),
+    el('h1',{style:'margin:0;font-size:inherit'},el('span',{class:'nameboard',text:'Marrowby'}),el('span',{class:'sub',text:'Lost Property'})),
+    o.noHook?null:el('p',{class:'hookline',text:S1.hook}));
+}
+function canopy(o){
+  const sv=o.solve||{},home=o.home||[];
+  const c=el('div',{class:'canopy'},el('i',{class:'sky',style:'opacity:'+(sv.sky||0)}),el('div',{class:'val',html:VAL}));
+  const g=el('div',{class:'grid5'},el('div',{style:'position:relative'},el('span',{class:'hk',text:'Hook'})));
+  for(let h=0;h<5;h++){
+    const lamp=sv.lamps?sv.lamps[h]:1,name=home[h]?(h===4?'E':OWN[h]):null;
+    g.append(el('div',{class:'col'},el('i',{class:'wash',style:'opacity:'+((sv.wash&&sv.wash[h])||0)}),el('i',{class:'glow',style:'opacity:'+lamp}),el('i',{class:'stem'}),el('i',{class:'lamp'}),
+      el('i',{class:'bulb',style:'opacity:'+(.25+.75*lamp)}),el('span',{class:'hook',html:HOOK}),
+      el('div',{class:'tag'+(name?' home':'')},el('b',{text:String(h+1)}),name?el('i',{text:name}):null)));
+  }
+  c.append(g);return c;
+}
+function block(k,o){
+  const out=[],folded=o.fold&&o.fold[k],m=o.marks[k],wash=(o.solve&&o.solve.wash)||[];
+  out.push(el('div',{class:'bh'},el('span',{class:'kick',text:TEXT.rows[k]}),o.w===360?el('button',{class:'fold','aria-expanded':String(!folded)},folded?'Unfold':'Fold',ico(folded?'down':'up')):null));
+  if(folded){
+    const r=el('div',{class:'row sum grid5'},el('span',{class:'lab note',text:'chosen'}));
+    for(let h=0;h<5;h++){const v=m.findIndex(row=>row[h]===2);r.append(el('span',{class:'c'+(v<0?' empty':''),text:v<0?'·':short(S1.rows[k][v])}));}
+    out.push(r);return out;
+  }
+  S1.rows[k].forEach((name,v)=>{
+    const r=el('div',{class:'row grid5'},el('span',{class:'lab',text:name}));
+    for(let h=0;h<5;h++){const x=m[v][h],c=el('span',{class:'c'+(x===1?' x':x===2?' y':'')+((o.hint&&o.hint[0]===k&&o.hint[1]===v&&o.hint[2]===h)?' hint':'')});
+      if(x===2)c.append(CK());if(wash[h]&&x===2)c.append(el('i',{class:'wash',style:'opacity:'+wash[h]}));r.append(c);}
+    out.push(r);
+  });
+  return out;
+}
+function ledger(o){const L=el('div',{class:'ledger'},canopy(o));KEYS.forEach(k=>L.append(...block(k,o)));return L;}
+function lineRow(i,mark){
+  return el('div',{class:'lrow'},el('div',{class:'ln'+(mark?' is-mark':'')},el('b',{text:ROMAN[i]}),prose(S1.lines[i])),
+    el('div',{class:'lnav2'},el('button',{class:'btn ghost','aria-label':'Previous line'},ico('prev')),el('button',{class:'btn ghost','aria-label':'Next line'},ico('next'))));
+}
+function dock(o){
+  const d=o.dock,D=el('div',{class:'dock'+(d.open?' open':'')},el('i',{class:'grab'}));
+  if(d.mode==='quiet')D.append(el('div',{class:'ra'},el('span',{class:'kick',text:'Logbook · O. Marsh'}),el('span',{class:'note mono',text:ROMAN[d.line]+' / viii'})));
+  else{
+    const h=d.home||0,dis=!!d.locked;
+    D.append(el('div',{class:'ra'},el('button',{class:'btn','aria-label':'Undo',disabled:dis||null},ico('undo')),el('button',{class:'btn','aria-label':'Redo',disabled:true},ico('redo')),
+      el('div',{class:'meter'},el('div',{class:'scale'},el('i',{style:'transform:scaleX('+(h===5?1:h/5*.92)+')'})),el('span',{},el('b',{text:String(h)}),' of 5 home')),
+      el('button',{class:'btn','aria-label':'Hint',disabled:dis||null},ico('bulb'))));
+  }
+  if(d.where)D.append(el('p',{class:'whereline'},ico('bulb'),d.where));
+  if(d.cap)D.append(el('p',{class:'dcap',text:d.cap}));
+  else if(d.open){
+    D.append(el('div',{class:'lh'},el('span',{class:'kick',text:'Logbook · O. Marsh'}),el('button',{class:'btn ghost',style:'min-height:44px'},'Close',ico('down'))));
+    const ol=el('ol',{class:'log'});S1.lines.forEach((t,i)=>ol.append(el('li',{class:i===d.line?'is-mark':''},el('b',{text:ROMAN[i]}),prose(t))));D.append(ol);
+  }else D.append(lineRow(d.line,d.mark));
+  if(d.why)D.append(el('p',{class:'why',text:d.why}));
+  if(d.rungs)D.append(el('div',{class:'rungs'},...d.rungs.map((r,i)=>el('button',{class:'btn'+(i===0?' pri':'')},r))));
+  return D;
+}
+function phone(fr,o){
+  const d=el('div',{class:'d1'+(o.w===360?' w360':'')}),pg=el('div',{class:'pg',style:typeof o.scroll==='number'?'top:'+(-o.scroll)+'px':''}),lg=ledger(o);
+  pg.append(band(o),lg,el('div',{style:'height:220px'}));d.append(pg);
+  if(o.stick){const s=el('div',{class:'stick'},canopy(o));d.append(s);}
+  if(o.dock)d.append(dock(o));
+  if(o.toast)d.append(o.toast);
+  if(o.sheet)d.append(o.sheet);
+  fr.append(d);
+  if(o.scroll==='ledger')return ()=>{pg.style.top=(-lg.offsetTop-(o.extra||0))+'px';};
+}
+// ---- story surfaces ----
+function winSheet(h,o){
+  const b=S1.beats[h],empty=!b.who,s=el('div',{class:'sheet',role:'dialog','aria-labelledby':'wn'+h});
+  s.append(el('div',{class:'win'+(empty?' empty':'')},
+    el('span',{class:'winsign',text:'Lost Property'}),
+    el('div',{class:'glass'},el('i',{class:'lit'}),empty?null:el('i',{class:'who'}),el('i',{class:'bars'}),el('i',{class:'refl'})),
+    el('h2',{id:'wn'+h,text:empty?'Ticket E':b.who}),el('i',{class:'ledge'}),el('i',{class:'bell'})),
+    el('p',{class:'kick',text:'Hook '+(h+1)+' · '+ITEM[h]+' · '+PLACE[h]}),
+    el('div',{class:'beat'},el('p',{text:b.text})),
+    el('div',{class:'acts'},el('button',{class:'btn ghost'},TEXT.skip),el('button',{class:'btn pri'},TEXT.go)));
+  return s;
+}
+function lastPage(p,o){
+  const s=el('div',{class:'sheet page',role:'dialog','aria-labelledby':'lp'+p,style:o&&o.style||''},el('i',{class:'grab'}),
+    el('p',{class:'kick',text:p===0?'The logbook · last page':'The logbook · last page, over'}),
+    el('h2',{id:'lp'+p,class:'vh',text:'The last page'}));
+  const t=S1.ending[p];
+  if(p===0){s.append(el('div',{class:'chap'},el('p',{class:'dc',text:t})),el('div',{class:'acts'},el('button',{class:'btn pri'},'Turn the page',ico('next'))));}
+  else{const main=t.replace(/ — O\. Marsh.*$/,'');s.append(el('div',{class:'chap'},el('p',{text:main}),el('p',{class:'sig',text:'— O. Marsh, night clerk, last shift.'})),
+    el('div',{class:'acts'},el('button',{class:'btn pri'},'Close the logbook')));}
+  return s;
+}
+function curve(){return el('svg',{class:'curve',viewBox:'0 0 300 46',preserveAspectRatio:'none','aria-hidden':'true',html:
+  '<path d="M0 44 L30 42 L60 40 L90 36 L120 30 L150 28 L180 20 L210 16 L240 9 L270 6 L300 2 L300 46 L0 46Z" fill="var(--lm-well)"/><path d="M0 44 L30 42 L60 40 L90 36 L120 30 L150 28 L180 20 L210 16 L240 9 L270 6 L300 2" fill="none" stroke="var(--lm-glow)" stroke-width="2.5"/>'});}
+function result(){
+  return el('div',{class:'sheet',role:'dialog','aria-labelledby':'rt'},el('i',{class:'grab'}),
+    el('p',{class:'kick',text:'End of the night shift · Shift 1'}),
+    el('div',{style:'display:flex;justify-content:space-between;align-items:center'},el('h2',{id:'rt',text:TEXT.winTitle}),
+      el('div',{class:'lamprow','aria-label':'Four lamps out, one on'},...[0,0,0,0,1].map(on=>el('i',{class:'lampi'+(on?' on':'')})))),
+    el('p',{class:'serif',style:'margin:4px 0 0;font-style:italic;font-size:17px',text:TEXT.winLine}),
+    curve(),
+    el('dl',{class:'stats'},...[['Time','9:42'],['Hints','0'],['Crossings-out','1']].map(([a,b])=>el('div',{},el('dt',{text:a}),el('dd',{text:b})))),
+    el('label',{class:'leave'},el('span',{class:'kick',text:TEXT.prompt}),el('span',{class:'field',text:'Water them on Thursdays. I will.'})),
+    el('p',{class:'nextl'},el('i',{class:'lampi on sm'}),S1.next),
+    el('div',{class:'sharebox',text:TEXT.share+'\n'+TEXT.bars}),
+    el('div',{class:'acts'},el('button',{class:'btn'},TEXT.journal),el('button',{class:'btn pri'},ico('share'),'Share')));
+}
+function journal(){
+  const s=el('div',{class:'sheet tall',role:'dialog','aria-labelledby':'jt'},el('i',{class:'grab'}),
+    el('div',{style:'display:flex;justify-content:space-between;align-items:baseline'},el('h2',{id:'jt',text:TEXT.journal}),el('span',{class:'note',text:'Shift 1 · 4 of 8'})));
+  const L=el('ol',{class:'jl'});
+  [['Opening','Your first night shift: five things on the hooks and a logbook.'],['Hook 1 · Mr Abara',S1.beats[0].log],['Hook 4 · Priya',S1.beats[3].log],['Three o’clock','Three o’clock, and a goods train somewhere down the line.']]
+    .forEach(([k,t])=>L.append(el('li',{},el('span',{class:'kick',text:k}),el('p',{text:t}))));
+  s.append(L,el('div',{class:'srow'},el('span',{class:'kick',text:'Story'}),el('div',{class:'seg'},el('span',{class:'on',text:'Full'}),el('span',{text:'Short'}),el('span',{text:'Off'}))),
+    el('p',{class:'note',style:'margin:8px 0 0',text:'Skip story hides the cards. Everything stays here.'}),
+    el('div',{class:'acts'},el('button',{class:'btn'},TEXT.skip),el('button',{class:'btn pri'},'Close')));
+  return s;
+}
+function contents(){
+  const s=el('div',{class:'sheet tall',role:'dialog','aria-labelledby':'ct'},el('i',{class:'grab'}),el('h2',{id:'ct',text:'Contents'}));
+  const t=el('ol',{class:'toc'});[['How to play','?'],[TEXT.journal,'7 of 8'],['Settings','']].forEach(([a,b])=>t.append(el('li',{},a,el('small',{text:b}))));
+  s.append(t,el('p',{class:'kick',style:'margin:16px 0 4px',text:'Shifts'}));
+  const d=el('ol',{class:'dep'});
+  const row=(lamp,num,title,when,cls,extra)=>el('li',{class:cls||''},el('i',{class:'lampi'+(lamp?' on':'')}),el('b',{class:'mono',text:num}),el('span',{class:'dt'},title,extra||null),el('small',{text:when}));
+  d.append(row(0,'P','Three hooks','done'),row(1,'1','The seed tray','done'),
+    row(1,'2','The sun hat','Wed 10 Feb','is-new',el('em',{text:S2.hook})),row(0,'3','Opens after shift 2','','is-locked'));
+  s.append(d,el('p',{class:'colo',text:'Marrowby Halt · Lost Property. Shifts open every other Wednesday, in order. Saved on this device.'}));
+  return s;
+}
+// ---- frames ----
+const W=390,H=844;
+F('a-lt',{w:W,h:H,mode:'light',label:'first frame'},(fr)=>phone(fr,{w:W,marks:blank(),dock:{mode:'quiet',line:0}}));
+F('a-dk',{w:W,h:H,mode:'dark',label:'first frame'},(fr)=>phone(fr,{w:W,marks:blank(),dock:{mode:'quiet',line:0}}));
+function poster(fr){
+  const d=el('div',{class:'d1 d1p',style:'--lab:104px;--cell:46px'});
+  const side=el('div',{class:'side'},el('p',{class:'kick',style:'margin:26px 0 6px',text:'Logbook · O. Marsh'}));
+  const ol=el('ol',{class:'log'});S1.lines.slice(0,5).forEach((t,i)=>ol.append(el('li',{},el('b',{text:ROMAN[i]}),prose(t))));side.append(ol);
+  d.append(band({}),el('div',{class:'cols3'},side,ledger({marks:blank()}),el('div',{})));
+  fr.append(d);
+}
+F('b-lt',{w:1200,h:630,mode:'light',label:'gallery poster'},poster);
+F('b-dk',{w:1200,h:630,mode:'dark',label:'gallery poster'},poster);
+const toast=()=>el('div',{class:'toast',style:'bottom:176px'},'Story skipped. It stays in Story so far.',el('button',{class:'btn'},'Turn back on'));
+F('c',{w:W,h:H,mode:'light',label:'mid-play, hook 1 home'},(fr)=>phone(fr,{w:W,scroll:'ledger',stick:true,marks:mid(),home:[1,0,0,0,0],
+  dock:{mode:'play',home:1,line:2,mark:true,where:'Show me where · Read line 3 again.'},toast:toast()}));
+// solve storyboard (dark): sky expose 900 ms from 120; douse in arrival order h1,h4,h2,h3 from 160, step 110, 300 ms ease-in; wash follows each lamp
+const ord=S1.arrival,at=(t)=>{const sky=Math.max(0,Math.min(1,(t-120)/900)),e=x=>1-Math.pow(1-x,2);const lamps=[1,1,1,1,1],wash=[0,0,0,0,0];
+  ord.slice(0,4).forEach((h,k)=>{const s=160+110*k,x=Math.max(0,Math.min(1,(t-s)/300));lamps[h]=1-x*x;wash[h]=e(Math.max(0,Math.min(1,(t-s-60)/420)));});
+  return {sky:+e(sky).toFixed(2),lamps,wash};};
+const SOL=solved(),HOME=[1,1,1,1,1];
+[[0,'Every hook is right.'],[120,'Morning. The lamps go out in the order the owners came. One stays on.'],[300,null],[500,null],[800,null]].forEach(([t,cap],k)=>{
+  F('d'+k,{w:W,h:H,mode:'dark',label:'solve '+t+' ms'},(fr)=>{phone(fr,{w:W,marks:SOL,home:HOME,solve:at(t),noHook:false,
+    dock:{mode:'play',home:5,locked:true,cap:cap||'Morning. The lamps go out in the order the owners came. One stays on.'},
+    sheet:t===800?el('div',{class:'sheet page',style:'opacity:.35;transform:translateY(6px)'},el('i',{class:'grab'}),el('p',{class:'kick',text:'The logbook · last page'}),el('p',{class:'serif',style:'margin:6px 0 30px;font-style:italic;font-size:18px',text:TEXT.sealedWait})):null});
+    fr.append(el('span',{class:'timebadge',text:t+' ms'}));});
+});
+F('d5',{w:W,h:H,mode:'dark',label:'card: the last page opens'},(fr)=>{phone(fr,{w:W,marks:SOL,home:HOME,solve:at(1400),dock:{mode:'play',home:5,locked:true,cap:'x'},sheet:lastPage(0)});fr.append(el('span',{class:'timebadge',text:'~900 ms'}));});
+F('e',{w:W,h:H,mode:'dark',label:'result card'},(fr)=>phone(fr,{w:W,scroll:150,stick:false,marks:SOL,home:HOME,solve:at(1400),sheet:result()}));
+const m1=mid();
+F('f',{w:W,h:H,mode:'light',label:'the window: Mr Abara'},(fr)=>phone(fr,{w:W,marks:m1,home:[1,0,0,0,0],sheet:winSheet(0)}));
+// 360 x 640: the hard layouts
+const w3=360,h3=640;
+F('g',{w:w3,h:h3,mode:'light',label:'360: folded ledger + docked line'},(fr)=>phone(fr,{w:w3,scroll:'ledger',stick:true,marks:m1,home:[1,0,0,0,0],fold:{item:true,place:true},
+  dock:{mode:'play',home:1,line:2,mark:true,where:'Read line 3 again.'}}));
+F('l',{w:w3,h:h3,mode:'light',label:'360: logbook drawer pulled up, hint ladder'},(fr)=>phone(fr,{w:w3,scroll:'ledger',stick:true,marks:m1,home:[1,0,0,0,0],fold:{item:true,place:true},
+  dock:{mode:'play',home:1,line:2,open:true,why:TEXT.whyIII,rungs:['Show which','Do it for me','Check my marks']}}));
+F('h',{w:w3,h:h3,mode:'dark',label:'360: the empty window (Ticket E)'},(fr)=>phone(fr,{w:w3,scroll:'ledger',stick:true,marks:(()=>{const s=solved();s.item[2]=[1,0,0,0,1];s.item[1]=[1,0,0,0,1];return s;})(),home:[1,0,0,1,1],fold:{place:true},sheet:winSheet(4)}));
+F('i',{w:w3,h:h3,mode:'dark',label:'360: the last page, over'},(fr)=>phone(fr,{w:w3,scroll:'ledger',stick:true,marks:SOL,home:HOME,solve:at(1400),fold:{item:true,place:true},sheet:lastPage(1)}));
+F('j',{w:w3,h:h3,mode:'light',label:'360: Story so far + Skip story'},(fr)=>phone(fr,{w:w3,scroll:'ledger',stick:true,marks:m1,home:[1,0,0,1,0],fold:{item:true,place:true},sheet:journal()}));
+F('k',{w:w3,h:h3,mode:'dark',label:'360: shifts unlock in order'},(fr)=>phone(fr,{w:w3,scroll:'ledger',stick:true,marks:SOL,home:HOME,solve:at(1400),fold:{item:true,place:true},sheet:contents()}));
+K.boot();
+})();
+
+</script></body></html>

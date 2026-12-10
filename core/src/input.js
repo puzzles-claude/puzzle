@@ -8,7 +8,9 @@
  *                longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
  *   announce(text, priority = 'polite'); mirror(el | null)
  *   press(root, {selector}) -> {clear, destroy}   sets .is-down on the pressed element from pointer and key events
- *     (pointerdown/up/cancel/leave, Space/Enter); :active alone never fired under emulated touch. Style owns the look.
+ *     (pointerdown/up/cancel/leave, Space/Enter); :active alone never fired under emulated touch. A leave caused by
+ *     pointer capture (the pointer still on the element) keeps it; a grid refresh keeps it too.
+ *   style(id, css, doc?)   injects '@layer pz{css}' once per id; $name in css is var(--pz-name, a system colour)
  *   pure: keyIntent(ev, {values, keys}), moveCursor({r, c}, to, {rows, cols}), coordText(r, c),
  *         cellLabel(view, r, c, {coords}), lineSummary(views, {name}), cellsOnLine(r0, c0, r1, c1, four),
  *         extendPath(path, cell, {four, backtrack}), helpText({values, keys, drag, tap, commands}) -> string[]
@@ -186,45 +188,54 @@
   }
   function mirror(el) { mirrorEl = el || null; if (mirrorEl) mirrorEl.setAttribute('aria-hidden', 'true'); } // not read twice
 
-  // ---- CSS, injected once; game CSS is unlayered and always wins
-  const V = (n, f) => 'var(--pz-' + n + ',' + f + ')';
-  const CSS = '@layer pz{.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
-    // --pz-gap is only read here, never set, so a game can set it on :root or any ancestor; columns always run left to
-    // right (hit-testing and "column 1" assume it, also on a dir=rtl page)
-    '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,2px);padding:var(--pz-gap,2px);box-sizing:border-box;' +
-    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,64px)));margin-inline:auto;direction:ltr;color-scheme:light dark;background:' + V('board', 'Canvas') +
-    ';border-radius:' + V('radius-sm', '8px') + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
-    '[data-theme=light] .pz-grid{color-scheme:light}[data-theme=dark] .pz-grid{color-scheme:dark}' +
-    '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,2px)}' +
-    '.pz-cell{position:relative;aspect-ratio:1;min-width:0;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;border:1px solid ' + V('grid', 'GrayText') +
-    ';border-radius:4px;background:' + V('cell', 'Canvas') + ';color:' + V('entry', 'CanvasText') + ';font:500 calc(55cqi / var(--pz-cols,9))/1 ' + V('font-num', 'system-ui') +
-    ';font-variant-numeric:tabular-nums;transition:background-color ' + V('dur-fast', '100ms') + '}' +
-    '.pz-cell.is-given{color:' + V('ink', 'CanvasText') + ';font-weight:700;background:' + V('cell-alt', 'Canvas') + '}.pz-cell.is-marked{color:' + V('ink-muted', 'CanvasText') + '}' +
-    '.pz-cell.is-filled{background:' + V('fill', 'CanvasText') + ';color:' + V('on-fill', 'Canvas') + '}' +
-    '.pz-cell.is-bad{color:' + V('bad', 'CanvasText') + ';border:2px dashed ' + V('bad', 'CanvasText') + '}.pz-cell.is-bad>span{text-decoration:underline 2px}' +
-    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;bottom:2px;width:25%;height:25%;background:' + V('bad', 'CanvasText') + ';clip-path:polygon(100% 0,100% 100%,0 100%)}' +
-    '.pz-cell.is-filled.is-bad{color:' + V('on-fill', 'Canvas') + '}.pz-cell.is-filled.is-bad::after{background:' + V('on-fill', 'Canvas') + '}' +
-    '.pz-cell.is-current{outline:2px dashed ' + V('sel-ring', 'Highlight') + ';outline-offset:-4px}' +
-    '.pz-cell:focus-visible{z-index:1;outline:' + V('focus-w', '3px') + ' solid ' + V('focus', 'Highlight') + ';outline-offset:1px}' +
-    '.pz-grid.is-overlay{gap:0;padding:0;background:none}.pz-grid.is-overlay .pz-row{gap:0}' + // cell (r, c) at (c * cell, r * cell)
-    '.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}' +
-    '.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}' +
-    '@media (hover:hover){.pz-cell:hover{border-color:' + V('ink', 'CanvasText') + '}}' +
-    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
-    // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
-    '@media (forced-colors:active){.pz-grid:not(.is-overlay),.pz-grid:not(.is-overlay) .pz-cell,.pz-grid:not(.is-overlay) .pz-cell>*{' +
-    'forced-color-adjust:none!important;opacity:1!important;visibility:visible!important;filter:none!important;transition:none!important}' +
-    '.pz-grid:not(.is-overlay){background:CanvasText!important}.pz-grid:not(.is-overlay) .pz-cell>*{color:inherit!important}' +
-    '.pz-grid:not(.is-overlay) .pz-cell{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important}' +
-    '.pz-grid:not(.is-overlay) .pz-cell.is-filled{background:CanvasText!important;color:Canvas!important}' +
-    '.pz-grid:not(.is-overlay) .pz-cell.is-bad{border:3px dashed CanvasText!important}.pz-grid:not(.is-overlay) .pz-cell.is-filled.is-bad{border-color:Canvas!important}' +
-    '.pz-cell.is-bad::after{background:CanvasText!important}.pz-cell.is-filled.is-bad::after{background:Canvas!important}' +
-    '.pz-cell:focus-visible,.pz-cell.is-current{outline:3px solid Highlight!important;outline-offset:-3px!important}}}';
-  function css(doc) {
-    if (doc.querySelector('style[data-pz-css="input"]')) return;
-    const s = doc.createElement('style'); s.setAttribute('data-pz-css', 'input'); s.textContent = CSS;
+  // ---- CSS, injected once per id; game CSS is unlayered and always wins. $name is var(--pz-name, a system colour), so
+  // every token has a fallback; shell, feel and the optional blocks inject theirs through style() too.
+  const GROUND = /^(bg|surface|cell|cell-alt|well|on-band|on-primary|on-fill|on-accent)$/;
+  const expand = (t) => t.replace(/\$([a-z][\w-]*)/g, (m, n) => 'var(--pz-' + n + ',' + (GROUND.test(n) ? 'Canvas' : /focus|ring/.test(n) ? 'Highlight' : 'CanvasText') + ')');
+  function style(id, text, doc = globalThis.document) {
+    if (!doc || doc.querySelector('style[data-pz-css="' + id + '"]')) return;
+    const s = doc.createElement('style'); s.setAttribute('data-pz-css', id); s.textContent = '@layer pz{' + expand(text) + '}';
     (doc.head || doc.body).append(s);
   }
+  const NOT = '.pz-grid:not(.is-overlay)';
+  const CSS = '.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
+    // --pz-gap is only read here, never set, so a game can set it on :root or any ancestor; columns always run left to
+    // right (hit-testing and "column 1" assume it, also on a dir=rtl page). --pz-p (0-1) warms the board toward the glow.
+    '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,3px);padding:var(--pz-gap,3px);box-sizing:border-box;' +
+    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,var(--pz-fit,64px))));margin-inline:auto;direction:ltr;color-scheme:light dark;background:$board;' +
+    'background:color-mix(in oklab,$board,$glow calc(var(--pz-p,0) * 42%));border-radius:var(--pz-radius-sm,10px);box-shadow:0 18px 36px -18px rgb(0 0 0/.45);' +
+    'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
+    '[data-theme=light] .pz-grid{color-scheme:light}[data-theme=dark] .pz-grid{color-scheme:dark}' +
+    '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,3px)}' +
+    '.pz-cell{position:relative;aspect-ratio:1;min-width:0;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;border:1px solid $grid;' +
+    'border-radius:calc(var(--pz-radius-sm,10px) * .7);background:$cell;color:$entry;font:700 calc(50cqi / var(--pz-cols,9))/1 var(--pz-font-num,system-ui);' +
+    'font-stretch:88%;font-variant-numeric:tabular-nums;transition:transform .42s var(--pz-spring,ease-out),background-color var(--pz-dur-fast,100ms)}' +
+    '.pz-cell>span{position:relative;z-index:1}.pz-cell.is-given{color:$ink;font-weight:800;background:$cell-alt}.pz-cell.is-marked{color:$ink-muted}' +
+    '.pz-cell.is-filled{background:$fill;color:$on-fill;border-color:$fill-edge;box-shadow:inset 0 0 0 2px $fill-edge}' +
+    '.pz-cell.is-bad{color:$bad;border:2px dashed $bad}.pz-cell.is-bad>span{text-decoration:underline 2px;text-underline-offset:3px}' +
+    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;bottom:2px;width:25%;height:25%;background:$bad;clip-path:polygon(100% 0,100% 100%,0 100%)}' +
+    '.pz-cell.is-filled.is-bad{color:$on-fill;outline:3px dashed $bad;outline-offset:-1px;z-index:1}.pz-cell.is-filled.is-bad::after{background:$on-fill}' +
+    '.pz-cell.is-current{outline:2px dashed $sel-ring;outline-offset:-4px}.pz-grid:not(:focus-within) .pz-cell.is-current:not(.is-hint){outline:none}' +
+    '.pz-cell:focus-visible{z-index:3;outline:var(--pz-focus-w,3px) solid $focus;outline-offset:-3px}' +
+    '.pz-cell.is-hint,.pz-cell.is-hint:focus-visible{z-index:3;outline:4px solid $focus;outline-offset:-4px}.pz-cell.is-hint-from{outline:2px dashed $focus;outline-offset:-4px}' +
+    // pressed: a short travel down, then the spring brings it back (C2 §8); never :active, which touch emulation misses
+    '.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down{transform:translateY(1.5px) scale(.965)}' +
+    '.pz-grid.is-overlay{gap:0;padding:0;background:none;box-shadow:none}.pz-grid.is-overlay .pz-row{gap:0}' + // cell (r, c) at (c * cell, r * cell)
+    '.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}' +
+    '.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}' +
+    '@media (hover:hover){.pz-cell:hover{border-color:$ink-muted}}' +
+    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
+    '[data-pz-colors=contrast] ' + NOT + ' .pz-cell{border:2px solid $ink}' +
+    // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
+    '@media (forced-colors:active){' + NOT + ',' + NOT + ' .pz-cell,' + NOT + ' .pz-cell>*{' +
+    'forced-color-adjust:none!important;opacity:1!important;visibility:visible!important;filter:none!important;transition:none!important}' +
+    NOT + '{background:CanvasText!important}' + NOT + ' .pz-cell>*{color:inherit!important}' +
+    NOT + ' .pz-cell{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important;box-shadow:none!important}' +
+    NOT + ' .pz-cell.is-filled{background:CanvasText!important;color:Canvas!important}' +
+    NOT + ' .pz-cell.is-bad{border:3px dashed CanvasText!important}' + NOT + ' .pz-cell.is-filled.is-bad{border-color:Canvas!important}' +
+    '.pz-cell.is-bad::after{background:CanvasText!important}.pz-cell.is-filled.is-bad::after{background:Canvas!important}' +
+    '.pz-cell:focus-visible,.pz-cell.is-current,.pz-cell.is-hint{outline:3px solid Highlight!important;outline-offset:-3px!important}}';
+  const css = (doc) => style('input', CSS, doc);
 
   // ---- .is-down from events. Delegated: one listener set per root. pointerleave does not bubble, so it is caught in
   // the capture phase; with pointer capture the up event lands on the capturing element, which still clears it.
@@ -234,10 +245,11 @@
     const set = (el) => { if (down && down !== el) down.classList.remove('is-down'); down = el; if (el) el.classList.add('is-down'); };
     const pick = (t) => (t && t.closest ? t.closest(selector) : null);
     const up = () => set(null), key = (ev) => ev.key === ' ' || ev.key === 'Enter';
+    const inside = (ev) => { try { const b = down.getBoundingClientRect(); return b.width > 0 && ev.clientX >= b.left && ev.clientX < b.right && ev.clientY >= b.top && ev.clientY < b.bottom; } catch (e) { return false; } };
     const on = {
       pointerdown: (ev) => { if (ev.isPrimary !== false && !(ev.pointerType === 'mouse' && ev.button)) set(pick(ev.target)); },
       pointerup: up, pointercancel: up, lostpointercapture: up,
-      pointerleave: (ev) => { if (ev.target === down) up(); },
+      pointerleave: (ev) => { if (ev.target === down && !inside(ev)) up(); }, // capture sends a leave while the pointer is still on it
       keydown: (ev) => { if (key(ev) && !ev.repeat) set(pick(ev.target)); },
       keyup: (ev) => { if (key(ev)) up(); },
       focusout: (ev) => { if (ev.target === down) up(); },
@@ -589,6 +601,6 @@
     });
   }
 
-  PZ.input = Object.freeze({ version: '0.2.0-pre', grid, pointer, press, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
+  PZ.input = Object.freeze({ version: '0.3.0', grid, pointer, press, style, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
     lineSummary, cellsOnLine, extendPath, helpText, TEXT, DEFAULT_KEYS });
 })(globalThis.PZ = globalThis.PZ || {});

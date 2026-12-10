@@ -328,7 +328,7 @@
   }
 
   // ---- prefs: one settings bus for every module (API.md §2.6); unknown names throw, bad values are refused ----
-  const PREFS = Object.freeze({ sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true,
+  const PREFS = Object.freeze({ sound: false, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true,
     checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
   const ENUM = { motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], checking: ['off', 'rules', 'answer'],
     coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'] };

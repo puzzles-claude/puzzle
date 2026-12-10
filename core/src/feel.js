@@ -1,31 +1,39 @@
-/* PZ.feel: game feel inside the sandbox: synthesized sounds, opt-in haptics, motion tokens, micro-animations,
- * ripple, confetti, the standard win sequence and a fair play timer. Contract: core/API.md §3.6.
+/* PZ.feel: game feel inside the sandbox: synthesized sounds (off until the player turns them on), opt-in haptics,
+ * motion tokens, micro-animations, light events, the standard win sequence, the idle demo and a fair play timer.
+ * Contract: core/API.md §3.6.
  * API
  *   init({prefs, sounds}); play(name, {step, redo, delay}) -> bool   tap place remove undo error hint line solve edge
  *   sound.unlock() -> Promise<state>; sound.state(); sound.define(name, recipe(a, opts)); sound.names()
  *   haptic(pattern = 10) -> bool; MOTION; EASE; reduced() -> bool; motion(kind) -> {ms, easing, kind}
- *   pop(el), shake(el, {px, ms}), pulse(el, {ms}) -> Animation|null; flip(els) -> {play(ms) -> Promise}
- *   rippleDelays(rows, cols, from, {metric, stepMs, maxTotalMs}) -> ms[][]; ripple(getEl, {rows, cols, from})
- *   burst(count, seed) -> particles; celebrate({at, colors, count, ms, seed})
- *   win({cellEl, rows, cols, from, colors, cardMs = 700}) -> Promise<skipped>: the card opens at cardMs (at most 900);
- *     any tap or key skips to the end at once and is swallowed (it never lands on Undo or the board); reduced motion
- *     holds the solved board still for MOTION.winHold (300 ms) instead of animating
+ *   pop(el), shake(el, {px, ms}), pulse(el, {ms}) -> Animation|null; rippleDelays(rows, cols, from, {metric, stepMs, maxTotalMs})
+ *   light: {ignite(els, {step, max, dur, from, cls, delay}), expose(els, o), douse(els, {step, dur, delay}),
+ *     sweep(layer, {dur, delay, cls}), stars(layer, [[x, y, r]], [[i, j]], {step, max})} -> ms until done
+ *     each sets its end state at once (class is-on / is-out) and animates into it; skip = finish, idle = nothing running
+ *   fx(grid, rows, cols) -> {layer, cells, clear()}   a light layer of one <i> per cell over a board
+ *   still(compose(light))   end states with no motion; solve(compose, {cardAt = 760, hold = 300, breath = 120})
+ *     -> Promise<skipped>: a held breath, then compose(light); resolves at cardAt (at most 800); reduced motion holds
+ *     still for hold ms; any tap or key finishes every event at once and is swallowed (never lands on Undo or the board)
+ *   win({cellEl, rows, cols, from, cardMs = 760, compose}) -> Promise<skipped>: solve() with the solve sound, a buzz and
+ *     the board lit from the last move (or the game's compose)
+ *   demo(play(light) -> cleanup?, {after = 4500, again = 15000, times = 2}) -> {stop, shown}: the idle demo; any input
+ *     cancels it in the same frame and it never returns
  *   idle({after = 3000, onChange}) -> {idle, poke, off}: html[data-pz-idle] after `after` ms without input or while
  *     hidden; CSS animations on .pz-ambient / [data-pz-ambient] pause. loop(step(dt)) -> {stop}: rAF only while awake
  *     (check 46: zero rAF while idle). No motion animates filter.
- *   timer({now, idleMs}) -> {start pause resume input complete elapsed running toJSON restore dispose}; formatTime(ms, {long})
+ *   timer({now, idleMs}) -> {start pause resume input complete elapsed running completed toJSON restore dispose}; formatTime(ms, {long})
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design/game-feel-and-ux.{md,sfx.js,ux.js}, visual-art-direction.kit.js; platform/probe-runtime.md;
- * research/design-system/jury/craft-engineering.md (skip, reduced-motion hold, no filter, idle rAF) */
+ * research/design-system/jury/craft-engineering.md (skip, reduced-motion hold, no filter, idle rAF);
+ * research/design-system/direction-c2/DESIGN.md §3, §8, §9 (light events, the card at 760 ms) */
 (function (PZ) {
   'use strict';
   if (PZ.feel) { console.warn('PZ.feel loaded twice; keeping the first copy'); return; }
   const err = (fn, what, got, T = TypeError) => new T('PZ.feel.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'toString' is not a sound or a motion kind
-  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winHold: 300, winPanel: 700 });
-  const EASE = Object.freeze({ out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
+  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 });
+  const EASE = Object.freeze({ out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   let prefs = null;
   const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch (e) { return d; } };
   // Park-Miller LCG: exact in doubles, so the same seed gives the same numbers everywhere. Never Math.random.
@@ -75,7 +83,7 @@
   }
   function state() {
     if (broken || !AC()) return 'unavailable';
-    if (!pref('sound', true)) return 'muted';
+    if (!pref('sound', false)) return 'muted';
     return !ctx ? 'locked' : ctx.state === 'running' ? 'running' : 'suspended';
   }
   function play(name, opts) {
@@ -83,7 +91,7 @@
     opts = opts || {};
     if (!r) throw err('play', 'unknown sound', name, RangeError);
     const v = Math.min(1, Math.max(0, +pref('volume', 0.7) || 0)), gain = v * v * 0.9; // squared taper, capped at 0.9
-    if (!ctx || !pref('sound', true) || !(gain > 0) || hidden()) return false;
+    if (!ctx || !pref('sound', false) || !(gain > 0) || hidden()) return false;
     if (ctx.state !== 'running' && !(pending && Date.now() - pending < 1000)) return false; // nothing queued before unlock
     const now = ctx.currentTime;
     if (now - (last[name] ?? -1) < 0.035) return false; // same-sound gap
@@ -152,7 +160,7 @@
     }
     if (armed || typeof G.addEventListener !== 'function') return;
     armed = true; // user activations: mouse pointerdown (so a first drag stroke is heard), pointerup, keydown, click
-    const go = (e) => { if (e && e.type === 'pointerdown' && e.pointerType !== 'mouse') return; if (pref('sound', true) && (!ctx || ctx.state !== 'running')) ensure(); };
+    const go = (e) => { if (e && e.type === 'pointerdown' && e.pointerType !== 'mouse') return; if (pref('sound', false) && (!ctx || ctx.state !== 'running')) ensure(); };
     ['pointerdown', 'pointerup', 'keydown', 'click'].forEach((t) => G.addEventListener(t, go, { capture: true, passive: true }));
   }
   function haptic(pattern = 10) { // opt-in; vibrate() returns true even when the frame blocks it, so true is not proof
@@ -191,29 +199,20 @@
     }
     return null;
   }
-  function style() { // feel's CSS, once: the reduced-motion flash and the idle pause; game CSS (unlayered) wins
-    const d = doc();
-    if (d && d.head && !d.querySelector('style[data-pz-css="feel"]')) {
-      const s = d.createElement('style'); s.setAttribute('data-pz-css', 'feel');
-      s.textContent = '@layer pz{.is-flash{box-shadow:inset 0 0 0 3px var(--pz-bad,CanvasText)}' +
-        '[data-pz-idle] .pz-ambient,[data-pz-idle] [data-pz-ambient]{animation-play-state:paused!important}}';
-      d.head.appendChild(s);
-    }
-  }
-  function flip(elements) { // measure now; the game moves the DOM; play() animates each element from its old place
-    const first = new Map();
-    const fin = (x) => { try { x.finish(); } catch (e) { /* an infinite animation can't finish: leave it running */ } };
-    for (const el of elements || []) { try { el.getAnimations().forEach(fin); first.set(el, el.getBoundingClientRect()); } catch (e) { /* not an element */ } }
-    return { play(ms = 180) {
-      if (reduced() || !(ms > 0)) return Promise.resolve();
-      return settle([...first].map(([el, f]) => {
-        const l = el.isConnected && el.getBoundingClientRect(), dx = l ? f.left - l.left : 0, dy = l ? f.top - l.top : 0;
-        return dx || dy ? anim(el, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: ms, easing: EASE.out }) : null;
-      }));
-    } };
+  function style() { // feel's CSS, once: the reduced-motion flash, the idle pause and the light layer; game CSS (unlayered) wins
+    if (PZ.input && PZ.input.style) PZ.input.style('feel', '.is-flash{box-shadow:inset 0 0 0 3px $bad}' +
+      '[data-pz-idle] .pz-ambient,[data-pz-idle] [data-pz-ambient]{animation-play-state:paused!important}.is-out{opacity:0}' +
+      '.pz-fx{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));grid-auto-rows:1fr;padding:inherit;gap:inherit;' +
+      'pointer-events:none;z-index:4;border-radius:inherit}.pz-fx>i{border-radius:calc(var(--pz-radius-sm,10px) * .7);opacity:0}' +
+      '.pz-fx>i.is-on{opacity:1;box-shadow:inset 0 0 0 3px $glow,0 0 16px -3px $glow}.pz-fx>i.is-out{opacity:0}' +
+      '.pz-fx>svg,.pz-sweep{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pz-sweep{width:34%;opacity:0;' +
+      'background:linear-gradient(90deg,transparent,color-mix(in oklab,$glow 55%,transparent),transparent)}' +
+      '.pz-stars path{fill:$glow;transform-box:fill-box;transform-origin:center}.pz-stars line{stroke:$glow;stroke-width:.6;opacity:.7}' +
+      '@media (forced-colors:active){.pz-fx,.pz-sweep{display:none}}');
   }
 
-  // ---- ripple, confetti and the win sequence (game-feel-and-ux.md §4)
+  // ---- light events (C2 §3): each sets its end state at once (a class), then animates opacity and transform into it
+  // with fill 'backwards', so skipping is finish() and a finished event leaves zero running animations. Never filter.
   const mid = (rows, cols) => ({ r: (rows - 1) >> 1, c: (cols - 1) >> 1 }); // default origin: the centre cell
   const METRIC = { chebyshev: (a, b) => Math.max(a, b), manhattan: (a, b) => a + b };
   function rippleDelays(rows, cols, from, { metric = 'chebyshev', stepMs = MOTION.rippleStep, maxTotalMs = MOTION.rippleMax } = {}) {
@@ -231,90 +230,114 @@
     const step = max > 0 ? Math.min(stepMs, maxTotalMs / max) : 0; // the step shrinks so big boards still finish in time
     return d.map((row) => row.map((v) => Math.round(v * step)));
   }
-  function ripple(getEl, { rows, cols, from, keyframes = POP } = {}, list = []) { // list: win() keeps the animations to skip them
-    if (typeof getEl !== 'function') throw err('ripple', 'getEl must be a function(r, c)', getEl);
-    const d = rippleDelays(rows, cols, from);
-    if (reduced()) return Promise.resolve();
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      let el = null;
-      try { el = getEl(r, c); } catch (e) { /* no such cell: skip it */ }
-      list.push(anim(el, keyframes, { duration: 320, delay: d[r][c], easing: EASE.out }));
-    }
-    return settle(list);
+  let A = [], quiet = 0;
+  const run = (e, kf, o) => { if (!quiet && !reduced()) { const a = anim(e, kf, Object.assign({ fill: 'backwards', easing: EASE.out }, o)); if (a) A.push(a); } };
+  const list = (els) => [].concat(els && typeof els.length === 'number' && typeof els !== 'string' ? [...els] : els).filter((e) => e && e.classList);
+  const light = Object.freeze({
+    ignite(els, { step = 55, max = 560, dur = 460, from = 'scale(.55)', cls = 'is-on', delay = 0 } = {}) { // -> ms until the last one is lit
+      const e = list(els), s = e.length > 1 ? Math.min(step, max / (e.length - 1)) : 0;
+      e.forEach((x, k) => { x.classList.add(cls); run(x, [{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: dur, delay: delay + k * s }); });
+      return e.length ? delay + (e.length - 1) * s + dur : 0;
+    },
+    expose: (els, o) => light.ignite(els, Object.assign({ from: 'none', dur: 380, step: 70 }, o)), // a print developing: fade only
+    douse(els, { step = 120, dur = 420, delay = 0 } = {}) { // artificial light fading out
+      const e = list(els);
+      e.forEach((x, k) => { x.classList.add('is-out'); run(x, [{ opacity: 1 }, { opacity: 0 }], { duration: dur, delay: delay + k * step, easing: 'ease-in' }); });
+      return e.length ? delay + (e.length - 1) * step + dur : 0;
+    },
+    sweep(layer, { dur = 620, delay = 0, cls = '' } = {}) { // one band of light across the layer
+      const d = doc(), b = d && layer && d.createElement('i');
+      if (!b) return 0;
+      b.className = 'pz-sweep ' + cls; b.setAttribute('aria-hidden', 'true'); layer.append(b);
+      run(b, [{ opacity: 0, transform: 'translateX(-110%)' }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0, transform: 'translateX(300%)' }],
+        { duration: dur, delay, easing: 'cubic-bezier(.45,.05,.35,1)' });
+      return delay + dur;
+    },
+    stars(layer, pts, lines = [], { step = 26, max = 420 } = {}) { // pts [x, y, r] in 0..100 layer units; lines [i, j]
+      const d = doc(), N = 'http://www.w3.org/2000/svg', s = d && layer && d.createElementNS(N, 'svg');
+      if (!s) return 0;
+      const mk = (t, a) => { const e = d.createElementNS(N, t); for (const k in a) e.setAttribute(k, a[k]); s.append(e); return e; };
+      for (const [k, v] of [['viewBox', '0 0 100 100'], ['class', 'pz-stars'], ['aria-hidden', 'true']]) s.setAttribute(k, v);
+      const ls = lines.map(([a, b]) => mk('line', { x1: pts[a][0], y1: pts[a][1], x2: pts[b][0], y2: pts[b][1] }));
+      const ps = pts.map(([x, y, r]) => { const q = r * 0.28; return mk('path', { d: 'M' + [[0, -r], [q, -q], [r, 0], [q, q], [0, r], [-q, q], [-r, 0], [-q, -q]].map(([a, b]) => (x + a).toFixed(2) + ' ' + (y + b).toFixed(2)).join('L') + 'Z' }); });
+      layer.append(s);
+      const t = light.ignite(ps, { step, max, dur: 360, from: 'scale(0) rotate(-45deg)' });
+      return Math.max(t, light.ignite(ls, { step: 50, max: 300, dur: 420, from: 'none', delay: t * 0.5 }));
+    },
+  });
+  function fx(grid, rows, cols) { // the light layer over a board: one <i> per cell, aria-hidden; a new one replaces the old
+    const g = grid && grid.el ? grid.el : grid, d = doc();
+    if (!g || !d || typeof g.append !== 'function') throw err('fx', 'grid must be a Grid or an element', grid);
+    style();
+    const old = g.querySelector(':scope>.pz-fx'), layer = d.createElement('div'), cells = [];
+    if (old) old.remove();
+    layer.className = 'pz-fx'; layer.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < (rows | 0) * (cols | 0); i++) cells.push(layer.appendChild(d.createElement('i')));
+    g.append(layer);
+    return Object.freeze({ layer, cells, clear() { A.forEach((a) => a.cancel()); A = []; cells.forEach((i) => { i.className = ''; }); layer.querySelectorAll('svg,.pz-sweep').forEach((x) => x.remove()); } });
   }
-  function burst(count = 80, seed = 1) { // pure: px/s velocities, spin in rad/s, size, colour index; + - * only
-    const rnd = pm(seed), out = [], n = Math.min(500, Math.max(0, Math.floor(+count) || 0)); // Infinity -> 500, NaN -> 0
-    for (let i = 0; i < n; i++) {
-      out.push({ vx: (rnd() - .5) * 900, vy: -300 - rnd() * 600, spin: (rnd() - .5) * 20, w: 6 + rnd() * 6, h: 4 + rnd() * 4, c: i });
-    }
-    return out;
-  }
-  const OKABE = ['#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#d55e00', '#cc79a7'];
-  let stopConfetti = () => {};
-  function celebrate({ at = null, colors = null, count = 80, ms = 1200, seed = 1 } = {}) {
-    const d = doc(), cv = d && d.body && !reduced() && d.createElement('canvas'), g = cv && cv.getContext && cv.getContext('2d');
-    if (!g || typeof requestAnimationFrame !== 'function') return Promise.resolve(false);
-    let pal = colors && colors.length ? colors : null;
-    if (!pal) try { pal = [1, 2, 3, 4, 5, 6].map((i) => PZ.theme.color('piece-' + i)); } catch (e) { /* no theme */ }
-    if (!pal || !pal.every(Boolean)) pal = OKABE; // Okabe-Ito
-    const W = G.innerWidth || 360, H = G.innerHeight || 640, dpr = Math.min(2, G.devicePixelRatio || 1), parts = burst(count, seed);
-    let o = at && typeof at.getBoundingClientRect === 'function' ? at.getBoundingClientRect() : at;
-    o = o && Number.isFinite(o.x) ? { x: o.x + (o.width || 0) / 2, y: o.y + (o.height || 0) / 2 } : { x: W / 2, y: H / 3 };
-    cv.width = W * dpr; cv.height = H * dpr; cv.setAttribute('aria-hidden', 'true');
-    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483646';
-    d.body.appendChild(cv);
-    return new Promise((ok) => {
-      let over = false;
-      const t0 = performance.now(), end = () => { if (!over) { over = true; cv.remove(); ok(true); } };
-      stopConfetti = end;
-      const frame = (now) => {
-        const t = Math.max(0, now - t0) / 1000;
-        if (over || t * 1000 >= ms) return end();
-        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-        g.globalAlpha = Math.min(1, 3 - 3 * t * 1000 / ms); // fade over the last third
-        for (const p of parts) {
-          const cos = Math.cos(p.spin * t) * dpr, sin = Math.sin(p.spin * t) * dpr;
-          g.setTransform(cos, sin, -sin, cos, (o.x + p.vx * t) * dpr, (o.y + p.vy * t + 600 * t * t) * dpr);
-          g.fillStyle = pal[p.c % pal.length]; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        }
-        requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame); setTimeout(end, ms + 100); // rAF stops in hidden frames; the timeout still cleans up
-    });
-  }
-  // The win sequence: settle, sound, haptic, ripple from the last move, confetti; then the card (shell.win). Any tap or
-  // key skips: the ripple finishes, the confetti goes, the promise resolves at once with true. The skipping press is
-  // swallowed, its click too, so it never lands on Undo or the board. Reduced motion holds the board still instead.
-  function win({ cellEl, rows, cols, from, colors, cardMs = MOTION.winPanel } = {}) { // never after Solve or Reveal
-    const red = reduced(), f = cellEl ? from || mid(rows, cols) : null, list = [], W = typeof G.removeEventListener === 'function' ? G : null;
-    if (cellEl && typeof cellEl !== 'function') throw err('win', 'cellEl must be a function(r, c)', cellEl);
-    if (cellEl) rippleDelays(rows, cols, f); // bad arguments throw now, not later in a timer
-    const card = red ? MOTION.winHold : Math.min(900, Math.max(MOTION.winSettle, +cardMs || MOTION.winPanel));
-    play('solve', { delay: MOTION.winSettle }); // scheduled now, sounds after the settle
-    let done, over = false, swallowUntil = 0;
-    const t1 = setTimeout(() => { // settle, then haptic, ripple from the last move and confetti from its cell
-      haptic([15, 60, 15, 60, 30]);
-      if (red) return;
-      let at = null;
-      if (f) { ripple(cellEl, { rows, cols, from: f }, list); try { at = cellEl(f.r, f.c); } catch (e) { /* no such cell */ } }
-      celebrate({ at, colors });
-    }, MOTION.winSettle);
+  function still(compose) { quiet++; try { return compose(light); } finally { quiet--; } } // end states, no motion (a restored solve)
+  // A light moment: a held breath (120 ms), then compose(light); the promise resolves at cardAt (reduced motion: hold, and
+  // nothing moves). Any tap or key finishes every event at once, resolves with true and is swallowed (it never lands on
+  // Undo or the board).
+  function solve(compose, { cardAt = MOTION.winPanel, hold = MOTION.winHold, breath = MOTION.winSettle } = {}) {
+    if (typeof compose !== 'function') throw err('solve', 'compose must be a function(light)', compose);
+    const red = reduced(), W = typeof G.removeEventListener === 'function' ? G : null;
+    let done, over = false, lit = false, swallowUntil = 0;
+    const go = () => { if (!lit) { lit = true; try { (red ? still : (f) => f(light))(compose); } catch (e) { console.error(e); } } };
+    const t1 = setTimeout(go, red ? 0 : breath);
     const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
     const click = (e) => { if (Date.now() < swallowUntil) eat(e); W.removeEventListener('click', click, true); }; // the skip's own click
-    const skip = (e) => { eat(e); swallowUntil = Date.now() + 800; finish(true); };
+    const skip = (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; eat(e); swallowUntil = Date.now() + 800; finish(true); };
     const finish = (skipped) => {
       if (over) return;
       over = true; clearTimeout(t1); clearTimeout(t2);
+      if (!lit) { quiet++; go(); quiet--; }
       if (W) {
         W.removeEventListener('pointerdown', skip, true); W.removeEventListener('keydown', skip, true);
         setTimeout(() => W.removeEventListener('click', click, true), skipped ? 800 : 0);
       }
-      if (skipped) { list.forEach((a) => { try { a && a.finish(); } catch (x) { /* gone */ } }); stopConfetti(); }
+      if (skipped) { A.forEach((a) => { try { a.finish(); } catch (x) { /* gone */ } }); A = []; }
       done(skipped);
     };
-    const t2 = setTimeout(() => finish(false), card);
+    const t2 = setTimeout(() => finish(false), red ? hold : Math.min(MOTION.cardMax, Math.max(MOTION.winSettle, +cardAt || MOTION.winPanel)));
     if (W) { W.addEventListener('pointerdown', skip, true); W.addEventListener('keydown', skip, true); W.addEventListener('click', click, true); }
     return new Promise((ok) => { done = ok; });
+  }
+  // The standard win: the solve sound and buzz after the held breath, then the board lights up from the last move (or
+  // the game's own compose), and the card at cardMs (at most 800). Never after Solve or Reveal.
+  function win({ cellEl, rows, cols, from, cardMs = MOTION.winPanel, compose } = {}) {
+    if (cellEl && typeof cellEl !== 'function') throw err('win', 'cellEl must be a function(r, c)', cellEl);
+    const f = cellEl ? from || mid(rows, cols) : null, d = f ? rippleDelays(rows, cols, f) : null; // bad arguments throw now
+    play('solve', { delay: MOTION.winSettle });
+    return solve((L) => {
+      haptic([15, 60, 15, 60, 30]);
+      if (compose) return compose(L);
+      let g = null;
+      try { g = f && cellEl(f.r, f.c).closest('.pz-grid'); } catch (e) { /* no such cell */ }
+      if (g) fx(g, rows, cols).cells.forEach((e, i) => L.ignite(e, { delay: d[Math.floor(i / cols)][i % cols] }));
+    }, { cardAt: cardMs });
+  }
+  // The idle demo (C18): play(light) after `after` ms with no input on the page, again `again` ms later, at most
+  // `times` times; any input cancels it within the same frame (its animations and its classes go), then it never returns.
+  function demo(play, { after = 4500, again = 15000, times = 2 } = {}) {
+    if (typeof play !== 'function') throw err('demo', 'play must be a function(light) -> cleanup?', play);
+    const d = doc();
+    let n = 0, t = 0, mine = [], undo = null, off = false;
+    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (typeof undo === 'function') try { undo(); } catch (e) { /* game code */ } undo = null; };
+    const end = () => { off = true; stop(); if (d) for (const k of EV) d.removeEventListener(k, end, true); };
+    const show = () => {
+      if (off || reduced() || (d && d.hidden)) return;
+      const before = A.length;
+      try { undo = play(light); } catch (e) { console.error(e); }
+      mine = A.splice(before); n++;
+      const last = Math.max(0, ...mine.map((a) => { try { const x = a.effect.getComputedTiming(); return x.endTime; } catch (e) { return 0; } }));
+      t = setTimeout(() => { stop(); if (n < times) t = setTimeout(show, again); }, last + 50);
+    };
+    const EV = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    if (d) for (const k of EV) d.addEventListener(k, end, { capture: true, passive: true });
+    t = setTimeout(show, after);
+    return Object.freeze({ stop: end, get shown() { return n; } });
   }
 
   // ---- idle: one watcher for the page. Input or becoming visible wakes it; loop() only asks for frames while awake.
@@ -395,6 +418,6 @@
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
 
-  PZ.feel = Object.freeze({ version: '0.3.0-pre', init, play, sound: Object.freeze({ unlock, state, define, names: () => Object.keys(recipes) }),
-    haptic, MOTION, EASE, reduced, motion, pop, shake, pulse, flip, rippleDelays, ripple, burst, celebrate, win, idle, loop, timer, formatTime });
+  PZ.feel = Object.freeze({ version: '0.4.0', init, play, sound: Object.freeze({ unlock, state, define, names: () => Object.keys(recipes) }),
+    haptic, MOTION, EASE, reduced, motion, pop, shake, pulse, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime });
 })(globalThis.PZ = globalThis.PZ || {});

@@ -1,22 +1,24 @@
-/* PZ.theme: accessible light/dark palettes from a seed, a hue or a small world of colours (CONFIG.theme), as --pz-*
- * tokens in @layer pz. Made in OKLCH, judged on the final hex. The mode follows the platform's data-theme, then
- * prefers-color-scheme; no in-page theme switch. Contract: core/API.md §3.4; token table and audit rules §2.7.
+/* PZ.theme: the house colours, "Light as material": five world inputs (band, tile, ink, fill, glow) or a hue give every
+ * --pz-* token for light, dark and high contrast, in @layer pz. One derivation, made in OKLCH and judged on the final
+ * hex: a token that fails its §2.7 pair moves in lightness only, and a moved owner colour is a note (console and
+ * __qa.warnings, never the page). The mode follows the platform's data-theme, then prefers-color-scheme; no in-page
+ * theme switch. High contrast follows the Colours setting or prefers-contrast: more. Contract: core/API.md §3.4, §2.7.
  * API
  *   init({prefs, seed, hue, ground, pieces, regions, theme, tokens}) -> {palette, mode, notes}
- *     theme = CONFIG.theme: {hue, ground, light: World, dark: World, radius: 0-30, font}; sets html data-pz-*
- *     World = {bg, ink, board, accent, line, fill?} as '#rrggbb' or 'oklch(L C h)'; every other token is derived and
- *     every §2.7 pair solved; a world colour that fails moves in lightness only, and notes tell the owner (console and
- *     __qa.warnings, never the page)
- *   palette({seed, hue, ground, pieces, regions, world}) -> {seed, hue, light, dark, contrast, audit, notes}   pure
+ *     theme = CONFIG.theme: {band, tile, ink, fill, glow, hue, ground, light: Mode, dark: Mode, radius: 0-30, font};
+ *     a colour is '#rrggbb', 'oklch(L C h)' or [L, C, h]; Mode = {input or TOKENS name: colour} for that mode only.
+ *     Missing inputs come from the hue (else the seed's hue); dark derives from the light inputs.
+ *   palette({seed, hue, ground, pieces, regions, inputs, world: {light, dark}}) -> {seed, hue, inputs, light, dark,
+ *     contrast, weak, audit, notes}   pure; weak.light/dark: the fill is pale on the tiles, so filled tiles get an ink edge
  *   css(palette) -> string; mode() -> 'light'|'dark'; color(name, mode?) -> hex; tokens(mode?) -> {name: hex}
- *   reducedMotion() -> bool; subscribe(fn({mode, colors, motion})) -> unsubscribe; TOKENS
+ *   reducedMotion() -> bool; highContrast() -> bool; subscribe(fn({mode, colors, motion})) -> unsubscribe; TOKENS, INPUTS
  *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens) -> {ok, failures}
  * Game CSS is unlayered and wins over @layer pz: restyle there, and set --pz-dur/--pz-dur-fast only inside
  * :root:not([data-pz-motion=reduce]), or reduced motion stops working.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
-/* Sources: research/design/procedural-theming.code.js, visual-art-direction.kit.js; research/platform/probe-runtime.md;
- * the world input and its hostile cases: research/design-system/jury/VERDICT.md (remix safety), SYNTHESIS C2 and C9 */
+/* Sources: research/design-system/direction-c2/DESIGN.md §6 (derive, the 14 pairs, pink and lemon), jury-2/VERDICT.md;
+ * research/design/procedural-theming.code.js (maths, CVD); research/platform/probe-runtime.md */
 (function (PZ) {
   'use strict';
   if (PZ.theme) { console.warn('PZ.theme loaded twice; keeping the first copy'); return; }
@@ -69,15 +71,17 @@
     p.forEach((a, j) => p.slice(j + 1).forEach((b) => { m = Math.min(m, dist(a, b)); }));
     return m;
   }
+  const lch = (x) => { const [L, a, b] = lab(rgb(x)); return [L, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]; };
 
   // ---- the audit contract (API.md §2.7) as 'token need backgrounds'. region-* means every region; on-piece-N pairs
-  // with piece-N. The solver reads the same table, so the generator and the audit can't drift apart.
-  const STATES = 'cell cell-alt sel peer same'; // every cell fill a value, a pencil mark or a conflict digit can sit on
-  const RULES = ['ink 7 bg surface board ' + STATES + ' region-*', 'ink-muted 4.5 bg surface board ' + STATES,
-    'edge 3 bg surface', 'on-primary 4.5 primary', 'on-accent 4.5 accent', 'accent-text 4.5 bg surface', 'focus 3 bg surface board cell',
-    'grid 3 board cell-alt', 'grid-strong 3 board cell', 'entry 4.5 ' + STATES, 'fill 3 board cell',
-    'on-fill 4.5 fill', 'sel-ring 3 sel cell', 'ok 4.5 bg surface cell', 'warn 4.5 bg surface cell',
-    'bad 4.5 bg surface ' + STATES, 'piece-edge 3 board cell', 'on-piece-* 4.5 piece-*'].map((r) => r.split(' '));
+  // with piece-N. The generator, the owner's colours and the audit all read this one table, so they can't drift apart.
+  const STATES = 'cell cell-alt sel peer same'; // every tile fill a value, a pencil mark or a conflict digit can sit on
+  const RULES = ['ink 7 bg surface mark ' + STATES + ' region-*', 'ink-muted 4.5 bg surface ' + STATES, 'edge 3 bg surface',
+    'on-band 4.5 band', 'on-band-2 4.5 band', 'on-primary 4.5 primary', 'accent 3 bg surface', 'on-accent 4.5 accent', 'accent-text 4.5 bg surface',
+    'focus 3 bg surface cell', 'grid 3 cell cell-alt', 'grid-strong 3 cell', 'entry 4.5 ' + STATES, 'fill-edge 3 cell', 'on-fill 4.5 fill',
+    'sel-ring 3 sel cell', 'ok 4.5 bg surface cell', 'warn 4.5 bg surface cell', 'bad 4.5 bg surface ' + STATES, 'piece-edge 3 cell',
+    'on-piece-* 4.5 piece-*'].map((r) => r.split(' '));
+  const GROUNDS = ('bg surface mark ' + STATES).split(' '); // each must leave room for 7:1 text
   const Q = { pieces: 0.1, cvd: 0.04, regions: 0.03 }; // deltaEOK floors: pieces, pieces under CVD, adjacent regions
   const many = (t, p) => Object.keys(t).filter((k) => k.startsWith(p) && /^\d+$/.test(k.slice(p.length)));
   const bgs = (bg, t, n) => bg.flatMap((b) => (!b.endsWith('*') ? [b] : n ? [b.replace('*', n)] : many(t, b.slice(0, -1))));
@@ -98,13 +102,14 @@
     return { ok: !failures.length, failures };
   }
 
-  // ---- the generator. A token with a rule walks OKLCH lightness in 0.005 steps until rule + 0.02 holds on the final
-  // hex of every background. Steps and margin keep a last-digit maths difference between engines from flipping a hex.
+  // ---- solving: a colour walks OKLCH lightness in 0.005 steps until rule + 0.02 holds on the final hex of every
+  // background. Steps and margin keep a last-digit maths difference between engines from flipping a hex.
   const STEP = 0.005, MARGIN = 0.02;
-  function solve(L0, C, h, dir, against, need) { // dir -1 walks darker, +1 lighter
+  function walk(x, dir, against, need) { // dir -1 walks darker, +1 lighter
+    const [L0, C, h] = lch(x);
     for (let j = 0; j <= 200; j++) {
       const L = L0 + dir * j * STEP; if (L < 0 || L > 1) break;
-      const x = oklch(L, C, h); if (against.every((b) => contrast(x, b) >= need + MARGIN)) return x;
+      const y = j ? oklch(L, C, h) : x; if (against.every((b) => contrast(y, b) >= need + MARGIN)) return y;
     }
     return dir < 0 ? '#000000' : '#ffffff';
   }
@@ -114,30 +119,62 @@
   }
   const TOL = ['#4477aa', '#ee6677', '#228833', '#ccbb44', '#66ccee', '#aa3377']; // Paul Tol "bright" without grey
   const OKABE = ['#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#d55e00']; // Okabe–Ito without reddish purple
-  const GROUND = { tint: [0.965, 0.02, 0.2, 0.022], white: [1, 0, 0.17, 0.012], field: [0.885, 0.065, 0.245, 0.045] }; // bg L, C: light, dark
-  const near = (a, b) => Math.abs(((a - b + 540) % 360) - 180) < 50;
-  function build(D, h, ha, ground, pieces, regions, st) { // one mode; h main hue, ha accent hue, st = [ok, warn, bad] hues
-    const t = {}, dir = D ? 1 : -1, g = GROUND[ground], bgL = D ? g[2] : g[0], c = D ? 0.27 : 0.985, bL = D ? 0.22 : 0.93;
-    const set = (k, L, C, hh = h) => { t[k] = oklch(L, C, hh); };
-    const S = (k, L0, C, hh = h) => { const [, n, ...bg] = RULES.find((r) => r[0] === k); t[k] = solve(L0, C, hh, dir, bgs(bg, t).map((b) => t[b]), +n); };
-    set('bg', bgL, g[D ? 3 : 1]);
-    set('surface', D ? bgL + 0.045 : bgL > 0.99 ? 0.97 : Math.min(0.99, bgL + 0.025), D ? g[3] : g[1] / 2 + 0.006);
-    set('board', bL, 0.02); set('cell', c, D ? 0.015 : 0.008); set('cell-alt', c + dir * 0.035, 0.02); // tints step toward the ink
-    set('peer', c + dir * 0.04, 0.025); set('same', c + dir * 0.09, 0.06); set('sel', c + dir * 0.13, 0.09, ha);
+  const GROUND = { tint: [0.972, 0.014], white: [0.997, 0.003], field: [0.93, 0.045] }; // the light page: L, most C
+  const INPUTS = Object.freeze(['band', 'tile', 'ink', 'fill', 'glow']);
+  const DEF = (h) => ({ band: [0.36, 0.11, h], tile: [0.96, 0.02, 85], ink: [0.22, 0.03, h], fill: [0.5, 0.13, h], glow: [0.88, 0.14, 85] });
+  const DARK = { band: ([L, C, h]) => [Math.min(0.33, L), C * 0.85, h], tile: ([, C, h]) => [0.255, Math.min(0.02, Math.max(0.012, C * 0.4)), h],
+    ink: ([, , h]) => [0.955, 0.01, h], fill: ([L, C, h]) => [Math.max(0.74, L), C, h], glow: ([L, C, h]) => [Math.max(0.8, L), C, h] };
+  function parse(v) { // '#rgb', '#rrggbb', 'oklch(L C h)' with L as 0-1 or a percentage, or [L, C, h] -> hex, else null
+    try {
+      if (Array.isArray(v)) return v.length === 3 ? oklch(...v) : null;
+      const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(deg)?\s*\)$/i.exec(v);
+      return m ? oklch(m[1] / (m[2] ? 100 : 1), +m[3], +m[4]) : norm(v);
+    } catch (e) { return null; }
+  }
+  // One mode from its five inputs ([L, C, h] each). Grounds first (each leaves room for 7:1 text), then every RULES
+  // foreground in table order, then the on-colours from the final fills. hc: the high-contrast set (C2 §11).
+  function build(D, I, hc, ground, pieces, regions, st, own = {}) { // I: hex (used as is) or [L, C, h] per input
+    const A = {}, t = {}, dir = D ? 1 : -1, X = (k, v) => { t[k] = Array.isArray(v) ? oklch(...v) : v; };
+    for (const k of INPUTS) A[k] = Array.isArray(I[k]) ? I[k] : lch(I[k]);
+    const [bL, bC, h] = A.band, g = A.glow, gr = GROUND[ground], pole = hc ? (D ? [0.99, 0, 0] : [0.13, 0, 0]) : null;
+    const hf = D ? [0.9, Math.min(0.08, g[1]), g[2]] : [0.3, Math.min(0.08, bC), h]; // high contrast: one light, one fill
+    const tile = hc ? [D ? 0.12 : 1, 0, 0] : A.tile, th = tile[2], page = hc ? tile : D ? [0.165, Math.min(0.03, bC * 0.3), h] : [gr[0], Math.min(gr[1], tile[1]), th];
+    X('bg', page); X('surface', hc ? tile : D ? [0.225, 0.02, h] : [0.995, 0.004, th]); X('cell', hc ? tile : I.tile);
+    X('band', hc && D ? [0.3, bC, h] : I.band); X('board', pole || [D ? 0.12 : 0.27, bC * (D ? 0.35 : 0.55), h]);
+    const c = lch(t.cell)[0], [pL, pC] = page, sh = (d, C) => [pL + dir * d, C, th];
+    X('cell-alt', [c + dir * 0.035, 0.02, th]); X('peer', [c + dir * 0.04, 0.025, th]); X('same', [c + dir * 0.09, 0.06, g[2]]); X('sel', [c + dir * 0.13, 0.09, h]);
+    X('mark', D ? [0.37, Math.min(0.09, bC * 0.8), h] : [0.92, g[1] * 0.6, g[2]]); // dark: the band's hue, never a muddy olive
     for (let k = 0; k < regions; k++) { // regions 9-12 sit between the first 8 hues, in a darker band (C9: every pair differs)
-      set('region-' + (k + 1), (D ? 0.33 : 0.915) + (k < 8 ? ((k % 3) - 1) * 0.02 : -0.055), 0.055, h + k * 45 + (k < 8 ? 0 : 22.5));
+      X('region-' + (k + 1), [(D ? 0.33 : 0.915) + (k < 8 ? ((k % 3) - 1) * 0.02 : -0.055), 0.055, h + k * 45 + (k < 8 ? 0 : 22.5)]);
     }
-    S('ink', D ? 0.95 : 0.25, D ? 0.012 : 0.03); S('ink-muted', D ? 0.8 : 0.47, 0.03); S('edge', 0.55, 0.03);
-    set('primary', D ? 0.72 : 0.52, 0.2); t['on-primary'] = onColor(t.primary, { hue: h });
-    set('accent', D ? 0.74 : 0.64, 0.2, ha); t['on-accent'] = onColor(t.accent, { hue: h }); S('accent-text', D ? 0.74 : 0.6, 0.2, ha); S('focus', D ? 0.72 : 0.55, 0.2, ha);
-    S('grid', bL + dir * 0.12, 0.02); S('grid-strong', D ? 0.78 : 0.42, 0.03);
-    S('entry', D ? 0.78 : 0.5, 0.15, near(h, 27) || near(h, 150) ? 255 : h); // entries never look like an error or success
-    S('fill', D ? 0.85 : 0.3, 0.04); t['on-fill'] = onColor(t.fill, { hue: h }); S('sel-ring', D ? 0.75 : 0.45, 0.2, ha);
-    S('ok', D ? 0.78 : 0.5, 0.14, st[0]); S('warn', D ? 0.82 : 0.55, 0.14, st[1]); S('bad', D ? 0.75 : 0.5, 0.18, st[2]);
-    const fL = D ? 0.36 : 0.62; set('frame', fL, 0.06); set('frame-hi', fL + 0.08, 0.05); set('frame-lo', fL - 0.08, 0.06);
-    pieces.forEach((p, k) => { t['piece-' + (k + 1)] = p; t['on-piece-' + (k + 1)] = onColor(p, { hue: h }); });
-    S('piece-edge', D ? 0.9 : 0.25, 0.02); // the rim carries 3:1 against the board, whatever the piece colour
-    return t;
+    for (const k in own) if (GROUNDS.includes(k)) t[k] = own[k];
+    const room = (k) => { const p = D ? '#ffffff' : '#000000'; if (t[k] && contrast(t[k], p) < 7 + MARGIN) t[k] = walk(t[k], -dir, [p], 7); };
+    GROUNDS.concat(many(t, 'region-')).forEach(room);
+    const [iL, iC, ih] = pole || A.ink;
+    X('ink', pole || I.ink); X('ink-muted', hc ? t.ink : [iL + (pL - iL) * 0.42, iC, ih]); X('edge', [0.55, 0.03, h]);
+    X('grid', [c + dir * 0.2, tile[1], th]); X('grid-strong', [D ? 0.78 : 0.42, 0.03, h]); X('line', sh(0.15, 0.015)); X('rule', sh(0.095, 0.015));
+    X('well', sh(0.068, pC + 0.01)); X('tick', sh(0.2, 0.01)); X('art', [bL + (D ? 0.1 : 0.12), bC, h]);
+    for (const k of ['glow', 'accent', 'accent-text']) X(k, hc ? hf : I.glow);
+    X('focus', D ? t.glow : t.band); X('sel-ring', t.focus); X('entry', [D ? 0.8 : 0.42, Math.min(0.12, bC), h]); X('fill', hc ? hf : I.fill);
+    X('ok', [D ? 0.78 : 0.5, 0.14, st[0]]); X('warn', [D ? 0.82 : 0.55, 0.14, st[1]]); X('bad', [D ? 0.72 : 0.5, 0.19, st[2]]);
+    const fL = D ? 0.36 : 0.62; X('frame', [fL, 0.06, h]); X('frame-hi', [fL + 0.08, 0.05, h]); X('frame-lo', [fL - 0.08, 0.06, h]);
+    pieces.forEach((p, k) => { t['piece-' + (k + 1)] = p; }); X('piece-edge', [D ? 0.9 : 0.25, 0.02, h]);
+    for (const k in own) if (!GROUNDS.includes(k)) t[k] = own[k];
+    t.primary = t.band;
+    const weak = contrast(t.fill, t.cell) < 3; // a pale fill keeps its colour and gets an ink edge (C2: pink, lemon)
+    if (!own['fill-edge']) t['fill-edge'] = weak ? t.ink : t.fill;
+    for (const [fg, need, ...bg] of RULES) { // every foreground in table order; a failing one walks away from its grounds
+      const b = bgs(bg, t).map((k) => t[k]);
+      if (!fg.includes('*') && !fg.startsWith('on-') && t[fg] && b.some((y) => contrast(t[fg], y) < +need)) t[fg] = walk(t[fg], dir, b, +need);
+    }
+    const on = (k, x) => { if (!own['on-' + k]) t['on-' + k] = onColor(t[k], { hue: lch(t[k])[2], target: x }); };
+    on('band', hc ? 7 : 4.5); on('primary', hc ? 7 : 4.5); on('accent', 4.5); on('fill', 4.5);
+    const ci = contrast(t.ink, t.fill); // ink on the fill when it reads at least as well (C2: best of black, white, ink)
+    if (!own['on-fill'] && ci >= 4.5 + MARGIN && ci >= contrast(t['on-fill'], t.fill)) t['on-fill'] = t.ink;
+    const ob = lch(t['on-band']), b0 = lch(t.band)[0]; // the band's second voice: as soft as the band allows
+    if (!own['on-band-2']) t['on-band-2'] = walk(oklch(ob[0] + (b0 - ob[0]) * 0.3, ob[1], ob[2]), ob[0] > b0 ? 1 : -1, [t.band], hc ? 7 : 4.6);
+    pieces.forEach((p, k) => on('piece-' + (k + 1), 4.5));
+    return [t, weak];
   }
   function hash(s) { // xmur3's first output, the same as PZ.rng.hash
     let h = 1779033703 ^ s.length;
@@ -155,89 +192,55 @@
     }
     return o;
   }
-  function finish(seed, hue, light, dark, con, notes = []) { // audit all four variants, then freeze
+  function finish(p, light, dark, con) { // audit all four variants, then freeze
     const failures = [], F = Object.freeze;
     [['light', light], ['dark', dark], ['light-contrast', { ...light, ...con.light }], ['dark-contrast', { ...dark, ...con.dark }]]
       .forEach(([mode, t]) => audit(t).failures.forEach((f) => failures.push({ mode, ...f })));
-    return F({ seed, hue, light: F(light), dark: F(dark), contrast: F({ light: F(con.light), dark: F(con.dark) }),
-      audit: F({ ok: !failures.length, failures: F(failures) }), notes: F(notes) });
+    return F({ ...p, light: F(light), dark: F(dark), contrast: F({ light: F(con.light), dark: F(con.dark) }),
+      audit: F({ ok: !failures.length, failures: F(failures) }), notes: F(p.notes || []) });
   }
-  // ---- a world (SYNTHESIS C2, REMIX F3): bg (page), ink (text), board (the playing surface; cells are board),
-  // accent (brand), line (grid lines and edges), fill (a filled cell; default ink). Everything else derives from them:
-  // surface, ink-muted, cell-alt, peer, same, sel (highlights), grid-strong, primary, on-accent, on-primary,
-  // accent-text, focus, sel-ring, on-fill. Then every §2.7 pair is solved, grounds first (each must leave room for 7:1
-  // text), then each foreground in table order; a colour moves in OKLCH lightness only.
-  const WORLD = ['bg', 'ink', 'board', 'accent', 'line', 'fill'];
-  const lch = (x) => { const [L, a, b] = lab(rgb(x)); return [L, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]; };
-  const walk = (x, dir, against, need) => { const [L, C, h] = lch(x); return solve(L, C, h, dir, against, need); };
-  function parse(v) { // '#rgb', '#rrggbb' or 'oklch(L C h)' with L as 0-1 or a percentage -> hex, else null
-    try {
-      const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(deg)?\s*\)$/i.exec(v);
-      return m ? oklch(m[1] / (m[2] ? 100 : 1), +m[3], +m[4]) : norm(v);
-    } catch (e) { return null; }
-  }
-  const WHY = { bg: 'text keeps 7:1 on it', board: 'text keeps 7:1 on it', ink: 'it keeps 7:1 on bg and board',
-    line: 'grid lines keep 3:1 on the board', fill: 'filled cells keep 3:1 on the board' };
-  function world(D, t, con, w, note, at) { // t, con: this mode's generated tokens and contrast layer (copies)
-    const ti = D ? 1 : -1, pole = D ? '#ffffff' : '#000000', own = {}, n = (k) => (k === 'line' ? 'grid' : k);
-    for (const k of Object.keys(w && typeof w == 'object' ? w : {})) {
-      const x = parse(w[k]);
-      if (!WORLD.includes(k)) note(`${at}.${k} is not a colour this page uses. Fix: use ${WORLD.join(', ')}.`);
-      else if (!x) note(`${at}.${k} is ${JSON.stringify(w[k])}. Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".`);
-      else own[k] = x;
-    }
-    if (!Object.keys(own).length) return [t, con];
-    const step = (x, dL, C, hh) => { const [L, c, h] = lch(x); return oklch(L + dL, C ?? c, hh ?? h); };
-    const ground = (k) => { if (contrast(t[k], pole) < 7 + MARGIN) t[k] = walk(t[k], -ti, [pole], 7); };
-    if (own.bg) { t.bg = own.bg; ground('bg'); t.surface = step(t.bg, D ? 0.04 : lch(t.bg)[0] > 0.97 ? -0.03 : 0.02); }
-    if (own.board) {
-      t.board = own.board; ground('board'); t.cell = t.board;
-      const [, c] = lch(t.board), ha = own.accent ? lch(own.accent)[2] : lch(t.sel)[2];
-      t['cell-alt'] = step(t.board, ti * 0.035, Math.max(c, 0.02)); t.peer = step(t.board, ti * 0.04, Math.max(c, 0.025));
-      t.same = step(t.board, ti * 0.09, Math.max(c, 0.06)); t.sel = step(t.board, ti * 0.13, 0.09, ha);
-    }
-    for (const k of ['surface', 'cell-alt', 'peer', 'same', 'sel', ...many(t, 'region-')]) ground(k);
-    if (own.ink) { t.ink = own.ink; const [L, C, h] = lch(own.ink); t['ink-muted'] = oklch(L + (lch(t.bg)[0] - L) * 0.35, C, h); }
-    if (own.accent) { t.accent = t.primary = own.accent; for (const k of ['accent-text', 'focus', 'sel-ring']) t[k] = own.accent; }
-    if (own.line) { t.grid = t.edge = own.line; t['grid-strong'] = step(own.line, ti * 0.15); }
-    t.fill = own.fill || own.ink || t.fill;
-    const fix = (x) => { // every foreground rule in table order; the on-colours last, from the final fills
-      for (const [fg, need, ...bg] of RULES) {
-        const b = bgs(bg, x).map((k) => x[k]);
-        if (!fg.includes('*') && !fg.startsWith('on-') && x[fg] && b.some((y) => contrast(x[fg], y) < +need)) x[fg] = walk(x[fg], ti, b, +need);
-      }
-      for (const k of ['primary', 'accent', 'fill']) x['on-' + k] = onColor(x[k], { hue: lch(x[k])[2] });
-      return x;
-    };
-    fix(t);
-    const merged = fix({ ...t, ...con }), c2 = {};
-    for (const k in con) c2[k] = merged[k];
-    for (const k of Object.keys(own)) {
-      if (t[n(k)] !== own[k]) note(`${at}.${k} ${JSON.stringify(w[k])} was changed to "${t[n(k)]}" so ${WHY[k] || 'its pairs keep WCAG AA contrast'}. Fix: use "${t[n(k)]}", or a colour further from the ${k === 'bg' || k === 'board' ? 'ink' : 'board'}.`);
-    }
-    return [t, c2];
-  }
+  const why = (k) => { const r = RULES.find((x) => x[0] === k); return r ? 'it keeps ' + r[1] + ':1 on ' + r.slice(2).join(', ').replace(/, ([^,]*)$/, ' and $1') : 'its pairs keep WCAG AA contrast'; };
   function palette(o) {
-    const { seed = 'pz', hue, ground = 'tint', pieces = 'tol', regions = 8, world: W } = o || {};
+    const { seed = 'pz', hue, ground = 'tint', pieces = 'tol', regions = 8, inputs: In, world: W } = o || {};
     if (!GROUND[ground]) throw err('palette', "ground must be 'tint', 'white' or 'field'", ground, RangeError);
     if (hue != null && !Number.isFinite(hue)) throw err('palette', 'hue must be a number of degrees', hue);
     if (!(Number.isInteger(regions) && regions >= 0 && regions <= 12)) throw err('palette', 'regions must be 0 to 12', regions, RangeError);
     const ps = pieces === 'tol' ? TOL : pieces === 'okabe' ? OKABE : pieces;
     if (!Array.isArray(ps) || ps.length !== 6) throw err('palette', "pieces must be 'tol', 'okabe' or 6 hex colours", pieces);
-    const acc = W && W.light && parse(W.light.accent), n = hash(String(seed));
-    const h = hue != null ? ((hue % 360) + 360) % 360 : acc ? Math.round(lch(acc)[2]) : n % 360, ha = (h + [150, 180, 210][(n >>> 9) % 3]) % 360;
-    const mk = (D, cvd) => build(D, h, ha, ground, cvd ? OKABE : ps.map((x) => norm(x, 'palette', 'each piece')), regions, cvd ? [165, 77, 48] : [150, 70, 27]);
-    const part = (t) => { const o = {}; for (const k in t) if (/^(ok|warn|bad|(on-)?piece-\d+)$/.test(k)) o[k] = t[k]; return o; };
-    const notes = [], note = (m) => notes.push(m);
-    const [l, cl] = world(false, mk(false), part(mk(false, true)), W && W.light, note, 'CONFIG.theme.light');
-    const [d, cd] = world(true, mk(true), part(mk(true, true)), W && W.dark, note, 'CONFIG.theme.dark');
-    if (W) for (const k of Object.keys(W)) if (k !== 'light' && k !== 'dark') note(`CONFIG.theme.${k} is not a mode. Fix: put colours in light and dark.`);
-    return finish(String(seed), h, l, d, { light: cl, dark: cd }, notes);
+    const notes = [], say = (m) => notes.push(m), q = JSON.stringify, n = hash(String(seed)), ins = {};
+    const read = (v, at) => { const x = parse(v); if (!x) say(`${at} is ${q(v)}. Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".`); return x; };
+    for (const k of Object.keys(In || {})) if (In[k] != null) { const x = read(In[k], 'CONFIG.theme.' + k); if (x) ins[k] = x; }
+    const h = hue != null ? ((hue % 360) + 360) % 360 : ins.band ? Math.round(lch(ins.band)[2]) : n % 360, base = DEF(h), I = {};
+    for (const k of INPUTS) I[k] = ins[k] || base[k];
+    const arr = (v) => (Array.isArray(v) ? v : lch(v)), ok = ps.map((x) => norm(x, 'palette', 'each piece')), out = {}, con = {}, weak = {};
+    for (const [m, D] of [['light', false], ['dark', true]]) { // this mode's inputs and own tokens; dark derives from the light inputs
+      const at = 'CONFIG.theme.' + m, w = W && W[m] && typeof W[m] == 'object' ? W[m] : {}, M = {}, own = {};
+      for (const k of INPUTS) M[k] = D ? DARK[k](arr(I[k])) : I[k];
+      for (const k of Object.keys(w)) {
+        if (!INPUTS.includes(k) && !TOKENS.includes(k)) { say(`${at}.${k} is not a colour this page uses. Fix: use ${INPUTS.join(', ')} or a name in PZ.theme.TOKENS.`); continue; }
+        const x = read(w[k], at + '.' + k);
+        if (x && (k === 'band' || k === 'tile' || k === 'glow')) M[k] = x; else if (x) own[k] = M[k] = x;
+      }
+      const [t, wk] = build(D, M, false, ground, ok, regions, [150, 70, 27], own), [x] = build(D, M, true, ground, OKABE, regions, [165, 77, 48]);
+      for (const k in own) if (t[k] !== own[k]) say(`${at}.${k} ${q(w[k])} was changed to "${t[k]}" so ${why(k)}. Fix: use "${t[k]}", or a colour further from its background.`);
+      if (!D) for (const [k, tk] of [['ink', 'ink'], ['tile', 'cell']]) {
+        if (ins[k] && !own[k] && t[tk] !== ins[k]) say(`CONFIG.theme.${k} ${q(In[k])} was changed to "${t[tk]}" in light mode so ${k === 'ink' ? why('ink') : 'text keeps 7:1 on it'}. Fix: use that colour, or one further from the ${k === 'ink' ? 'tiles' : 'ink'}.`);
+      }
+      const c = {};
+      for (const k in x) if (x[k] !== t[k]) c[k] = x[k];
+      out[m] = t; con[m] = c; weak[m] = wk;
+    }
+    if (W) for (const k of Object.keys(W)) if (k !== 'light' && k !== 'dark') say(`CONFIG.theme.${k} is not a mode. Fix: put colours in light and dark.`);
+    const hexIn = {};
+    for (const k of INPUTS) hexIn[k] = Array.isArray(I[k]) ? oklch(...I[k]) : I[k];
+    return finish({ seed: String(seed), hue: h, inputs: Object.freeze(hexIn), weak: Object.freeze(weak), notes }, out.light, out.dark, con);
   }
-  const FIXED = '--pz-radius:14px;--pz-radius-sm:8px;--pz-stroke:2px;--pz-focus-w:3px;' +
-    '--pz-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--pz-font-num:var(--pz-font,system-ui);' +
-    '--pz-font-display:var(--pz-font,system-ui);--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier(.2,.8,.2,1);' +
-    '--pz-ease-back:cubic-bezier(.34,1.56,.64,1);--pz-target:44px;--pz-target-min:24px;--pz-gutter:16px';
+  const FIXED = '--pz-radius:14px;--pz-radius-sm:10px;--pz-stroke:2px;--pz-focus-w:3px;' +
+    '--pz-font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--pz-font-num:var(--pz-font,system-ui);' +
+    '--pz-font-display:var(--pz-font,system-ui);--pz-font-voice:"Newsreader","Iowan Old Style",Charter,Georgia,serif;' +
+    '--pz-font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier(.16,1,.3,1);' +
+    '--pz-ease-back:cubic-bezier(.34,1.56,.64,1);--pz-target:44px;--pz-target-min:24px;--pz-gutter:16px;--pz-spring:linear(0,.135,.395,.66,.869,' +
+    '1.003,1.069,1.087,1.077,1.055,1.031,1.013,1,.994,.992,.993,.995,.997,.999,1)';
   function css(p) { // 5 blocks keyed on html data-pz-*; no light-dark(), which Safari < 17.5 lacks
     const d = (t) => Object.entries(flat(t)).map(([k, v]) => '--pz-' + k + ':' + v).join(';'), c = p.contrast || {};
     const M = '[data-pz-mode=dark]', K = '[data-pz-colors=contrast]';
@@ -250,20 +253,23 @@
   const root = () => (typeof document === 'object' && document ? document.documentElement : null);
   const MQ = {}; // one live MediaQueryList per query, made on first use: color() may run per cell in a canvas redraw
   const mq = (q) => { if (!(q in MQ)) try { MQ[q] = matchMedia(q); } catch (e) { MQ[q] = null; } return MQ[q]; }; // missing or throwing: null
+  const QS = ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)', '(prefers-contrast: more)'];
   let P = null, prefs = null, unPrefs = null, last = '', watching = false;
   const subs = new Set();
   const pref = (k, d) => { if (!prefs) return d; try { return prefs.get(k) || d; } catch (e) { return d; } }; // no throw per color() call
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'constructor' is not a token
+  const on = (q) => { const m = mq(q); return !!(m && m.matches); };
   function mode() { // data-theme (platform), then prefers-color-scheme, then light
-    const el = root(), t = el && el.getAttribute('data-theme'), m = mq('(prefers-color-scheme: dark)');
-    return t === 'light' || t === 'dark' ? t : m && m.matches ? 'dark' : 'light';
+    const el = root(), t = el && el.getAttribute('data-theme');
+    return t === 'light' || t === 'dark' ? t : on(QS[0]) ? 'dark' : 'light';
   }
   function reducedMotion() { // prefs 'reduce' or 'full' decide; 'auto', or any unknown value, follows the OS
-    const m = pref('motion', 'auto'), q = mq('(prefers-reduced-motion: reduce)');
-    return m === 'reduce' || (m !== 'full' && !!(q && q.matches));
+    const m = pref('motion', 'auto');
+    return m === 'reduce' || (m !== 'full' && on(QS[1]));
   }
+  const highContrast = () => pref('colors') === 'contrast' || on(QS[2]);
   function apply(force) {
-    const s = Object.freeze({ mode: mode(), colors: pref('colors') === 'contrast' ? 'contrast' : 'standard', motion: reducedMotion() ? 'reduce' : 'full' });
+    const s = Object.freeze({ mode: mode(), colors: highContrast() ? 'contrast' : 'standard', motion: reducedMotion() ? 'reduce' : 'full' });
     const el = root(), key = s.mode + s.colors + s.motion;
     if (el) for (const k of ['mode', 'motion', 'colors']) if (el.getAttribute('data-pz-' + k) !== s[k]) el.setAttribute('data-pz-' + k, s[k]); // only on change
     if (key === last && !force) return;
@@ -274,26 +280,27 @@
     if (watching) return;
     watching = true;
     try { new MutationObserver(() => apply()).observe(el, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* none */ }
-    for (const q of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) try { mq(q).addEventListener('change', () => apply()); } catch (e) { /* none */ }
+    for (const q of QS) try { mq(q).addEventListener('change', () => apply()); } catch (e) { /* none */ }
   }
   function init(o) {
     o = o || {};
-    const th = o.theme || {};
-    let p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
+    const th = o.theme || {}, ins = {};
+    for (const k of INPUTS) if (th[k] != null) ins[k] = th[k];
+    let p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, inputs: ins, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
     if (o.tokens) { // the game's own colours over the generated ones; a mistyped shape throws rather than doing nothing
       const T = o.tokens, C = T.contrast || {}, mix = (a, b) => ({ ...a, ...flat(b) });
       const shape = (x, ok) => { for (const k of Object.keys(x)) if (!ok.includes(k)) throw err('init', 'tokens takes { light, dark, contrast: { light, dark } }', k); };
       shape(T, ['light', 'dark', 'contrast']); shape(C, ['light', 'dark']);
-      p = finish(p.seed, p.hue, mix(p.light, T.light), mix(p.dark, T.dark), { light: mix(p.contrast.light, C.light), dark: mix(p.contrast.dark, C.dark) }, p.notes);
+      p = finish(p, mix(p.light, T.light), mix(p.dark, T.dark), { light: mix(p.contrast.light, C.light), dark: mix(p.contrast.dark, C.dark) });
     }
     // radius and font from CONFIG.theme; a value that could break the CSS is refused with a note
     let shape = '';
     const r = th.radius, f = typeof th.font == 'string' ? th.font.trim() : th.font;
-    if (Number.isInteger(r) && r >= 0 && r <= 30) shape += '--pz-radius:' + r + 'px;--pz-radius-sm:' + Math.round(r * 4 / 7) + 'px;';
+    if (Number.isInteger(r) && r >= 0 && r <= 30) shape += '--pz-radius:' + r + 'px;--pz-radius-sm:' + Math.round(r * 5 / 7) + 'px;';
     else if (r != null) note('warnings', `CONFIG.theme.radius is ${JSON.stringify(r)}. Fix: use a whole number from 0 to 30.`);
     if (f && /^[\w -]{1,40}$/.test(f)) shape += '--pz-font:"' + f + '",system-ui,sans-serif;';
     else if (f) note('warnings', `CONFIG.theme.font is ${JSON.stringify(f)}. Fix: use a font family name such as "Fredoka", or "" for the system font.`);
-    // owner notes (world colours that moved), then audit failures (game tokens, custom pieces too alike); play goes on
+    // owner notes (colours that moved), then audit failures (game tokens, custom pieces too alike); play goes on
     p.notes.forEach((m) => note('warnings', m));
     p.audit.failures.slice(0, 5).forEach((x) => note('warnings', 'PZ.theme: ' + x.mode + ' ' + x.pair + ' is ' + x.ratio + ', needs ' + x.need));
     P = p;
@@ -313,7 +320,7 @@
   function layers(m, fn) { // [the mode's tokens, the contrast layer or null], without copying
     if (m !== 'light' && m !== 'dark') throw err(fn, "mode must be 'light' or 'dark'", m, RangeError);
     P = P || palette();
-    return [P[m], pref('colors') === 'contrast' ? P.contrast[m] : null];
+    return [P[m], highContrast() ? P.contrast[m] : null];
   }
   function tokens(m = mode()) { const [t, c] = layers(m, 'tokens'); return { ...t, ...c }; } // a copy, contrast mode applied
   function color(name, m = mode()) { // resolved hex for canvas code; cheap enough to call per cell
@@ -325,6 +332,7 @@
   function subscribe(fn) { if (typeof fn !== 'function') throw err('subscribe', 'fn must be a function', fn); subs.add(fn); return () => { subs.delete(fn); }; }
   const upTo = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1)); // ('piece-', 3) -> piece-1, piece-2, piece-3
   const TOKENS = Object.freeze(('bg surface ink ink-muted edge primary on-primary accent on-accent accent-text focus board cell cell-alt grid grid-strong ' +
-    'entry fill on-fill sel sel-ring peer same ok warn bad frame frame-hi frame-lo').split(' ').concat(upTo('piece-', 6), upTo('on-piece-', 6), 'piece-edge', upTo('region-', 8)));
-  PZ.theme = Object.freeze({ version: '0.3.0-pre', init, palette, css, mode, color, tokens, reducedMotion, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS });
+    'entry fill on-fill sel sel-ring peer same ok warn bad frame frame-hi frame-lo band on-band on-band-2 glow mark well tick line rule art fill-edge').split(' ')
+    .concat(upTo('piece-', 6), upTo('on-piece-', 6), 'piece-edge', upTo('region-', 8)));
+  PZ.theme = Object.freeze({ version: '0.4.0', init, palette, css, mode, color, tokens, reducedMotion, highContrast, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS, INPUTS });
 })(globalThis.PZ = globalThis.PZ || {});
