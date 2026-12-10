@@ -61,7 +61,7 @@ Cadence is R1 (1–2 releases a week) for weeks 1–6. From week 7 it becomes R2
 - Page size. `core/src` was 180,458 bytes raw at 13:14Z (it was 164,384 that morning). No build reaches the old 66 KB / 150 KB limits. The budget is now set by what a remixer's Claude has to read: page ≤300 KiB, core inline build ≤160 KiB (GF4). Whether remixes still pass on a ~250 KiB page has not been tested.
 - No trademark search has been run on our coined names.
 - Nothing has been timed on a real phone. Every phone figure is CDP CPU throttling, and that throttling does not reach Workers (GF2) (§8).
-- Crossing Notes capacity is a letter budget: about 55 letters on a phone (11×11), 72 with zoom (13×13). Some lists cannot be laid out at any size (GF1, GF3).
+- Crossing Notes capacity is a letter budget: about 55 letters on a phone (11×11), 72 with zoom (13×13). Some lists cannot be laid out in any box up to 15×15 (GF1, GF3).
 
 **Next 10 working days [D].**
 1. Fix core gaps C1–C11 (§4.3), including the inline build and its banner (C3, C10) and shell density modes (C8).
@@ -278,16 +278,16 @@ The Basis cells still name third-party marks, but only as trap warnings ("ZIP is
 
 | Engine | Covers (matrix ranks) | Game-side kit to build (from research code) | Needs from core | First proven by |
 |---|---|---|---|---|
-| **E1 Grid Logic.** Square-cell state grids with regions, clues and cycles (empty → mark → fill) | Lantern Beds 1, Loom Logic 2, Nine Rooms 7, Beam Garden 8, Rooftop Lines 15, Sum Cellar 16, Sounding Field 18, Lamplighter 21, Lesser Rows 22, Pixel Decoder 25, Two-Tone Rows 40, Gallery Lamps 43, Domino Ledger 45, Tide Islands 53 | Region-border renderer (thick borders where regions meet). Cell-state cycle with a Mark-mode toggle. Per-unit rule checker with a conflict notch plus one sentence. Hint adapter that turns a solver step trace into the Where/Why/Which/What rungs. The model is GF2's `synthesis/gap-2/lantern-kit.js` (`traceSolve`, `hintText`, `nextHint`, `suggestRepair`/`autoRepair`, `givens`, `bedColouring`); other E1 games copy its step schema. Generators: `shading-region/starbattle.js`, `nonogram.js`, `minesweeper.js`; `number-latin-square/sudoku.js`, `variants.js`, `cages.js`; `spatial-tile-physics/beam.js`; `path-loop-connection-sliding/toggle.js` | `input.grid` (APG grid, `cellLabel`, `keyIntent`, `moveCursor`, `lineSummary`, `cellsOnLine`); `input.pointer` (drag-paint, long-press, right-click); `state.history` with strokes; `state.cells` encodings; `theme` `region-1..8` and `piece-1..6` tokens; `rng.offThread` for >50 ms generation | Lantern Beds (week 1) |
-| **E2 Path & Line.** Paths through cells or along edges, drawn by drag or tap | Trailmark 5, Hedge Maze 10, Ribbon Pairs 13, Single Stroke 33, Fence Line 42, Pipe Turn 50, Ferry Lines 51 | Edge/vertex geometry, an SVG path overlay above a DOM grid (HPE §2.1), backtrack-on-drag, and path announcements ("path 12 cells, ends at row 3 column 4"). `numberpath.js`, `pairs.js`, `maze.js`, `loop.js` (notice unresolved) | `input.extendPath`, `input.pointer` with capture and coalesced events, `input.announce`, `state.history` strokes (a whole drag is one undo step) | Trailmark (week 8) |
-| **E3 Move & Slide.** Discrete moves with verified par | Courtyard Shuffle 24, Jar Sort 27, Crate Shift 41, Sum Slide 44, Peg Board 46, Arrow Exit 47 | BFS/IDA* par solver run off-thread or precomputed (PLC §12), move animation ≤150 ms, level codec (`slide.js makeCodec`), "moves / par" readout with par proven (QB10). `slide.js`, `boxes.js`, `merge.js`, `tiles.js` | `input.pointer` (drag with axis lock, tap-to-select then tap-to-move), `input.keyIntent`, `state.history`, `rng.offThread`, `feel.pop` | Courtyard Shuffle (week 11) |
+| **E1 Grid Logic.** Square-cell state grids with regions, clues and cycles (empty → mark → fill) | Lantern Beds 1, Loom Logic 2, Nine Rooms 8, Beam Garden 9, Rooftop Lines 15, Sum Cellar 16, Sounding Field 18, Lamplighter 21, Lesser Rows 22, Pixel Decoder 25, Two-Tone Rows 40, Gallery Lamps 43, Domino Ledger 45, Tide Islands 53 | Region-border renderer (thick borders where regions meet). Cell-state cycle with a Mark-mode toggle. Per-unit rule checker with a conflict notch plus one sentence. Hint adapter that turns a solver step trace into the Where/Why/Which/What rungs. The model is GF2's `synthesis/gap-2/lantern-kit.js` (`traceSolve`, `hintText`, `nextHint`, `suggestRepair`/`autoRepair`, `givens`, `bedColouring`); other E1 games copy its step schema. Generators: `shading-region/starbattle.js`, `nonogram.js`, `minesweeper.js`; `number-latin-square/sudoku.js`, `variants.js`, `cages.js`; `spatial-tile-physics/beam.js`; `path-loop-connection-sliding/toggle.js` | `input.grid` (APG grid, `cellLabel`, `keyIntent`, `moveCursor`, `lineSummary`, `cellsOnLine`); `input.pointer` (drag-paint, long-press, right-click); `state.history` with strokes; `state.cells` encodings; `theme` `region-1..8` and `piece-1..6` tokens; `rng.offThread` for >50 ms generation | Lantern Beds (week 1) |
+| **E2 Path & Line.** Paths through cells or along edges, drawn by drag or tap | Trailmark 6, Hedge Maze 10, Ribbon Pairs 13, Single Stroke 33, Fence Line 42, Pipe Turn 50, Ferry Lines 51 | Edge/vertex geometry, an SVG path overlay above a DOM grid (HPE §2.1), backtrack-on-drag, and path announcements ("path 12 cells, ends at row 3 column 4"). `numberpath.js`, `pairs.js`, `maze.js`, `loop.js` (notice unresolved) | `input.extendPath`, `input.pointer` with capture and coalesced events, `input.announce`, `state.history` strokes (a whole drag is one undo step) | Trailmark (week 8) |
+| **E3 Move & Slide.** Discrete moves with verified par | Courtyard Shuffle 24, Jar Sort 26, Crate Shift 41, Sum Slide 44, Peg Board 46, Arrow Exit 47 | BFS/IDA* par solver run off-thread or precomputed (PLC §12), move animation ≤150 ms, level codec (`slide.js makeCodec`), "moves / par" readout with par proven (QB10). `slide.js`, `boxes.js`, `merge.js`, `tiles.js` | `input.pointer` (drag with axis lock, tap-to-select then tap-to-move), `input.keyIntent`, `state.history`, `rng.offThread`, `feel.pop` | Courtyard Shuffle (week 11) |
 | **E4 Pieces, Cards & Images.** Pieces that move, flip, rotate or are sliced from an image | Snapshot Shuffle 3, Kindred Cards 11, Parcel Pack 12, Line Clear 32, Tile Pairing 39, Seven Shards 54, Second Look 55 | Piece model with rotations and snapping. Tap-tap alternative to every drag. Rotate key (R) and button. Image slicing from a local file input (never uploaded). DLX packing (`spatial-tile-physics/dlx.js`, `polyomino.js`); `tiles.js` parity; `jigsaw.js`; perfect-memory par (SV H1); `blockfit.js` | `input.pointer`, `shell` dialogs, `theme` piece tokens, `feel.flip/pop`, `state.store` (images are never stored, only their settings) | Kindred Cards (week 5) |
-| **E5 Word.** Letter grids, entries and lists | Word Orchard 4, Crossing Notes 9, Step Words 23, Daily Mini Crossing 26, Letter Grid Hunt 28, Letter Lock 29, Sort Four 34, Spoke Words 35, Old Words Cipher 38 | **On-screen keyboard** (not in core). Word-data loader (ENABLE as gzip+base64, only when acceptance needs it). Blocklist scan and re-roll (WP TL;DR 7). `normAnswer`, `checkWordPack`, `sanitizeGift`, `encodeGift`/`decodeGift` (USE code). `makeWordSearch` (fixed `findOccurrences`), `fillCrossword`, `clueRuleViolations`, `dailyPick` (WP code). The crossword layout builder `synthesis/gap-1/crossing-layout.js` (`cn:g1`: `layoutCrossword`, `buildCrossword` lanes, `validateLayout`, `friendliness`, `checkEntries`). `sanitizeGift` must first be fixed: it drops the layout, turns Café into CAF, keeps 2-letter answers and silently truncates at 15 (GF1 E12). Keyboard input rules from GF3 R5: one capture `pointerdown`, commit on press, no `isPrimary` filter, one click consumed per press | `input.grid` (crossword cells, word-search selection), `input.announce`, `rng.daily` (local date), `rng.offThread` (the builder: up to 338 ms at 6× throttle), `state.store`, `shell.copy`, `shell.dialog` ("Open a code"), shell density modes `full`/`compact`/`min` re-fitted on every resize (C8) | Crossing Notes (week 1) |
-| **E6 Case, Campaign & Deck.** Multi-part content with gates, clues or presenter decks | Casebook Grid 6, Means and Motive 14, Lockbox Trail 17, Twelve Doors 19, Code Hunch 20, Hands Up Quiz 30, Split Clues 31, Near Enough 48, Meta Hunt Kit 49, Liar's Row 52 | DAG campaign engine (`narrative-meta-progression.verify.js`). PBKDF2→AES-GCM answer locks (deterrence, not security; NM §4.3). NFD answer normaliser. Hint tokens. Story-beat slots. Split-clue seat check (SM A2). Presenter/projector mode. Logic-grid UI with a per-pair tab view on phones. `generateZebra`, `gradePuzzle`, `hintFor`, `generateCaseFile`, `knuthTree` (DED code) | `shell.dialog`, `state.store` (per-lock progress), `rng.code` (seat and team codes), `input.grid` for grid-of-grids, `feel.win` | Casebook Grid (week 4) |
+| **E5 Word.** Letter grids, entries and lists | Word Orchard 4, Crossing Notes 5, Step Words 23, Letter Grid Hunt 27, Letter Lock 28, Pocket Crossing 29, Sort Four 34, Spoke Words 35, Old Words Cipher 38 | **On-screen keyboard** (not in core). Word-data loader (ENABLE as gzip+base64, only when acceptance needs it). Under check 58, inline a per-length list (a 5-letter list is 15.2 KB), never all of ENABLE (296.7 KB front-coded): see §10 row 19. Blocklist scan and re-roll (WP TL;DR 7). `normAnswer`, `checkWordPack`, `sanitizeGift`, `encodeGift`/`decodeGift` (USE code). `makeWordSearch` (fixed `findOccurrences`), `fillCrossword`, `clueRuleViolations`, `dailyPick` (WP code). The crossword layout builder `synthesis/gap-1/crossing-layout.js` (`cn:g1`: `layoutCrossword`, `buildCrossword` lanes, `validateLayout`, `friendliness`, `checkEntries`). `sanitizeGift` must first be fixed: it drops the layout, turns Café into CAF, keeps 2-letter answers and silently truncates at 15 (GF1 E12). Keyboard input rules from GF3 R5: one capture `pointerdown`, commit on press, no `isPrimary` filter, one click consumed per press | `input.grid` (crossword cells, word-search selection), `input.announce`, `rng.daily` (local date), `rng.offThread` (the builder: up to 338 ms at 6× throttle), `state.store`, `shell.copy`, `shell.dialog` ("Open a code"), shell density modes `full`/`compact`/`min` re-fitted on every resize (C8) | Crossing Notes (week 1) |
+| **E6 Case, Campaign & Deck.** Multi-part content with gates, clues or presenter decks | Casebook Grid 7, Means and Motive 14, Lockbox Trail 17, Twelve Doors 19, Code Hunch 20, Hands Up Quiz 30, Split Clues 31, Near Enough 48, Meta Hunt Kit 49, Liar's Row 52 | DAG campaign engine (`narrative-meta-progression.verify.js`). PBKDF2→AES-GCM answer locks (deterrence, not security; NM §4.3). NFD answer normaliser. Hint tokens. Story-beat slots. Split-clue seat check (SM A2). Presenter/projector mode. Logic-grid UI with a per-pair tab view on phones. `generateZebra`, `gradePuzzle`, `hintFor`, `generateCaseFile`, `knuthTree` (DED code) | `shell.dialog`, `state.store` (per-lock progress), `rng.code` (seat and team codes), `input.grid` for grid-of-grids, `feel.win` | Casebook Grid (week 4) |
 
 **Deferred engines.**
 - **Board & Card classics** (Mate Finder, Free Cells): needs a card/board renderer and BSD-2 chess.js. Wait for the six engines.
-- **Physics/CSIM** (Marble Drop, Robot Recipe): Lab only, after a perturbation sweep (PM TL;DR 4).
+- **Physics/CSIM** (Cup Chute, Robot Recipe): Lab only, after a perturbation sweep (PM TL;DR 4).
 
 ### 4.3 Core change requests from this synthesis [D]
 
@@ -317,7 +317,7 @@ The Basis cells still name third-party marks, but only as trap warnings ("ZIP is
 |---|---|---|---|---|---|
 | 1 | **Lantern Beds** — a star-placement grid | E1 | Mon Jan 4 | Flagship · Daily Logic | Matrix #1 (92.0). Its solver kit, tutorials and repair messages are built and verified (GF2). Strongest 2026 demand signal (one-per-region grids, Finding 6). 8×8 fits a 360 px phone. Proves E1, the stored daily and the hint ladder. January is the month for start-of-year routines (CAL §F). |
 | 2 | **Crossing Notes** — a crossword from your own words | E5 | Wed Jan 6 | Flagship · Make & Give | Matrix #5 (84.0). WORD pipeline proof (§6.2); the builder (GF1) and the keyboard layout (GF3) are measured. Top use case (Finding 14). Must be live well before its Valentine's Seasonal Variant (Feb 1). |
-| 3 | **Loom Logic** — a picture-logic grid with draw-your-own | E1 | Wed Jan 13 | Flagship · Weekend Challenge | Tied for #1. Reuses E1, so it's cheap. A drawn 10×10 picture fits a ~26-char hash, so "draw one for a friend" works for signed-out viewers. |
+| 3 | **Loom Logic** — a picture-logic grid with draw-your-own | E1 | Wed Jan 13 | Flagship · Weekend Challenge | Matrix #2 (89.0; tied for #1 before the gap-fill rescoring). Reuses E1, so it's cheap. A drawn 10×10 picture fits a ~26-char hash, so "draw one for a friend" works for signed-out viewers. |
 | 4 | **Word Orchard** — a word search from your list | E5 | Wed Jan 20 | Flagship · Daily Words | Reuses the word kit from slot 2. Cheapest high scorer. Hosts the first visible AI moment: T2 themed packs (NF F2), with every word checked by code. |
 | 5 | **Casebook Grid** — a logic-grid case | E6 | Wed Jan 27 | Flagship · Weekend Challenge | Deduction reviews best on Steam (MKT). `generateZebra` is ready. Introduces E6, which Lockbox Trail needs. A pass-the-phone split-clue mode serves groups for signed-out viewers (SM T0/T1). Lands before National Puzzle Day (Fri Jan 29). |
 | 6 | **Kindred Cards** — a match-pairs game with a true par | E4 | Wed Feb 3 | Make & Give | Matrix #11 (81.0). Exact perfect-memory par (SV H1). Term↔definition remix for classrooms (KE G3 Match-Up, fit 5). "Matching" is the top puzzle type among over-50s at 48%, though that category also covers tile games (MKT §4). Live 11 days before Valentine's. Introduces E4 with flip and tap interactions before the drag-heavy E4 items. |
@@ -505,7 +505,18 @@ Tutorials run with `autoDots` off and the halo on, so the diagonal in tutorial 4
 
 Bed tints are 0123, 12031, 122031, 230312 and 210013, from `bedColouring` with corners.
 
-**Hint ladder** (from the solver trace; GFX §8–10; one Hint button; a 3-hint cache refilling one per 30 s; no time penalty):
+**Hint ladder** (from the solver trace; GFX §8–10; one Hint button; a 3-hint cache refilling one per 30 s; no time penalty). Rungs 1–4 come from `nextHint(n, regions, {lit, dots}, solution)` (GF2 §4), which works like this:
+- Wrong marks return `{kind: 'mistake'}` and route to rung 5 (Check), never to a hint built on a false premise.
+- Otherwise the player's correct marks become givens, and the first traced step gives:
+  - rung 1 = `text.where`;
+  - rung 2 = `text.why`;
+  - rung 3 pulses `step.cells`;
+  - rung 4 applies `step.placements` and `step.eliminations`.
+- It takes ≤1.8 ms p95 at 4× throttle.
+- 200 boards were solved from empty by following rung 4 alone.
+- Rung sentences exist for every technique T1–T5: ≤28 and ≤114 characters, with bed letters.
+
+The ladder:
 1. **Where:** "Look at bed C."
 2. **Why:** "Bed C fits only in column 4, so no other square in column 4 can hold a lantern."
 3. **Which:** pulses the affected squares.
@@ -528,38 +539,63 @@ Offers appear after 90 s without progress, 3 errors in 60 s, or 6 undos in 30 s:
 
 **Daily / seed mode.**
 - **Daily:** stored runway, keyed by the viewer's local date (`PZ.rng.daily`), numbered from #1 on Mon Jan 4 2027, with a 30-day archive showing unplayed / in progress / solved (QB8). Then "done for today", plus practice.
-- **Practice:** seeds `lantern:g1:practice:<n>:<lane>` via `PZ.rng`, generated live (expected ≈25 ms on desktop for the rarest band, Expert 8×8 T5: about 11 attempts × 2.2 ms; `offThread` if a phone exceeds 50 ms).
+- **Practice:** seeds `lantern:g1:practice:<n>:<lane>` via `PZ.rng`. Measured on 200 sfc32 seeds per lane, p50 / p95 in ms (GF2 §8; Node and headless Chromium built byte-identical boards):
+
+| Lane | Node | Chromium 4× throttle | Decision [D] |
+|---|---|---|---|
+| Relaxed 6×6 T1–T2 | 0.74 / 3.7 | 3.4 / 19.6 | **live** on the main thread |
+| Standard 7×7 T3 | 0.89 / 3.3 | 3.9 / 14.9 | **live** |
+| Tricky 8×8 T4 | 4.9 / 19.2 | 21.5 / 91.9 (46 of 200 seeds over 50 ms) | **`offThread`**, prefetching board k+1 when board k opens |
+| Expert 8×8 T5 (`maxTries: 2000`) | 25.2 / 98.7 | 107.8 / 453.8 (max 860) | **`offThread` + prefetch, plus the 24-board `POOL`** for the first board and for aborts |
+
+  CDP CPU throttling did not reach Workers (calibrated: 40.6 ms in a Worker against 189.6 ms on the throttled main thread). So off-thread latency on a phone is estimated from the throttled main-thread figures, plus 10–26 ms Worker start-up. Other per-action timings (p95 at 4×):
+  - painter verdict ≤23 ms: run **live after every stroke**;
+  - `suggestRepair` 42.6 ms (Tricky) and 123 ms (Expert): run debounced or off-thread;
+  - `autoRepair` 136 ms in Node: off-thread only, behind an "Auto-fix" button.
 - **Challenge:** `#PZ-…` codes (≤19 chars) rebuild the same board in a fresh session (QB5, QB6).
 
 **Remix hooks.**
 - `text`, `theme`, `rules.symbol`, `rules.lanes` (sizes and tier bands), `rules.autoDots`, `rules.daily`, and `puzzles` (hand-painted beds).
 - The in-page **Paint a garden** maker shows a live verdict ("one solution ✓ · Standard" or "2 solutions: move row 4 col 5 to bed d"). It plays via a ≤120-char hash (an 8×8 board is 64 chars), offers "Copy for Claude", and "Save into this page" for owners only.
+- **[D] The maker starts from a valid generated garden at the chosen lane**, and the painter reshapes it. Every one-slip board is fixable by one move.
+- "Start blank" stays available, but its fix is **Auto-fix** (`autoRepair`, off-thread). That can change about 13 squares at 8×8, so it says so.
+- How to put givens into the hash (≤120 chars) is not yet built (§11).
 
 **Three example remixes.**
 1. "Make it a Christmas tree: baubles hanging in branches." Changes `text` (bed→branch), `theme` (deep green/gold), `symbol: "bauble"`.
 2. "A Spanish version for my class, easy boards only." Changes `lang: "es"`, translates `text`, keeps only the Relaxed lane, sets `autoDots` on.
-3. "Our team's ten hand-painted gardens as the office puzzle of the week." Changes `puzzles` to 10 painted boards and `daily: false`; `check()` proves each one unique.
+3. "Our team's ten hand-painted gardens as the office puzzle of the week." Changes `puzzles` to 10 painted boards and `daily: false`. `check()` proves each one unique. Any board that is not unique gets a one-move fix or an `autoRepair` string that Claude pastes back.
 
 **Accessibility notes.**
 - APG grid with one Tab stop. Cell names lead with the value: "lantern, row 3, column 5, bed C" (A11Y).
-- Bed borders are ≥3 px with 3:1 contrast against both tints. Bed tints come from a 4-colouring of the bed-adjacency graph over `region-1..8`, so neighbouring beds never share a tint. A **bed letters** toggle gives a non-colour cue, and is on by default in contrast mode.
+- Bed borders are ≥3 px with 3:1 contrast against both tints.
+- Bed tints come from `bedColouring(n, regions, {corners: true}).colour[bed]`, mapped to `region-(k+1)` with `PZ.theme` `regions: 4`, so neighbouring beds never share a tint.
+  - 2,000/2,000 maps were 4-coloured, and 99.8% also with corner contacts.
+  - All six pairs of tints measured ΔE_OK ≥ 0.038 (GF2 §7).
+  - Core C9 makes `audit` check all the pairs.
+- A **bed letters** toggle gives a non-colour cue, and is on by default in contrast mode.
 - Keys: arrows, Space = lantern, X = dot, Shift/long-press/right-click = dot, plus a Mark-mode toggle (QB13).
 - A drag paints dots as one undo step.
 - Cells are about 41 px at 360 px for 8×8: below the 44 px default, above the 24 px minimum. Pinch zoom stays on (`touch-action: pinch-zoom`).
 - Reduced-motion toggle, no flashes, the timer is hidden by default, and forced-colours CSS is supported.
 
 **Definition of done (all must pass).**
-1. 1,000 seeds per lane: `count === 1`, `humanSolve.maxTier` inside the band, zero aborts; generation p95 ≤50 ms on desktop.
+1. 1,000 seeds per lane: `count === 1`, `maxTier` inside the band and two-sided, zero aborts (Expert at `maxTries: 2000`). Generation p95 ≤50 ms on desktop for the live lanes (Relaxed, Standard). Tricky and Expert run off-thread with prefetch, and Expert has the stored `POOL`. Every CONFIG sample in SYNTHESIS, API.md and the REMIX GUIDE passes `check()`. `test-kit.js` (trace equals `humanSolve`) and `verify-tutorials.js` stay green.
 2. Stored runway (150 days × 3 lanes): unique, in band, with no duplicate boards under the 8 symmetries; the 2027 local-date sweep includes Mar 14, Mar 28, Oct 31 and Nov 7.
 3. Goldens per `GEN` (same seed → same board) in Node and Chromium.
 4. `lintProgression` is clean for the first five; a 20-instance contact sheet per lane is reviewed (QB25).
 5. Input: 20 taps in 1 s give exactly 20 changes; a CDP touch drag across 8 cells paints 8, with zero `pointercancel`; a keyboard-only solve works.
 6. `node pipeline.js`: 12-context matrix (360/720/1240 × light/dark/unset), reduced motion, 320×568 with pinch zoom; axe 0 violations at start, mid-solve, solved and in dialogs.
 7. Zero-capability run (anon emulator): play the daily to the win and copy the share text.
-8. `check()` fault fixtures (ambiguous board, wrong size, unknown bed letter, missing text key) each show the error box and never a blank page.
+8. `check()` fault fixtures each show the error box and never a blank page. The fixtures:
+   - an ambiguous board, with its fix message;
+   - a board with no solution;
+   - the six `validateBeds` faults;
+   - bad givens;
+   - a missing text key.
 9. Fresh-Claude remix test: ≥8 of 10 requests pass (≥6 first time) (REMIX).
-10. G7 playtest: ≥3 humans plus a fresh Claude; first puzzle under 60 s; fun ≥4/5; Relaxed solve rate near 0.92.
-11. Page ≤150 KB raw; G0 name search logged.
+10. G7 playtest: ≥3 humans plus a fresh Claude; first puzzle under 60 s; fun ≥4/5; Relaxed solve rate near 0.92. Ask whether the T3–T5 rung-2 sentences are understood (GF2 open question 2).
+11. The page passes check 58. GF4 estimates the page at about 252 KiB: a 96.6 KiB game part, including `lantern-kit.js` (34.4 KB) and `starbattle.js` (12.3 KB), plus the 155 KiB core block. G0 name search logged.
 
 ---
 
@@ -568,7 +604,7 @@ Offers appear after 90 s without progress, 3 errors in 60 s, or 6 undos in 30 s:
 **Pitch.**
 - Type a list of words and clues (a class's spelling list, the names in a birthday card, a team's jargon) and get a tidy criss-cross crossword in seconds. It is playable on a phone with an on-screen keyboard, and ends on a message you wrote.
 - The house edition ships a weekly crossing with a theme, so a stranger always has something to play.
-- The builder checks every entry and clue and never produces a broken grid. The finished puzzle travels as a short code anyone can paste.
+- The builder checks every entry and clue and never produces a broken grid: an independent validator passed every one of 11,934 layouts (GF1). If a list cannot be laid out, it names the word to change and says how. The finished puzzle travels as a short code anyone can paste.
 - It answers the top workplace, classroom and gift demand ("my list in, puzzle out", USE §11 #3) and avoids the square premium-board and newspaper-grid looks (LEG §7).
 
 **Rules (shown text).** "Fill every white square so each across and down answer matches its clue. Tap a square to pick a word; tap again to switch direction. Letters shared by two words must fit both." The example is a 3-word mini.
@@ -580,8 +616,8 @@ var CONFIG = {
   text: { title: "Crossing Notes", subtitle: "a crossword from your own words", openCode: "Open a code", visitorMade: "Made by a visitor, not by @puzzle", … },
   theme: { light: { bg, ink, board, accent, line }, dark: { … }, radius: 6, font: "system" },
   rules: {
-    maxCols: 10, maxRows: 12,      // phone-readable default (≥32 px cells at 360 px); hard cap 13×13 with pinch zoom
-    minCrossings: 1,                // every entry crosses at least one other
+    maxLane: "zoom",               // phone 11×11 ≤55 letters (29 px cells at 360×640) → zoom 13×13 ≤72 (24–25 px, pinch zoom)
+                                    // | "large" adds 15×15 ≤95 (zoom-and-pan board; desktop/tablet remixes only)
     showLengths: true, checking: "off",   // off | entry | live (lanes below)
     keyboard: "qwerty", weekly: true, maker: true, hints: true, layoutSeed: 1,
     homeUrl: ""                     // this artifact's public link, filled after first publish
@@ -595,9 +631,41 @@ var CONFIG = {
 ```
 
 **Content format.**
-- Entries are `answer` (letters only after `normAnswer`: accents fold, so Café → CAFE; non-Latin scripts are a `check()` error in v1) plus a `clue` (≤120 chars). There are 5–30 entries, each 3 letters up to `maxCols`.
-- Puzzle codes are text: `g1-<base32 deflate-raw>-<check4>` (USE `encodeGift`). Each code carries the entries **and the solved layout** (row, column, direction per entry), so old codes survive generator changes (QB6).
-- Visitor content is run through `sanitizeGift` (≤30 entries, ≤140 chars, zero-width/bidi and link stripping) and the blocklist. It is rendered with `textContent` only and labelled "Made by a visitor, not by @puzzle".
+- Entries are an `answer` plus a `clue` (≤120 chars).
+  - Answers are letters only after `normAnswer`. Accents fold, so Café → CAFE and Straße → STRASSE.
+  - Letters that `normAnswer` would silently **drop** are a named `check()` error, with a "fix it for me" fold table (Æ→AE, Œ→OE, Ø→O, Ł→L, Þ→TH, Đ→D). Examples: Ørsted → RSTED, Æsir → SIR. Non-Latin scripts are also an error (GF1 R5).
+- **There are 5–20 entries [D]** (was 5–30). Each is 3 letters up to the top lane's side: 13 with the default `maxLane: "zoom"`, 15 with `"large"`.
+- **Capacity is a letter budget, not an entry count (GF1 §2.3, GF3 §5):**
+
+| Lane | Box | Letter budget | Built in the sweeps | Typical list | Cell at 360×640 |
+|---|---|---|---|---|---|
+| phone | 11×11 | ≤55 | 98.4% at 51–55 letters | about 8 answers of 6–7 letters, or 11 of 5 letters | 29 px |
+| zoom | 13×13 | 56–72 | 100% at 71–72 letters | about 10 of 7 letters, or 12 of 5–6 letters | 24–25 px |
+| large (opt-in) | 15×15 | 73–95 | 100% at 91–95 letters | 12–15 of 6 letters | ≤23 px from width alone, under the 24 px floor, so zoom-and-pan only |
+
+  - Rule [D]: a list over the active lane's budget gets a named error before any search.
+  - A failed build moves on to the next lane automatically.
+  - **30 entries never fit in any box** (0 of 1,200 lists).
+  - The builder shows a live counter: "54 of 55 letters fit a phone grid; 72 with zoom".
+  - With three or more 3-letter answers it adds: "short words cross poorly, so add a few longer words".
+- Some lists cannot be laid out in any box up to 15×15:
+  - 12.5% of random 5-word lists of 3–8-letter words fail. In 5% no letters are shared; in 7.5% the crossings jam.
+  - Two hand-written lists fail: eight family names, and fifteen 3-letter words. Two independent searches proved both impossible.
+
+  The message therefore says "add a word that shares letters with it", never "use a bigger grid".
+- The clue bar shows about **46 characters** at 360 px (two lines). Longer clues end in an ellipsis and open in full in the clue sheet. The builder warns gently above 46 (GF3 R6).
+- Puzzle codes are text: `g1-<base32 deflate-raw>-<check4>` (USE `encodeGift`). Each code carries the normalised answers **and the solved layout** `l: [[row, col, dirBit], …]`, so old codes survive generator changes (QB6). On decode the steps are:
+  1. `sanitizeGift`;
+  2. `validateLayout`;
+  3. if the layout is invalid, rebuild with `cn:g1`, and say so only if the rebuild also fails (GF1 R4).
+- Visitor content is run through `sanitizeGift` and the blocklist. `sanitizeGift` caps at ≤20 entries and ≤140 chars and strips zero-width, bidi and links. It is rendered with `textContent` only and labelled "Made by a visitor, not by @puzzle".
+- **`sanitizeGift` must first be fixed** (GF1 E12). Today it:
+  - drops the layout field;
+  - turns Café into CAF (it strips before folding);
+  - keeps 2-letter answers;
+  - silently truncates answers to 15 letters.
+
+  It should keep `l`, fold with `normAnswer` before stripping, and reject answers under 3 or over 15 letters.
 - The hash carries only house puzzle permalinks (`#wk-12`) and short layout seeds; it never carries visitor content.
 
 **Generator / solver source and guarantee.**
@@ -605,22 +673,42 @@ var CONFIG = {
   - `checkWordPack`, `parseLine`, `clueGivesAway`, `encodeGift`, `decodeGift`, `sanitizeGift` (USE code, verification-fixed).
   - `clueRuleViolations`, `dailyPick` (WP code).
   - LDNOOBW-style blocklist scan (WP TL;DR 7).
-- To build: the layout builder WP §2.4 describes but did not build ("place the longest word, then repeatedly attach the word with the most crossing options. Try several permutations and keep the most compact"):
-  1. Seeded with `PZ.rng` from a hash of the entries plus `layoutSeed`, with `GEN = "cn:g1"`.
+- **Built and stress-tested: `research/synthesis/gap-1/crossing-layout.js`, `GEN = "cn:g1"` (GF1).** It exports `layoutCrossword`, `buildCrossword` (lane policy), `validateLayout`, `friendliness`, `checkEntries`, `numberGrid` and `render`. `test.js` has 39 checks and re-ran green here.
+  1. Seed: `cn:g1:<xmur3 hex of answers>:<layoutSeed>` (the `PZ.rng.seed` format). The rng is injected; `Math.random` is never called.
   2. K = 40 permutations, longest first with seeded tie-breaks.
-  3. For each word, enumerate every legal perpendicular placement that crosses a placed letter, with no conflicting letter, no parallel neighbour forming an accidental run, and inside `maxCols × maxRows`.
-  4. Choose the placement with the most crossings, then the smallest bounding box, then the seed. Retry unplaceable words after the others.
-  5. Keep the layout with all words placed, the most crossings, then the smallest area.
-- **Independent validator** (the guarantee):
-  - every entry is placed exactly once;
-  - every crossing letter agrees;
-  - every maximal run of ≥2 letters equals an entry, so there are no accidental words;
-  - the grid is one connected component;
-  - every entry has ≥ `minCrossings` crossings;
-  - the bounding box is within limits;
-  - numbering is standard.
+  3. For each word, enumerate every legal perpendicular placement through a placed letter. The letters must agree; the crossed cell must not be used in that direction; the end cells must be empty; new cells must have empty side neighbours; and the box must stay within the lane.
+  4. Choose the placement with the most crossings, then the smallest bounding box, then the seed. Retry deferred words until a pass places nothing.
+  5. Rank the distinct complete layouts by crossings, then area. `layoutSeed` s takes the s-th, so **Shuffle** visibly changes the grid; with one layout the button says "This is the only layout at this size".
+  6. **New: if no permutation completes, run a complete depth-first search.**
+     - Branching: the word with the fewest options first, plus a "defer" branch.
+     - Dead-word pruning and a Zobrist transposition table.
+     - Luby restarts (base 256).
+     - Capped at 1,000,000 placement tests and 100,000 nodes, never in clock time, so output stays deterministic.
+
+     §6.2's greedy alone placed every word for only 68.5% of 8-word lists in 10×12, and it failed this brief's own herbs example. With the search it reaches 100% at 8 words.
+- **Where it runs.** Through `PZ.rng.offThread`. "Building…" shows only after about 150 ms. Node p95 is ≤57 ms; under the lane policy p95 is ≤17 ms, because over-budget lists are refused at once. The slowest lists took 245 ms at 4× and 338 ms at 6× CPU throttle (QB60).
+- **Goldens.** 20 goldens are identical in Node 22 and Chromium 158. They are pinned to the research `makeRng` and must be **regenerated with `PZ.rng.create`** before `cn:g1` is frozen: only 4/19 layouts coincide (§4.1).
+- **`minCrossings` is fixed at 1 and is not a remix knob.** At 2, only 0–21% of random 5–12-word lists built in any box.
+- **Known limit.** The generator never builds a 2×2 block of letters. The validator accepts one, so a decoded code containing one still plays.
+- **Independent validator** (`validateLayout`, separate code path; the guarantee). It checks:
+  - the GEN;
+  - the box is tight and within limits;
+  - every entry is placed exactly once with its own text;
+  - crossing letters agree;
+  - no two placements overlap in the same direction;
+  - every maximal run of ≥2 letters is exactly one entry;
+  - the grid is one 4-connected component;
+  - every entry has ≥1 crossing;
+  - standard numbering, derived again.
+
+  13 negative controls are each caught. Over 22,400 builds there were **0 validator failures**.
 - **Uniqueness:** a clue-based puzzle can't be proved unique by code. The guarantee is structural validity plus "the author's answers are the solution". House puzzles add a blind solve by an independent Claude call and a human sign-off (CAL G2–G4).
-- Failures are named: "CONFIG.puzzles[0].entries[7].answer: QUIZZICAL shares no letters with the grid; fix: add a word that crosses it or remove it."
+- Failures are named, for example:
+  - "CONFIG.puzzles[0].entries[0].answer: QUIZ shares no letters with the other answers; fix: add a word that crosses it or remove it."
+  - "… entries[5].answer: LUCY could not cross the other answers in any grid up to 15x15 (best layout placed 7 of 8); fix: add a word that shares letters with it, change it, or remove it."
+  - "CONFIG.puzzles[0].entries: 20 answers with 105 letters in total; a 13x13 grid reliably holds about 72; fix: …"
+
+  The same checks also catch duplicates (including after accent folding) and letter-disjoint groups. When routed through a `PZ.config.check` custom rule, the builder returns only the phrase, and core adds the path (C1).
 
 **Difficulty tiers and grading.**
 - House puzzles are graded **Gentle / Standard / Tough** on three things:
@@ -632,7 +720,30 @@ var CONFIG = {
   - **Relaxed:** first letters shown, live letter check.
   - **Standard:** lengths shown, check on request.
   - **Expert:** no check or reveal until "I'm done".
-- The builder shows a **friendliness meter** for user puzzles: crossings per entry, % checked letters, longest unchecked run.
+- The builder shows a **friendliness meter** for user puzzles: crossings per entry, % checked letters, longest unchecked run. Typical layouts measure 1.6–2.1 crossings per entry, 14–22% checked letters and a longest unchecked run of 4.2–5.7. Bands [D] (GF1 R6):
+  - **Friendly:** ≥2.0 crossings per entry and no unchecked run over 4.
+  - **Typical:** 1.6–2.0 crossings per entry, or a run of 5.
+  - **Tough:** any run of 6 or more, with "add a word that crosses X".
+
+**Layout on phones (GF3) [D].**
+- Fit is re-run on every `resize`, because the anon first-visit frame shrinks from 592 to 551 px after ready.
+- Collapse order:
+  1. **full** (title, subtitle, toolbar, status);
+  2. **compact** (one 44 px row with title, Help and Menu);
+  3. **min** (h1 visually hidden; Menu takes the clue bar's previous-clue slot);
+  4. a scrolling, pinch-zoomable stage as the last resort (core C8).
+- Cell size is min(width-limited, height-limited, 44). The preferred floor is 28 px; the hard floor is 24 px.
+- Measured for 11×11:
+
+| Frame | Chrome chosen | Cell |
+|---|---|---|
+| 360×640 | compact (592) or min (551) | 29 px |
+| 390×844 | full | 32 px |
+| Desktop | two-column | 44 px |
+| 320×568 | min | 24–25 px |
+
+  On an anon first visit at 320×568 the stage scrolls.
+- On phones the clue list never takes board height. It is a sheet, and it shows beside the board only at ≥900 px.
 
 **Onboarding / tutorial.**
 - First visit opens the current weekly crossing with a 3-word warm-up overlay: tap a square, type, watch the shared letter fill both words.
@@ -658,37 +769,60 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 - `Crossing Notes · Kitchen garden · solved 6:40 · 1 hint`: opt-in, spoiler-free, no answers, no URL by default.
 - The builder's **Send** composes a two-step message (ROOM H6 means the frame can't put long content in a link): "I made you a crossword: open {homeUrl}, tap 'Open a code', paste: g1-…". The "Copy" fallback can be selected by hand.
 
-**Daily / seed mode [D].** **Weekly, not daily.** One house crossing per local-date week (Monday rotation), with a 13-week runway at launch (~130 clues) and monthly Drops. A daily mini is a separate concept (Daily Mini Crossing, matrix #26) and waits until this authoring pipeline is proven. Seed mode: "Shuffle layout" re-runs the builder with a new `layoutSeed` for the same list.
+**Daily / seed mode [D].** **Weekly, not daily.** One house crossing per local-date week (Monday rotation), with a 13-week runway at launch (~130 clues) and monthly Drops. A daily mini is a separate concept (Pocket Crossing, matrix #29) and waits until this authoring pipeline is proven. Seed mode: "Shuffle layout" increments `layoutSeed`. Seed s shows the s-th distinct layout of the same list, wrapping around (GF1 R7).
 
 **Remix hooks.**
-- `text`, `theme`, `puzzles` (entries, reveal message), `rules.maxCols`, `rules.checking`, `rules.keyboard` (`qwerty` | `abc` for young learners), `rules.weekly`.
+- `text`, `theme`, `puzzles` (entries, reveal message), `rules.maxLane` (`"zoom"` default, `"phone"` to stay at 11×11, `"large"` for desktop or tablet), `rules.checking`, `rules.keyboard` (`qwerty` | `abc` for young learners), `rules.weekly`. `minCrossings` is deliberately not a knob.
 - In-page builder: paste a list → validate → play → **Copy code** / **Copy for Claude** / **Save into this page** (owners only; refused on public views with a clear message, REMIX F7–F9).
 
 **Three example remixes.**
-1. **Classroom:** "Make this week's 12 spelling words a crossword, with clues a 9-year-old understands, ABC keyboard." Changes `puzzles[0].entries`, `rules.keyboard: "abc"`, `checking: "live"`.
-2. **Gift:** "A crossword for mum's 70th with family names, ending on a birthday message, in her favourite green." Changes entries, `reveal`, `theme`, and a neutral title and `claude:search` that don't spoil the reveal (USE R41).
+1. **Classroom:** "Make this week's 12 spelling words a crossword, with clues a 9-year-old understands, ABC keyboard." Changes `puzzles[0].entries`, `rules.keyboard: "abc"`, `checking: "live"`. GF1's 12-word spelling list had 64 letters, so it builds in the 13×13 zoom lane.
+2. **Gift:** "A crossword for mum's 70th with family names, ending on a birthday message, in her favourite green." Changes entries, `reveal`, `theme`, and a neutral title and `claude:search` that don't spoil the reveal (USE R41). Names often share few letters. GF1's eight-family-names list was proved impossible in every box up to 15×15. Expect the builder to name a word and ask for a linking word, such as a pet's name or the town. The REMIX GUIDE tells Claude to add one, not to shrink the list.
 3. **Workplace:** "An onboarding crossword of our team's jargon, in brand colours." Changes entries, `theme`, `weekly: false`. Org copies keep the content inside the org.
 
 **Accessibility notes.**
 - Cell names: "row 2, column 4, B, in 3 Across 'Pesto herb', 5 letters, and 2 Down".
 - Clues are a real list of buttons. Enter moves to the next clue, Shift+Enter to the previous; Tab leaves the grid (one Tab stop).
-- The in-page keyboard is the primary input. It never relies on the platform's virtual keyboard inside the frame. Keys are ≥32×48 px at 360 px (above the 24 px minimum). A physical keyboard works the same way.
+- The in-page keyboard is the primary input. It never relies on the platform's virtual keyboard inside the frame: there are no `input`, `textarea`, `contenteditable` or `inputmode` elements. A physical keyboard works the same way, and only while focus is on the grid.
+- **Keys (GF3 R4) [D].**
+  - Size: 29×44 px visible on a 33×48 px hit pitch at 360 px, inside the required 16 px gutters (25/29 at 320, 32/36 at 390). Every point of the keyboard maps to its nearest key. Ten 32 px keys plus gaps cannot fit 328 px, so the old "≥32×48 px" holds only as a hit area.
+  - Rows: three at a 48 px pitch, 144 px in total.
+  - QWERTY layout: `Q–P / A–L + Next / ⇄ + Z–M + ⌫`. ABC layout: `A–J / K–S + Next / ⇄ + T–Z + ⌫`.
+  - ⇄ and ⌫ are 1.5 units wide.
+  - No green or yellow key states. The clue bar always sits between the board and the keyboard (look trap, check 12).
+- **Key input (GF3 R5) [D].**
+  - One capture `pointerdown` listener. Commit on press: WCAG 2.5.2 treats keypad emulation as essential. **No `isPrimary` filter**: it lost 10 of 20 two-thumb taps.
+  - `preventDefault()` on press, and one `click` consumed per handled press with a 1 s expiry. That keeps the screen-reader and switch-access `element.click()` path working.
+  - Keys are `<button type=button tabindex=-1>`, and the on-screen and physical paths share one `act()` dispatcher.
+  - `touch-action: pinch-zoom` on the keyboard strip: a 20–40 px slide otherwise cancels the pointer.
+- **Landmarks (GF3 §11).** The clue number is drawn with `::before`, so the visible text stays inside the label. The layout is a `<main>`, with the clue list as a `<nav>`. axe reported 0 violations in every context.
 - Two live regions announce the entry and completion.
 - No colour-only cues: the selected entry gets an outline plus a tint.
 - Supports reduced motion and forced colours. Checking is off by default.
 
 **Definition of done.**
-1. Layout validity on ≥200 random lists of 5–30 ENABLE words plus adversarial lists (nested CAT/CATS, reversals STAR/RATS, duplicates, no shared letters, words over `maxCols`). Every output passes the validator, and every failure shows a named `check()` error.
-2. Determinism: 20 goldens (same list + seed + `GEN` → same layout) in Node and Chromium.
+1. **Layout validity.** Run 200 lists × n ∈ {5, 8, 10, 12, 15, 20, 30} × {11×11, 13×13, 15×15} × two length profiles, plus the adversarial file: nested CAT/CATS, reversals STAR/RATS, duplicates including after folding, no shared letters, letter-disjoint groups, words over the lane side, and Æ/Ø/non-Latin input. Requirements:
+   - 0 validator failures and 0 malformed errors;
+   - ≥99% success for n ≥ 8 lists within the letter budget, under the lane policy;
+   - over-budget lists get the named letter-budget error;
+   - impossible lists get the words-not-size message.
+
+   GF1 met all of this on 10×12, 13×13 and 15×15. Re-run it once the phone box is 11×11.
+2. Determinism: 20 goldens (same list + seed + `GEN` → same layout) in Node and Chromium, **generated with `PZ.rng.create`**. 0 `Math.random` calls.
 3. `checkWordPack` / `clueGivesAway` fixtures pass, including the fixed "a sTARTing point" false positive.
-4. Codes: encode→decode round-trip on 500 random packs; a one-character corruption gives "This code has a typo"; the sanitizer fixtures (bidi, zero-width, bare domains, `<script>` text) pass; no hash longer than 120 chars is ever produced.
+4. Codes:
+   - encode→decode round-trip on 500 random packs;
+   - **a code carrying a layout round-trips and validates**;
+   - a one-character corruption gives "This code has a typo";
+   - the sanitizer fixtures pass: bidi, zero-width, bare domains, `<script>` text, Café → CAFE, a 2-letter answer rejected, a 16-letter answer rejected;
+   - no hash longer than 120 chars is ever produced.
 5. Weekly rotation: 2027 local-date sweep with the DST dates.
-6. Input: in-page and physical keyboards produce identical states; 20 letters typed in 1 s give 20 letters; a keyboard-only solve and a screen-reader label snapshot pass.
-7. 12-context matrix + 320×568; axe 0 violations (grid, builder, dialogs, reveal card); QB1: board, clue bar and keyboard fit 360×640 without scrolling.
+6. Input. In-page and physical keyboards produce identical states, with the board focused and with nothing focused. Physical letters are ignored when focus is off the grid. 20 paced taps in 1 s, 20 burst taps and 20 two-thumb taps each give 20 letters with zero `pointercancel`. A 20 px slide types exactly one letter. An AT-style `element.click()` types once. A keyboard-only solve and a screen-reader label snapshot pass (GF3 R7).
+7. 12-context matrix + 320×568; axe 0 violations (grid, builder, dialogs, reveal card). QB1 must hold at 360×640 in **both** the 592 and the 551 px frames, and at 390×844 in the 796 and 755 frames. It is measured ≥1 s after ready, with `__qa.resizes` recorded: board, clue bar and keyboard fit with no scroll. At 320×568 the stage may scroll at 24 px. Touch tests use page-level CDP `Input.dispatchTouchEvent`.
 8. Zero-capability run: build → play → copy code → open the code in a fresh anon session → solve.
 9. Fresh-Claude remix test ≥8/10.
-10. G7: ≥3 humans plus a fresh Claude; fun ≥4/5. One builder-made puzzle is sent to a non-technical recipient who opens and solves it unaided.
-11. Page ≤150 KB raw; G0 search logged.
+10. G7: ≥3 humans plus a fresh Claude; fun ≥4/5. One builder-made puzzle is sent to a non-technical recipient who opens and solves it unaided. Ask whether 29 px cells (11×11, 55 letters) are preferred over 26–27 px (10×12, 60 letters) (GF3 open question 6).
+11. The page passes check 58. GF4 estimates it at about 248 KiB: a 92.9 KiB game part, including `crossing-layout.js` (39 KB), plus the 155 KiB core block. G0 search logged.
 
 ---
 
@@ -705,7 +839,7 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 6. Every storage access goes through `PZ.state.store` with try/catch, and a status line says where progress lives (account, device or this tab only). *Test:* run with storage throwing; no page error. (CAP 1.4; PER)
 7. ★ Hash payloads are ≤120 chars of `[A-Za-z0-9-_.~:]`, and longer content becomes a text code. *Test:* fuzz every builder at its maximum content; assert hash length. (ROOM H2–H3)
 8. The gallery edition declares no capabilities (at most `sample` and `downloads`, with fallbacks). `ui` claims only after the private test in §9 U8. *Test:* read the declaration. (NF TL;DR; CAP §2.10)
-9. ★ Deterministic: no `Math.random`, `GEN` appears in every seed, and goldens match. *Test:* lint plus a golden test. (HPE §1.4; QA §4; ALG A-rules)
+9. ★ Deterministic: no `Math.random`, `GEN` appears in every seed, and goldens match in Node and Chromium. Goldens are generated with the shipped `PZ.rng.create`, never a research `makeRng`: their warm-ups differ, 15 draws against 12. *Test:* lint plus a golden test. (HPE §1.4; QA §4; ALG A-rules; GF1 E11)
 
 **B. Legal**
 10. ★ The title is an own coinage plus a plain genre subtitle. A same-day USPTO + TMview search (classes 9/16/28/41/42) is logged with no live exact-string mark. Not a single dictionary word, no `-dle`. *Test:* log entry with date and links. (LEG §2.4, §7)
@@ -717,14 +851,14 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 16. No health, brain-training or IQ claims; no fake scarcity; no lead generation. *Test:* copy lint for a banned-word list. (atlas TL;DR 10; PSY Impl A; USE)
 
 **C. Correctness**
-17. ★ Every shipped or stored puzzle is proved unique (counter capped at 2, or a completing deduction solver); `aborted` counts as a failure. *Test:* the whole pool, not samples. (ALG A1–A2; CAL G2)
-18. ★ Every puzzle is solvable without guessing at its stated tier, and two-sided (tier T solves, T−1 doesn't). *Test:* a grade report per puzzle. (PDT TL;DR 2; ALG TL;DR 1)
-19. ★ Live generation is node-capped, p95 ≤50 ms on desktop (else `offThread` or precompute), and falls back to a stored puzzle, never a blank board. *Test:* 1,000 seeds per lane. (ALG A2; NLS §6)
+17. ★ Every shipped or stored puzzle is proved unique (counter capped at 2, or a completing deduction solver), counted with its givens if it has any; `aborted` counts as a failure. This includes **every CONFIG example in the docs**: SYNTHESIS's own first Lantern Beds sample had 2 solutions (GF2 E3). *Test:* the whole pool, not samples, plus every sample in SYNTHESIS, API.md and the REMIX GUIDE. (ALG A1–A2; CAL G2; GF2)
+18. ★ Every puzzle is solvable without guessing at its stated tier, and two-sided (tier T solves, T−1 doesn't), graded with its givens (e.g. `traceSolve(…, {maxTier: T−1}).solved === false`). *Test:* a grade report per puzzle. (PDT TL;DR 2; ALG TL;DR 1; GF2 §6)
+19. ★ Live generation is node-capped, p95 ≤50 ms on desktop (else `offThread` or precompute), and falls back to a stored puzzle, never a blank board. Throttled phone proxies are judged on main-thread runs, because CDP CPU throttling does not reach Workers. A lane that misses the bar on desktop (Lantern Beds Expert: 98.7 ms) goes off-thread with prefetch and a stored pool. *Test:* 1,000 seeds per lane, in Node and in Chromium at 4×. (ALG A2; NLS §6; GF2 §8)
 20. ★ Dailies key on the viewer's local date. A one-year sweep shows no gaps or repeats and handles 2027 DST dates (Mar 14, Mar 28, Oct 31, Nov 7). *Test:* sweep script. (CAL G6; PSY)
 21. Win detection accepts every valid solution the genre allows and re-checks after undo, redo, import and restore. *Test:* property test. (BC A1; HPE §1.1)
 22. Save → reload → identical state; saves include `GEN` and the puzzle description. *Test:* round-trip test. (HPE §1.4)
-23. ★ `check()` runs on load. A CONFIG error shows the error box with "Copy for Claude" and sets `data-ready`, never a blank page. *Test:* ≥8 fault fixtures. (REMIX F5–F6; API §3.1)
-24. Each hint rung is derived from the solver trace. AI-worded text passes the leak check and never decides. *Test:* hint fixture with a stubbed `sample`. (NF F1; AI 4.4)
+23. ★ `check()` runs on load. A CONFIG error shows the error box with "Copy for Claude" and sets `data-ready`, never a blank page. Content errors name a concrete fix: a square to move, a word to add, or letters to cut. *Test:* ≥8 fault fixtures, including the content kit's own, such as `validateBeds`' six and `checkEntries`' named errors. With the core inlined, the box text and the CONFIG line numbers stay identical (GF4 E6). (REMIX F5–F6; API §3.1; GF1 R5; GF2 §5)
+24. Each hint rung is derived from the solver trace. A board with a wrong mark routes to Check, never to a hint built on it. AI-worded text passes the leak check and never decides. *Test:* hint fixture with a stubbed `sample`; a hint-following player solves from empty. (NF F1; AI 4.4; GF2 §4)
 25. Any shown par or optimum comes from exhaustive search, or is labelled "target". *Test:* BFS/IDA* per shipped level. (BIC QB10; PLC)
 
 **D. Accessibility**
@@ -732,19 +866,19 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 27. Two live regions exist before first use. Moves and wins are announced once, with no spam. *Test:* announcer log. (A11Y; API input)
 28. ★ Every drag has a tap or key alternative, and the secondary action works without a context menu (Mark mode). *Test:* scripted tap-only solve. (A11Y; QB13)
 29. ★ No colour-only cue: every state has a shape, glyph or pattern, and a contrast mode (Okabe–Ito) exists. *Test:* grayscale screenshot still separates the states. (PTH; A11Y; API theme)
-30. ★ `theme.audit()` passes on the shipped hex with a +0.02 margin: ink 7:1, text 4.5:1, marks and UI 3:1, in light and dark, including remixed `CONFIG.theme`. *Test:* audit in CI. (PTH TL;DR 8)
+30. ★ `theme.audit()` passes on the shipped hex with a +0.02 margin: ink 7:1, text 4.5:1, marks and UI 3:1, in light and dark, including remixed `CONFIG.theme`. Region tints that a graph colouring may put side by side are compared in **all** pairs (ΔE_OK ≥ 0.03), not only N with N+1. *Test:* audit in CI. (PTH TL;DR 8; GF2 §7; core C9)
 31. Reduced motion is respected, with an in-page toggle; ≤3 flashes per second. *Test:* emulated reduced motion; flash count. (GFX; A11Y; WCAG 2.3.1)
 32. Forced-colours mode keeps the board and marks visible. *Test:* forced-colors screenshot. (A11Y)
 33. ★ axe-core (WCAG 2.2 A/AA) reports 0 violations at start, mid-solve, solved and in every dialog. *Test:* pipeline. (QA)
 34. No default timers or time pressure; timer, move counter and mistake count can be hidden. *Test:* default-settings snapshot. (BIC QB11; KE)
 
 **E. Mobile**
-35. ★ Board first at 360×640 and 390×844: the board and the live goal line are visible without scrolling. *Test:* screenshot geometry. (BIC QB1–QB2)
+35. ★ Board first at 360×640 and 390×844: the board and the live goal line are visible without scrolling. The layout re-fits on every `resize`, because the anon first-visit frame shrinks after ready: 592 → 551 px at 360×640, 796 → 755 px at 390×844. *Test:* screenshot geometry in both frames, ≥1 s after ready, with `__qa.resizes` recorded. (BIC QB1–QB2; GF3 TL;DR 1, R7)
 36. Works at 320×568 with pinch zoom and no horizontal scroll. *Test:* matrix context. (BIC QB19)
-37. ★ Targets are ≥44 px by default and never below 24 px. Boards wider than 7 columns at 360 px keep pinch zoom on. *Test:* computed cell size. (A11Y §7; HPE §2.2)
-38. ★ One pointer listener with capture. A drag paints every cell crossed. Zero `pointercancel`. `touch-action: pinch-zoom` on drag boards. *Test:* CDP touch drag across 8 cells. (HPE §3; API §5.2)
-39. Letter-entry templates use the in-page keyboard and never rely on the native virtual keyboard. *Test:* touch-only solve with the native keyboard suppressed. (this doc §6.2)
-40. Burst-safe: 20 taps in 1 s produce exactly 20 state changes. *Test:* input fixture. (BIC QB14)
+37. ★ Targets are ≥44 px by default and never below 24 px. **Dense letter controls are an exception:** crossword cells may be ≥28 px where the frame allows and never below 24 px, and on-screen keys ≥29 px visible on a ≥33 px pitch at 360 px (≥25/29 at 320). Boards wider than 7 columns at 360 px keep pinch zoom on. *Test:* computed cell and key sizes; axe `target-size`; elements tagged `data-pz-dense` are exempt from the 44 px harness check. (A11Y §7; HPE §2.2; GF3 R2)
+38. ★ One pointer listener with capture. A drag paints every cell crossed. Zero `pointercancel`. `touch-action: pinch-zoom` on drag boards and on keyboard strips. **On-screen keyboards:** one capture `pointerdown` listener, commit on press, no `isPrimary` filter, one click consumed per press. *Test:* CDP touch drag across 8 cells. For keyboards: 20 paced, 20 burst and 20 two-thumb taps give 20 letters each, and a 20 px slide types exactly one. (HPE §3; API §5.2; GF3 R5)
+39. Letter-entry templates use the in-page keyboard and never rely on the native virtual keyboard. *Test:* touch-only solve with page-level CDP `Input.dispatchTouchEvent`. The editable-element count (`input`, `textarea`, `contenteditable`, `inputmode`) must be 0. (this doc §6.2; GF3 §10)
+40. Burst-safe: 20 taps in 1 s produce exactly 20 state changes. *Test:* input fixture. Letter-entry templates also run the paced, burst and two-thumb runs in both the 592 and 551 px frames. (BIC QB14; GF3 R5)
 
 **F. Game feel**
 41. ★ State changes in the same frame, feedback in ≤100 ms, nothing frequent takes >400 ms, and input is never blocked except by the win flash. *Test:* performance marks. (GFX §2)
@@ -755,7 +889,7 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 46. Zero `requestAnimationFrame` calls while idle. *Test:* rAF counter over 5 s idle = 0. (BIC QB18)
 
 **G. Onboarding**
-47. ★ A new player finishes the first puzzle in under 60 s. The first five levels follow learn → develop → twist → mastery, with ≤1 new concept each. *Test:* `lintProgression` plus playtest timing. (PDT §7; GFX §7)
+47. ★ A new player finishes the first puzzle in under 60 s. The first five levels follow learn → develop → twist → mastery, with ≤1 new concept each. *Test:* `lintProgression` with concepts read from the solver trace, not declared, run over the first five levels plus the next three. A concept first used in level 4 can only be reused once within five levels. (PDT §7; GFX §7; GF2 §6)
 48. Rules text is ≤120 words with a validated worked example. *Test:* word count; the example passes `check()`. (BIC QB3)
 49. Visible lanes start at Relaxed, with ≥3 honest presets ranked by solver effort or playtest. *Test:* grade report per lane. (BIC QB9; PSY)
 50. Hints are offered, never forced: after 90 s without progress, 3 errors in 60 s or 6 undos in 30 s; ≤1 offer per 2 min and ≤3 per puzzle; a purist toggle. *Test:* fake-clock fixture. (PSY Impl)
@@ -770,7 +904,13 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 57. ★ Visitor-made content is labelled "Made by a visitor, not by @puzzle", rendered with `textContent`, blocklist-scanned and length-capped. *Test:* XSS and sanitizer fixtures. (USE `sanitizeGift`; REMIX)
 
 **I. Performance**
-58. ★ Page ≤150 KB raw. Warn above 60 KB gzip, fail above 150 KB gzip; inlined `data:` assets ≤256 KB; wire ≤350 KB. *Test:* size step. (REMIX F4 #7; QA §12; BIC QB4)
+58. ★ **Size budget (replaced after GF4).**
+    - **Page:** ≤300 KiB raw (fail); warn above 256 KiB.
+    - **Core block:** the `pz-core` block is byte-identical to the release's inline build, and the sha256 in its banner matches a recomputation. It is ≤160 KiB (warn above 150 KiB), and no module in it exceeds 60 KiB.
+    - **Game part:** the page minus the core block, inlined `data:` assets included, is ≤140 KiB; warn above 100 KiB.
+    - Gzip is recorded, not gated. QB4's wire ≤350 KB then holds automatically.
+
+    *Test:* size step in the pipeline; the critic recomputes the banner hash. (GF4 R-1, §5; REMIX F4; QA §12; BIC QB4)
 59. `data-ready="1"` within 1 s on desktop headless, plus one measured run on a real mid-range phone before the first public release. *Test:* QA timing plus a device log. (QA; §9 U5)
 60. No long task >50 ms in response to input. Generation above 50 ms runs `offThread` or is precomputed. *Test:* long-task observer. (NLS §6; HPE)
 61. Works offline after load: no request after the first frame. *Test:* emulator offline toggle. (BIC QB21)
@@ -779,7 +919,7 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 62. ★ `<title>` is 2–4 words in sentence case: the coined name only (a coined name counts as a proper noun, so "Lantern Beds" is fine). The generic subtitle appears in the page header and in `claude:search`. *Test:* static check. (CAP 1.9; LEG §2.4)
 63. ★ `claude:search` comes right after `<title>`: 2–4 plain sentences, <600 chars, saying what it is, what you do and how it looks, with generic genre names. No third-party names, no private facts, updated on every edit. *Test:* static length check and name lint. (CAP 1.9; TYP B6; LEG §2.3)
 64. ★ The start position is the thumbnail. The first frame, before any interaction and in both light and dark, shows the board, the title and a readable goal line, with no spinner, dialog, empty state or cookie-style overlay. Gift templates show a neutral poster, never the reveal. *Test:* screenshot at load in both themes, reviewed at 400 px wide. (digest-design poster rule; USE R41; Finding 2)
-65. Visible puzzle ID or number plus date plus credit, and links and codes rebuild the same board after a release. *Test:* old-code fixture. (BIC QB5–QB7)
+65. Visible puzzle ID or number plus date plus credit, and links and codes rebuild the same board after a release. Codes for generated layouts carry the solved layout itself, not only a seed, and the decoder validates it. *Test:* old-code fixture. (BIC QB5–QB7; GF1 R4)
 66. ★ Share text is opt-in, spoiler-free, URL-free by default and uses the contrast glyph set. It includes title, number, lane, time and hints. *Test:* share fixture. (GFX; PSY; BIC QB26–QB27)
 67. Provenance line: one honest sentence on how instances are made ("generated and solver-checked; daily boards reviewed by a person"). Lab items show their review date. *Test:* DOM check. (BIC QB23; CAL tier rule 3)
 68. The profile/collection description is 1–2 sentences, consistent with `claude:search`, generic genre only, no AI-first framing. *Test:* review at publish; no length limit is known (§9 U12). (GRO; AIN; LEG)
@@ -793,18 +933,20 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 | R1 | **Explore curation is opaque**, so we may never be featured. | High / High | Owned channels first: newsletter, Discord, the early-access ring. A private soft launch. Show HN only for new mechanics. Hand-written launch stories. Treat Explore as a bonus. | No feature by week 8 → shift effort to communities (GRO §F) |
 | R2 | **Ultra dependency**: profile creation and updates need Ultra, its price is unknown, and a lapse can break public links. | Medium / High | Decide the account by Dec 21. Keep every artifact usable as "Anyone with the link" without a profile. Log every link outside the platform. | Ultra unavailable → publish links only; pause the Drop model |
 | R3 | **Production frame differs from the emulator** (multi-file start, hash survival, CDN, `ui`, copies). | Medium / High | Single file, no CDN, hash ≤120. One private production smoke test per prototype before public launch (§9 U1–U4). | Any smoke failure → hold the release |
-| R4 | **Core over budget** (164 KB raw vs the 66 KB hard limit) bloats every page and makes it harder for remixers. | High (measured) / Medium | Request C3. Per-game `--only` builds. Page ≤150 KB is a ★ check (§7 check 58). | Prototype page >150 KB → trim before release |
+| R4 | **Core size.** The inline build is 154.7 KiB, about 54k tokens per remix read. Source: 180,458 B at 13:14Z, +9.8% in one day. A prototype page is about 250 KiB, about 87k proxy tokens per full read, which is 45% of the smallest current context window. | High (measured) / Medium | C3 (one inline build, cut-first items), C10 (`build.js` with gates), check 58 (page ≤300 KiB, core ≤160 KiB, game part ≤140 KiB). No per-game builds, no minifying without evidence (GF4). | Inline build >150 KiB → land the cut-first items. Remix A/B on the full page <8/10, or more than 1 below base → switch to the minified inline build (GF4 R-7) and re-test |
 | R5 | **Trademark collision** on a coined name (none searched yet). | Medium / High | G0 search per title, logged same day, before any public text. Keep a spare name per slot. | A live exact-string mark in the classes → rename |
 | R6 | **Tatham-provenance code** (`cages.js`, `loop.js`). | Known / Medium | Not in the first 12. Resolve the notice before Sum Cellar or Fence Line. | — |
-| R7 | **Phones are slower than measured** (all timings are desktop Node/headless). | Medium / Medium | Stored dailies, `offThread` generation, 50 ms long-task check, a real-device pass before launch. | p95 >50 ms on the phone → precompute practice packs |
+| R7 | **Phones are slower than measured.** All timings are desktop Node or headless Chromium. The 4×/6× CDP throttle is host-relative and does not reach Workers (GF2 E4). | Medium / Medium | Stored dailies; `offThread` generation with prefetch (Lantern Tricky and Expert, the crossword builder); stored Expert `POOL`; 50 ms long-task check; a real-device pass before launch. | p95 >50 ms on the phone → precompute practice packs |
 | R8 | **AI belief penalty / "tech demo" perception.** | Medium / High | Never lead with AI. Provenance line says "solver-checked". House art direction with a signature element (QB24). Hand-made first five levels. | Negative comments citing AI → audit the copy |
 | R9 | **Remix success below the bar** (v1.0 was 2/3 even author-run). | Medium / High | REMIX F3 shape enforced by core C1. The `check()` error box. The fresh-Claude test as a ★ gate. Simplify CONFIG before adding features. | <8/10 → fix the guide or schema, not the test |
 | R10 | **Visitor-content abuse** (slurs, links, spoofing in codes). | Medium / Medium | `sanitizeGift`, blocklist, `textContent`, "Made by a visitor" label, codes never auto-publish anything. | Report received → add the term to the blocklist, Drop |
-| R11 | **Mobile keyboard and focus inside the iframe** (in-page keyboard untested on iOS). | Medium / Medium | In-page keyboard as primary input; physical keyboard secondary; WebKit test in §9 U6. | iOS focus failure → keyboard-only mode is the default |
+| R11 | **Mobile keyboard and focus inside the iframe.** The in-page keyboard passed every test in headless Chromium in the frame emulator: taps, bursts, two thumbs, slides, AT clicks and axe (GF3). It is untested in WebKit, iOS and screen readers. | Medium / Medium | In-page keyboard as primary input, with no editable elements; physical keyboard secondary; GF3 R5 input rules; WebKit test in §9 U6. | iOS focus failure → keyboard-only mode is the default |
 | R12 | **Spoilers are client-side** (answers live in the page). | Certain / Low | Accept for puzzles; PBKDF2→AES-GCM locks for escape answers (deterrence only, NM §4.3); gifts never put the reveal in the title or meta. | — |
 | R13 | **Schedule slip** (one-person pipeline, holidays). | High / Medium | R1 until the buffer is ≥3 weeks; slide the slate rather than skip gates; the Courtyard Shuffle → Nine Rooms fallback. | Buffer <2 weeks → step down a rhythm (CAL) |
 | R14 | **Kids and education audiences** (COPPA-style expectations). | Low / High | Templates are positioned for teachers and parents; collect nothing; no student names in links (USE §5.3; KE TL;DR 8). | — |
 | R15 | **Platform beta changes** (runtime contract 0.2.109, Explore rules). | Medium / Medium | Pin the contract; a re-run checklist per platform change; the weekly update session checks release notes. | Contract bump → rerun PC checks on all live items |
+| R16 | **"My list in" disappoints.** Crossing Notes holds about 55 letters on a phone grid and never 30 entries. Some lists, often of names, cannot be laid out in any box up to 15×15 (GF1). | High / Medium | Live letter counter. Automatic lane fallback. Named words-not-size errors that ask for a linking word. A 20-entry cap. The REMIX GUIDE tells Claude to add a linking word. | Playtest or comments show builder failures → revisit the 2×2-block rule and the guided 2-crossing search (GF1 open questions 4–5) |
+| R17 | **A ~250 KiB page lowers remix success.** The core is 85% of a full page, and the effect on a fresh Claude is untested (GF4 §7 Q1). | Medium / High | The REMIX GUIDE lines "skip the core; anchor on whole CONFIG lines". Base-versus-full-page A/B before the first public release. | A/B fails → GF4 R-7 (API-index plus minified core block) and re-test |
 
 ---
 
@@ -816,7 +958,7 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 | U2 | Does a ≤120-char hash survive Share → Copy link, the Explore preview and the mobile apps? | Challenge codes and picture links | Same private artifact; test each path | Hash features |
 | U3 | What does "Make your own" copy (declaration, contract, `db` rules, `assets`, `claude:search`, `localStorage`), and is the copier `isOwner()`? | Every T2 feature and Snapshot Shuffle sharing | Copy the test artifact with a second account | T2 features; slot 7 scope |
 | U4 | Does loading from a CDN count as "connecting to other websites" in production? | Library choices | Private test | Nothing (we inline) |
-| U5 | Real phone timings: generation, first frame, input latency. | Live generation and the 50 ms rule | One mid-range Android and one iPhone before Jan 4 | Practice-mode design |
+| U5 | Real phone timings: generation, first frame, input latency. Today there are only 4×/6× CDP proxies (GF1 §2.5, GF2 §8, GF4 §3.1), which do not throttle Workers. | Live generation and the 50 ms rule; whether Tricky must be off-thread | One mid-range Android and one iPhone before Jan 4. Rerun `gap-2/bench-lanes.js`-style and `gap-1/chromium-goldens.js`-style timing on the device. | Practice-mode design |
 | U6 | WebKit and screen-reader behaviour (VoiceOver, TalkBack) of the APG grid and the in-page keyboard. | Accessibility claims | Device run with both readers | The "accessible" claim in copy |
 | U7 | Do the human solve rates match the tier bands (0.92 / 0.80 / 0.60)? | Honest lanes (QB9) | G7 playtests plus aggregate counts from lab twins (ANA) | Lane labels after week 4 |
 | U8 | Does declaring `ui: {claims: "all"}` change anything for "Anyone with the link" viewers? | YOL DoD item; docs recommend it for games | Private A/B artifact | Adopting `ui` |
@@ -828,6 +970,64 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 | U14 | Ultra price and launch date. | R2 | Account decision | Profile |
 | U15 | Real `sample` latency and quality for hint rewording on live puzzles. | T2 hint value | Owner-mode test on Lantern Beds | T2 hint polish only |
 | U16 | Licence for templates as copied by strangers: what licence do *our* pages carry for remixers? | Remixers' rights; our Credits panel | Decide a licence line (owner decision; LEG open question) | Public launch copy |
+| U17 | Does a fresh Claude remix a ~250 KiB page (core inlined) as well as the 28 KiB template? | Check 55 on every real template; R17 | GF4 §7 Q1: 10-request protocol on `pages/base` vs `pages/fat-headers-kept`, fresh sessions, tokens read per request | First public release |
+| U18 | Real Claude token counts per page (only proxies so far: legacy tokenizer and o200k) | Calibrates the 300/256 KiB lines | One `count_tokens` call per page variant (needs an API key) | Check 58 thresholds (soft) |
+| U19 | At what page size does the gallery lose its screenshot? Does `artifact.publish` (Save into this page) accept a 250 KiB page (`too_large` has no stated size)? | Thumbnails; the owner Save path | Private test copies at about 200 KB and about 1 MB; Save on the owner's copy of a full page | Maker "Save into this page" |
+| U20 | Production chrome on phones: which banner wording and height, whether view-only stays bannerless, the 18 px gap at 320×568, landscape phones (about 312 px tall) | The phone layout budget (C8) | Device run on the private test artifact | Crossing Notes phone layout sign-off |
+| U21 | Do players prefer 11×11 at 29 px (55 letters) or 10×12 at 26–27 px (60 letters)? Are the T3–T5 hint sentences understood? | Lane defaults; hint wording | G7 playtests (GF2 OQ 2, GF3 OQ 6) | Lane labels after week 4 |
+
+---
+
+## 10. Contradictions resolved
+
+These are contradictions the four gap-fills found between this document, the knowledge base and each other. Each row picks one answer. The earlier conflicts are in Appendix A. Rows marked "→ owner" change a file this synthesis does not own; the fix is recorded here and handed to that file's owner.
+
+| # | Contradiction | Resolution [D] | Evidence |
+|---|---|---|---|
+| 1 | §6.1's CONFIG sample `aabb/aabb/ccdd/ccdd` vs §6.1's own guarantee and checks 17–18 | The sample had **2 solutions**: every 4×4 map that keeps both no-touch permutations is ambiguous. It is replaced by `abbb/aabb/ccdd/ccdd` with givens. Check 17 now covers doc samples. | GF2 E3; re-run here with `starbattle.js` (H) |
+| 2 | §6.1 "Expert practice ≈25 ms (11 attempts × 2.2 ms)" vs measurement | **About 100 attempts.** The estimate read "T5 ≈ 9%" as a per-attempt rate, but it is a share of *successful* boards; per attempt it is 1.0% at 8×8. p95 is 98.7 ms on desktop and 454 ms at 4×, and `maxTries: 200` aborts 11.5% of seeds. Expert is off-thread with `maxTries: 2000` and a stored pool. | GF2 E4–E5 (H) |
+| 3 | §6.1 "zero aborts; p95 ≤50 ms" (DoD 1) vs Expert | Kept for the live lanes. Tricky and Expert are off-thread with prefetch, and Expert has a stored fallback. | GF2 §8 |
+| 4 | §6.2 "5–30 entries in 10×12, ≥32 px cells" vs measured capacity and frame | **5–20 entries under a letter budget.** Phone 11×11 holds ≤55 letters at 29 px, zoom 13×13 ≤72 letters at 24–25 px, and 15×15 is opt-in. 30 entries never fit (0/1,200), and 10×12 with the keyboard gives 26–27 px cells. | GF1 §2.2–2.3; GF3 TL;DR 4–6 (H) |
+| 5 | GF1's phone lane (10×12, ≤60 letters, "≈34 px") vs GF3's (11×11, ≤55, 29 px) | **GF3 wins.** GF1's 34 px figure considered width alone, and with the keyboard shown height is the limit. 11×11 gives larger cells than 10×12 at nearly the same capacity: 98.4% at 51–55 letters and 99.0% pooled over 41–55. The 60-letter budget on 11×11 (97% at 56–60) stays a playtest option (U21). | GF3 §5–6 |
+| 6 | GF1's 13×13 cell estimate "≈26.5 px" and "~620 px needed" vs measurement | **24–25 px.** It fits 592 px (compact chrome) and 551 px (min chrome), because the measured keyboard is 144 px, not 165. | GF3 §6 |
+| 7 | §6.2 "Keys ≥32×48 px at 360 px" vs geometry | 29×44 visible on a **33×48 hit pitch**. Ten 32 px keys cannot fit inside 328 px with gaps and the required 16 px gutters. | GF3 §7 |
+| 8 | Check 37★ "≥44 px targets" vs crossword cells and letter keys | Dense letter controls are exempt: cells ≥28 px where the frame allows (never <24), keys ≥29 px visible on a ≥33 px pitch. 127 of 133 targets on a crossword phone screen are under 44 px; axe `target-size` (24 px) passes. | GF3 §11 |
+| 9 | §6.2's greedy builder "never produces a broken grid" vs measurement | Validity holds, but the greedy alone places all words for only 68.5% of 8-word lists and fails the brief's own herbs list. A complete search (step 6) is added. | GF1 §2.2, E8 |
+| 10 | Check 58 / DoD 11 "page ≤150 KB raw", C3 "trim core to 66 KB, `--only` builds", REMIX F4 "core <48 KiB so a core swap fits one edit" vs measured sizes | **The budget is set by reading, not by those figures.** Page ≤300 KiB; core inline build ≤160 KiB; module ≤60 KiB; game part ≤140 KiB. No per-game builds, because subsets save 3.5–7.7%; no minifying. A whole-core swap is not a remix: @puzzle rebuilds its own pages from the repo. REMIX F4 build checks #6–#7 → owner (GF4 R-9). API.md §4 → owner (C11). QA §12's gzip tiers become raw tiers → owner (GF4 R-10). | GF4 TL;DR 1–11 (H sizes; M budget) |
+| 11 | Error format "CONFIG.path: problem; fix" (C1, GF1) vs core's phrase style "CONFIG.path has 2 solutions. Fix: …" (API §3.1, GF2) | **Both pass** if the path comes first, then the problem, then a concrete fix. Custom rules return only the phrase, and core adds the path. | API §3.1; GF1 §1; GF2 §5 |
+| 12 | Research generators' `makeRng` (12 warm-up draws) vs `PZ.rng.create` (15) | Goldens are always generated with the rng that ships. Appendix A row 5 ("pass `PZ.rng`; bump `GEN`") is extended. | GF1 E11 (H) |
+| 13 | USE `sanitizeGift` vs §6.2's "codes carry the solved layout" | `sanitizeGift` dropped the layout, turned Café into CAF, kept 2-letter answers and truncated at 15. It is fixed before use, and DoD 4 now has fixtures for each fault. | GF1 E12 (H) |
+| 14 | USE `normAnswer` "accents fold" vs non-decomposing letters | Æ Œ Ø Ł Þ Đ Ĳ are silently dropped (Ørsted → RSTED). This is now a named error with a fold table. | GF1 E1 (H) |
+| 15 | `theme.audit` compares region N with N+1 only vs graph-coloured tints | Audit compares all pairs a game uses (C9, check 30). | GF2 §7 |
+| 16 | emulator-qa §6.2/§11.6 "only touch emulation works; clicks stay mouse" vs measurement | Page-level CDP `Input.dispatchTouchEvent` reaches the cross-origin frame as trusted touch, followed by `click`. Touch tests use it. → owner of emulator-qa.md. | GF3 §13, E5 (H) |
+| 17 | probe-runtime "anon frame difference only on the first load of a serve" vs measurement | The difference is per artifact and per browser profile, until the banner has been visible for about 1 s (key `frame:creator-terms`). → owner of probe-runtime.md. | GF3 E2 (H behaviour; M mechanism) |
+| 18 | §6.1 tutorial list (planned) vs what the solver could verify | Tutorial 2 needed a 200k-seed search: only 2 of 6,000 5×5 T1 boards avoid the diagonal rule. The verified boards replace the plan. | GF2 §6 |
+| 19 | WP "a whole-English accept list fits in one page" (front-coded ENABLE is 296.7 KB as inline gzip+base64) vs the new check 58 | The page fails above 300 KiB, and the game part above 140 KiB. Base64 also costs 173–182% more tokens than chars/4. Templates inline a per-length or trimmed accept list (a 5-letter list is 15.2 KB) and measure it. Neither prototype needs ENABLE inline. A full dictionary waits for a measured exception. | WP TL;DR 3; GF4 §4–5 |
+
+## 11. Remaining gaps
+
+**Critic gaps and their status.** The critic's list as relayed to this step carried two gaps in full. The relayed text was cut off after the second, so any further critic items are not visible here. Check them against the critic's original output before closing the synthesis. GF3 and GF4 answer two more gaps.
+
+| Gap | Status | What is still open |
+|---|---|---|
+| Crossing Notes layout builder (critic #1) | **Filled** (GF1): built, validated, capacity measured, defaults named | Port to the page with `PZ.rng.create` goldens. Re-run the DoD 1 sweep with the 11×11 phone box. The 2×2-block rule and a guided `minCrossings: 2` search are unexplored (GF1 OQ 4–5). Real-phone timing (U5). |
+| Lantern Beds solver kit (critic #2) | **Filled** (GF2): trace, hints, repair, givens, tutorials, colouring, lane timings | Hash encoding of givens within 120 chars (not built). A hill-climbing generator for faster Expert boards. A repair that minimises visual change for free-hand paintings. Wording for rows↔columns pigeonhole hints. Human calibration of hints and tiers (U7, U21). |
+| In-page keyboard and phone layout | **Filled** (GF3), Chromium only | WebKit and iOS focus, double-tap zoom on repeated letters, VoiceOver and TalkBack activation of `tabindex=-1` keys, production banner wording and height, landscape phones, real font metrics (U6, U20) |
+| Page and core size budget | **Filled** (GF4) | The remix A/B on a full page (U17), real token counts (U18), screenshot and `too_large` thresholds (U19), live core drift (re-run `gap-4/measure.js` after each core review) |
+
+**Not filled, and not a gap-fill topic:**
+- **Production behaviour** of single-file start, hash survival, what copies keep, `ui` claims and CDN loading (U1–U4, U8). It needs a private published test artifact, which this unattended run may not create.
+- **G0 trademark searches** for the 12 titles (U13). §3.5 is a screen, not a clearance.
+- **Fresh-Claude remix runs** (REMIX H3) on any real template. Only the author-run v1.0 test exists.
+- **Human playtests (G7)** for every lane and tier label (U7, U21).
+- **Owner decisions:** the Ultra account (U14) and the licence line for remixers (U16).
+- **The NF human test tasks H1–H14** and **REMIX H1–H8**, all owner tasks on private copies. Most map to U1–U3, U5–U6, U10–U11 and U15.
+- **Files outside this synthesis** that need the §10 corrections: API.md §4 and core/README (C11), remix-architecture F4 #6–#7, qa-automation §12, emulator-qa §6.2/§11.6 and the probe-runtime correction table.
+
+**Platform reports.** `platform/remix-architecture.md` and `platform/native-features.md` both exist and are reflected here:
+- REMIX F2–F10 in §4.1, §6 and checks 52–57.
+- NF F1, F2, F4, F6, F8 and F9 and the tier model in §4.1, §5.3 and §6.
+- NF's ranking and the `TEAM_FEATURES` switch were added in this pass (§4.1, §5.3).
 
 ---
 
@@ -839,15 +1039,15 @@ At T2, Claude writes a clue nudge ("think of the kitchen, not the garden"), whic
 | 2 | USE and digest-product: gift links in `#g1-…` (295–810 chars measured, encoder allows 1,800). ROOM: hash ≤128. | Hash ≤120; `g1-…` codes travel as **text** with "Open a code". | Measured limit. |
 | 3 | CAP §2.10 and YOL DoD: `ui: {claims: "all"}`. NF: the gallery edition declares nothing. | Undeclared until the private test (U8). | Unknown effect on public viewers. |
 | 4 | API §8 Q6 CONFIG+CONTENT vs REMIX F3 `var CONFIG` with `/*PUZZLES*/`. | **REMIX F3** (core C1). | Tested with remixes; the newer spec. |
-| 5 | Research generators default to mulberry32; core uses sfc32. | Pass `PZ.rng` into every generator; bump `GEN`. | One determinism contract (HPE §1.4). |
+| 5 | Research generators default to mulberry32; core uses sfc32. | Pass `PZ.rng` into every generator; bump `GEN`; regenerate goldens with `PZ.rng.create` (§10 row 12). | One determinism contract (HPE §1.4). |
 | 6 | WP `dailySeed` defaults to UTC; PSY and CAL use the local date. | **Local date** via `PZ.rng.daily`. | Retention and "done for today". |
 | 7 | Live daily generation vs stored givens (ALG R12). | Dailies are **stored** (150-day runway, monthly +30); practice is live. | Reproducible, reviewable dailies. |
-| 8 | HPE: `touch-action: none` on boards. Core: `pinch-zoom` on drag boards. | Core's `pinch-zoom` stands. It also blocks one-finger panning, so drags don't cancel, and keeps zoom (QB19). Verified by the API §5.2 touch-drag test. | Satisfies both needs. |
-| 9 | 44 px default targets vs 24 px legal minimum. | 44 px by default. Phone lanes may go to ~32–41 px (8–10 columns) with pinch zoom on; never <24 px. | 8×8 at 360 px is 41 px. |
+| 8 | HPE: `touch-action: none` on boards. Core: `pinch-zoom` on drag boards. | Core's `pinch-zoom` stands. It also blocks one-finger panning, so drags don't cancel, and keeps zoom (QB19). Verified by the API §5.2 touch-drag test. It also applies to on-screen keyboard strips, where a 20–40 px slide otherwise cancels the pointer (GF3 E8). | Satisfies both needs. |
+| 9 | 44 px default targets vs 24 px legal minimum. | 44 px by default. Phone lanes may go to ~32–41 px (8–10 columns) with pinch zoom on; never <24 px. Letter-entry cells and keys are dense controls (§10 row 8): cells ≥28 px where possible, keys 29 px on a 33 px pitch. | 8×8 at 360 px is 41 px. |
 | 10 | PSY: share is opt-in. GRO: share links on by default. | Share is opt-in, and text carries no URL by default. | Calm defaults; spoiler safety. |
 | 11 | CAL G7 (Puzzled Pint fun >2.5) vs YOL DoD (avg ≥4/5). | **≥4/5** for New, ≥1 human for Variants. | Craft is the moat. |
 | 12 | REMIX (10 requests, ≥8/10) vs CAL G8 (≥4/5). | New: the full 10. Variant: smoke set ≥4/5. | The superset for new engines. |
 | 13 | CAP example "like Rush Hour" in `claude:search` vs LEG (no third-party names). | **LEG wins:** no third-party names anywhere. | Legal risk. |
 | 14 | GRO: 4–6 templates at go-live. CAL: R1 while building the buffer. | 2 at go-live (Jan 4–6), 4 by Jan 20, 12 by Mar 24. | Finish fewer, better; keep the buffer. |
 | 15 | YOL: 1 AI-native flagship in the first 10. | None in the first 12; the AI moment is "Make your own" plus T2 features. | Findings 1 and 10. |
-| 16 | REMIX F4: core <48 KiB. API §4: 60/66 KB. Measured: 164 KB. | Hard limit 66 KB per game build; page ≤150 KB. | Readable pages; core C3. |
+| 16 | REMIX F4: core <48 KiB. API §4: 60/66 KB. Measured: 164 KB (morning) and 180 KB (afternoon). | **Superseded by §10 row 10.** One inline build ≤160 KiB, module ≤60 KiB, page ≤300 KiB, game part ≤140 KiB. The first resolution (66 KB per game build, page ≤150 KB) was unreachable by any measured build (GF4). | Core C3; GF4. |
