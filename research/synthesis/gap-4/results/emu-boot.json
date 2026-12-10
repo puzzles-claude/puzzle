@@ -1,0 +1,2856 @@
+{
+ "started": "2026-12-10T12:51:14.954Z",
+ "timing": {
+  "base": {
+   "1": [
+    {
+     "readyAt": 124.20000000298023,
+     "domInteractive": 20.899999998509884,
+     "dcl": 21,
+     "responseEnd": 5.100000001490116,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 32,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 128,
+     "domInteractive": 27.5,
+     "dcl": 27.5,
+     "responseEnd": 8,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 123,
+     "domInteractive": 21.299999997019768,
+     "dcl": 21.299999997019768,
+     "responseEnd": 5.199999995529652,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 123.70000000298023,
+     "domInteractive": 18.30000000447035,
+     "dcl": 18.399999998509884,
+     "responseEnd": 4.800000004470348,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 28,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 124.20000000298023,
+     "domInteractive": 23.600000001490116,
+     "dcl": 23.700000002980232,
+     "responseEnd": 6.5,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 132.10000000149012,
+     "domInteractive": 32.80000000447035,
+     "dcl": 32.899999998509884,
+     "responseEnd": 10.100000001490116,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 48,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 125.69999999552965,
+     "domInteractive": 23.399999998509884,
+     "dcl": 23.399999998509884,
+     "responseEnd": 5.299999997019768,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 130.10000000149012,
+     "domInteractive": 23.80000000447035,
+     "dcl": 23.80000000447035,
+     "responseEnd": 7,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 124,
+     "domInteractive": 20.600000001490116,
+     "dcl": 20.700000002980232,
+     "responseEnd": 5,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 32,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 123.19999999552965,
+     "domInteractive": 19.600000001490116,
+     "dcl": 19.600000001490116,
+     "responseEnd": 5.299999997019768,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 28,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ],
+   "4": [
+    {
+     "readyAt": 152.30000000447035,
+     "domInteractive": 89.30000000447035,
+     "dcl": 90.30000000447035,
+     "responseEnd": 14,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 112,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 134.59999999403954,
+     "domInteractive": 76.79999999701977,
+     "dcl": 76.89999999850988,
+     "responseEnd": 6.399999998509884,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 100,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 146.10000000149012,
+     "domInteractive": 93.20000000298023,
+     "dcl": 94,
+     "responseEnd": 15.100000001490116,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 104,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 137.60000000149012,
+     "domInteractive": 73.89999999850988,
+     "dcl": 74.30000000447035,
+     "responseEnd": 5.800000004470348,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 92,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 139.79999999701977,
+     "domInteractive": 72.60000000149012,
+     "dcl": 73,
+     "responseEnd": 7,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 92,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 136.60000000149012,
+     "domInteractive": 72,
+     "dcl": 72,
+     "responseEnd": 9,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 92,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 138,
+     "domInteractive": 73.10000000149012,
+     "dcl": 73.20000000298023,
+     "responseEnd": 6.100000001490116,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 100,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 149.19999999552965,
+     "domInteractive": 95.39999999850988,
+     "dcl": 95.5,
+     "responseEnd": 13.699999995529652,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 124,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 186.80000000447035,
+     "domInteractive": 167.10000000149012,
+     "dcl": 168.10000000149012,
+     "responseEnd": 7.600000001490116,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 160,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 140.29999999701977,
+     "domInteractive": 84.79999999701977,
+     "dcl": 85.29999999701977,
+     "responseEnd": 10.899999998509884,
+     "decoded": 70909,
+     "transfer": 71209,
+     "fcp": 100,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": null,
+     "coreVersions": null,
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ]
+  },
+  "fat-full": {
+   "1": [
+    {
+     "readyAt": 123.29999999701977,
+     "domInteractive": 24.5,
+     "dcl": 24.5,
+     "responseEnd": 5.799999997019768,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 32,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 124,
+     "domInteractive": 24.700000002980232,
+     "dcl": 24.80000000447035,
+     "responseEnd": 5,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 123.60000000149012,
+     "domInteractive": 23.100000001490116,
+     "dcl": 23.100000001490116,
+     "responseEnd": 5.700000002980232,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 32,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 124.60000000149012,
+     "domInteractive": 23.400000005960464,
+     "dcl": 23.5,
+     "responseEnd": 5.200000002980232,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 127.69999999552965,
+     "domInteractive": 29.69999999552965,
+     "dcl": 29.799999997019768,
+     "responseEnd": 7.5,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 128,
+     "domInteractive": 30.399999998509884,
+     "dcl": 30.399999998509884,
+     "responseEnd": 6.5,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 44,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 130.70000000298023,
+     "domInteractive": 25.30000000447035,
+     "dcl": 25.30000000447035,
+     "responseEnd": 6.200000002980232,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 32,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 128,
+     "domInteractive": 29.399999998509884,
+     "dcl": 29.399999998509884,
+     "responseEnd": 8.5,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 44,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 132,
+     "domInteractive": 24.099999994039536,
+     "dcl": 24.19999999552965,
+     "responseEnd": 5.5,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 125.29999999701977,
+     "domInteractive": 24.600000001490116,
+     "dcl": 24.600000001490116,
+     "responseEnd": 5.799999997019768,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ],
+   "4": [
+    {
+     "readyAt": 135.69999999552965,
+     "domInteractive": 103.29999999701977,
+     "dcl": 103.5,
+     "responseEnd": 6.299999997019768,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 108,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 129.60000000149012,
+     "domInteractive": 91,
+     "dcl": 91.39999999850988,
+     "responseEnd": 6.200000002980232,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 92,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 158.10000000149012,
+     "domInteractive": 117.5,
+     "dcl": 117.80000000447035,
+     "responseEnd": 13.400000005960464,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 144,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 145.39999999850988,
+     "domInteractive": 104.79999999701977,
+     "dcl": 105.60000000149012,
+     "responseEnd": 7,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 128,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 140.89999999850988,
+     "domInteractive": 103.79999999701977,
+     "dcl": 103.89999999850988,
+     "responseEnd": 6.899999998509884,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 124,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 232.10000000149012,
+     "domInteractive": 199.60000000149012,
+     "dcl": 201.30000000447035,
+     "responseEnd": 10,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 204,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 144.70000000298023,
+     "domInteractive": 109.89999999850988,
+     "dcl": 110.5,
+     "responseEnd": 15,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 112,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 159.90000000596046,
+     "domInteractive": 118.20000000298023,
+     "dcl": 118.5,
+     "responseEnd": 17.30000000447035,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 116,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 149.09999999403954,
+     "domInteractive": 106.39999999850988,
+     "dcl": 106.89999999850988,
+     "responseEnd": 7.699999995529652,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 132,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 135.80000000447035,
+     "domInteractive": 102.60000000149012,
+     "dcl": 103.40000000596046,
+     "responseEnd": 9.200000002980232,
+     "decoded": 251014,
+     "transfer": 251314,
+     "fcp": 112,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ]
+  },
+  "fat-headers-kept": {
+   "1": [
+    {
+     "readyAt": 127.39999999850988,
+     "domInteractive": 28.600000001490116,
+     "dcl": 28.799999997019768,
+     "responseEnd": 7,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 131.30000000447035,
+     "domInteractive": 35.399999998509884,
+     "dcl": 35.5,
+     "responseEnd": 8.600000001490116,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 48,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 122,
+     "domInteractive": 23.399999998509884,
+     "dcl": 23.5,
+     "responseEnd": 5.299999997019768,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 123.5,
+     "domInteractive": 23.600000001490116,
+     "dcl": 23.700000002980232,
+     "responseEnd": 5.9000000059604645,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 125.5,
+     "domInteractive": 24.400000005960464,
+     "dcl": 24.600000001490116,
+     "responseEnd": 5.5,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 127.89999999850988,
+     "domInteractive": 29.299999997019768,
+     "dcl": 29.399999998509884,
+     "responseEnd": 6.600000001490116,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 129.39999999850988,
+     "domInteractive": 28.5,
+     "dcl": 28.600000001490116,
+     "responseEnd": 7.399999998509884,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 130.60000000149012,
+     "domInteractive": 27.5,
+     "dcl": 27.600000001490116,
+     "responseEnd": 6.800000004470348,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 128,
+     "domInteractive": 24.399999998509884,
+     "dcl": 24.399999998509884,
+     "responseEnd": 5.799999997019768,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 124.60000000149012,
+     "domInteractive": 24.200000002980232,
+     "dcl": 24.30000000447035,
+     "responseEnd": 5.600000001490116,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ],
+   "4": [
+    {
+     "readyAt": 153.60000000149012,
+     "domInteractive": 108.79999999701977,
+     "dcl": 109.79999999701977,
+     "responseEnd": 13,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 132,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 196,
+     "domInteractive": 168.5,
+     "dcl": 171.80000000447035,
+     "responseEnd": 7.100000001490116,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 168,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 167.70000000298023,
+     "domInteractive": 130.20000000298023,
+     "dcl": 130.30000000447035,
+     "responseEnd": 15.5,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 152,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 136.70000000298023,
+     "domInteractive": 100.39999999850988,
+     "dcl": 100.39999999850988,
+     "responseEnd": 6.899999998509884,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 100,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 142.39999999850988,
+     "domInteractive": 104,
+     "dcl": 104,
+     "responseEnd": 7,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 104,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 156.39999999850988,
+     "domInteractive": 92.39999999850988,
+     "dcl": 92.80000000447035,
+     "responseEnd": 15.899999998509884,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 124,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 144.79999999701977,
+     "domInteractive": 103.5,
+     "dcl": 104,
+     "responseEnd": 14.799999997019768,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 128,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 190.5,
+     "domInteractive": 175.89999999850988,
+     "dcl": 176,
+     "responseEnd": 11.700000002980232,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 172,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 137.5,
+     "domInteractive": 99.79999999701977,
+     "dcl": 100.19999999552965,
+     "responseEnd": 6.199999995529652,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 116,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 161.39999999850988,
+     "domInteractive": 121.70000000298023,
+     "dcl": 122.89999999850988,
+     "responseEnd": 15.899999998509884,
+     "decoded": 229773,
+     "transfer": 230073,
+     "fcp": 144,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ]
+  },
+  "fat-min": {
+   "1": [
+    {
+     "readyAt": 126.70000000298023,
+     "domInteractive": 28.200000002980232,
+     "dcl": 28.299999997019768,
+     "responseEnd": 9.100000001490116,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 127.5,
+     "domInteractive": 29.30000000447035,
+     "dcl": 29.399999998509884,
+     "responseEnd": 7.800000004470348,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 124.60000000149012,
+     "domInteractive": 28.399999998509884,
+     "dcl": 28.5,
+     "responseEnd": 5.5,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 123.60000000149012,
+     "domInteractive": 25.80000000447035,
+     "dcl": 25.900000005960464,
+     "responseEnd": 5.600000001490116,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 126.5,
+     "domInteractive": 24.600000001490116,
+     "dcl": 24.700000002980232,
+     "responseEnd": 5.5,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 126.29999999701977,
+     "domInteractive": 27.600000001490116,
+     "dcl": 27.700000002980232,
+     "responseEnd": 7,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 130.20000000298023,
+     "domInteractive": 27.100000001490116,
+     "dcl": 27.200000002980232,
+     "responseEnd": 5.5,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 40,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 132.5,
+     "domInteractive": 25.80000000447035,
+     "dcl": 25.900000005960464,
+     "responseEnd": 7.100000001490116,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 123.30000000447035,
+     "domInteractive": 21.5,
+     "dcl": 21.600000001490116,
+     "responseEnd": 7.700000002980232,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 32,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 124.39999999850988,
+     "domInteractive": 25.799999997019768,
+     "dcl": 25.899999998509884,
+     "responseEnd": 5.5999999940395355,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 36,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ],
+   "4": [
+    {
+     "readyAt": 148,
+     "domInteractive": 120.5,
+     "dcl": 121,
+     "responseEnd": 16.899999998509884,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 124,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 174,
+     "domInteractive": 119.20000000298023,
+     "dcl": 119.30000000447035,
+     "responseEnd": 11.300000004470348,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 148,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 143.39999999850988,
+     "domInteractive": 102.59999999403954,
+     "dcl": 102.69999999552965,
+     "responseEnd": 6.5,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 100,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 137.90000000596046,
+     "domInteractive": 101.40000000596046,
+     "dcl": 101.60000000149012,
+     "responseEnd": 11.200000002980232,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 120,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 176.39999999850988,
+     "domInteractive": 123.10000000149012,
+     "dcl": 124.39999999850988,
+     "responseEnd": 6.399999998509884,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 156,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 136.80000000447035,
+     "domInteractive": 92.5,
+     "dcl": 93.5,
+     "responseEnd": 14.600000001490116,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 108,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 201.80000000447035,
+     "domInteractive": 128,
+     "dcl": 129.60000000149012,
+     "responseEnd": 6.600000001490116,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 132,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 159.89999999850988,
+     "domInteractive": 128.79999999701977,
+     "dcl": 130.29999999701977,
+     "responseEnd": 9.700000002980232,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 132,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 138.60000000149012,
+     "domInteractive": 98.29999999701977,
+     "dcl": 98.39999999850988,
+     "responseEnd": 7.600000001490116,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 100,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    },
+    {
+     "readyAt": 143.09999999403954,
+     "domInteractive": 101.79999999701977,
+     "dcl": 102.29999999701977,
+     "responseEnd": 7.699999995529652,
+     "decoded": 181556,
+     "transfer": 181856,
+     "fcp": 100,
+     "qaState": "playing",
+     "qaErrors": [],
+     "qaWarnings": [],
+     "pzModules": [
+      "config",
+      "feel",
+      "input",
+      "rng",
+      "shell",
+      "state",
+      "theme"
+     ],
+     "coreVersions": {
+      "config": "0.1.0",
+      "rng": "0.1.0",
+      "state": "0.1.0",
+      "theme": "0.2.0",
+      "input": "0.1.0",
+      "feel": "0.2.0",
+      "shell": "0.1.0"
+     },
+     "box": {
+      "hidden": true,
+      "shown": false,
+      "text": ""
+     },
+     "errs": []
+    }
+   ]
+  }
+ },
+ "faults": {
+  "base-comma/owner": {
+   "readyAt": 123.29999999701977,
+   "domInteractive": 21.100000001490116,
+   "dcl": 21.100000001490116,
+   "responseEnd": 5.100000001490116,
+   "decoded": 70908,
+   "transfer": 71208,
+   "fcp": 28,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG."
+   ],
+   "qaWarnings": [],
+   "pzModules": null,
+   "coreVersions": null,
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG.\nCopy for Claude"
+   },
+   "errs": [
+    "uncaught: Uncaught SyntaxError: Unexpected identifier 'found' @100"
+   ]
+  },
+  "base-comma/anon": {
+   "readyAt": 125.79999999701977,
+   "domInteractive": 23.799999997019768,
+   "dcl": 23.799999997019768,
+   "responseEnd": 6.100000001490116,
+   "decoded": 70892,
+   "transfer": 71192,
+   "fcp": 32,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG."
+   ],
+   "qaWarnings": [],
+   "pzModules": null,
+   "coreVersions": null,
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG.\nCopy for Claude"
+   },
+   "errs": [
+    "uncaught: Uncaught SyntaxError: Unexpected identifier 'found' @100"
+   ]
+  },
+  "fat-full-comma/owner": {
+   "readyAt": 128.10000000149012,
+   "domInteractive": 27.100000001490116,
+   "dcl": 27.30000000447035,
+   "responseEnd": 7.600000001490116,
+   "decoded": 251013,
+   "transfer": 251313,
+   "fcp": 40,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG."
+   ],
+   "qaWarnings": [],
+   "pzModules": [
+    "config",
+    "feel",
+    "input",
+    "rng",
+    "shell",
+    "state",
+    "theme"
+   ],
+   "coreVersions": {
+    "config": "0.1.0",
+    "rng": "0.1.0",
+    "state": "0.1.0",
+    "theme": "0.2.0",
+    "input": "0.1.0",
+    "feel": "0.2.0",
+    "shell": "0.1.0"
+   },
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG.\nCopy for Claude"
+   },
+   "errs": [
+    "uncaught: Uncaught SyntaxError: Unexpected identifier 'found' @100"
+   ]
+  },
+  "fat-full-comma/anon": {
+   "readyAt": 125.20000000298023,
+   "domInteractive": 29.200000002980232,
+   "dcl": 29.200000002980232,
+   "responseEnd": 7.200000002980232,
+   "decoded": 250997,
+   "transfer": 251297,
+   "fcp": 40,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG."
+   ],
+   "qaWarnings": [],
+   "pzModules": [
+    "config",
+    "feel",
+    "input",
+    "rng",
+    "shell",
+    "state",
+    "theme"
+   ],
+   "coreVersions": {
+    "config": "0.1.0",
+    "rng": "0.1.0",
+    "state": "0.1.0",
+    "theme": "0.2.0",
+    "input": "0.1.0",
+    "feel": "0.2.0",
+    "shell": "0.1.0"
+   },
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG could not be read. line 100: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket in CONFIG.\nCopy for Claude"
+   },
+   "errs": [
+    "uncaught: Uncaught SyntaxError: Unexpected identifier 'found' @100"
+   ]
+  },
+  "base-field/owner": {
+   "readyAt": 123.5,
+   "domInteractive": 19,
+   "dcl": 19.100000001490116,
+   "responseEnd": 5,
+   "decoded": 70908,
+   "transfer": 71208,
+   "fcp": 32,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".",
+    "CONFIG.rules.size: is 15; use a whole number from 6 to 14.",
+    "CONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique."
+   ],
+   "qaWarnings": [
+    "CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap."
+   ],
+   "pzModules": null,
+   "coreVersions": null,
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".\nCONFIG.rules.size: is 15; use a whole number from 6 to 14.\nCONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique.\n(warning) CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap.\nCopy for Claude"
+   },
+   "errs": []
+  },
+  "base-field/anon": {
+   "readyAt": 131.10000000149012,
+   "domInteractive": 26.299999997019768,
+   "dcl": 26.399999998509884,
+   "responseEnd": 7,
+   "decoded": 70892,
+   "transfer": 71192,
+   "fcp": 40,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".",
+    "CONFIG.rules.size: is 15; use a whole number from 6 to 14.",
+    "CONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique."
+   ],
+   "qaWarnings": [
+    "CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap."
+   ],
+   "pzModules": null,
+   "coreVersions": null,
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".\nCONFIG.rules.size: is 15; use a whole number from 6 to 14.\nCONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique.\n(warning) CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap.\nCopy for Claude"
+   },
+   "errs": []
+  },
+  "fat-full-field/owner": {
+   "readyAt": 126.79999999701977,
+   "domInteractive": 26.299999997019768,
+   "dcl": 26.299999997019768,
+   "responseEnd": 6.399999998509884,
+   "decoded": 251013,
+   "transfer": 251313,
+   "fcp": 36,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".",
+    "CONFIG.rules.size: is 15; use a whole number from 6 to 14.",
+    "CONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique."
+   ],
+   "qaWarnings": [
+    "CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap."
+   ],
+   "pzModules": [
+    "config",
+    "feel",
+    "input",
+    "rng",
+    "shell",
+    "state",
+    "theme"
+   ],
+   "coreVersions": {
+    "config": "0.1.0",
+    "rng": "0.1.0",
+    "state": "0.1.0",
+    "theme": "0.2.0",
+    "input": "0.1.0",
+    "feel": "0.2.0",
+    "shell": "0.1.0"
+   },
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".\nCONFIG.rules.size: is 15; use a whole number from 6 to 14.\nCONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique.\n(warning) CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap.\nCopy for Claude"
+   },
+   "errs": []
+  },
+  "fat-full-field/anon": {
+   "readyAt": 132.70000000298023,
+   "domInteractive": 34.70000000298023,
+   "dcl": 34.70000000298023,
+   "responseEnd": 11.100000001490116,
+   "decoded": 250997,
+   "transfer": 251297,
+   "fcp": 40,
+   "qaState": "error",
+   "qaErrors": [
+    "CONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".",
+    "CONFIG.rules.size: is 15; use a whole number from 6 to 14.",
+    "CONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique."
+   ],
+   "qaWarnings": [
+    "CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap."
+   ],
+   "pzModules": [
+    "config",
+    "feel",
+    "input",
+    "rng",
+    "shell",
+    "state",
+    "theme"
+   ],
+   "coreVersions": {
+    "config": "0.1.0",
+    "rng": "0.1.0",
+    "state": "0.1.0",
+    "theme": "0.2.0",
+    "input": "0.1.0",
+    "feel": "0.2.0",
+    "shell": "0.1.0"
+   },
+   "box": {
+    "hidden": false,
+    "shown": true,
+    "text": "This puzzle needs a fix\n\nSend this list to Claude (\"fix these problems in my page\"), or fix CONFIG by hand.\n\nCONFIG.theme.light.accent: \"orange\" is not a 6-digit hex colour such as \"#1f1b16\".\nCONFIG.rules.size: is 15; use a whole number from 6 to 14.\nCONFIG.puzzles[1].id: \"garden\" is used twice; ids must be unique.\n(warning) CONFIG.rules.size: is 15; above 11 the letters are smaller than 24 px on a phone and hard to tap.\nCopy for Claude"
+   },
+   "errs": []
+  }
+ },
+ "finished": "2026-12-10T12:52:24.569Z"
+}

@@ -1,5 +1,5 @@
 {
- "measured": "2026-12-10T12:57:30.467Z",
+ "measured": "2026-12-10T13:01:32.109Z",
  "pages": {
   "base": {
    "raw": 28349,
@@ -19,72 +19,72 @@
    "gameBytes": 28349
   },
   "fat-full": {
-   "raw": 208454,
+   "raw": 208477,
    "lines": 2895,
-   "gzip": 72961,
-   "brotli": 61995,
+   "gzip": 72957,
+   "brotli": 62001,
    "tokens": {
-    "chars": 208396,
-    "div4": 52099,
-    "legacyClaude": 68602,
-    "o200k": 64281
+    "chars": 208421,
+    "div4": 52105,
+    "legacyClaude": 68606,
+    "o200k": 64287
    },
-   "coreBlockBytes": 180046,
+   "coreBlockBytes": 180071,
    "coreShare": 0.864,
    "coreStartsAtLine": 138,
    "coreLines": 2588,
-   "gameBytes": 28408
+   "gameBytes": 28406
   },
   "fat-headers-kept": {
-   "raw": 187213,
+   "raw": 187208,
    "lines": 2766,
-   "gzip": 63058,
-   "brotli": 53555,
+   "gzip": 63051,
+   "brotli": 53593,
    "tokens": {
-    "chars": 187173,
+    "chars": 187170,
     "div4": 46793,
     "legacyClaude": 63398,
-    "o200k": 58922
+    "o200k": 58921
    },
-   "coreBlockBytes": 158823,
+   "coreBlockBytes": 158820,
    "coreShare": 0.848,
    "coreStartsAtLine": 138,
    "coreLines": 2459,
-   "gameBytes": 28390
+   "gameBytes": 28388
   },
   "fat-min": {
-   "raw": 138996,
+   "raw": 139002,
    "lines": 420,
-   "gzip": 53961,
-   "brotli": 47084,
+   "gzip": 53956,
+   "brotli": 47005,
    "tokens": {
-    "chars": 138944,
-    "div4": 34736,
+    "chars": 138952,
+    "div4": 34738,
     "legacyClaude": 56507,
-    "o200k": 47601
+    "o200k": 47598
    },
-   "coreBlockBytes": 110598,
+   "coreBlockBytes": 110606,
    "coreShare": 0.796,
    "coreStartsAtLine": 138,
    "coreLines": 113,
-   "gameBytes": 28398
+   "gameBytes": 28396
   },
   "fat-lantern-subset": {
-   "raw": 202159,
+   "raw": 202172,
    "lines": 2806,
-   "gzip": 71006,
-   "brotli": 60354,
+   "gzip": 71000,
+   "brotli": 60379,
    "tokens": {
-    "chars": 202101,
-    "div4": 50525,
-    "legacyClaude": 66569,
-    "o200k": 62377
+    "chars": 202116,
+    "div4": 50529,
+    "legacyClaude": 66570,
+    "o200k": 62376
    },
-   "coreBlockBytes": 173751,
+   "coreBlockBytes": 173766,
    "coreShare": 0.859,
    "coreStartsAtLine": 138,
    "coreLines": 2499,
-   "gameBytes": 28408
+   "gameBytes": 28406
   },
   "base-comma": {
    "raw": 28348,
@@ -104,21 +104,21 @@
    "gameBytes": 28348
   },
   "fat-full-comma": {
-   "raw": 208453,
+   "raw": 208476,
    "lines": 2895,
-   "gzip": 72963,
-   "brotli": 61998,
+   "gzip": 72960,
+   "brotli": 62016,
    "tokens": {
-    "chars": 208395,
-    "div4": 52099,
-    "legacyClaude": 68602,
-    "o200k": 64281
+    "chars": 208420,
+    "div4": 52105,
+    "legacyClaude": 68606,
+    "o200k": 64287
    },
-   "coreBlockBytes": 180046,
+   "coreBlockBytes": 180071,
    "coreShare": 0.864,
    "coreStartsAtLine": 138,
    "coreLines": 2588,
-   "gameBytes": 28407
+   "gameBytes": 28405
   },
   "base-field": {
    "raw": 28348,
@@ -138,21 +138,21 @@
    "gameBytes": 28348
   },
   "fat-full-field": {
-   "raw": 208453,
+   "raw": 208476,
    "lines": 2895,
-   "gzip": 72960,
-   "brotli": 61997,
+   "gzip": 72957,
+   "brotli": 62048,
    "tokens": {
-    "chars": 208395,
-    "div4": 52099,
-    "legacyClaude": 68600,
-    "o200k": 64277
+    "chars": 208420,
+    "div4": 52105,
+    "legacyClaude": 68604,
+    "o200k": 64283
    },
-   "coreBlockBytes": 180046,
+   "coreBlockBytes": 180071,
    "coreShare": 0.864,
    "coreStartsAtLine": 138,
    "coreLines": 2588,
-   "gameBytes": 28407
+   "gameBytes": 28405
   }
  },
  "anchors": {

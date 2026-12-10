@@ -13,12 +13,14 @@ const VERSION = '0.1.0';
 
 // One banner pair per core block. The opening line tells a remixer's Claude what to skip; the closing line is a
 // unique end anchor. Both carry the version and a hash of the block body, so a critic can spot an edited core.
+// sha256 is taken over the body between the two banner lines (UTF-8), first 12 hex digits.
 function block(body, label) {
+  body = body.replace(/\n$/, '');
   const h = L.sha(body).slice(0, 12), kib = L.kb(L.bytes(body));
-  const open = `/* == CORE pz-core ${VERSION} (${label}) sha256:${h} · ${kib} KiB · shared @puzzle code. A remix never edits or needs to read this block: everything a remix changes is above it (REMIX GUIDE, CONFIG) or below it (ENGINE). To upgrade, replace everything from this line to END CORE with a newer build. == */`;
+  const open = `/* == CORE pz-core ${VERSION} ${label} sha256:${h} ${kib} KiB == Shared @puzzle code, identical in every template. Never edit it and skip it when reading: a remix changes only the guide and CONFIG above it, or ENGINE below END CORE. To upgrade, replace this whole block, from this line to END CORE, with a newer pz-core build. */`;
   const close = `/* == END CORE pz-core ${VERSION} sha256:${h} == */`;
   for (const bad of ['</script', '<!--']) if (body.toLowerCase().includes(bad)) throw new Error(`core contains ${bad}; it would break the inline <script>`);
-  return `<script id="pz-core">\n${open}\n${body.replace(/\n$/, '')}\n${close}\n</script>\n`;
+  return `<script id="pz-core">\n${open}\n${body}\n${close}\n</script>\n`;
 }
 const cfgEnd = BASE.indexOf('</script>\n', BASE.indexOf('var CONFIG')) + '</script>\n'.length;
 const fat = (html, b) => html.slice(0, cfgEnd) + b + html.slice(cfgEnd);
@@ -29,9 +31,9 @@ fs.writeFileSync(path.join(OUT, 'core.headers-kept.js'), core.headersKept);
 const variants = {
   base: BASE,
   'fat-full': fat(BASE, block(core.full, 'readable')),
-  'fat-headers-kept': fat(BASE, block(core.headersKept, 'readable, in-body comments removed')),
-  'fat-min': fat(BASE, block(core.index.replace(/^/, '/* API INDEX (module headers, unminified) */\n') + '\n' + core.min, 'minified, API index above')),
-  'fat-lantern-subset': fat(BASE, block(core.lb, 'readable, lantern-beds subset')),
+  'fat-headers-kept': fat(BASE, block(core.headersKept, 'inline')),
+  'fat-min': fat(BASE, block(core.index.replace(/^/, '/* API INDEX (module headers, unminified) */\n') + '\n' + core.min, 'minified')),
+  'fat-lantern-subset': fat(BASE, block(core.lb, 'lantern-beds-subset')),
 };
 // Fault fixtures (REMIX F5): a missing comma in CONFIG, and three field errors.
 const comma = (h) => h.replace('    sub: "Drag across the letters, or tap the first and the last letter of a word.",', '    sub: "Drag across the letters, or tap the first and the last letter of a word."');
