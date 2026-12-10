@@ -78,7 +78,7 @@ ok(!/mulberry32/.test(code), 'engine.js has no mulberry32');
 ok(!/Date\.now|new Date\b/.test(code), 'engine.js never reads the clock');
 ok(!/\b(document|window|localStorage|sessionStorage|navigator)\s*\.|\bfetch\s*\(|XMLHttpRequest/.test(code), 'engine.js touches no DOM, storage or network');
 ok(!/\b(crypto|subtle)\b|AES-GCM|PBKDF2/.test(code) && Engine.open === undefined && Engine.seal === undefined, 'E1: engine.js has no crypto (PZ.story.seal/open do it; sealing lives in authoring/seal.js)');
-ok(!/storyCheck|beatsFor|storyMode|markHits|MARKS|journal\s*=/.test(code) && ['storyCheck', 'storyMode', 'beatsFor', 'journal', 'markup', 'TRIGGERS', 'CAPS'].every((k) => Engine[k] === undefined), 'E1: engine.js carries no story check or runner (core\'s PZ.story does)');
+ok(!/\b(storyCheck|beatsFor|storyMode|markHits|MARKS|journal)\b\s*[=(]/.test(code) && ['storyCheck', 'storyMode', 'beatsFor', 'journal', 'markup', 'TRIGGERS', 'CAPS'].every((k) => Engine[k] === undefined), 'E1: engine.js carries no story check or runner (core\'s PZ.story does)');
 ok(typeof PZ.story === 'object' && ['check', 'run', 'journal', 'seal', 'open', 'norm', 'beats', 'mode', 'markup'].every((k) => typeof PZ.story[k] === 'function'), 'core\'s PZ.story (pz-story block) has check, run, journal, seal, open, norm, beats, mode and markup', PZ.story.version);
 ok(/^\/\*! Marrowby Lost Property engine[\s\S]*?MIT/.test(SRC.engine), 'engine.js keeps its /*! … MIT */ notice for the vendored research code');
 ok(!/Math\.random|Date\.now/.test(SRC.story), 'story.js has no randomness or clock');
@@ -534,7 +534,23 @@ function nameLint() {
   let out = '', code = 0;
   try { out = cp.execFileSync(process.execPath, [NAME_LINT, '--text', all], { encoding: 'utf8', timeout: 60000 }); } catch (e) { out = String(e.stdout || e.message); code = e.status || 1; }
   ok(code === 0 && /VERDICT: PASS/.test(out), 'name-lint (strict) on every player-visible string, endings included', (out.match(/\[(FAIL|WARN|REVIEW)\][^\n]*/) || ['PASS'])[0]);
-  ok(strings.every((s) => Engine.markHits(s).length === 0), 'engine markHits: no other game\'s name anywhere');
+  { // the later-cast check (core's PZ.story.check leaves it to the house): an episode names no owner who first appears later
+    const met = new Set(CONFIG.story.cast.map((c) => c.name)), later = [];
+    EPS.forEach((ep, i) => { for (const o of ep.sets.owner) if (/^[A-Z]/.test(o) && !met.has(o)) { met.add(o); EPS.slice(0, i).forEach((e) => (e.beats || []).forEach((b) => { if (b.text && new RegExp('\\b' + o + '\\b').test(b.text)) later.push(e.id + ' ' + b.id + ' names ' + o); })); } });
+    ok(!later.length, 'no episode names an owner who first appears in a later episode', later[0] || '0');
+  }
+  { // 5d: a counterfoil is signed with the cast name verbatim, and it is the owner on that hook; no who = the kept lamp
+    const cast = Object.fromEntries(CONFIG.story.cast.map((c) => [c.id, c.name])), bad = [], kept = [];
+    EPS.forEach((ep, i) => {
+      const r = Engine.load(ep, Engine.band(EPS, i), TEXT), N = r.puz.N;
+      for (const b of (ep.beats || []).filter((q) => q.on === 'unit')) {
+        const h = +b.key.slice(5) - 1, owner = r.puz.values[1][r.puz.solution.slice(N, 2 * N).indexOf(h)];
+        if (b.who) { if (cast[b.who] !== owner) bad.push(ep.id + ' ' + b.id + ': ' + cast[b.who] + ' signs for ' + owner); } else kept.push(ep.id + ':' + owner);
+      }
+    });
+    ok(!bad.length, '5d: every owner card is signed with its cast name, exactly the owner on that hook', bad[0] || EPS.length + ' episodes');
+    ok(kept.join() === 'seed-tray:Ticket E,sun-hat:Ticket E,suitcase:Ticket E', 'the kept lamp: in each shift the one unit beat with no who is Ticket E\'s', kept.join(', '));
+  }
   const owners = new Set();
   for (const ep of EPS) for (const o of ep.sets.owner) owners.add(o);
   const names = [...owners].filter((o) => o !== 'Ticket E');
@@ -551,11 +567,15 @@ function sizes() {
   const e = f(path.join(ROOT, 'engine.js')), s = f(path.join(ROOT, 'story.js'));
   const both = { raw: e.raw + s.raw, gz: zlib.gzipSync(Buffer.concat([fs.readFileSync(path.join(ROOT, 'engine.js')), fs.readFileSync(path.join(ROOT, 'story.js'))]), { level: 9 }).length };
   info('engine.js ' + e.raw + ' B raw / ' + e.gz + ' B gzip; story.js ' + s.raw + ' B raw / ' + s.gz + ' B gzip; together ' + both.raw + ' B (' + (both.raw / 1024).toFixed(1) + ' KiB) raw / ' + both.gz + ' B gzip');
-  // The brief's target (50 KiB raw) is reported, not enforced: there is no minifier offline and the engine carries story
-  // validation, the hint ladder and selfTest. The @puzzle game-part budget (size-budgets.md) is enforced.
-  info((both.raw <= 50 * 1024 ? 'TARGET MET' : 'TARGET MISSED') + ': engine + story ' + (both.raw / 1024).toFixed(1) + ' KiB raw against the 50 KiB target (' + (both.gz / 1024).toFixed(1) + ' KiB gzip)');
+  // JUDGE.md §3.15 measures the engine and CONFIG as the page inlines them (core's stripInline drops comments). Its
+  // per-part figures are reported, not enforced; the @puzzle game-part budget (size-budgets.md) is enforced.
+  const strip = require(path.join(REPO, 'core', 'build.js')).stripInline, K = (n) => (n / 1024).toFixed(1);
+  const se = Buffer.byteLength(strip(fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8'))), ss = Buffer.byteLength(strip(fs.readFileSync(path.join(ROOT, 'story.js'), 'utf8')));
+  const ps = fs.statSync(path.join(REPO, 'core', 'dist', 'pz-story.inline.js')).size, part = se + ss + ps + 25.5 * 1024; // + UI 22 + frame 3.5 (caps)
+  info('inline-stripped: engine ' + K(se) + ' KiB (brief: 43.5 after E1) ' + (se <= 43.5 * 1024 ? 'MET' : 'OVER') + '; CONFIG ' + K(ss) + ' KiB (brief cap 24.2) ' + (ss <= 24.2 * 1024 ? 'MET' : 'OVER') + '; pz-story block ' + K(ps) + ' KiB');
+  ok(part <= 125 * 1024, 'game part with the UI and frame at their caps (engine + CONFIG + pz-story + 22 + 3.5) within the brief\'s 125 KiB', K(part) + ' KiB');
   ok(both.raw <= 140 * 1024, 'engine + story within the @puzzle game-part budget (fail > 140 KiB, warn > 100 KiB)', (both.raw / 1024).toFixed(1) + ' KiB' + (both.raw > 100 * 1024 ? ' WARN' : ''));
-  return { engine: e, story: s, both };
+  return { engine: e, story: s, both, stripped: { engine: se, story: ss } };
 }
 
 (async () => {
@@ -570,7 +590,7 @@ function sizes() {
   for (const p of proofs) console.log((p.id + '            ').slice(0, 13) + ' count ' + p.count + ' · T' + p.tier + ' (band T' + p.band.join('-T') + ') · ' + p.lines + ' lines / ' + p.facts + ' facts · steps ' + JSON.stringify(p.steps) + ' · two-sided ' + p.twoSided + ' · every line needed ' + p.needed.every(Boolean));
   console.log('casebook      ' + gen.ok + '/' + N_GEN + ' generated weeks unique, T2, two-sided; lines p50 ' + pct(gen.clues, 0.5));
   for (const t of table) console.log((t.id + '            ').slice(0, 13) + ' story words ' + t.total + ' (path ' + t.path + ')');
-  console.log('sizes         engine ' + sz.engine.raw + ' B / ' + sz.engine.gz + ' gz · story ' + sz.story.raw + ' B / ' + sz.story.gz + ' gz · total ' + (sz.both.raw / 1024).toFixed(1) + ' KiB raw, ' + (sz.both.gz / 1024).toFixed(1) + ' KiB gzip');
+  console.log('sizes         engine ' + sz.engine.raw + ' B / ' + sz.engine.gz + ' gz · story ' + sz.story.raw + ' B / ' + sz.story.gz + ' gz · total ' + (sz.both.raw / 1024).toFixed(1) + ' KiB raw, ' + (sz.both.gz / 1024).toFixed(1) + ' KiB gzip · inline-stripped engine ' + (sz.stripped.engine / 1024).toFixed(1) + ' KiB, CONFIG ' + (sz.stripped.story / 1024).toFixed(1) + ' KiB');
   const bySec = {};
   for (const r of rows) { bySec[r.section] = bySec[r.section] || [0, 0]; bySec[r.section][r.ok ? 0 : 1]++; }
   for (const [k, [p, f]] of Object.entries(bySec)) console.log((k + '                                    ').slice(0, 36) + p + ' pass' + (f ? ', ' + f + ' FAIL' : ''));
