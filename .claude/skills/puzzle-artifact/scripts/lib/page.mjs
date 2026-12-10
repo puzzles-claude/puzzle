@@ -110,6 +110,63 @@ export function coreBlock(html) {
   return r;
 }
 
+// The optional blocks (core 0.2 "kits"; the same list as KITS in core/build.js). Each sits after <script id="pz-core">,
+// in this order, with its own banner "== <MARK> pz-<id> <ver> [inline ]sha256:<hash> ==" and end line, its own size
+// gate (KiB), and its bytes count in the game part, never in the core's 160 KiB. `uses` says when a page needs it:
+// story from CONFIG (a top-level story key), the others from the page's own scripts (comments and strings ignored).
+export const KITS = Object.freeze([
+  { id: 'story', mark: 'STORY', warn: 20, fail: 24, why: 'CONFIG has a story' },
+  { id: 'words', mark: 'WORDS', warn: 12, fail: 16, uses: /\bPZ\.words\b/, why: 'the page calls PZ.words' },
+  { id: 'sound', mark: 'SOUND', warn: 10, fail: 12, uses: /\bPZ\.sound\b|\bPZ\.feel\.play\s*\(/, why: 'the page plays sounds (PZ.feel.play or PZ.sound)' },
+  { id: 'codes', mark: 'CODES', warn: 12, fail: 14, uses: /\bPZ\.codes\b/, why: 'the page calls PZ.codes' },
+  { id: 'canvas', mark: 'CANVAS', warn: 4, fail: 5, uses: /\bPZ\.canvas\b|\brender\s*:\s*['"`]overlay/, why: "the page draws a canvas board (render: 'overlay')" },
+].map(Object.freeze));
+export const isKitId = (id) => /^pz-(story|words|sound|codes|canvas)$/.test(id || '');
+
+// A kit's block: banner, version, banner hash, recomputed hash (as coreBlock does for the core), or null.
+export function kitBlock(html, kit) {
+  const b = scriptBlock(html, 'pz-' + kit.id);
+  if (!b) return null;
+  const js = b.content.replace(/^\n/, ''), ban = new RegExp('== ' + kit.mark + ' pz-' + kit.id + ' (\\S+) (?:(inline) )?sha256:([0-9a-f]+) ==').exec(js);
+  const endMark = js.lastIndexOf('/* == END ' + kit.mark + ' == */');
+  const r = { ...b, js, kit, version: ban && ban[1], inlineBuild: !!(ban && ban[2]), bannerSha: ban && ban[3], endMark, size: bytes(b.content) };
+  if (ban && endMark > 0) {
+    const body = js.slice(js.indexOf('\n', js.indexOf('*/', ban.index)) + 1, endMark);
+    const h = (t) => crypto.createHash('sha256').update(t).digest('hex').slice(0, r.bannerSha.length);
+    r.sha = h(body);
+    if (r.sha !== r.bannerSha && h(body.replace(/<\\\/script/gi, '</script')) === r.bannerSha) r.sha = r.bannerSha;
+  }
+  return r;
+}
+
+// Does CONFIG declare a story? A top-level story: key in the var CONFIG literal, or a CONFIG.story = assignment.
+export function configHasStory(src) {
+  const { code } = scanJs(src || '');
+  if (/\bCONFIG\s*\.\s*story\s*=(?!=)/.test(code)) return true;
+  const at = /\bCONFIG\s*=\s*\{/.exec(code);
+  if (!at) return false;
+  for (let i = at.index + at[0].length - 1, depth = 0; i < code.length; i++) {
+    const c = code[i];
+    if ('{[('.includes(c)) depth++;
+    else if ('}])'.includes(c)) { if (--depth === 0) return false; }
+    else if (depth === 1 && c === 's' && /[\s,{]/.test(code[i - 1]) && /^story\s*:/.test(code.slice(i, i + 12))) return true;
+  }
+  return false;
+}
+
+// Which kits the page needs: { id: reason } for each. The page's own scripts are every inline script that is not the
+// core or a kit block; overrides: { with: [ids], without: [ids] }.
+export function wantedKits(html, { with: add = [], without = [] } = {}) {
+  const own = allScripts(html).filter((s) => !s.src && s.id !== 'pz-core' && !isKitId(s.id)).map((s) => scanJs(s.content).code).join('\n');
+  const cfg = scriptBlock(html, 'config'), out = {};
+  for (const k of KITS) {
+    if (without.includes(k.id)) continue;
+    if (add.includes(k.id)) out[k.id] = 'asked for';
+    else if (k.id === 'story' ? !!cfg && configHasStory(cfg.content) : k.uses.test(own)) out[k.id] = k.why;
+  }
+  return out;
+}
+
 // The page with the core block's content removed (for "game part" size and for lints).
 export function withoutCore(html) {
   const b = scriptBlock(html, 'pz-core');

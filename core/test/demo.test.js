@@ -132,7 +132,8 @@ test('engine: following the hints from any wrong board always reaches the answer
 test('engine: conflict and satisfied follow the numbers', () => {
   const puz = Engine.generate(PZ.rng.create('shade-count:g1:daily:2026-12-10:n5'), 5, 0.5);
   const blank = new Array(25).fill(0);
-  assert.deepEqual(plain(Engine.satisfied(puz.sol, puz.clue)), { done: 9, total: 9 });
+  assert.deepEqual(plain(Engine.satisfied(puz.sol, puz.clue)), { done: 7, total: 7 }, 'the two 0s are left out of the count');
+  assert.deepEqual(plain(Engine.satisfied(new Array(25).fill(0), puz.clue)), { done: 0, total: 7 }, 'jury-2 fix 8: a fresh board counts 0');
   assert.equal(puz.clue.some((v, k) => Engine.conflict(puz.sol, puz.clue, k)), false);
   assert.equal(puz.clue.some((v, k) => Engine.conflict(blank, puz.clue, k)), false, 'a blank board has no conflict yet');
   const full = new Array(25).fill(1);

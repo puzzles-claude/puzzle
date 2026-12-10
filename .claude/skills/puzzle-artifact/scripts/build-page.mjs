@@ -1,55 +1,31 @@
 #!/usr/bin/env node
-// build-page.mjs: put the released @puzzle core (and, on story pages, the story block) into a page, unchanged, and prove it is there.
+// build-page.mjs: put the released @puzzle core (and the optional blocks the page needs) into a page, unchanged, and prove it is there.
 //   node build-page.mjs --new <out/index.html>      copy assets/template.html to a new page and inline the current core
 //   node build-page.mjs <page.html>                 replace the page's <script id="pz-core"> block with the current core,
-//                                                   and add, refresh or remove its <script id="pz-story"> block (below)
+//                                                   and add, refresh or remove each optional block (below)
 //   node build-page.mjs <page.html> --check         report only: are the inlined blocks the current builds? (exit 1 if not)
 // Options: --core <file> (default: <repo>/core/dist/pz-core.inline.js if it exists, else pz-core.js), --out <file>,
-//   --with-story / --no-story (override the CONFIG rule below).
+//   --with <id> / --no <id> (repeatable; ids: story, words, sound, codes, canvas), --with-story / --no-story.
 // The core goes right after <script id="config">, so CONFIG error line numbers stay exact (SYNTHESIS §4.1; GF4 E6).
-// The story block (core 0.2, optional): PZ.story in its own block, dist/pz-story.inline.js (found next to the core build).
-// The rule is the page's own CONFIG: a top-level `story:` key in `var CONFIG = {`, or a `CONFIG.story = ...` line, means
-// the page carries the block right after the core block; no story means no block (an existing one is taken out). This
-// keeps the block in step with CONFIG with no flag to remember: add a story to CONFIG, run this, and the block is there.
-// --with-story and --no-story force the choice for a CONFIG this rule cannot read. check-page.mjs applies the same rule.
+// The optional blocks (core 0.2 kits): story, words, sound, codes, canvas, each in its own <script id="pz-<id>">
+// right after the core, in that order, from dist/pz-<id>.inline.js next to the core build. The page decides
+// (lib/page.mjs wantedKits): a story in CONFIG brings pz-story; a call to PZ.words, PZ.codes or PZ.canvas (or
+// render: 'overlay') brings that block; PZ.feel.play or PZ.sound brings pz-sound (sound stays off until the player
+// turns it on). A block the page no longer needs is taken out. check-page.mjs applies the same rule.
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
-import { coreBlock, scriptBlock, findCoreBuild, scanJs, SKILL_DIR, bytes, kib } from './lib/page.mjs';
+import { coreBlock, scriptBlock, findCoreBuild, SKILL_DIR, bytes, kib, KITS, kitBlock, wantedKits } from './lib/page.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const flags = new Set(['--core', '--out', '--new']);
+const many = (k) => args.flatMap((a, i) => (args[i - 1] === k ? a.split(',') : []));
+const flags = new Set(['--core', '--out', '--new', '--with', '--no']);
 const positional = args.filter((a, i) => !a.startsWith('--') && !flags.has(args[i - 1]));
 const die = (m, code = 2) => { console.error(m); process.exit(code); };
-if (args.includes('--with-story') && args.includes('--no-story')) die('pick one of --with-story and --no-story');
-
-// Does CONFIG declare a story? (the same reading as check-page.mjs)
-function configHasStory(src) {
-  const { code } = scanJs(src || '');
-  if (/\bCONFIG\s*\.\s*story\s*=(?!=)/.test(code)) return true;
-  const at = /\bCONFIG\s*=\s*\{/.exec(code);
-  if (!at) return false;
-  for (let i = at.index + at[0].length - 1, depth = 0; i < code.length; i++) {
-    const c = code[i];
-    if ('{[('.includes(c)) depth++;
-    else if ('}])'.includes(c)) { if (--depth === 0) return false; }
-    else if (depth === 1 && c === 's' && /[\s,{]/.test(code[i - 1]) && /^story\s*:/.test(code.slice(i, i + 12))) return true;
-  }
-  return false;
-}
-// The pz-story block: banner hash and the recomputed body hash (as lib/page.mjs coreBlock does for the core).
-function storyBlock(html) {
-  const b = scriptBlock(html, 'pz-story');
-  if (!b) return null;
-  const js = b.content.replace(/^\n/, ''), ban = /== STORY pz-story (\S+) (?:inline )?sha256:([0-9a-f]+) ==/.exec(js), end = js.lastIndexOf('/* == END STORY == */');
-  const r = { ...b, version: ban && ban[1], bannerSha: ban && ban[2], size: bytes(b.content) };
-  if (ban && end > 0) {
-    const body = js.slice(js.indexOf('\n', js.indexOf('*/', ban.index)) + 1, end).replace(/<\\\/script/gi, '</script');
-    r.sha = crypto.createHash('sha256').update(body).digest('hex').slice(0, r.bannerSha.length);
-  }
-  return r;
-}
+const withIds = many('--with').concat(args.includes('--with-story') ? ['story'] : []), noIds = many('--no').concat(args.includes('--no-story') ? ['story'] : []);
+for (const id of withIds.concat(noIds)) if (!KITS.some((k) => k.id === id)) die(`unknown block "${id}": use ${KITS.map((k) => k.id).join(', ')}`);
+const both = withIds.filter((id) => noIds.includes(id));
+if (both.length) die(`pick one of --with ${both[0]} and --no ${both[0]}`);
 const inline = (text) => '\n' + text.replace(/<\/script/gi, '<\\/script').replace(/\n?$/, '\n');
 
 let src, out;
@@ -59,7 +35,7 @@ if (opt('--new')) {
   src = path.join(SKILL_DIR, 'assets', 'template.html');
   fs.mkdirSync(path.dirname(out), { recursive: true });
 } else {
-  if (!positional[0]) die('usage: node build-page.mjs <page.html> [--check] [--core file] [--out file] [--with-story | --no-story] | --new <out/index.html>');
+  if (!positional[0]) die('usage: node build-page.mjs <page.html> [--check] [--core file] [--out file] [--with id] [--no id] | --new <out/index.html>');
   src = path.resolve(positional[0]);
   out = path.resolve(opt('--out') || src);
 }
@@ -70,31 +46,31 @@ const coreText = fs.readFileSync(build.file, 'utf8');
 if (!/== CORE pz-core \S+ (inline )?sha256:[0-9a-f]+ ==/.test(coreText) || !coreText.includes('/* == END CORE == */')) die(`${build.file} has no CORE banner; it is not a core build`);
 const inlined = inline(coreText);
 
-// the story block: wanted when CONFIG has a story (or --with-story); its build sits next to the core build
-const cfg = scriptBlock(html, 'config');
-const wantStory = args.includes('--with-story') || (!args.includes('--no-story') && !!cfg && configHasStory(cfg.content));
-const storyFile = path.join(path.dirname(build.file), build.inline ? 'pz-story.inline.js' : 'pz-story.js');
-let storyInlined = null;
-if (wantStory) {
-  if (!fs.existsSync(storyFile)) die(`the page's CONFIG has a story, but ${storyFile} is missing; run \`node core/build.js\` (core 0.2 or later), or pass --no-story`);
-  const t = fs.readFileSync(storyFile, 'utf8');
-  if (!/== STORY pz-story \S+ (inline )?sha256:[0-9a-f]+ ==/.test(t) || !t.includes('/* == END STORY == */')) die(`${storyFile} has no STORY banner; it is not a story build`);
-  storyInlined = inline(t);
-}
+// the optional blocks this page needs, each read from its build next to the core build
+const want = wantedKits(html, { with: withIds, without: noIds });
+const kits = KITS.filter((k) => want[k.id]).map((k) => {
+  const file = path.join(path.dirname(build.file), 'pz-' + k.id + (build.inline ? '.inline.js' : '.js'));
+  if (!fs.existsSync(file)) die(`the page needs the pz-${k.id} block (${want[k.id]}), but ${file} is missing; run \`node core/build.js\` (core 0.2 or later), or pass --no ${k.id}`);
+  const t = fs.readFileSync(file, 'utf8');
+  if (!new RegExp('== ' + k.mark + ' pz-' + k.id + ' \\S+ (inline )?sha256:[0-9a-f]+ ==').test(t) || !t.includes('/* == END ' + k.mark + ' == */')) die(`${file} has no ${k.mark} banner; it is not a pz-${k.id} build`);
+  return { k, file, text: inline(t) };
+});
 
-const cur = coreBlock(html), curStory = scriptBlock(html, 'pz-story');
+const cur = coreBlock(html);
 if (args.includes('--check')) {
-  const okCore = !!cur && cur.content === inlined, okStory = wantStory ? !!curStory && curStory.content === storyInlined : !curStory;
-  const name = path.basename(src), sb = storyBlock(html);
-  if (okCore && okStory) {
+  const name = path.basename(src), why = [];
+  if (!cur || cur.content !== inlined) why.push(cur ? `carries pz-core ${cur.version} sha256:${cur.bannerSha}, not ${path.basename(build.file)}` : 'has no core block');
+  for (const k of KITS) {
+    const blk = kitBlock(html, k), need = kits.find((x) => x.k === k);
+    if (need && !blk) why.push(`needs the pz-${k.id} block (${want[k.id]}) but has none`);
+    else if (need && blk.content !== need.text) why.push(`carries pz-${k.id} ${blk.version} sha256:${blk.bannerSha}, not ${path.basename(need.file)}`);
+    else if (!need && blk) why.push(`carries a pz-${k.id} block it does not need`);
+  }
+  if (!why.length) {
     console.log(`OK: ${name} carries the current core (${path.basename(build.file)}, sha256:${cur.bannerSha})` +
-      (wantStory ? ` and story block (${path.basename(storyFile)}, sha256:${sb.bannerSha})` : '; no story block (CONFIG has no story)'));
+      (kits.length ? ' and ' + kits.map((x) => `pz-${x.k.id} (sha256:${kitBlock(html, x.k).bannerSha})`).join(', ') : '; no optional blocks'));
     process.exit(0);
   }
-  const why = [];
-  if (!okCore) why.push(cur ? `carries pz-core ${cur.version} sha256:${cur.bannerSha}, not ${path.basename(build.file)}` : 'has no core block');
-  if (!okStory) why.push(wantStory ? (sb ? `carries pz-story ${sb.version} sha256:${sb.bannerSha}, not ${path.basename(storyFile)}` : 'has a story in CONFIG but no story block')
-    : 'carries a story block but CONFIG has no story');
   console.log(`STALE: ${name} ${why.join('; ')}. Run: node build-page.mjs ${positional[0]}`);
   process.exit(1);
 }
@@ -103,20 +79,33 @@ let next;
 const blk = scriptBlock(html, 'pz-core');
 if (blk) next = html.slice(0, blk.start) + inlined + html.slice(blk.end);
 else {
+  const cfg = scriptBlock(html, 'config');
   if (!cfg) die('the page has neither <script id="pz-core"> nor <script id="config">; start from assets/template.html (--new)');
   next = html.slice(0, cfg.tagEnd) + '\n\n<script id="pz-core">' + inlined + '</script>' + html.slice(cfg.tagEnd);
 }
-const sOld = scriptBlock(next, 'pz-story');
-if (storyInlined && sOld) next = next.slice(0, sOld.start) + storyInlined + next.slice(sOld.end);
-else if (storyInlined) { const c = scriptBlock(next, 'pz-core'); next = next.slice(0, c.tagEnd) + '\n\n<script id="pz-story">' + storyInlined + '</script>' + next.slice(c.tagEnd); }
-else if (sOld) next = next.slice(0, sOld.tagStart).replace(/\n\n$/, '\n') + next.slice(sOld.tagEnd).replace(/^\n/, '');
-const after = coreBlock(next), afterStory = storyBlock(next);
+// take every kit block out, then put the needed ones back right after the core, in KITS order
+const old = [];
+for (const k of KITS) {
+  const b = scriptBlock(next, 'pz-' + k.id);
+  if (b) { old.push(k.id); next = next.slice(0, b.tagStart).replace(/\n\n$/, '\n') + next.slice(b.tagEnd).replace(/^\n/, ''); }
+}
+let at = scriptBlock(next, 'pz-core').tagEnd;
+for (const x of kits) {
+  const add = '\n\n<script id="pz-' + x.k.id + '">' + x.text + '</script>';
+  next = next.slice(0, at) + add + next.slice(at);
+  at += add.length;
+}
+const after = coreBlock(next);
 if (!after || after.sha !== after.bannerSha) die('internal error: the inlined core does not verify; nothing written', 1);
-if (storyInlined && (!afterStory || afterStory.sha !== afterStory.bannerSha || afterStory.tagStart < scriptBlock(next, 'pz-core').tagEnd)) die('internal error: the inlined story block does not verify; nothing written', 1);
-if (!storyInlined && afterStory) die('internal error: the story block is still there; nothing written', 1);
+for (const x of kits) {
+  const b = kitBlock(next, x.k);
+  if (!b || b.sha !== b.bannerSha || b.tagStart < scriptBlock(next, 'pz-core').tagEnd) die(`internal error: the inlined pz-${x.k.id} block does not verify; nothing written`, 1);
+}
 fs.writeFileSync(out, next);
 console.log(`wrote ${out}`);
 console.log(`  core: ${build.file}${build.inline ? '' : ' (full-comment build: pages carry dist/pz-core.inline.js; check 58 warns, and fails the 160 KiB core budget)'}`);
 console.log(`  pz-core ${after.version} sha256:${after.bannerSha} verified; core block ${kib(after.size)}, page ${kib(bytes(next))}`);
-if (afterStory) console.log(`  pz-story ${afterStory.version} sha256:${afterStory.bannerSha} verified; story block ${kib(afterStory.size)} right after the core (${args.includes('--with-story') ? '--with-story' : 'CONFIG has a story'})`);
-else console.log(`  no story block${sOld ? ' (taken out: CONFIG has no story' + (args.includes('--no-story') ? ', or --no-story' : '') + ')' : ' (CONFIG has no story)'}`);
+for (const x of kits) { const b = kitBlock(next, x.k); console.log(`  pz-${x.k.id} ${b.version} sha256:${b.bannerSha} verified; ${kib(b.size)} after the core (${want[x.k.id]}; counted in the game part)`); }
+const gone = old.filter((id) => !want[id]);
+if (gone.length) console.log(`  taken out: ${gone.map((id) => 'pz-' + id).join(', ')} (the page no longer needs ${gone.length > 1 ? 'them' : 'it'})`);
+if (!kits.length) console.log('  no optional blocks (the page uses none)');

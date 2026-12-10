@@ -1,38 +1,31 @@
-/*! == CORE pz-core 0.2.0-pre sha256:e5dddb3d439b96a0 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
- * @puzzle core 0.2.0-pre, built 2026-12-10. Modules (load order): config 0.2.0-pre, rng 0.2.0-pre, state 0.2.0-pre, theme 0.3.0-pre, input 0.2.0-pre, feel 0.3.0-pre, shell 0.2.0-pre.
+/*! == CORE pz-core 0.2.0-pre sha256:2c6e9de1b1762792 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle core 0.2.0-pre, built dev. Modules (load order): config 0.2.0-pre, rng 0.2.0-pre, state 0.2.0-pre, theme 0.4.0, input 0.3.0, feel 0.4.0, shell 0.3.0.
  * Contract: core/API.md. Each module starts with a header comment that lists its API.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
  */
 (globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '0.2.0-pre';
 /* ---- core/src/config.js ---- */
-/* PZ.config: checks CONFIG/CONTENT with readable messages, shows an error overlay instead of a blank page,
- * and owns the QA page contract (window.__qa, html[data-ready], html[data-state]).
- *
+/* PZ.config: checks CONFIG with readable messages, shows an error overlay instead of a blank page, and owns the QA
+ * contract (window.__qa, html[data-ready], html[data-state]). Contract: core/API.md §3.1.
  * API
- *   PZ.config.check(value, spec, {name='CONFIG', strict}) -> {ok, value, errors, warnings}  value: frozen copy, defaults filled
- *     spec = {field: rule} or one rule (it has a type). Rule keys: type (string|number|int|bool|array|object|color|any), required,
- *     default, min, max, enum, pattern, hint, items, props, unique (true|'key'), label, example,
- *     check(v, root) -> 'must ...'|undefined (runs when nothing else is wrong; the path goes in front)
- *   PZ.config.remix({content='puzzles', item, min=1, max=500, text, rules, more}) -> spec for the REMIX F3 shape:
- *     {lang, text, theme: {light, dark, radius, font, hue, ground}, rules, <content>: [{id, ...item}], story}
- *   PZ.config.load(value, spec, {name, strict, title, app, story}) -> frozen value; on errors fail() and throw STOP.
- *     With PZ.story loaded and a story in the value, check() adds story: PZ.story.check(value, opts.story); load() puts
- *     story errors in __qa.errors and plays on (a story never stops play)
- * Messages: "CONFIG.path problem. Fix: ..." or "CONFIG.path must be <what>. It is <value>." (the fix comes first)
- *   PZ.config.fail(errorsOrError, {title, app, details})   overlay before ready(), banner after; each message once
- *   PZ.config.guard(fn) -> fn()   sync, async and window errors go to fail(); STOP is swallowed
- *   PZ.config.empty(el, {title, text, action: {label, run}}) -> HTMLElement
- *   PZ.config.qa(patch) -> window.__qa ; PZ.config.ready(state = 'playing') ; STOP, TEXT, version
- *   PZ.config.near(word, list) -> ' Did you mean "x"?' or ''   the closest spelling within 2 edits
- *
+ *   check(value, spec, {name='CONFIG', strict}) -> {ok, value (frozen, defaults filled), errors, warnings}
+ *     spec = {field: rule} or one rule. Rule: type (string|number|int|bool|array|object|color|any), required, default, min,
+ *     max, enum, pattern, hint, items, props, unique (true|'key'), label, example, check(v, root) -> 'must ...'|undefined
+ *   remix({content='puzzles', item, min=1, max=500, text, rules, more}) -> spec for {lang, text, theme: {band, tile, ink,
+ *     fill, glow, hue, ground, light, dark, radius, font}, rules, <content>: [{id, ...item}], story}
+ *   load(value, spec, {name, strict, title, app, story}) -> frozen value; on errors fail() and throw STOP
+ *     (with PZ.story and a story, story errors go to __qa.errors and play goes on)
+ *   fail(errors, {title, app, details}): overlay before ready(), banner after; guard(fn) -> fn(), errors go to fail()
+ *   empty(el, {title, text, action}) -> HTMLElement; qa(patch) -> window.__qa; ready(state = 'playing')
+ *   near(word, list) -> ' Did you mean "x"?' or ''; STOP, TEXT, version
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: core/API.md §3.1; research/engineering/qa-automation.md §3-4; procedural-theming.code.js validate();
  * research/platform/remix-architecture.md F3 and F5 (the shape and the messages); SYNTHESIS C1 and §10 row 11 */
 (function (PZ) {
   'use strict';
-  if (PZ.config) { console.warn('PZ.config loaded twice; keeping the first copy'); return; }
+  if (PZ.config) return void console.warn('PZ.config loaded twice; keeping the first copy');
   const version = '0.2.0-pre';
   const TEXT = Object.freeze({
     heading: (title) => (title || 'This puzzle') + " couldn't start",
@@ -145,14 +138,13 @@
   }
 
   // ---- the REMIX F3 shape (SYNTHESIS C1). The game passes its own text, rules and content item rules; remix() adds
-  // lang, theme (a world: PZ.theme), the content ids, and room for a story (checked by PZ.story, never stops play).
+  // lang, theme (the five world inputs of PZ.theme), the content ids, and room for a story (PZ.story; never stops play).
   function remix({ content = 'puzzles', item = {}, min = 1, max = 500, text = {}, rules = {}, more = {} } = {}) {
-    const world = { type: 'object', props: {} }, any = {};
-    for (const k of ['bg', 'ink', 'board', 'accent', 'line', 'fill']) world.props[k] = { type: 'color' };
+    const C = { type: 'color' }, M = { type: 'object' }, any = {}; // a mode takes inputs or TOKENS names; PZ.theme notes the rest
     return {
       lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "pt-BR"' },
       text: Object.keys(text).length ? { type: 'object', required: true, props: text } : { type: 'object', required: true, example: { title: 'My puzzle' } },
-      theme: { type: 'object', default: {}, props: { light: world, dark: world, radius: { type: 'int', min: 0, max: 30 },
+      theme: { type: 'object', default: {}, props: { band: C, tile: C, ink: C, fill: C, glow: C, light: M, dark: M, radius: { type: 'int', min: 0, max: 30 },
         font: { type: 'string', max: 40, pattern: '^[\\w -]*$', hint: 'a font family name such as "Fredoka", or ""' },
         hue: { type: 'number', min: 0, max: 360 }, ground: { enum: ['tint', 'white', 'field'] } } },
       rules: { type: 'object', default: {}, props: rules },
@@ -240,7 +232,7 @@
   }
   function fresh() { // removes only this game's pz.<app>.* keys, then reloads
     const pre = 'pz.' + app + '.', S = PZ.state && PZ.state.storage;
-    try { if (S) S.clear(pre); else for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); } catch (_) { /* blocked */ }
+    try { if (S) S.clear(pre); else for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); } catch { /* blocked */ }
     reload();
   }
 
@@ -295,22 +287,22 @@
   PZ.config = Object.freeze({ version, check, remix, load, fail, guard, empty, qa, ready, near, STOP, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/rng.js ---- */
-/* PZ.rng: seeded randomness with the same output in every browser, node and time zone; daily seeds,
- * share codes, #hash routes, share links, off-thread generation. Full contract: core/API.md §3.2.
+/* PZ.rng: seeded randomness with the same output in every browser, node and time zone; daily seeds and off-thread
+ * generation. Puzzle codes, #routes and share links: PZ.codes (the pz-codes block). Contract: core/API.md §3.2.
  * API
  *   create(seed) -> {seed, next, int, range, chance, pick, shuffle, sample, weighted, fork, save}
- *   restore(saved), hash(str) -> uint32, seed(gameId, gen, ...parts) -> 'id:g2:a:b', link(base, route)
- *   daily.key/number/fromNumber/seed/msToNext; code.make/parse/format/toInt/fromInt
- *   route.parse/format/get/set/clear/subscribe/RESERVED/MAX (payload <= 120 chars, else null); offThread(fn, input, opts) -> Promise & {cancel}
+ *   restore(saved), hash(str) -> uint32, seed(gameId, gen, ...parts) -> 'id:g2:a:b'
+ *   daily.key(d, {utc}) / number(key) / fromNumber(n) / seed(id, gen, key, extra) / msToNext(now, {utc})
+ *   offThread(fn | function*, input, {scripts, worker, timeoutMs = 8000, onProgress}) -> Promise & {cancel}
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-runtime.md §5-6 */
 (function (PZ) {
   'use strict';
-  if (PZ.rng) { console.warn('PZ.rng loaded twice; keeping the first copy'); return; }
+  if (PZ.rng) return void console.warn('PZ.rng loaded twice; keeping the first copy');
   const err = (fn, what, got, T = RangeError) => new T('PZ.rng.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isInt = Number.isInteger;
-  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch (e) { /* no config */ } };
+  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { /* no config */ } };
 
   function xmur3(s) { // bryc, public domain: string -> stream of uint32 seeds
     let h = 1779033703 ^ s.length;
@@ -400,86 +392,6 @@
     },
   });
 
-  // Share codes: Crockford base32 (no I, L, O, U) + a check char = sum(value * (2i + 1)) mod 32.
-  // Odd weights are invertible mod 32, so every single-character typo is caught.
-  const A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', lenOk = (n) => isInt(n) && n >= 2 && n <= 10;
-  const check = (body) => A[[...body].reduce((s, ch, i) => s + A.indexOf(ch) * (2 * i + 1), 0) % 32];
-  let lcg = 0;
-  function rand5() { // unseeded: crypto, else an LCG seeded from the clock; never Math.random
-    try { return crypto.getRandomValues(new Uint32Array(1))[0] >>> 27; } catch (e) {
-      return (lcg = Math.imul(lcg || (globalThis.performance || Date).now() * 1e3 | 1, 1664525) + 1013904223 >>> 0) >>> 27;
-    }
-  }
-  const code = Object.freeze({
-    make(len = 6) {
-      if (!lenOk(len)) throw err('code.make', 'len must be 2 to 10', len);
-      let b = '';
-      while (b.length < len - 1) b += A[rand5()];
-      return b + check(b);
-    },
-    parse(text, len) { // drops spaces and hyphens; ASCII a-z only to upper ('ß' is 'SS'); O -> 0, I/L -> 1
-      if (len != null && !lenOk(len)) throw err('code.parse', 'len must be 2 to 10', len);
-      const t = String(text ?? '').replace(/[\s-]/g, '').replace(/[a-z]/g, (ch) => ch.toUpperCase())
-        .replace(/O/g, '0').replace(/[IL]/g, '1');
-      const reason = !t ? 'empty'
-        : [...t].some((ch) => !A.includes(ch)) ? 'chars'
-        : (len == null ? !lenOk(t.length) : t.length !== len) ? 'length'
-        : check(t.slice(0, -1)) !== t.slice(-1) ? 'check' : null;
-      return { ok: !reason, code: reason ? null : t, reason };
-    },
-    format(c, group = 3) { // 'K7M2QX' -> 'K7M-2QX'
-      if (typeof c !== 'string') throw err('code.format', 'code must be a string', c, TypeError);
-      if (!(isInt(group) && group > 0)) throw err('code.format', 'group must be an integer above 0', group);
-      return (c.match(RegExp('.{1,' + group + '}', 'g')) || []).join('-');
-    },
-    toInt(c) { const p = code.parse(c); return p.ok ? [...p.code.slice(0, -1)].reduce((n, ch) => n * 32 + A.indexOf(ch), 0) : null; },
-    fromInt(n, len = 6) {
-      if (!lenOk(len) || !(isInt(n) && n >= 0 && n < 32 ** (len - 1))) throw err('code.fromInt', 'need 0 <= n < 32^(len-1)', n);
-      let b = '';
-      for (let i = 1; i < len; i++, n = Math.floor(n / 32)) b = A[n % 32] + b;
-      return b + check(b);
-    },
-  });
-
-  // Routes: only a plain #name survives the viewer: letters, digits, single hyphens, and a name claude.ai does not
-  // reserve. The viewer drops a hash over 128 characters (probe-runtime §5; emulator-qa §5); a payload over MAX = 120
-  // is refused with null, so the caller falls back to a text code (SYNTHESIS C4). The first segment is the name:
-  // '#p-K7M2QX' -> {name: 'p', arg: 'K7M2QX'}.
-  const RESERVED = Object.freeze(['settings', 'sidebar', 'customize', 'upgrade', 'downloads', 'comment']), MAX = 120;
-  function parse(hash) {
-    const raw = String(hash ?? '').replace(/^#/, ''), [name, ...arg] = raw.split('-');
-    const ok = raw.length <= MAX && /^[a-z0-9]+(-[a-z0-9]+)*$/i.test(raw) && !RESERVED.includes(name.toLowerCase());
-    return ok ? { name, arg: arg.join('-'), raw } : null;
-  }
-  function format(name, arg) {
-    if (typeof name !== 'string' && typeof name !== 'number') return null; // never '#undefined'
-    const h = '#' + name + (arg == null || arg === '' ? '' : '-' + arg), p = parse(h);
-    return p && p.name === String(name) ? h : null;
-  }
-  const loc = () => typeof location !== 'undefined', echoes = [], subs = new Set();
-  const listen = () => typeof addEventListener === 'function' && addEventListener('hashchange', onHash);
-  function onHash(e) { // our own set() comes back as an echo: skip it once
-    const h = (/#.+/.exec(e.newURL || location.href) || [''])[0], i = echoes.indexOf(h);
-    if (i >= 0) return void echoes.splice(i, 1);
-    subs.forEach((fn) => { try { fn(parse(h)); } catch (x) { report(x); } });
-  }
-  function go(h) { try { listen(); echoes.push(h); location.hash = h; return true; } catch (e) { echoes.pop(); return false; } }
-  const route = Object.freeze({
-    RESERVED, MAX, parse, format,
-    get: () => loc() ? parse(location.hash) : null,
-    set(name, arg) { const h = format(name, arg); return !!h && loc() && (location.hash === h || go(h)); }, // adds a history entry
-    clear() { if (loc() && location.hash) go(''); },
-    subscribe(fn) {
-      if (typeof fn !== 'function') throw err('route.subscribe', 'fn must be a function', fn, TypeError);
-      listen(); subs.add(fn);
-      return () => { subs.delete(fn); };
-    },
-  });
-  function link(base, r) { // base is CONFIG.shareUrl: the frame cannot know its public URL
-    const p = typeof r === 'string' ? parse(r) : r ? parse(format(r.name, r.arg)) : null;
-    try { const u = new URL(base); u.hash = ''; return p && u.protocol === 'https:' ? u.href + '#' + p.raw : null; } catch (e) { return null; }
-  }
-
   // drive() runs fn(input), stepping a generator, and posts {p: progress} (<= 10/s), {d: result} or {e: message}.
   // later(step) slices it on the main thread. Self-contained, because offThread also sends its source to the worker.
   function drive(fn, input, post, later) {
@@ -557,20 +469,19 @@
   }
 
   const restore = (saved) => build(saved.seed, ...saved.state), hash = (str) => xmur3(String(str))();
-  PZ.rng = Object.freeze({ version: '0.2.0-pre', create, restore, hash, seed, daily, code, route, link, offThread });
+  PZ.rng = Object.freeze({ version: '0.2.0-pre', create, restore, hash, seed, daily, offThread });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/state.js ---- */
-/* PZ.state: everything that remembers. Undo/redo with strokes, saves (account, device, memory) that never throw,
- * migrations, boot order, the prefs settings bus, transfer codes, streaks, cell encodings. Contract: core/API.md §3.3.
+/* PZ.state: everything that remembers: undo/redo with strokes, saves that never throw (account, device, memory),
+ * migrations, boot order and the prefs bus. Transfer codes and streaks: PZ.progress. Contract: core/API.md §3.3.
  * API
  *   history(apply, initial, {limit=1000, freeze}) -> {state, initial, canUndo, canRedo, inStroke, moves, last, dispatch,
  *     beginStroke, endStroke, cancelStroke, undo, redo, restart, reset, log, redoLog, replay(acts, redo), subscribe}
  *   store({app, slot='save', version=1, migrations, account=false, delayMs=600, text}) -> {info, text(), load(), save(data),
  *     flush(), clear(), connect({timeoutMs=15000}), subscribe(fn('status'|'remote', payload))}
  *   boot({store, start(data, source), snapshot, isPristine, connect}) -> {source, status}
- *   PREFS, prefs(app, defaults) -> {get, set, all, reset, subscribe}; storage {ok, get, set, remove, keys, clear}
- *   migrate(env, {app, version, migrations}); exportCode(data, {app, version}); importCode(code, opts) -> {ok, data, reason}
- *   streak(record, dayNo, {look, ...}) -> {record, event, played: days played in the last 30}; cells.encode/decode; freeze(obj); TEXT, version
+ *   PREFS, ENUM, prefs(app, defaults) -> {get, set, all, reset, subscribe}; storage {ok, get, set, remove, keys, clear}
+ *   migrate(env, {app, version, migrations}) -> {status, data}; freeze(obj); TEXT, version
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-persistence.md §4-6;
@@ -578,10 +489,10 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.state) { console.warn('PZ.state loaded twice; keeping the first copy'); return; }
+  if (PZ.state) return void console.warn('PZ.state loaded twice; keeping the first copy');
   const G = globalThis, isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v), plain = (v) => JSON.parse(JSON.stringify(v));
   const err = (fn, what, got, T = TypeError) => new T('PZ.state.' + fn + ': ' + what + ' (got ' + String(got) + ')');
-  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch (e) { /* no config */ } };
+  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { /* no config */ } };
   const on = (t, ev, fn) => { if (t && typeof t.addEventListener == 'function') t.addEventListener(ev, fn); };
   const checkApp = (fn, app) => { if (typeof app != 'string' || !/^[a-z0-9-]{2,32}$/.test(app)) throw err(fn, 'app must match /^[a-z0-9-]{2,32}$/', app); };
   function hub() { // a subscriber that throws is reported; the others still run
@@ -685,24 +596,24 @@
   const ls = () => {
     if (real !== undefined) return real;
     real = null;
-    try { const s = G.localStorage; s.setItem('__pz_probe__', '1'); s.removeItem('__pz_probe__'); real = s; } catch (e) { /* blocked */ }
+    try { const s = G.localStorage; s.setItem('__pz_probe__', '1'); s.removeItem('__pz_probe__'); real = s; } catch { /* blocked */ }
     return real;
   };
   const storage = Object.freeze({
     get ok() { return !!ls(); },
     get(k) { // a value kept in memory (storage blocked, or the write failed) is newer than the device copy
       if (mem.has(k)) return mem.get(k);
-      const s = ls(); if (s) try { return s.getItem(k); } catch (e) { /* blocked */ }
+      const s = ls(); if (s) try { return s.getItem(k); } catch { /* blocked */ }
       return null;
     },
     set(k, v) { // false: kept in memory only (blocked, or QuotaExceededError)
-      v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch (e) { /* quota */ }
+      v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch { /* quota */ }
       mem.set(k, v); return false;
     },
     remove(k) { mem.delete(k); const s = ls(); if (s) try { s.removeItem(k); } catch (e) { return false; } return true; },
     keys(prefix = '') {
       const out = new Set(mem.keys()), s = ls();
-      if (s) try { for (let i = 0; i < s.length; i++) out.add(s.key(i)); } catch (e) { /* blocked */ }
+      if (s) try { for (let i = 0; i < s.length; i++) out.add(s.key(i)); } catch { /* blocked */ }
       return [...out].filter((k) => typeof k == 'string' && k.startsWith(prefix));
     },
     clear(prefix = '') { const ks = storage.keys(prefix); ks.forEach((k) => storage.remove(k)); return ks.length; },
@@ -753,13 +664,13 @@
     let seen = 0, lastAt = 0, lastData = null, last = null, n = 0, newer = false, dirty = false, cloud = null, unwatch = null;
     let pending = null, timer = 0, chain = Promise.resolve(), opening = null, retriedRead = false, retriedWrite = false;
     const copy = () => Object.freeze({ ...info });
-    const caps = () => { try { PZ.config.qa({ caps: { save: info.mode, storage: storage.ok } }); } catch (e) { /* no config */ } };
+    const caps = () => { try { PZ.config.qa({ caps: { save: info.mode, storage: storage.ok } }); } catch { /* no config */ } };
     function note(mode, reason, extra) {
       const before = JSON.stringify(info);
       Object.assign(info, { mode, reason, canSubmit: mode === 'account' }, extra);
       if (JSON.stringify(info) !== before) { caps(); h.emit('status', copy()); }
     }
-    const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch (e) { /* gone */ } unwatch = null; };
+    const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch { /* gone */ } unwatch = null; };
     function consider(env, source) { // a copy from another tab, the account or the hot hand-off: emit it when newer
       try { env = plain(env); } catch (e) { return false; } // the game gets plain data it may change (db data is frozen)
       const t = isObj(env) ? +env.savedAt : NaN, r = t > seen && !String(env.gen).startsWith(sid + '.') && migrate(env, spec);
@@ -810,7 +721,7 @@
       if (!newer) storage.remove(key);
       await chain;
       if (n === mark) { clearTimeout(timer); timer = 0; pending = null; } // a failed write may have queued a retry of old data
-      if (cloud) try { await withTimeout(cloud.delete(), 15000); } catch (e) { /* stale account copy; the next save replaces it */ }
+      if (cloud) try { await withTimeout(cloud.delete(), 15000); } catch { /* stale account copy; the next save replaces it */ }
     }
     async function reach() { // capability, identity, permission, then the account copy
       const c = G.claude;
@@ -840,7 +751,7 @@
       if (!consider(r.env, 'account') && last && !(m && isLoaded(m.status) && +r.env.savedAt >= lastAt)) { pending = last; flush(); }
       try { // another tab or device saved; our own writes carry our gen and are skipped
         unwatch = r.ref.onSnapshot((s) => { if (s && s.exists && !(s.metadata && s.metadata.hasPendingWrites)) consider(s.data(), 'account'); }, () => {});
-      } catch (e) { /* no live updates */ }
+      } catch { /* no live updates */ }
       return copy();
     }
     function connect({ timeoutMs = 15000 } = {}) {
@@ -849,7 +760,7 @@
     }
     on(G, 'pagehide', flush);
     on(G.document, 'visibilitychange', () => { if (G.document.visibilityState === 'hidden') flush(); });
-    on(G, 'storage', (e) => { if (e.key === key && e.newValue) try { consider(JSON.parse(e.newValue), 'tab'); } catch (x) { /* not JSON */ } });
+    on(G, 'storage', (e) => { if (e.key === key && e.newValue) try { consider(JSON.parse(e.newValue), 'tab'); } catch { /* not JSON */ } });
     caps();
     const api = Object.freeze({
       get info() { return copy(); },
@@ -890,22 +801,23 @@
   }
 
   // ---- prefs: one settings bus for every module (API.md §2.6); unknown names throw, bad values are refused ----
-  const PREFS = Object.freeze({ sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true,
+  const PREFS = Object.freeze({ sound: false, haptics: false, motion: 'auto', colors: 'standard', timer: true,
     checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
-  const ENUM = { motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], checking: ['off', 'rules', 'answer'],
-    coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'] };
+  const ENUM = Object.freeze({ motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], checking: ['off', 'rules', 'answer'],
+    coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'] }); // the settings radios too
+  for (const k in ENUM) Object.freeze(ENUM[k]);
   function prefs(app, defaults = PREFS) {
     checkApp('prefs', app);
     if (!isObj(defaults)) throw err('prefs', 'defaults must be an object', defaults);
     const key = 'pz.' + app + '.prefs', def = { ...defaults }, h = hub();
     const valid = (k, v) => typeof v == typeof def[k] && (!ENUM[k] || ENUM[k].includes(v)) &&
-      (typeof v != 'number' || (Number.isFinite(v) && (k !== 'volume' || (v >= 0 && v <= 1))));
+      (typeof v != 'number' || Number.isFinite(v));
     const read = () => {
       const out = { ...def };
       try {
         const o = JSON.parse(storage.get(key));
         if (o && o.v === 1 && isObj(o.values)) for (const k in def) if (valid(k, o.values[k])) out[k] = o.values[k];
-      } catch (e) { /* corrupt: defaults */ }
+      } catch { /* corrupt: defaults */ }
       return out;
     };
     let vals = read();
@@ -925,101 +837,29 @@
     });
   }
 
-  // ---- transfer codes: storage is partitioned per site and view-tier viewers can't write an account ----
-  const fnv = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(36); };
-  function exportCode(data, { app, version = 1 } = {}) {
-    checkApp('exportCode', app);
-    let bin = '';
-    for (const b of new TextEncoder().encode(JSON.stringify({ app, v: version, data }))) bin += String.fromCharCode(b);
-    const body = 'PZ1.' + app + '.' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return body + '.' + fnv(body);
-  }
-  function importCode(code, { app, version = 1, migrations = {} } = {}) {
-    checkApp('importCode', app);
-    const fail = (reason) => ({ ok: false, data: null, reason });
-    const m = /^PZ1\.([a-z0-9-]{2,32})\.([\w-]+)\.([0-9a-z]+)$/.exec(String(code).replace(/\s+/g, ''));
-    if (!m) return fail('format');
-    if (fnv('PZ1.' + m[1] + '.' + m[2]) !== m[3]) return fail('checksum');
-    if (m[1] !== app) return fail('foreign');
-    let env;
-    try {
-      const bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/'));
-      env = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    } catch (e) { return fail('corrupt'); }
-    const r = migrate(env, { app, version, migrations });
-    return isLoaded(r.status) ? { ok: true, data: r.data, reason: '' } : fail(r.status === 'empty' ? 'corrupt' : r.status);
-  }
-
-  // ---- streak over day numbers (PZ.rng.daily.number). The headline is `played`, the days played in the last 30
-  // (SYNTHESIS C5, PSY): "You have played 12 of the last 30 days." current/best/freezes/repair are for games that opt
-  // in to a run count; "broken" is an event name, never copy: no "streak lost" anywhere. look: true only counts.
-  const inLast30 = (days, d) => days.filter((x) => x > d - 30 && x <= d);
-  function streak(record, dayNo, { maxFreezes = 2, earnFreezeEvery = 7, repairDays = 0, look = false } = {}) {
-    if (!Number.isInteger(dayNo)) throw err('streak', 'dayNo must be a whole number', dayNo);
-    const r = { current: 0, best: 0, last: null, freezes: 0, earned: 0, repair: null, ...record };
-    if (r.repair) r.repair = { ...r.repair };
-    r.days = Array.isArray(r.days) ? r.days.filter(Number.isInteger) // a v0.1 record: its current run, at most 30 days
-      : r.last == null ? [] : Array.from({ length: Math.min(r.current, 30) }, (_, i) => r.last - Math.min(r.current, 30) + 1 + i);
-    const out = (event) => ({ record: r, event, played: inLast30(r.days, dayNo).length });
-    if (look || r.last === dayNo) return out(look ? 'look' : 'already');
-    if (r.last != null && dayNo < r.last) return out('past'); // the clock went back: ignore
-    let event = 'extend';
-    const missed = r.last == null ? -1 : dayNo - r.last - 1;
-    if (missed < 0) { r.current = 1; event = 'start'; } else if (missed === 0) r.current++;
-    else if (missed <= r.freezes) { r.freezes -= missed; r.current++; event = 'frozen'; } else {
-      r.repair = repairDays > 0 && r.current > 1 ? { from: r.current, days: 0 } : null; // a new break cancels an older repair
-      r.current = 1; r.earned = 0; event = 'broken';
-    }
-    if (r.repair && ++r.repair.days >= repairDays && event !== 'broken') {
-      r.current = r.repair.from + r.repair.days; r.repair = null; event = 'repaired';
-    }
-    if (earnFreezeEvery > 0 && ++r.earned >= earnFreezeEvery) { r.earned = 0; r.freezes = Math.min(maxFreezes, r.freezes + 1); }
-    r.best = Math.max(r.best, r.current); r.last = dayNo; r.days = inLast30([...r.days, dayNo], dayNo);
-    return out(event);
-  }
-
-  // ---- cell encodings: one base-36 character per cell (values 0..35), run-length on top ----
-  const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
-  const cells = Object.freeze({
-    encode: (values) => Array.from(values, (v) => {
-      if (!(Number.isInteger(v) && v >= 0 && v < 36)) throw err('cells.encode', 'values must be whole numbers 0 to 35', v, RangeError);
-      return B36[v];
-    }).join(''),
-    decode(s, length) {
-      if (typeof s != 'string' || (length != null && s.length !== length)) throw err('cells.decode', 'need a string of length ' + length, s, RangeError);
-      return Array.from(s, (ch) => { const v = B36.indexOf(ch); if (v < 0) throw err('cells.decode', 'not a cell character', ch, RangeError); return v; });
-    },
-  });
-
-  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, history, store, boot, prefs, storage, migrate, exportCode, importCode,
-    streak, cells, freeze });
+  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/theme.js ---- */
-/* PZ.theme: accessible light/dark palettes from a seed, a hue or a small world of colours (CONFIG.theme), as --pz-*
- * tokens in @layer pz. Made in OKLCH, judged on the final hex. The mode follows the platform's data-theme, then
- * prefers-color-scheme; no in-page theme switch. Contract: core/API.md §3.4; token table and audit rules §2.7.
+/* PZ.theme: the house colours, "Light as material". Five world inputs (band, tile, ink, fill, glow), or a hue, give
+ * every --pz-* token for light, dark and high contrast in OKLCH; a token that fails its pair (API.md §2.7) moves in
+ * lightness, and a moved owner colour is a note in __qa.warnings. Contract: core/API.md §3.4.
  * API
- *   init({prefs, seed, hue, ground, pieces, regions, theme, tokens}) -> {palette, mode, notes}
- *     theme = CONFIG.theme: {hue, ground, light: World, dark: World, radius: 0-30, font}; sets html data-pz-*
- *     World = {bg, ink, board, accent, line, fill?} as '#rrggbb' or 'oklch(L C h)'; every other token is derived and
- *     every §2.7 pair solved; a world colour that fails moves in lightness only, and notes tell the owner (console and
- *     __qa.warnings, never the page)
- *   palette({seed, hue, ground, pieces, regions, world}) -> {seed, hue, light, dark, contrast, audit, notes}   pure
- *   css(palette) -> string; mode() -> 'light'|'dark'; color(name, mode?) -> hex; tokens(mode?) -> {name: hex}
- *   reducedMotion() -> bool; subscribe(fn({mode, colors, motion})) -> unsubscribe; TOKENS
- *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens) -> {ok, failures}
- * Game CSS is unlayered and wins over @layer pz: restyle there, and set --pz-dur/--pz-dur-fast only inside
- * :root:not([data-pz-motion=reduce]), or reduced motion stops working.
+ *   init({prefs, seed, hue, ground, pieces, regions, theme}) -> {palette, mode, notes}
+ *     theme = CONFIG.theme {band, tile, ink, fill, glow, hue, ground, light, dark, radius: 0-30, font}; a colour is
+ *     '#rrggbb', 'oklch(L C h)' or [L, C, h]; light/dark: {input or TOKENS name: colour} for that mode
+ *   palette({seed, hue, ground, pieces, regions, inputs, world}) -> {seed, hue, inputs, light, dark, contrast, weak, audit, notes}
+ *   css(palette); mode(); color(name, mode?) -> hex; tokens(mode?); reducedMotion(); highContrast(); subscribe(fn) -> off
+ *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens, hc); TOKENS, INPUTS
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
-/* Sources: research/design/procedural-theming.code.js, visual-art-direction.kit.js; research/platform/probe-runtime.md;
- * the world input and its hostile cases: research/design-system/jury/VERDICT.md (remix safety), SYNTHESIS C2 and C9 */
+/* Sources: research/design-system/direction-c2/DESIGN.md §6 (derive, the 14 pairs, pink and lemon), jury-2/VERDICT.md;
+ * research/design/procedural-theming.code.js (maths, CVD); research/platform/probe-runtime.md */
 (function (PZ) {
   'use strict';
-  if (PZ.theme) { console.warn('PZ.theme loaded twice; keeping the first copy'); return; }
+  if (PZ.theme) return void console.warn('PZ.theme loaded twice; keeping the first copy');
   const err = (fn, what, got, T = TypeError) => new T('PZ.theme.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
-  const note = (list, x) => { console[list === 'errors' ? 'error' : 'warn'](x); try { PZ.config.qa()[list].push(String(x)); } catch (e) { /* no config */ } };
+  const note = (list, x) => { console[list === 'errors' ? 'error' : 'warn'](x); try { PZ.config.qa()[list].push(String(x)); } catch { /* no config */ } };
 
   // ---- colour maths on 8-bit hex: linear sRGB, OKLab (Ottosson 2021 matrices), WCAG 2 contrast, deltaEOK
   function norm(x, fn = 'color', name) { // '#rgb' or '#rrggbb' -> '#rrggbb'; fn and name make the error say where
@@ -1066,25 +906,28 @@
     p.forEach((a, j) => p.slice(j + 1).forEach((b) => { m = Math.min(m, dist(a, b)); }));
     return m;
   }
+  const lch = (x) => { const [L, a, b] = lab(rgb(x)); return [L, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]; };
 
   // ---- the audit contract (API.md §2.7) as 'token need backgrounds'. region-* means every region; on-piece-N pairs
-  // with piece-N. The solver reads the same table, so the generator and the audit can't drift apart.
-  const STATES = 'cell cell-alt sel peer same'; // every cell fill a value, a pencil mark or a conflict digit can sit on
-  const RULES = ['ink 7 bg surface board ' + STATES + ' region-*', 'ink-muted 4.5 bg surface board ' + STATES,
-    'edge 3 bg surface', 'on-primary 4.5 primary', 'on-accent 4.5 accent', 'accent-text 4.5 bg surface', 'focus 3 bg surface board cell',
-    'grid 3 board cell-alt', 'grid-strong 3 board cell', 'entry 4.5 ' + STATES, 'fill 3 board cell',
-    'on-fill 4.5 fill', 'sel-ring 3 sel cell', 'ok 4.5 bg surface cell', 'warn 4.5 bg surface cell',
-    'bad 4.5 bg surface ' + STATES, 'piece-edge 3 board cell', 'on-piece-* 4.5 piece-*'].map((r) => r.split(' '));
+  // with piece-N. The generator, the owner's colours and the audit all read this one table, so they can't drift apart.
+  const STATES = 'cell cell-alt sel peer same'; // every tile fill a value, a pencil mark or a conflict digit can sit on
+  const RULES = ['ink 7 bg surface mark ' + STATES + ' region-*', 'ink-muted 4.5 bg surface ' + STATES, 'edge 3 bg surface',
+    'on-band 4.5 band', 'on-band-2 4.5 band', 'on-primary 4.5 primary', 'accent 3 bg surface', 'on-accent 4.5 accent', 'accent-text 4.5 bg surface',
+    'focus 3 bg surface cell', 'grid 3 cell cell-alt', 'grid-strong 3 cell', 'entry 4.5 ' + STATES, 'fill-edge 3 cell', 'on-fill 4.5 fill',
+    'sel-ring 3 sel cell', 'ok 4.5 bg surface cell', 'warn 4.5 bg surface cell', 'bad 4.5 bg surface ' + STATES, 'piece-edge 3 cell',
+    'on-piece-* 4.5 piece-*'].map((r) => r.split(' '));
+  const GROUNDS = ('bg surface mark ' + STATES).split(' '); // each must leave room for 7:1 text
   const Q = { pieces: 0.1, cvd: 0.04, regions: 0.03 }; // deltaEOK floors: pieces, pieces under CVD, adjacent regions
   const many = (t, p) => Object.keys(t).filter((k) => k.startsWith(p) && /^\d+$/.test(k.slice(p.length)));
   const bgs = (bg, t, n) => bg.flatMap((b) => (!b.endsWith('*') ? [b] : n ? [b.replace('*', n)] : many(t, b.slice(0, -1))));
-  function audit(tokens) {
+  const lift = (fg, n, hc) => (hc && n == 4.5 && !fg.includes('*') ? 7 : +n); // high contrast: text at 7:1 (C2 §11)
+  function audit(tokens, hc) {
     const t = flat(tokens), failures = [];
     const fail = (pair, x, need) => { if (x < need) failures.push({ pair, ratio: Math.floor(x * 1000) / 1000, need }); };
     for (const [fg, need, ...bg] of RULES) {
       const per = fg.endsWith('*');
       for (const f of per ? many(t, fg.slice(0, -1)) : [fg]) {
-        for (const b of bgs(bg, t, per && f.slice(fg.length - 1))) fail(f + '/' + b, t[f] && t[b] ? contrast(t[f], t[b]) : 0, +need);
+        for (const b of bgs(bg, t, per && f.slice(fg.length - 1))) fail(f + '/' + b, t[f] && t[b] ? contrast(t[f], t[b]) : 0, lift(fg, need, hc));
       }
     }
     const ps = many(t, 'piece-').map((k) => t[k]);
@@ -1095,13 +938,14 @@
     return { ok: !failures.length, failures };
   }
 
-  // ---- the generator. A token with a rule walks OKLCH lightness in 0.005 steps until rule + 0.02 holds on the final
-  // hex of every background. Steps and margin keep a last-digit maths difference between engines from flipping a hex.
+  // ---- solving: a colour walks OKLCH lightness in 0.005 steps until rule + 0.02 holds on the final hex of every
+  // background. Steps and margin keep a last-digit maths difference between engines from flipping a hex.
   const STEP = 0.005, MARGIN = 0.02;
-  function solve(L0, C, h, dir, against, need) { // dir -1 walks darker, +1 lighter
+  function walk(x, dir, against, need) { // dir -1 walks darker, +1 lighter
+    const [L0, C, h] = lch(x);
     for (let j = 0; j <= 200; j++) {
       const L = L0 + dir * j * STEP; if (L < 0 || L > 1) break;
-      const x = oklch(L, C, h); if (against.every((b) => contrast(x, b) >= need + MARGIN)) return x;
+      const y = j ? oklch(L, C, h) : x; if (against.every((b) => contrast(y, b) >= need + MARGIN)) return y;
     }
     return dir < 0 ? '#000000' : '#ffffff';
   }
@@ -1111,36 +955,64 @@
   }
   const TOL = ['#4477aa', '#ee6677', '#228833', '#ccbb44', '#66ccee', '#aa3377']; // Paul Tol "bright" without grey
   const OKABE = ['#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#d55e00']; // Okabe–Ito without reddish purple
-  const GROUND = { tint: [0.965, 0.02, 0.2, 0.022], white: [1, 0, 0.17, 0.012], field: [0.885, 0.065, 0.245, 0.045] }; // bg L, C: light, dark
-  const near = (a, b) => Math.abs(((a - b + 540) % 360) - 180) < 50;
-  function build(D, h, ha, ground, pieces, regions, st) { // one mode; h main hue, ha accent hue, st = [ok, warn, bad] hues
-    const t = {}, dir = D ? 1 : -1, g = GROUND[ground], bgL = D ? g[2] : g[0], c = D ? 0.27 : 0.985, bL = D ? 0.22 : 0.93;
-    const set = (k, L, C, hh = h) => { t[k] = oklch(L, C, hh); };
-    const S = (k, L0, C, hh = h) => { const [, n, ...bg] = RULES.find((r) => r[0] === k); t[k] = solve(L0, C, hh, dir, bgs(bg, t).map((b) => t[b]), +n); };
-    set('bg', bgL, g[D ? 3 : 1]);
-    set('surface', D ? bgL + 0.045 : bgL > 0.99 ? 0.97 : Math.min(0.99, bgL + 0.025), D ? g[3] : g[1] / 2 + 0.006);
-    set('board', bL, 0.02); set('cell', c, D ? 0.015 : 0.008); set('cell-alt', c + dir * 0.035, 0.02); // tints step toward the ink
-    set('peer', c + dir * 0.04, 0.025); set('same', c + dir * 0.09, 0.06); set('sel', c + dir * 0.13, 0.09, ha);
-    for (let k = 0; k < regions; k++) { // regions 9-12 sit between the first 8 hues, in a darker band (C9: every pair differs)
-      set('region-' + (k + 1), (D ? 0.33 : 0.915) + (k < 8 ? ((k % 3) - 1) * 0.02 : -0.055), 0.055, h + k * 45 + (k < 8 ? 0 : 22.5));
-    }
-    S('ink', D ? 0.95 : 0.25, D ? 0.012 : 0.03); S('ink-muted', D ? 0.8 : 0.47, 0.03); S('edge', 0.55, 0.03);
-    set('primary', D ? 0.72 : 0.52, 0.2); t['on-primary'] = onColor(t.primary, { hue: h });
-    set('accent', D ? 0.74 : 0.64, 0.2, ha); t['on-accent'] = onColor(t.accent, { hue: h }); S('accent-text', D ? 0.74 : 0.6, 0.2, ha); S('focus', D ? 0.72 : 0.55, 0.2, ha);
-    S('grid', bL + dir * 0.12, 0.02); S('grid-strong', D ? 0.78 : 0.42, 0.03);
-    S('entry', D ? 0.78 : 0.5, 0.15, near(h, 27) || near(h, 150) ? 255 : h); // entries never look like an error or success
-    S('fill', D ? 0.85 : 0.3, 0.04); t['on-fill'] = onColor(t.fill, { hue: h }); S('sel-ring', D ? 0.75 : 0.45, 0.2, ha);
-    S('ok', D ? 0.78 : 0.5, 0.14, st[0]); S('warn', D ? 0.82 : 0.55, 0.14, st[1]); S('bad', D ? 0.75 : 0.5, 0.18, st[2]);
-    const fL = D ? 0.36 : 0.62; set('frame', fL, 0.06); set('frame-hi', fL + 0.08, 0.05); set('frame-lo', fL - 0.08, 0.06);
-    pieces.forEach((p, k) => { t['piece-' + (k + 1)] = p; t['on-piece-' + (k + 1)] = onColor(p, { hue: h }); });
-    S('piece-edge', D ? 0.9 : 0.25, 0.02); // the rim carries 3:1 against the board, whatever the piece colour
-    return t;
+  const GROUND = { tint: [0.972, 0.014], white: [0.997, 0.003], field: [0.93, 0.045] }; // the light page: L, most C
+  const INPUTS = Object.freeze(['band', 'tile', 'ink', 'fill', 'glow']);
+  const DEF = (h) => ({ band: [0.36, 0.11, h], tile: [0.96, 0.02, 85], ink: [0.22, 0.03, h], fill: [0.5, 0.13, h], glow: [0.88, 0.14, 85] });
+  const DARK = { band: ([L, C, h]) => [Math.min(0.33, L), C * 0.85, h], tile: ([, C, h]) => [0.255, Math.min(0.02, Math.max(0.012, C * 0.4)), h],
+    ink: ([, , h]) => [0.955, 0.01, h], fill: ([L, C, h]) => [Math.max(0.74, L), C, h], glow: ([L, C, h]) => [Math.max(0.8, L), C, h] };
+  function parse(v) { // '#rgb', '#rrggbb', 'oklch(L C h)' with L as 0-1 or a percentage, or [L, C, h] -> hex, else null
+    try {
+      if (Array.isArray(v)) return v.length === 3 ? oklch(...v) : null;
+      const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(deg)?\s*\)$/i.exec(v);
+      return m ? oklch(m[1] / (m[2] ? 100 : 1), +m[3], +m[4]) : norm(v);
+    } catch (e) { return null; }
   }
-  function hash(s) { // xmur3's first output, the same as PZ.rng.hash
-    let h = 1779033703 ^ s.length;
-    for (let j = 0; j < s.length; j++) h = Math.imul(h ^ s.charCodeAt(j), 3432918353), h = h << 13 | h >>> 19;
-    h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909);
-    return (h ^ h >>> 16) >>> 0;
+  // One mode from its five inputs ([L, C, h] each). Grounds first (each leaves room for 7:1 text), then every RULES
+  // foreground in table order, then the on-colours from the final fills. hc: the high-contrast set (C2 §11).
+  function build(D, I, hc, ground, pieces, regions, st, own = {}) { // I: hex (used as is) or [L, C, h] per input
+    const A = {}, t = {}, dir = D ? 1 : -1, X = (k, v) => { t[k] = Array.isArray(v) ? oklch(...v) : v; };
+    for (const k of INPUTS) A[k] = Array.isArray(I[k]) ? I[k] : lch(I[k]);
+    const [bL, bC, h] = A.band, g = A.glow, gr = GROUND[ground], pole = hc ? (D ? [0.99, 0, 0] : [0.13, 0, 0]) : null;
+    const hf = D ? [0.9, Math.min(0.08, g[1]), g[2]] : [0.3, Math.min(0.08, bC), h]; // high contrast: one light, one fill
+    const tile = hc ? [D ? 0.12 : 1, 0, 0] : A.tile, th = tile[2], page = hc ? tile : D ? [0.165, Math.min(0.03, bC * 0.3), h] : [gr[0], Math.min(gr[1], tile[1]), th];
+    X('bg', page); X('surface', hc ? tile : D ? [0.225, 0.02, h] : [0.995, 0.004, th]); X('cell', hc ? tile : I.tile);
+    X('band', hc ? [Math.min(0.3, bL), bC, h] : I.band); X('board', pole || [D ? 0.12 : 0.27, bC * (D ? 0.35 : 0.55), h]);
+    const c = lch(t.cell)[0], [pL, pC] = page, sh = (d, C) => [pL + dir * d, C, th];
+    X('cell-alt', [c + dir * 0.035, 0.02, th]); X('peer', [c + dir * 0.04, 0.025, th]); X('same', [c + dir * 0.09, 0.06, g[2]]); X('sel', [c + dir * 0.13, 0.09, h]);
+    X('mark', D ? [0.37, Math.min(0.09, bC * 0.8), h] : [0.92, g[1] * 0.6, g[2]]); // dark: the band's hue, never a muddy olive
+    for (let k = 0; k < regions; k++) { // regions 9-12 sit between the first 8 hues, in a darker band (C9: every pair differs)
+      X('region-' + (k + 1), [(D ? 0.33 : 0.915) + (k < 8 ? ((k % 3) - 1) * 0.02 : -0.055), 0.055, h + k * 45 + (k < 8 ? 0 : 22.5)]);
+    }
+    for (const k in own) if (GROUNDS.includes(k)) t[k] = own[k];
+    const room = (k) => { const p = D ? '#ffffff' : '#000000'; if (t[k] && contrast(t[k], p) < 7 + MARGIN) t[k] = walk(t[k], -dir, [p], 7); };
+    GROUNDS.concat(many(t, 'region-')).forEach(room);
+    const [iL, iC, ih] = pole || A.ink;
+    X('ink', pole || I.ink); X('ink-muted', hc ? t.ink : [iL + (pL - iL) * 0.42, iC, ih]); X('edge', [0.55, 0.03, h]);
+    X('grid', [c + dir * 0.2, tile[1], th]); X('grid-strong', [D ? 0.78 : 0.42, 0.03, h]); X('line', sh(0.15, 0.015)); X('rule', sh(0.095, 0.015));
+    X('well', sh(0.068, pC + 0.01)); X('tick', sh(0.2, 0.01)); X('art', [bL + (D ? 0.1 : 0.12), bC, h]);
+    for (const k of ['glow', 'accent', 'accent-text']) X(k, hc ? hf : I.glow);
+    X('focus', D ? t.glow : t.band); X('sel-ring', t.focus); X('entry', [D ? 0.8 : 0.42, Math.min(0.12, bC), h]); X('fill', hc ? hf : I.fill);
+    X('ok', [D ? 0.78 : 0.5, 0.14, st[0]]); X('warn', [D ? 0.82 : 0.55, 0.14, st[1]]); X('bad', [D ? 0.72 : 0.5, 0.19, st[2]]);
+    const fL = D ? 0.36 : 0.62; X('frame', [fL, 0.06, h]); X('frame-hi', [fL + 0.08, 0.05, h]); X('frame-lo', [fL - 0.08, 0.06, h]);
+    pieces.forEach((p, k) => { t['piece-' + (k + 1)] = p; }); X('piece-edge', [D ? 0.9 : 0.25, 0.02, h]);
+    for (const k in own) if (!GROUNDS.includes(k)) t[k] = own[k];
+    t.primary = t.band;
+    const weak = contrast(t.fill, t.cell) < 3; // a pale fill keeps its colour and gets an ink edge (C2: pink, lemon)
+    if (!own['fill-edge']) t['fill-edge'] = weak ? t.ink : t.fill;
+    for (const [fg, need, ...bg] of RULES) { // every foreground in table order; a failing one walks away from its grounds
+      const b = bgs(bg, t).map((k) => t[k]);
+      const n = lift(fg, need, hc);
+      if (!fg.includes('*') && !fg.startsWith('on-') && t[fg] && b.some((y) => contrast(t[fg], y) < n)) t[fg] = walk(t[fg], dir, b, n);
+    }
+    const on = (k, x) => { if (!own['on-' + k]) t['on-' + k] = onColor(t[k], { hue: lch(t[k])[2], target: x }); };
+    const x = hc ? 7 : 4.5;
+    on('band', x); on('primary', x); on('accent', x); on('fill', x);
+    const ci = contrast(t.ink, t.fill); // ink on the fill when it reads at least as well (C2: best of black, white, ink)
+    if (!own['on-fill'] && ci >= x + MARGIN && ci >= contrast(t['on-fill'], t.fill)) t['on-fill'] = t.ink;
+    const ob = lch(t['on-band']), b0 = lch(t.band)[0]; // the band's second voice: as soft as the band allows
+    if (!own['on-band-2']) t['on-band-2'] = walk(oklch(ob[0] + (b0 - ob[0]) * 0.3, ob[1], ob[2]), ob[0] > b0 ? 1 : -1, [t.band], hc ? 7 : 4.6);
+    pieces.forEach((p, k) => on('piece-' + (k + 1), 4.5));
+    return [t, weak];
   }
   const kebab = (k) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/([a-z])(\d)/, '$1-$2');
   function flat(t) { // camelCase or kebab names -> kebab; hex only, so css() output can't be broken by a value
@@ -1152,89 +1024,55 @@
     }
     return o;
   }
-  function finish(seed, hue, light, dark, con, notes = []) { // audit all four variants, then freeze
+  function finish(p, light, dark, con) { // audit all four variants, then freeze
     const failures = [], F = Object.freeze;
-    [['light', light], ['dark', dark], ['light-contrast', { ...light, ...con.light }], ['dark-contrast', { ...dark, ...con.dark }]]
-      .forEach(([mode, t]) => audit(t).failures.forEach((f) => failures.push({ mode, ...f })));
-    return F({ seed, hue, light: F(light), dark: F(dark), contrast: F({ light: F(con.light), dark: F(con.dark) }),
-      audit: F({ ok: !failures.length, failures: F(failures) }), notes: F(notes) });
+    [['light', light], ['dark', dark], ['light-contrast', { ...light, ...con.light }, 1], ['dark-contrast', { ...dark, ...con.dark }, 1]]
+      .forEach(([mode, t, hc]) => audit(t, hc).failures.forEach((f) => failures.push({ mode, ...f })));
+    return F({ ...p, light: F(light), dark: F(dark), contrast: F({ light: F(con.light), dark: F(con.dark) }),
+      audit: F({ ok: !failures.length, failures: F(failures) }), notes: F(p.notes || []) });
   }
-  // ---- a world (SYNTHESIS C2, REMIX F3): bg (page), ink (text), board (the playing surface; cells are board),
-  // accent (brand), line (grid lines and edges), fill (a filled cell; default ink). Everything else derives from them:
-  // surface, ink-muted, cell-alt, peer, same, sel (highlights), grid-strong, primary, on-accent, on-primary,
-  // accent-text, focus, sel-ring, on-fill. Then every §2.7 pair is solved, grounds first (each must leave room for 7:1
-  // text), then each foreground in table order; a colour moves in OKLCH lightness only.
-  const WORLD = ['bg', 'ink', 'board', 'accent', 'line', 'fill'];
-  const lch = (x) => { const [L, a, b] = lab(rgb(x)); return [L, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]; };
-  const walk = (x, dir, against, need) => { const [L, C, h] = lch(x); return solve(L, C, h, dir, against, need); };
-  function parse(v) { // '#rgb', '#rrggbb' or 'oklch(L C h)' with L as 0-1 or a percentage -> hex, else null
-    try {
-      const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(deg)?\s*\)$/i.exec(v);
-      return m ? oklch(m[1] / (m[2] ? 100 : 1), +m[3], +m[4]) : norm(v);
-    } catch (e) { return null; }
-  }
-  const WHY = { bg: 'text keeps 7:1 on it', board: 'text keeps 7:1 on it', ink: 'it keeps 7:1 on bg and board',
-    line: 'grid lines keep 3:1 on the board', fill: 'filled cells keep 3:1 on the board' };
-  function world(D, t, con, w, note, at) { // t, con: this mode's generated tokens and contrast layer (copies)
-    const ti = D ? 1 : -1, pole = D ? '#ffffff' : '#000000', own = {}, n = (k) => (k === 'line' ? 'grid' : k);
-    for (const k of Object.keys(w && typeof w == 'object' ? w : {})) {
-      const x = parse(w[k]);
-      if (!WORLD.includes(k)) note(`${at}.${k} is not a colour this page uses. Fix: use ${WORLD.join(', ')}.`);
-      else if (!x) note(`${at}.${k} is ${JSON.stringify(w[k])}. Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".`);
-      else own[k] = x;
-    }
-    if (!Object.keys(own).length) return [t, con];
-    const step = (x, dL, C, hh) => { const [L, c, h] = lch(x); return oklch(L + dL, C ?? c, hh ?? h); };
-    const ground = (k) => { if (contrast(t[k], pole) < 7 + MARGIN) t[k] = walk(t[k], -ti, [pole], 7); };
-    if (own.bg) { t.bg = own.bg; ground('bg'); t.surface = step(t.bg, D ? 0.04 : lch(t.bg)[0] > 0.97 ? -0.03 : 0.02); }
-    if (own.board) {
-      t.board = own.board; ground('board'); t.cell = t.board;
-      const [, c] = lch(t.board), ha = own.accent ? lch(own.accent)[2] : lch(t.sel)[2];
-      t['cell-alt'] = step(t.board, ti * 0.035, Math.max(c, 0.02)); t.peer = step(t.board, ti * 0.04, Math.max(c, 0.025));
-      t.same = step(t.board, ti * 0.09, Math.max(c, 0.06)); t.sel = step(t.board, ti * 0.13, 0.09, ha);
-    }
-    for (const k of ['surface', 'cell-alt', 'peer', 'same', 'sel', ...many(t, 'region-')]) ground(k);
-    if (own.ink) { t.ink = own.ink; const [L, C, h] = lch(own.ink); t['ink-muted'] = oklch(L + (lch(t.bg)[0] - L) * 0.35, C, h); }
-    if (own.accent) { t.accent = t.primary = own.accent; for (const k of ['accent-text', 'focus', 'sel-ring']) t[k] = own.accent; }
-    if (own.line) { t.grid = t.edge = own.line; t['grid-strong'] = step(own.line, ti * 0.15); }
-    t.fill = own.fill || own.ink || t.fill;
-    const fix = (x) => { // every foreground rule in table order; the on-colours last, from the final fills
-      for (const [fg, need, ...bg] of RULES) {
-        const b = bgs(bg, x).map((k) => x[k]);
-        if (!fg.includes('*') && !fg.startsWith('on-') && x[fg] && b.some((y) => contrast(x[fg], y) < +need)) x[fg] = walk(x[fg], ti, b, +need);
-      }
-      for (const k of ['primary', 'accent', 'fill']) x['on-' + k] = onColor(x[k], { hue: lch(x[k])[2] });
-      return x;
-    };
-    fix(t);
-    const merged = fix({ ...t, ...con }), c2 = {};
-    for (const k in con) c2[k] = merged[k];
-    for (const k of Object.keys(own)) {
-      if (t[n(k)] !== own[k]) note(`${at}.${k} ${JSON.stringify(w[k])} was changed to "${t[n(k)]}" so ${WHY[k] || 'its pairs keep WCAG AA contrast'}. Fix: use "${t[n(k)]}", or a colour further from the ${k === 'bg' || k === 'board' ? 'ink' : 'board'}.`);
-    }
-    return [t, c2];
-  }
+  const why = (k) => { const r = RULES.find((x) => x[0] === k); return r ? 'it keeps ' + r[1] + ':1 on ' + r.slice(2).join(', ').replace(/, ([^,]*)$/, ' and $1') : 'its pairs keep WCAG AA contrast'; };
   function palette(o) {
-    const { seed = 'pz', hue, ground = 'tint', pieces = 'tol', regions = 8, world: W } = o || {};
+    const { seed = 'pz', hue, ground = 'tint', pieces = 'tol', regions = 8, inputs: In, world: W } = o || {};
     if (!GROUND[ground]) throw err('palette', "ground must be 'tint', 'white' or 'field'", ground, RangeError);
     if (hue != null && !Number.isFinite(hue)) throw err('palette', 'hue must be a number of degrees', hue);
     if (!(Number.isInteger(regions) && regions >= 0 && regions <= 12)) throw err('palette', 'regions must be 0 to 12', regions, RangeError);
     const ps = pieces === 'tol' ? TOL : pieces === 'okabe' ? OKABE : pieces;
     if (!Array.isArray(ps) || ps.length !== 6) throw err('palette', "pieces must be 'tol', 'okabe' or 6 hex colours", pieces);
-    const acc = W && W.light && parse(W.light.accent), n = hash(String(seed));
-    const h = hue != null ? ((hue % 360) + 360) % 360 : acc ? Math.round(lch(acc)[2]) : n % 360, ha = (h + [150, 180, 210][(n >>> 9) % 3]) % 360;
-    const mk = (D, cvd) => build(D, h, ha, ground, cvd ? OKABE : ps.map((x) => norm(x, 'palette', 'each piece')), regions, cvd ? [165, 77, 48] : [150, 70, 27]);
-    const part = (t) => { const o = {}; for (const k in t) if (/^(ok|warn|bad|(on-)?piece-\d+)$/.test(k)) o[k] = t[k]; return o; };
-    const notes = [], note = (m) => notes.push(m);
-    const [l, cl] = world(false, mk(false), part(mk(false, true)), W && W.light, note, 'CONFIG.theme.light');
-    const [d, cd] = world(true, mk(true), part(mk(true, true)), W && W.dark, note, 'CONFIG.theme.dark');
-    if (W) for (const k of Object.keys(W)) if (k !== 'light' && k !== 'dark') note(`CONFIG.theme.${k} is not a mode. Fix: put colours in light and dark.`);
-    return finish(String(seed), h, l, d, { light: cl, dark: cd }, notes);
+    const notes = [], say = (m) => notes.push(m), q = JSON.stringify, n = PZ.rng ? PZ.rng.hash(String(seed)) : 0, ins = {}; // the seed's hue: PZ.rng loads first in the core
+    const read = (v, at) => { const x = parse(v); if (!x) say(`${at} is ${q(v)}. Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".`); return x; };
+    for (const k of Object.keys(In || {})) if (In[k] != null) { const x = read(In[k], 'CONFIG.theme.' + k); if (x) ins[k] = x; }
+    const h = hue != null ? ((hue % 360) + 360) % 360 : ins.band ? Math.round(lch(ins.band)[2]) : n % 360, base = DEF(h), I = {};
+    for (const k of INPUTS) I[k] = ins[k] || base[k];
+    const arr = (v) => (Array.isArray(v) ? v : lch(v)), ok = ps.map((x) => norm(x, 'palette', 'each piece')), out = {}, con = {}, weak = {};
+    for (const [m, D] of [['light', false], ['dark', true]]) { // this mode's inputs and own tokens; dark derives from the light inputs
+      const at = 'CONFIG.theme.' + m, w = W && W[m] && typeof W[m] == 'object' ? W[m] : {}, M = {}, own = {};
+      for (const k of INPUTS) M[k] = D ? DARK[k](arr(I[k])) : I[k];
+      for (const k of Object.keys(w)) {
+        if (!INPUTS.includes(k) && !TOKENS.includes(k)) { say(`${at}.${k} is not a colour name. Fix: use ${INPUTS.join(', ')} or a PZ.theme.TOKENS name.`); continue; }
+        const x = read(w[k], at + '.' + k);
+        if (x && (k === 'band' || k === 'tile' || k === 'glow')) M[k] = x; else if (x) own[k] = M[k] = x;
+      }
+      const [t, wk] = build(D, M, false, ground, ok, regions, [150, 70, 27], own), [x] = build(D, M, true, ground, OKABE, regions, [165, 77, 48]);
+      for (const k in own) if (t[k] !== own[k]) say(`${at}.${k} ${q(w[k])} was changed to "${t[k]}" so ${why(k)}. Fix: use "${t[k]}", or a colour further from its background.`);
+      if (!D) for (const [k, tk] of [['ink', 'ink'], ['tile', 'cell']]) {
+        if (ins[k] && !own[k] && t[tk] !== ins[k]) say(`CONFIG.theme.${k} ${q(In[k])} was changed to "${t[tk]}" in light mode so ${k === 'ink' ? why('ink') : 'text keeps 7:1 on it'}. Fix: use that colour, or one further from the ${k === 'ink' ? 'tiles' : 'ink'}.`);
+      }
+      const c = {};
+      for (const k in x) if (x[k] !== t[k]) c[k] = x[k];
+      out[m] = t; con[m] = c; weak[m] = wk;
+    }
+    if (W) for (const k of Object.keys(W)) if (k !== 'light' && k !== 'dark') say(`CONFIG.theme.${k} is not a mode. Fix: put colours in light and dark.`);
+    const hexIn = {};
+    for (const k of INPUTS) hexIn[k] = Array.isArray(I[k]) ? oklch(...I[k]) : I[k];
+    return finish({ seed: String(seed), hue: h, inputs: Object.freeze(hexIn), weak: Object.freeze(weak), notes }, out.light, out.dark, con);
   }
-  const FIXED = '--pz-radius:14px;--pz-radius-sm:8px;--pz-stroke:2px;--pz-focus-w:3px;' +
-    '--pz-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--pz-font-num:var(--pz-font,system-ui);' +
-    '--pz-font-display:var(--pz-font,system-ui);--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier(.2,.8,.2,1);' +
-    '--pz-ease-back:cubic-bezier(.34,1.56,.64,1);--pz-target:44px;--pz-target-min:24px;--pz-gutter:16px';
+  const FIXED = '--pz-radius:14px;--pz-radius-sm:10px;--pz-stroke:2px;--pz-focus-w:3px;' +
+    '--pz-font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--pz-font-num:var(--pz-font,system-ui);' +
+    '--pz-font-display:var(--pz-font,system-ui);--pz-font-voice:"Newsreader","Iowan Old Style",Charter,Georgia,serif;' +
+    '--pz-font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier(.16,1,.3,1);' +
+    '--pz-ease-back:cubic-bezier(.34,1.56,.64,1);--pz-target:44px;--pz-target-min:24px;--pz-gutter:16px;--pz-spring:linear(0,.135,.395,.66,.869,' +
+    '1.003,1.069,1.087,1.077,1.055,1.031,1.013,1,.994,.992,.993,.995,.997,.999,1)';
   function css(p) { // 5 blocks keyed on html data-pz-*; no light-dark(), which Safari < 17.5 lacks
     const d = (t) => Object.entries(flat(t)).map(([k, v]) => '--pz-' + k + ':' + v).join(';'), c = p.contrast || {};
     const M = '[data-pz-mode=dark]', K = '[data-pz-colors=contrast]';
@@ -1247,20 +1085,23 @@
   const root = () => (typeof document === 'object' && document ? document.documentElement : null);
   const MQ = {}; // one live MediaQueryList per query, made on first use: color() may run per cell in a canvas redraw
   const mq = (q) => { if (!(q in MQ)) try { MQ[q] = matchMedia(q); } catch (e) { MQ[q] = null; } return MQ[q]; }; // missing or throwing: null
+  const QS = ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)', '(prefers-contrast: more)'];
   let P = null, prefs = null, unPrefs = null, last = '', watching = false;
   const subs = new Set();
   const pref = (k, d) => { if (!prefs) return d; try { return prefs.get(k) || d; } catch (e) { return d; } }; // no throw per color() call
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'constructor' is not a token
+  const on = (q) => { const m = mq(q); return !!(m && m.matches); };
   function mode() { // data-theme (platform), then prefers-color-scheme, then light
-    const el = root(), t = el && el.getAttribute('data-theme'), m = mq('(prefers-color-scheme: dark)');
-    return t === 'light' || t === 'dark' ? t : m && m.matches ? 'dark' : 'light';
+    const el = root(), t = el && el.getAttribute('data-theme');
+    return t === 'light' || t === 'dark' ? t : on(QS[0]) ? 'dark' : 'light';
   }
   function reducedMotion() { // prefs 'reduce' or 'full' decide; 'auto', or any unknown value, follows the OS
-    const m = pref('motion', 'auto'), q = mq('(prefers-reduced-motion: reduce)');
-    return m === 'reduce' || (m !== 'full' && !!(q && q.matches));
+    const m = pref('motion', 'auto');
+    return m === 'reduce' || (m !== 'full' && on(QS[1]));
   }
+  const highContrast = () => pref('colors') === 'contrast' || on(QS[2]);
   function apply(force) {
-    const s = Object.freeze({ mode: mode(), colors: pref('colors') === 'contrast' ? 'contrast' : 'standard', motion: reducedMotion() ? 'reduce' : 'full' });
+    const s = Object.freeze({ mode: mode(), colors: highContrast() ? 'contrast' : 'standard', motion: reducedMotion() ? 'reduce' : 'full' });
     const el = root(), key = s.mode + s.colors + s.motion;
     if (el) for (const k of ['mode', 'motion', 'colors']) if (el.getAttribute('data-pz-' + k) !== s[k]) el.setAttribute('data-pz-' + k, s[k]); // only on change
     if (key === last && !force) return;
@@ -1270,27 +1111,23 @@
   function watch(el) { // data-theme arrives 50-181 ms late, and the system scheme can change while the page is open
     if (watching) return;
     watching = true;
-    try { new MutationObserver(() => apply()).observe(el, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* none */ }
-    for (const q of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) try { mq(q).addEventListener('change', () => apply()); } catch (e) { /* none */ }
+    try { new MutationObserver(() => apply()).observe(el, { attributes: true, attributeFilter: ['data-theme'] }); } catch { /* none */ }
+    for (const q of QS) try { mq(q).addEventListener('change', () => apply()); } catch { /* none */ }
   }
   function init(o) {
     o = o || {};
-    const th = o.theme || {};
-    let p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
-    if (o.tokens) { // the game's own colours over the generated ones; a mistyped shape throws rather than doing nothing
-      const T = o.tokens, C = T.contrast || {}, mix = (a, b) => ({ ...a, ...flat(b) });
-      const shape = (x, ok) => { for (const k of Object.keys(x)) if (!ok.includes(k)) throw err('init', 'tokens takes { light, dark, contrast: { light, dark } }', k); };
-      shape(T, ['light', 'dark', 'contrast']); shape(C, ['light', 'dark']);
-      p = finish(p.seed, p.hue, mix(p.light, T.light), mix(p.dark, T.dark), { light: mix(p.contrast.light, C.light), dark: mix(p.contrast.dark, C.dark) }, p.notes);
-    }
+    const th = o.theme || {}, ins = {};
+    for (const k of INPUTS) if (th[k] != null) ins[k] = th[k];
+    if (o.tokens) throw err('init', 'tokens went in core 0.2; use theme.light and theme.dark', 'tokens');
+    const p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, inputs: ins, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
     // radius and font from CONFIG.theme; a value that could break the CSS is refused with a note
     let shape = '';
     const r = th.radius, f = typeof th.font == 'string' ? th.font.trim() : th.font;
-    if (Number.isInteger(r) && r >= 0 && r <= 30) shape += '--pz-radius:' + r + 'px;--pz-radius-sm:' + Math.round(r * 4 / 7) + 'px;';
+    if (Number.isInteger(r) && r >= 0 && r <= 30) shape += '--pz-radius:' + r + 'px;--pz-radius-sm:' + Math.round(r * 5 / 7) + 'px;';
     else if (r != null) note('warnings', `CONFIG.theme.radius is ${JSON.stringify(r)}. Fix: use a whole number from 0 to 30.`);
     if (f && /^[\w -]{1,40}$/.test(f)) shape += '--pz-font:"' + f + '",system-ui,sans-serif;';
     else if (f) note('warnings', `CONFIG.theme.font is ${JSON.stringify(f)}. Fix: use a font family name such as "Fredoka", or "" for the system font.`);
-    // owner notes (world colours that moved), then audit failures (game tokens, custom pieces too alike); play goes on
+    // owner notes (colours that moved), then audit failures (game tokens, custom pieces too alike); play goes on
     p.notes.forEach((m) => note('warnings', m));
     p.audit.failures.slice(0, 5).forEach((x) => note('warnings', 'PZ.theme: ' + x.mode + ' ' + x.pair + ' is ' + x.ratio + ', needs ' + x.need));
     P = p;
@@ -1310,7 +1147,7 @@
   function layers(m, fn) { // [the mode's tokens, the contrast layer or null], without copying
     if (m !== 'light' && m !== 'dark') throw err(fn, "mode must be 'light' or 'dark'", m, RangeError);
     P = P || palette();
-    return [P[m], pref('colors') === 'contrast' ? P.contrast[m] : null];
+    return [P[m], highContrast() ? P.contrast[m] : null];
   }
   function tokens(m = mode()) { const [t, c] = layers(m, 'tokens'); return { ...t, ...c }; } // a copy, contrast mode applied
   function color(name, m = mode()) { // resolved hex for canvas code; cheap enough to call per cell
@@ -1322,42 +1159,35 @@
   function subscribe(fn) { if (typeof fn !== 'function') throw err('subscribe', 'fn must be a function', fn); subs.add(fn); return () => { subs.delete(fn); }; }
   const upTo = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1)); // ('piece-', 3) -> piece-1, piece-2, piece-3
   const TOKENS = Object.freeze(('bg surface ink ink-muted edge primary on-primary accent on-accent accent-text focus board cell cell-alt grid grid-strong ' +
-    'entry fill on-fill sel sel-ring peer same ok warn bad frame frame-hi frame-lo').split(' ').concat(upTo('piece-', 6), upTo('on-piece-', 6), 'piece-edge', upTo('region-', 8)));
-  PZ.theme = Object.freeze({ version: '0.3.0-pre', init, palette, css, mode, color, tokens, reducedMotion, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS });
+    'entry fill on-fill sel sel-ring peer same ok warn bad frame frame-hi frame-lo band on-band on-band-2 glow mark well tick line rule art fill-edge').split(' ')
+    .concat(upTo('piece-', 6), upTo('on-piece-', 6), 'piece-edge', upTo('region-', 8)));
+  PZ.theme = Object.freeze({ version: '0.4.0', init, palette, css, mode, color, tokens, reducedMotion, highContrast, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS, INPUTS });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/input.js ---- */
-/* PZ.input: the accessible board (APG grid) for mouse, touch, keyboard and screen readers, a pointer binder for
- * other boards, the live-region announcer, and pure key and line helpers. Contract: core/API.md §3.5.
+/* PZ.input: the accessible board (APG grid) for mouse, touch, keys and screen readers, a pointer binder, keycap
+ * travel, the announcer, the CSS injector and pure key and line helpers. Contract: core/API.md §3.5.
  * API
- *   grid(host, {rows, cols, label, cell(r, c) -> view, onAction, drag, ...}) -> Grid
- *     Grid: el, cursor, moveTo(r, c, {announce, focus}), focus(), refresh(cells?), cellEl(r, c), canvas, ctx(),
- *           act(name, value?), command(name), setOption(name, value), resize(rows, cols), destroy()
+ *   grid(host, {rows, cols, label, cell(r, c) -> view, onAction, drag, render, ...}) -> {el, cursor, moveTo(r, c, o), focus,
+ *     refresh(cells?), cellEl(r, c), canvas, ctx(), act(name, value?), command(name), setOption(k, v), resize(r, c), destroy}
  *   pointer(el, {cellAt | rows+cols, four, onDown, onTap, onLongPress, onDragStart, onDrag, onDragEnd, onCancel,
- *                longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
+ *     longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
+ *   press(root, {selector}) -> {clear, destroy}: .is-down while held (pointer or Space/Enter), kept through a refresh
+ *   style(id, css, doc?): '@layer pz{css}' once per id; $name in css is var(--pz-name, a system colour)
  *   announce(text, priority = 'polite'); mirror(el | null)
- *   press(root, {selector}) -> {clear, destroy}   sets .is-down on the pressed element from pointer and key events
- *     (pointerdown/up/cancel/leave, Space/Enter); :active alone never fired under emulated touch. Style owns the look.
- *   pure: keyIntent(ev, {values, keys}), moveCursor({r, c}, to, {rows, cols}), coordText(r, c),
- *         cellLabel(view, r, c, {coords}), lineSummary(views, {name}), cellsOnLine(r0, c0, r1, c1, four),
- *         extendPath(path, cell, {four, backtrack}), helpText({values, keys, drag, tap, commands}) -> string[]
+ *   pure: keyIntent(ev, {values, keys}), moveCursor(at, to, {rows, cols}), coordText(r, c), cellLabel(view, r, c, o),
+ *     lineSummary(views, o), cellsOnLine(r0, c0, r1, c1, four), extendPath(path, cell, o), helpText(o) -> string[]
  *   TEXT, DEFAULT_KEYS
- * Notes: taps act on pointerup and the click that follows is swallowed; a click with no pointer press in the last second
- *   is a screen-reader or switch tap. A held key moves on every repeat but acts, reads and cues once. Board CSS vars:
- *   --pz-cols, --pz-rows, --pz-cell-size (px, measured), and --pz-gap, --pz-cell-max (read only: set them anywhere,
- *   e.g. :root). Overlay mode has no gaps, so cell (r, c) is drawn at (c * cell, r * cell).
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Forced colours: the board's rules sit in @layer pz with !important, so no game CSS can make a filled cell look empty
- *   or hide the board in Windows High Contrast (layered important beats unlayered). Overlay boards draw their own.
  */
 /* Sources: research/engineering/accessibility.grid.js + accessibility.md §3, §5, §8; html5-puzzle-engineering.dom.js
  *   (bindBoardPointer), .code.js (cellsOnLine, extendPath), .md §3; research/platform/probe-runtime.md §6;
  *   research/design-system/jury/VERDICT.md and craft-engineering.md (forced colours, .is-down) */
 (function (PZ) {
   'use strict';
-  if (PZ.input) { console.warn('PZ.input loaded twice; keeping the first copy'); return; }
+  if (PZ.input) return void console.warn('PZ.input loaded twice; keeping the first copy');
   const err = (fn, what, got, E = TypeError) => new E('PZ.input.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const qa = (list, m) => { // report to __qa when config (or a bare __qa) is there
-    try { (PZ.config ? PZ.config.qa() : globalThis.__qa)[list].push(String(m)); } catch (e) { /* no QA object */ }
+    try { (PZ.config ? PZ.config.qa() : globalThis.__qa)[list].push(String(m)); } catch { /* no QA object */ }
   };
   function call(fn, ...a) { // game callbacks never break input: report and carry on
     if (typeof fn !== 'function') return undefined;
@@ -1514,45 +1344,51 @@
   }
   function mirror(el) { mirrorEl = el || null; if (mirrorEl) mirrorEl.setAttribute('aria-hidden', 'true'); } // not read twice
 
-  // ---- CSS, injected once; game CSS is unlayered and always wins
-  const V = (n, f) => 'var(--pz-' + n + ',' + f + ')';
-  const CSS = '@layer pz{.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
-    // --pz-gap is only read here, never set, so a game can set it on :root or any ancestor; columns always run left to
-    // right (hit-testing and "column 1" assume it, also on a dir=rtl page)
-    '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,2px);padding:var(--pz-gap,2px);box-sizing:border-box;' +
-    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,64px)));margin-inline:auto;direction:ltr;color-scheme:light dark;background:' + V('board', 'Canvas') +
-    ';border-radius:' + V('radius-sm', '8px') + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
-    '[data-theme=light] .pz-grid{color-scheme:light}[data-theme=dark] .pz-grid{color-scheme:dark}' +
-    '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,2px)}' +
-    '.pz-cell{position:relative;aspect-ratio:1;min-width:0;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;border:1px solid ' + V('grid', 'GrayText') +
-    ';border-radius:4px;background:' + V('cell', 'Canvas') + ';color:' + V('entry', 'CanvasText') + ';font:500 calc(55cqi / var(--pz-cols,9))/1 ' + V('font-num', 'system-ui') +
-    ';font-variant-numeric:tabular-nums;transition:background-color ' + V('dur-fast', '100ms') + '}' +
-    '.pz-cell.is-given{color:' + V('ink', 'CanvasText') + ';font-weight:700;background:' + V('cell-alt', 'Canvas') + '}.pz-cell.is-marked{color:' + V('ink-muted', 'CanvasText') + '}' +
-    '.pz-cell.is-filled{background:' + V('fill', 'CanvasText') + ';color:' + V('on-fill', 'Canvas') + '}' +
-    '.pz-cell.is-bad{color:' + V('bad', 'CanvasText') + ';border:2px dashed ' + V('bad', 'CanvasText') + '}.pz-cell.is-bad>span{text-decoration:underline 2px}' +
-    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;bottom:2px;width:25%;height:25%;background:' + V('bad', 'CanvasText') + ';clip-path:polygon(100% 0,100% 100%,0 100%)}' +
-    '.pz-cell.is-filled.is-bad{color:' + V('on-fill', 'Canvas') + '}.pz-cell.is-filled.is-bad::after{background:' + V('on-fill', 'Canvas') + '}' +
-    '.pz-cell.is-current{outline:2px dashed ' + V('sel-ring', 'Highlight') + ';outline-offset:-4px}' +
-    '.pz-cell:focus-visible{z-index:1;outline:' + V('focus-w', '3px') + ' solid ' + V('focus', 'Highlight') + ';outline-offset:1px}' +
-    '.pz-grid.is-overlay{gap:0;padding:0;background:none}.pz-grid.is-overlay .pz-row{gap:0}' + // cell (r, c) at (c * cell, r * cell)
-    '.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}' +
-    '.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}' +
-    '@media (hover:hover){.pz-cell:hover{border-color:' + V('ink', 'CanvasText') + '}}' +
-    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
-    // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
-    '@media (forced-colors:active){.pz-grid:not(.is-overlay),.pz-grid:not(.is-overlay) .pz-cell,.pz-grid:not(.is-overlay) .pz-cell>*{' +
-    'forced-color-adjust:none!important;opacity:1!important;visibility:visible!important;filter:none!important;transition:none!important}' +
-    '.pz-grid:not(.is-overlay){background:CanvasText!important}.pz-grid:not(.is-overlay) .pz-cell>*{color:inherit!important}' +
-    '.pz-grid:not(.is-overlay) .pz-cell{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important}' +
-    '.pz-grid:not(.is-overlay) .pz-cell.is-filled{background:CanvasText!important;color:Canvas!important}' +
-    '.pz-grid:not(.is-overlay) .pz-cell.is-bad{border:3px dashed CanvasText!important}.pz-grid:not(.is-overlay) .pz-cell.is-filled.is-bad{border-color:Canvas!important}' +
-    '.pz-cell.is-bad::after{background:CanvasText!important}.pz-cell.is-filled.is-bad::after{background:Canvas!important}' +
-    '.pz-cell:focus-visible,.pz-cell.is-current{outline:3px solid Highlight!important;outline-offset:-3px!important}}}';
-  function css(doc) {
-    if (doc.querySelector('style[data-pz-css="input"]')) return;
-    const s = doc.createElement('style'); s.setAttribute('data-pz-css', 'input'); s.textContent = CSS;
+  // ---- CSS, injected once per id; game CSS is unlayered and always wins. $name is var(--pz-name, fallback): a system
+  // colour, system-ui for fonts, ease for easings; shell, feel and the optional blocks inject theirs through style() too.
+  const GROUND = /^(bg|surface|cell|cell-alt|well|on-band|on-primary|on-fill|on-accent)$/;
+  const expand = (t) => t.replace(/\$([a-z][\w-]*)/g, (m, n) => 'var(--pz-' + n + ',' + (n === 'font-voice' ? 'serif' : /^font/.test(n) ? 'system-ui'
+    : /^(ease|spring)$/.test(n) ? 'ease' : GROUND.test(n) ? 'Canvas' : /focus|ring/.test(n) ? 'Highlight' : 'CanvasText') + ')');
+  function style(id, text, doc = globalThis.document) {
+    if (!doc || doc.querySelector('style[data-pz-css="' + id + '"]')) return;
+    const s = doc.createElement('style'); s.setAttribute('data-pz-css', id); s.textContent = '@layer pz{' + expand(text) + '}';
     (doc.head || doc.body).append(s);
   }
+  const NOT = '.pz-grid:not(.is-overlay)';
+  const CSS = '.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
+    // --pz-gap is only read here, never set, so a game can set it on :root or any ancestor; columns always run left to
+    // right (hit-testing and "column 1" assume it, also on a dir=rtl page). --pz-p (0-1) warms the board toward the glow.
+    '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,3px);padding:var(--pz-gap,3px);box-sizing:border-box;' +
+    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,var(--pz-fit,64px))));margin-inline:auto;direction:ltr;background:$board;' +
+    'background:color-mix(in oklab,$board,$glow calc(var(--pz-p,0) * 42%));border-radius:var(--pz-radius-sm,10px);box-shadow:0 18px 36px -18px rgb(0 0 0/.45);' +
+    'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
+    '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,3px)}' +
+    '.pz-cell{position:relative;aspect-ratio:1;min-width:0;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;border:1px solid $grid;' +
+    'border-radius:calc(var(--pz-radius-sm,10px) * .7);background:$cell;color:$entry;font:700 calc(50cqi / var(--pz-cols,9))/1 $font-num;' +
+    'font-stretch:88%;font-variant-numeric:tabular-nums;transition:transform .42s $spring,background-color var(--pz-dur-fast,100ms)}' +
+    '.pz-cell>span{position:relative;z-index:1}.pz-cell.is-given{color:$ink;font-weight:800;background:$cell-alt}.pz-cell.is-marked{color:$ink-muted}' +
+    '.pz-cell.is-filled{background:$fill;color:$on-fill;border-color:$fill-edge;box-shadow:inset 0 0 0 2px $fill-edge}' +
+    '.pz-cell.is-bad{color:$bad;border:2px dashed $bad}.pz-cell.is-bad>span{text-decoration:underline 2px;text-underline-offset:3px}' +
+    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;bottom:2px;width:25%;height:25%;background:$bad;clip-path:polygon(100% 0,100% 100%,0 100%)}' +
+    '.pz-cell.is-filled.is-bad{color:$on-fill;outline:3px dashed $bad;outline-offset:-1px;z-index:1}.pz-cell.is-filled.is-bad::after{background:$on-fill}' +
+    '.pz-cell.is-current{outline:2px dashed $sel-ring;outline-offset:-4px}.pz-grid:not(:focus-within) .pz-cell.is-current:not(.is-hint){outline:none}' +
+    '.pz-cell:focus-visible{z-index:3;outline:var(--pz-focus-w,3px) solid $focus;outline-offset:-3px}' +
+    '.pz-cell.is-hint,.pz-cell.is-hint:focus-visible{z-index:3;outline:4px solid $focus;outline-offset:-4px}.pz-cell.is-hint-from{outline:2px dashed $focus;outline-offset:-4px}' +
+    // pressed: a short travel down, then the spring brings it back (C2 §8); never :active, which touch emulation misses
+    '.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down{transform:translateY(1.5px) scale(.965)}' +
+    '@media (hover:hover){.pz-cell:hover{border-color:$ink-muted}}' +
+    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
+    '[data-pz-colors=contrast] ' + NOT + ' .pz-cell{border:2px solid $ink}' +
+    // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
+    '@media (forced-colors:active){' + NOT + ',' + NOT + ' .pz-cell,' + NOT + ' .pz-cell>*{' +
+    'forced-color-adjust:none!important;opacity:1!important;visibility:visible!important;filter:none!important;transition:none!important}' +
+    NOT + '{background:CanvasText!important}' + NOT + ' .pz-cell>*{color:inherit!important}' +
+    NOT + ' .pz-cell{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important;box-shadow:none!important}' +
+    NOT + ' .pz-cell.is-filled{background:CanvasText!important;color:Canvas!important}' +
+    NOT + ' .pz-cell.is-bad{border:3px dashed CanvasText!important}' + NOT + ' .pz-cell.is-filled.is-bad{border-color:Canvas!important}' +
+    '.pz-cell.is-bad::after{background:CanvasText!important}.pz-cell.is-filled.is-bad::after{background:Canvas!important}' +
+    '.pz-cell:focus-visible,.pz-cell.is-current,.pz-cell.is-hint{outline:3px solid Highlight!important;outline-offset:-3px!important}}';
+  const css = (doc) => style('input', CSS, doc);
 
   // ---- .is-down from events. Delegated: one listener set per root. pointerleave does not bubble, so it is caught in
   // the capture phase; with pointer capture the up event lands on the capturing element, which still clears it.
@@ -1562,10 +1398,11 @@
     const set = (el) => { if (down && down !== el) down.classList.remove('is-down'); down = el; if (el) el.classList.add('is-down'); };
     const pick = (t) => (t && t.closest ? t.closest(selector) : null);
     const up = () => set(null), key = (ev) => ev.key === ' ' || ev.key === 'Enter';
+    const inside = (ev) => { try { const b = down.getBoundingClientRect(); return b.width > 0 && ev.clientX >= b.left && ev.clientX < b.right && ev.clientY >= b.top && ev.clientY < b.bottom; } catch (e) { return false; } };
     const on = {
       pointerdown: (ev) => { if (ev.isPrimary !== false && !(ev.pointerType === 'mouse' && ev.button)) set(pick(ev.target)); },
       pointerup: up, pointercancel: up, lostpointercapture: up,
-      pointerleave: (ev) => { if (ev.target === down) up(); },
+      pointerleave: (ev) => { if (ev.target === down && !inside(ev)) up(); }, // capture sends a leave while the pointer is still on it
       keydown: (ev) => { if (key(ev) && !ev.repeat) set(pick(ev.target)); },
       keyup: (ev) => { if (key(ev)) up(); },
       focusout: (ev) => { if (ev.target === down) up(); },
@@ -1596,7 +1433,7 @@
       const cell = cellAt(ev.clientX, ev.clientY);
       if (!cell || fire('onDown', cell, ev) === false) return;
       ev.preventDefault(); // no text selection, no compatibility mouse events (focus is moved by the caller)
-      try { el.setPointerCapture(ev.pointerId); } catch (e) { /* pointer already gone */ }
+      try { el.setPointerCapture(ev.pointerId); } catch { /* pointer already gone */ }
       a = { id: ev.pointerId, type: ev.pointerType, x: ev.clientX, y: ev.clientY, start: cell, last: cell, cells: [cell], moved: false, drag: false, done: false };
       const ms = o.longPressMs == null ? 450 : o.longPressMs, me = a;
       if (ev.pointerType !== 'mouse' && o.onLongPress && ms > 0) {
@@ -1608,7 +1445,7 @@
       if (!a.moved && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) > (o.slopPx == null ? 8 : o.slopPx)) { a.moved = true; clearTimeout(a.timer); }
       if (!a.moved) return;
       let list = [ev];
-      try { const co = ev.getCoalescedEvents && ev.getCoalescedEvents(); if (co && co.length) list = co; } catch (e) { /* not a secure context */ }
+      try { const co = ev.getCoalescedEvents && ev.getCoalescedEvents(); if (co && co.length) list = co; } catch { /* not a secure context */ }
       for (const s of list) {
         const cell = cellAt(s.clientX, s.clientY);
         if (!cell || same(cell, a.last)) continue; // a gap, or the same cell
@@ -1655,16 +1492,17 @@
     if (!o.label) throw err('grid', 'label is required', o.label);
     if (!isInt(o.rows, 1, 60) || !isInt(o.cols, 1, 60)) throw err('grid', 'rows and cols must be integers 1-60', [o.rows, o.cols], RangeError);
     if (![undefined, 'dom', 'overlay'].includes(o.render)) throw err('grid', "render must be 'dom' or 'overlay'", o.render, RangeError);
+    if (o.render === 'overlay' && !PZ.canvas) throw err('grid', "render 'overlay' needs the pz-canvas block (PZ.canvas)", o.render);
     if (!DRAG.includes(o.drag)) throw err('grid', "drag must be false, 'paint' or 'path'", o.drag, RangeError);
     css(doc);
     let R = o.rows, C = o.cols, cur = { r: 0, c: 0 }, cells = [], cache = [], stroke = null, geo = null, lastPtr = 0, warned = false, ro = null;
-    let pending = false, mq = null; // pending: a refresh queued by visit(); mq: the devicePixelRatio watch (overlay)
-    const board = doc.createElement('div'), canvas = o.render === 'overlay' ? doc.createElement('canvas') : null;
-    board.className = 'pz-grid' + (canvas ? ' is-overlay' : '');
+    let pending = false; // a refresh queued by visit()
+    const board = doc.createElement('div');
+    board.className = 'pz-grid';
     for (const [k, v] of [['role', 'grid'], ['aria-label', o.label], ['data-pz-board', '']]) board.setAttribute(k, v);
     if (o.describedBy) board.setAttribute('aria-describedby', o.describedBy);
-    if (canvas) canvas.setAttribute('aria-hidden', 'true');
-    const pref = (k, d) => { if (o[k] != null) return o[k]; try { const v = o.prefs && o.prefs.get(k); if (v != null) return v; } catch (e) { /* no such pref */ } return d; };
+    const ov = o.render === 'overlay' ? PZ.canvas.attach(board, { win, layout }) : null, canvas = ov && ov.el; // a canvas under the cells
+    const pref = (k, d) => { if (o[k] != null) return o[k]; try { const v = o.prefs && o.prefs.get(k); if (v != null) return v; } catch { /* no such pref */ } return d; };
     const view = (r, c) => call(o.cell, r, c) || {};
     const lopts = () => ({ coords: pref('coords', 'after'), text: T });
     const label = (r, c) => cellLabel(view(r, c), r, c, lopts());
@@ -1728,7 +1566,7 @@
       const w = board.clientWidth, h = board.clientHeight, cell = cells[0][0].getBoundingClientRect().width, dpr = win.devicePixelRatio || 1;
       if (!w) return; // hidden
       board.style.setProperty('--pz-cell-size', cell + 'px');
-      if (canvas) { const W = Math.round(w * dpr), H = Math.round(h * dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } }
+      if (ov) ov.size(w, h, dpr);
       if (cell < 24 && !warned) {
         warned = true; const m = 'PZ.input.grid: cells are ' + Math.round(cell) + ' px, under the 24 px minimum (WCAG 2.5.8)';
         console.warn(m); qa('warnings', m);
@@ -1869,17 +1707,8 @@
     host.append(board);
     if (typeof win.ResizeObserver === 'function') { ro = new win.ResizeObserver(() => layout()); ro.observe(board); }
     else { win.addEventListener('resize', layout); setTimeout(layout, 0); }
-    // Browser zoom or a move to another screen changes devicePixelRatio but not the board's CSS size, so the
-    // ResizeObserver stays silent and the canvas would blur: watch the resolution media query (re-armed each change).
-    function onDpr() { watchDpr(); layout(); }
-    function watchDpr() {
-      if (mq) mq.removeEventListener('change', onDpr);
-      mq = typeof win.matchMedia === 'function' ? win.matchMedia('(resolution: ' + (win.devicePixelRatio || 1) + 'dppx)') : null;
-      if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', onDpr); else mq = null;
-    }
-    if (canvas) watchDpr();
     let unsub = null;
-    try { unsub = o.prefs && o.prefs.subscribe((k) => { if (k === 'coords') invalidate(); }); } catch (e) { /* prefs without subscribe */ }
+    try { unsub = o.prefs && o.prefs.subscribe((k) => { if (k === 'coords') invalidate(); }); } catch { /* prefs without subscribe */ }
 
     const need = (r, c) => { if (!isInt(r, 0, R - 1) || !isInt(c, 0, C - 1)) throw err('moveTo', 'cell outside the board', [r, c], RangeError); };
     return Object.freeze({
@@ -1889,11 +1718,7 @@
       focus: () => cells[cur.r][cur.c].focus(),
       refresh, command,
       cellEl: (r, c) => (cells[r] && cells[r][c]) || null,
-      ctx() { // 2D context scaled so 1 unit = 1 CSS px
-        const x = canvas && canvas.getContext('2d');
-        if (x) x.setTransform(canvas.width / (board.clientWidth || 1), 0, 0, canvas.height / (board.clientHeight || 1), 0, 0);
-        return x || null;
-      },
+      ctx: () => (ov ? ov.ctx() : null), // 2D context scaled so 1 unit = 1 CSS px (pz-canvas)
       act: (name, value) => doAct(name, value),
       setOption(name, v) {
         if (!OPTS.test(name)) throw err('setOption', 'unknown option', name, RangeError);
@@ -1911,172 +1736,50 @@
       },
       destroy() {
         if (stroke) { stroke = null; call(o.onStrokeCancel); } // never leave the game's history inside a stroke; say nothing
-        ptr.destroy(); prs.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (mq) mq.removeEventListener('change', onDpr);
+        ptr.destroy(); prs.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (ov) ov.destroy();
         doc.removeEventListener('keydown', onGlobalKey); if (typeof unsub === 'function') unsub(); board.remove();
       },
     });
   }
 
-  PZ.input = Object.freeze({ version: '0.2.0-pre', grid, pointer, press, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
+  PZ.input = Object.freeze({ version: '0.3.0', grid, pointer, press, style, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
     lineSummary, cellsOnLine, extendPath, helpText, TEXT, DEFAULT_KEYS });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/feel.js ---- */
-/* PZ.feel: game feel inside the sandbox: synthesized sounds, opt-in haptics, motion tokens, micro-animations,
- * ripple, confetti, the standard win sequence and a fair play timer. Contract: core/API.md §3.6.
+/* PZ.feel: motion tokens, micro-animations, the light events, the win sequence, the idle demo, haptics and a fair
+ * play timer. Sound is the optional pz-sound block (off by default). Contract: core/API.md §3.6.
  * API
- *   init({prefs, sounds}); play(name, {step, redo, delay}) -> bool   tap place remove undo error hint line solve edge
- *   sound.unlock() -> Promise<state>; sound.state(); sound.define(name, recipe(a, opts)); sound.names()
- *   haptic(pattern = 10) -> bool; MOTION; EASE; reduced() -> bool; motion(kind) -> {ms, easing, kind}
- *   pop(el), shake(el, {px, ms}), pulse(el, {ms}) -> Animation|null; flip(els) -> {play(ms) -> Promise}
- *   rippleDelays(rows, cols, from, {metric, stepMs, maxTotalMs}) -> ms[][]; ripple(getEl, {rows, cols, from})
- *   burst(count, seed) -> particles; celebrate({at, colors, count, ms, seed})
- *   win({cellEl, rows, cols, from, colors, cardMs = 700}) -> Promise<skipped>: the card opens at cardMs (at most 900);
- *     any tap or key skips to the end at once and is swallowed (it never lands on Undo or the board); reduced motion
- *     holds the solved board still for MOTION.winHold (300 ms) instead of animating
- *   idle({after = 3000, onChange}) -> {idle, poke, off}: html[data-pz-idle] after `after` ms without input or while
- *     hidden; CSS animations on .pz-ambient / [data-pz-ambient] pause. loop(step(dt)) -> {stop}: rAF only while awake
- *     (check 46: zero rAF while idle). No motion animates filter.
- *   timer({now, idleMs}) -> {start pause resume input complete elapsed running toJSON restore dispose}; formatTime(ms, {long})
+ *   init({prefs, sounds}); play(name, o) -> bool (PZ.sound.play, or false: silent without the block); haptic(ms)
+ *   MOTION, EASE, reduced(); pop(el), shake(el, o); rippleDelays(rows, cols, from, o)
+ *   light: ignite(els, o), expose(els, o), douse(els, o), sweep(layer, o), stars(layer, points, links, o) -> ms;
+ *     each sets its end class (is-on / is-out) at once and animates into it
+ *   fx(grid, rows, cols) -> {layer, cells, clear}; still(compose(light)): end states, no motion
+ *   solve(compose, {cardAt = 760, hold, breath = 120}) -> Promise<skipped>: a held breath, then the events; a tap or key
+ *     skips to the end and is swallowed; reduced motion holds still
+ *   win({cellEl, rows, cols, from, cardMs, compose}) -> Promise<skipped>; demo(play, {after, again, times = 2}) -> {stop, shown}
+ *   idle({after, onChange}) -> {idle, poke, off}; loop(step) -> {stop}; timer({now, idleMs}); formatTime(ms, {long})
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design/game-feel-and-ux.{md,sfx.js,ux.js}, visual-art-direction.kit.js; platform/probe-runtime.md;
- * research/design-system/jury/craft-engineering.md (skip, reduced-motion hold, no filter, idle rAF) */
+ * research/design-system/jury/craft-engineering.md (skip, reduced-motion hold, no filter, idle rAF);
+ * research/design-system/direction-c2/DESIGN.md §3, §8, §9 (light events, the card at 760 ms) */
 (function (PZ) {
   'use strict';
-  if (PZ.feel) { console.warn('PZ.feel loaded twice; keeping the first copy'); return; }
+  if (PZ.feel) return void console.warn('PZ.feel loaded twice; keeping the first copy');
   const err = (fn, what, got, T = TypeError) => new T('PZ.feel.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
-  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'toString' is not a sound or a motion kind
-  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winHold: 300, winPanel: 700 });
-  const EASE = Object.freeze({ out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
+  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 });
+  const EASE = Object.freeze({ out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   let prefs = null;
   const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch (e) { return d; } };
-  // Park-Miller LCG: exact in doubles, so the same seed gives the same numbers everywhere. Never Math.random.
-  const pm = (seed) => { let s = (seed >>> 0) % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
 
-  // ---- sound: one AudioContext, created and resumed only inside a gesture; gain -> compressor -> speakers
-  const FLOOR = 1e-4; // exponential ramps to 0 throw a RangeError, so "silence" is -80 dB
-  const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-  const penta = (root, o) => { const s = Math.max(-5, Math.min(10, Math.round(+o.step || 0))); return hz(root + 12 * Math.floor(s / 5) + [0, 2, 4, 7, 9][(s % 5 + 5) % 5]); };
-  const bell = (a, f, gain, ms, delay) => [[1, 1, 1], [2, .35, .6], [3, .12, .4]].forEach(([k, g, d]) => a.tone(f * k, ms * d, { gain: gain * g, attack: 3, delay }));
-  const recipes = {
-    tap: (a) => a.noise(30, { freq: 3200, q: 2.5, gain: .16 }),
-    place: (a, o) => { const f = penta(60, o); a.noise(12, { filter: 'highpass', freq: 2500, gain: .05 }); a.tone(f * .75, 90, { glide: f * 1.5, gain: .17, attack: 3 }); },
-    remove: (a) => a.tone(700, 80, { glide: 330, gain: .13, attack: 3 }),
-    undo: (a, o) => [o.redo ? 72 : 76, o.redo ? 76 : 72].forEach((m, i) => a.tone(hz(m), 60 + 20 * i, { type: 'triangle', gain: .1, delay: 55 * i })),
-    error: (a) => { a.tone(208, 140, { glide: 156, gain: .06, attack: 5 }); a.tone(196, 160, { glide: 147, gain: .14, attack: 5 }); },
-    hint: (a) => [84, 88, 91].forEach((m, i) => a.tone(hz(m), 140, { type: 'triangle', gain: .06, attack: 3, delay: 45 * i })),
-    line: (a, o) => bell(a, penta(72, o), .16, 550, 0),
-    solve: (a) => { // C5 D5 E5 G5 A5 C6, 85 ms apart, the top note held over a soft G4
-      for (let i = 0; i < 6; i++) bell(a, penta(72, { step: i }), i < 5 ? .12 : .15, i < 5 ? 400 : 1300, 85 * i);
-      a.tone(hz(67), 1200, { gain: .07, attack: 20, delay: 425 });
-    },
-    edge: (a) => a.tone(180, 50, { type: 'triangle', gain: .08 }),
-  };
-  const DETUNE = { tap: 1, place: 1, remove: 1, error: 1, edge: 1 }; // +-12 cents against ear fatigue; tunes stay in tune
-  const jitter = pm(0x2545f491);
-  let ctx = null, master = null, vol = -1, pending = 0, wait = null, broken = false, ends = [], last = {}, noiseBuf = null, armed = false, unsub = null;
-  const AC = () => G.AudioContext || G.webkitAudioContext || null;
-  const active = () => { const u = typeof navigator === 'object' && navigator.userActivation; return u ? u.isActive : true; };
+  // ---- sound lives in the optional pz-sound block (PZ.sound); without it the page is silent and play() returns false
   const hidden = () => { const d = doc(); return !!d && d.visibilityState === 'hidden'; };
-  function ensure() { // call from a gesture; resume() elsewhere stays pending forever (probe-runtime.md #22)
-    const C = AC();
-    if (!C || broken) return null;
-    try {
-      if (!ctx || ctx.state === 'closed') {
-        ctx = new C(); vol = -1; ends = []; last = {}; noiseBuf = null;
-        const g = ctx.createGain(), k = ctx.createDynamicsCompressor();
-        k.threshold.value = -18; k.knee.value = 12; k.ratio.value = 4; k.attack.value = .003; k.release.value = .25;
-        g.connect(k); k.connect(ctx.destination); master = g;
-      }
-      if (ctx.state !== 'running') {
-        if (active()) pending = Date.now(); // Safari first tap: sounds may be scheduled while this resume is pending
-        wait = Promise.resolve(ctx.resume()).then(() => { pending = 0; }, () => { pending = 0; });
-      }
-    } catch (e) { broken = true; ctx = null; }
-    return ctx;
-  }
-  function state() {
-    if (broken || !AC()) return 'unavailable';
-    if (!pref('sound', true)) return 'muted';
-    return !ctx ? 'locked' : ctx.state === 'running' ? 'running' : 'suspended';
-  }
-  function play(name, opts) {
-    const r = own(recipes, name) ? recipes[name] : null;
-    opts = opts || {};
-    if (!r) throw err('play', 'unknown sound', name, RangeError);
-    const v = Math.min(1, Math.max(0, +pref('volume', 0.7) || 0)), gain = v * v * 0.9; // squared taper, capped at 0.9
-    if (!ctx || !pref('sound', true) || !(gain > 0) || hidden()) return false;
-    if (ctx.state !== 'running' && !(pending && Date.now() - pending < 1000)) return false; // nothing queued before unlock
-    const now = ctx.currentTime;
-    if (now - (last[name] ?? -1) < 0.035) return false; // same-sound gap
-    ends = ends.filter((e) => e > now);
-    if (ends.length >= 12) return false; // voice cap
-    const t0 = now + 0.005 + Math.max(0, +opts.delay || 0) / 1000, cents = own(DETUNE, name) ? (jitter() * 2 - 1) * 12 : 0, nodes = [], srcs = [];
-    let end = t0;
-    const env = (p, t, peak, att, d) => { // FLOOR -> peak -> FLOOR, exponential both ways
-      p.setValueAtTime(FLOOR, t); p.exponentialRampToValueAtTime(Math.max(peak, 2 * FLOOR), t + att); p.exponentialRampToValueAtTime(FLOOR, t + att + d);
-    };
-    const k = 2 ** (cents / 1200);
-    function voice(src, head, ms, o, att) { // src (-> filter) -> envelope gain -> master; stopped once the tail is silent
-      const t = t0 + (o.delay || 0) / 1000, g = ctx.createGain(), stop = t + att + ms / 1000 + 0.03;
-      env(g.gain, t, o.gain ?? .15, att, ms / 1000); head.connect(g); g.connect(master);
-      src.start(t); src.stop(stop); nodes.push(src, g); srcs.push(src); end = Math.max(end, stop);
-      return t;
-    }
-    const a = { // the recipe kit: times in ms from a.t; gain is the voice peak
-      t: t0,
-      tone(f, ms, o = {}) {
-        const osc = ctx.createOscillator();
-        osc.type = o.type || 'sine';
-        const t = voice(osc, osc, ms, o, (o.attack ?? 4) / 1000);
-        osc.frequency.setValueAtTime(f * k, t);
-        if (o.glide) osc.frequency.exponentialRampToValueAtTime(o.glide * k, t + ms / 2000);
-      },
-      noise(ms, o = {}) {
-        if (!noiseBuf) { // 0.25 s of xorshift noise, made once: deterministic, no Math.random
-          noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate / 4), ctx.sampleRate);
-          const ch = noiseBuf.getChannelData(0);
-          for (let i = 0, s = 0x2545f491; i < ch.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; ch[i] = (s >>> 0) / 2147483648 - 1; }
-        }
-        const src = ctx.createBufferSource(), f = ctx.createBiquadFilter();
-        src.buffer = noiseBuf; src.loop = true; src.connect(f); nodes.push(f);
-        f.type = o.filter || 'bandpass'; f.Q.value = o.q ?? 1;
-        const t = voice(src, f, ms, o, (o.attack ?? 1) / 1000);
-        f.frequency.setValueAtTime((o.freq || 3000) * k, t);
-      },
-    };
-    try {
-      if (gain !== vol) { master.gain.setValueAtTime(gain, now); vol = gain; }
-      r(a, opts);
-      if (!srcs.length) return false;
-    } catch (e) { console.warn('PZ.feel.play: ' + name + ' failed: ' + e); nodes.forEach((n) => { try { n.disconnect(); } catch (x) { /* already */ } }); return false; }
-    let left = srcs.length; // free every node once the last source has ended
-    srcs.forEach((s) => { s.onended = () => { if (--left === 0) nodes.forEach((n) => { try { n.disconnect(); } catch (x) { /* already */ } }); }; });
-    ends.push(end); last[name] = now;
-    return true;
-  }
-  function unlock() {
-    ensure();
-    return new Promise((ok) => { const fin = () => ok(state()); if (!ctx || !wait) return fin(); wait.then(fin); setTimeout(fin, 300); });
-  }
-  function define(name, recipe) {
-    if (typeof name !== 'string' || !/^[a-z][\w-]*$/i.test(name)) throw err('sound.define', 'name must be a word', name);
-    if (typeof recipe !== 'function') throw err('sound.define', 'recipe must be a function(a, opts)', recipe);
-    recipes[name] = recipe;
-  }
+  const play = (name, o) => (PZ.sound ? PZ.sound.play(name, o) : false);
   function init(o) {
     o = o || {};
-    Object.keys(o.sounds || {}).forEach((k) => define(k, o.sounds[k]));
-    if (o.prefs !== undefined) { // replaced only when given: a later init({sounds}) must not unmute a muted player
-      if (typeof unsub === 'function') unsub();
-      prefs = o.prefs || null; // turning sound on from a click creates the context in that click
-      unsub = prefs && typeof prefs.subscribe === 'function' ? prefs.subscribe((k, v) => { if (k === 'sound' && v && active()) ensure(); }) : null;
-    }
-    if (armed || typeof G.addEventListener !== 'function') return;
-    armed = true; // user activations: mouse pointerdown (so a first drag stroke is heard), pointerup, keydown, click
-    const go = (e) => { if (e && e.type === 'pointerdown' && e.pointerType !== 'mouse') return; if (pref('sound', true) && (!ctx || ctx.state !== 'running')) ensure(); };
-    ['pointerdown', 'pointerup', 'keydown', 'click'].forEach((t) => G.addEventListener(t, go, { capture: true, passive: true }));
+    if (o.prefs !== undefined) prefs = o.prefs || null;
+    if (PZ.sound) PZ.sound.init(o);
   }
   function haptic(pattern = 10) { // opt-in; vibrate() returns true even when the frame blocks it, so true is not proof
     const n = typeof navigator === 'object' ? navigator : null;
@@ -2084,26 +1787,16 @@
     try { return n.vibrate(pattern) !== false; } catch (e) { return false; }
   }
 
-  // ---- motion: tokens, reduced-motion variants and WAAPI helpers (null when WAAPI is missing or motion is reduced)
+  // ---- motion: tokens and WAAPI helpers (null when WAAPI is missing or motion is reduced)
   function reduced() {
     const m = pref('motion', 'auto'); // 'reduce' or 'full' decide; 'auto' or anything else follows the OS, as in PZ.theme
     if (m === 'reduce' || m === 'full') return m === 'reduce';
-    try { if (PZ.theme && PZ.theme.reducedMotion) return !!PZ.theme.reducedMotion(); } catch (e) { /* fall through */ }
+    try { if (PZ.theme && PZ.theme.reducedMotion) return !!PZ.theme.reducedMotion(); } catch { /* fall through */ }
     try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
-  function motion(kind) {
-    const k = kind === 'shake' ? 'error' : kind;
-    if (!own(MOTION, k)) throw err('motion', 'unknown kind', kind, RangeError);
-    const out = k === 'error' ? 'shake' : k;
-    return reduced() ? { ms: 0, easing: 'linear', kind: out === 'shake' ? 'flash' : out }
-      : { ms: MOTION[k], easing: k === 'place' ? EASE.back : k === 'error' ? 'linear' : EASE.out, kind: out };
-  }
   const anim = (el, frames, o) => { try { return el && typeof el.animate === 'function' ? el.animate(frames, o) : null; } catch (e) { return null; } };
-  const settle = (list) => Promise.all(list.filter(Boolean).map((x) => x.finished.catch(() => {}))).then(() => {});
   const POP = [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }];
   const pop = (el) => (reduced() ? null : anim(el, POP, { duration: MOTION.place, easing: EASE.back }));
-  const PULSE = [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }]; // never filter: it repaints
-  const pulse = (el, { ms = MOTION.line } = {}) => (reduced() ? null : anim(el, PULSE, { duration: ms, easing: EASE.out }));
   const flashes = new WeakMap(); // el -> its flash timer, so a second wrong move on a cell gets its full flash
   function shake(el, { px = 6, ms = MOTION.error } = {}) {
     if (!reduced()) return anim(el, [0, -1, 1, -.7, .7, -.4, .4, -.15, 0].map((k) => ({ transform: 'translateX(' + k * px + 'px)' })), { duration: ms, easing: 'linear' });
@@ -2114,130 +1807,143 @@
     }
     return null;
   }
-  function style() { // feel's CSS, once: the reduced-motion flash and the idle pause; game CSS (unlayered) wins
-    const d = doc();
-    if (d && d.head && !d.querySelector('style[data-pz-css="feel"]')) {
-      const s = d.createElement('style'); s.setAttribute('data-pz-css', 'feel');
-      s.textContent = '@layer pz{.is-flash{box-shadow:inset 0 0 0 3px var(--pz-bad,CanvasText)}' +
-        '[data-pz-idle] .pz-ambient,[data-pz-idle] [data-pz-ambient]{animation-play-state:paused!important}}';
-      d.head.appendChild(s);
-    }
-  }
-  function flip(elements) { // measure now; the game moves the DOM; play() animates each element from its old place
-    const first = new Map();
-    const fin = (x) => { try { x.finish(); } catch (e) { /* an infinite animation can't finish: leave it running */ } };
-    for (const el of elements || []) { try { el.getAnimations().forEach(fin); first.set(el, el.getBoundingClientRect()); } catch (e) { /* not an element */ } }
-    return { play(ms = 180) {
-      if (reduced() || !(ms > 0)) return Promise.resolve();
-      return settle([...first].map(([el, f]) => {
-        const l = el.isConnected && el.getBoundingClientRect(), dx = l ? f.left - l.left : 0, dy = l ? f.top - l.top : 0;
-        return dx || dy ? anim(el, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: ms, easing: EASE.out }) : null;
-      }));
-    } };
+  function style() { // feel's CSS, once: the reduced-motion flash, the idle pause and the light layer; game CSS (unlayered) wins
+    if (PZ.input && PZ.input.style) PZ.input.style('feel', '.is-flash{box-shadow:inset 0 0 0 3px $bad}' +
+      '[data-pz-idle] .pz-ambient,[data-pz-idle] [data-pz-ambient]{animation-play-state:paused!important}.is-out{opacity:0}' +
+      '.pz-fx{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));grid-auto-rows:1fr;padding:inherit;gap:inherit;' +
+      'pointer-events:none;z-index:4;border-radius:inherit}.pz-fx>i{border-radius:calc(var(--pz-radius-sm,10px) * .7);opacity:0}' +
+      '.pz-fx>i.is-on{opacity:1;box-shadow:inset 0 0 0 3px $glow,0 0 16px -3px $glow}.pz-fx>i.is-out{opacity:0}' +
+      '.pz-fx>svg,.pz-sweep{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pz-sweep{width:34%;opacity:0;' +
+      'background:linear-gradient(90deg,transparent,color-mix(in oklab,$glow 55%,transparent),transparent)}' +
+      '.pz-stars path{fill:$glow;transform-box:fill-box;transform-origin:center}.pz-stars line{stroke:$glow;stroke-width:.6;opacity:.7}' +
+      '@media (forced-colors:active){.pz-fx,.pz-sweep{display:none}}');
   }
 
-  // ---- ripple, confetti and the win sequence (game-feel-and-ux.md §4)
+  // ---- light events (C2 §3): each sets its end state at once (a class), then animates opacity and transform into it
+  // with fill 'backwards', so skipping is finish() and a finished event leaves zero running animations. Never filter.
   const mid = (rows, cols) => ({ r: (rows - 1) >> 1, c: (cols - 1) >> 1 }); // default origin: the centre cell
-  const METRIC = { chebyshev: (a, b) => Math.max(a, b), manhattan: (a, b) => a + b };
-  function rippleDelays(rows, cols, from, { metric = 'chebyshev', stepMs = MOTION.rippleStep, maxTotalMs = MOTION.rippleMax } = {}) {
+  function rippleDelays(rows, cols, from, { stepMs = MOTION.rippleStep, maxTotalMs = MOTION.rippleMax } = {}) { // rings (Chebyshev)
     const ok = (n) => Number.isInteger(n) && n > 0;
     if (!ok(rows) || !ok(cols)) throw err('rippleDelays', 'rows and cols must be positive integers', rows + 'x' + cols);
-    const f = from || mid(rows, cols), dist = METRIC[metric];
+    const f = from || mid(rows, cols);
     if (!Number.isFinite(f.r) || !Number.isFinite(f.c)) throw err('rippleDelays', 'from must be {r, c}', JSON.stringify(from));
-    if (!dist) throw err('rippleDelays', 'metric must be chebyshev or manhattan', metric, RangeError);
     const d = [];
     let max = 0;
     for (let r = 0; r < rows; r++) {
       d.push([]);
-      for (let c = 0; c < cols; c++) { const v = dist(Math.abs(r - f.r), Math.abs(c - f.c)); d[r].push(v); max = Math.max(max, v); }
+      for (let c = 0; c < cols; c++) { const v = Math.max(Math.abs(r - f.r), Math.abs(c - f.c)); d[r].push(v); max = Math.max(max, v); }
     }
     const step = max > 0 ? Math.min(stepMs, maxTotalMs / max) : 0; // the step shrinks so big boards still finish in time
     return d.map((row) => row.map((v) => Math.round(v * step)));
   }
-  function ripple(getEl, { rows, cols, from, keyframes = POP } = {}, list = []) { // list: win() keeps the animations to skip them
-    if (typeof getEl !== 'function') throw err('ripple', 'getEl must be a function(r, c)', getEl);
-    const d = rippleDelays(rows, cols, from);
-    if (reduced()) return Promise.resolve();
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      let el = null;
-      try { el = getEl(r, c); } catch (e) { /* no such cell: skip it */ }
-      list.push(anim(el, keyframes, { duration: 320, delay: d[r][c], easing: EASE.out }));
-    }
-    return settle(list);
+  let A = [], quiet = 0;
+  const run = (e, kf, o) => { if (!quiet && !reduced()) { const a = anim(e, kf, Object.assign({ fill: 'backwards', easing: EASE.out }, o)); if (a) A.push(a); } };
+  const list = (els) => [].concat(els && typeof els.length === 'number' && typeof els !== 'string' ? [...els] : els).filter((e) => e && e.classList);
+  const light = Object.freeze({
+    ignite(els, { step = 55, max = 560, dur = 460, from = 'scale(.55)', cls = 'is-on', delay = 0 } = {}) { // -> ms until the last one is lit
+      const e = list(els), s = e.length > 1 ? Math.min(step, max / (e.length - 1)) : 0;
+      e.forEach((x, k) => { x.classList.add(cls); run(x, [{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: dur, delay: delay + k * s }); });
+      return e.length ? delay + (e.length - 1) * s + dur : 0;
+    },
+    expose: (els, o) => light.ignite(els, Object.assign({ from: 'none', dur: 380, step: 70 }, o)), // a print developing: fade only
+    douse(els, { step = 120, dur = 420, delay = 0 } = {}) { // artificial light fading out
+      const e = list(els);
+      e.forEach((x, k) => { x.classList.add('is-out'); run(x, [{ opacity: 1 }, { opacity: 0 }], { duration: dur, delay: delay + k * step, easing: 'ease-in' }); });
+      return e.length ? delay + (e.length - 1) * step + dur : 0;
+    },
+    sweep(layer, { dur = 620, delay = 0, cls = '' } = {}) { // one band of light across the layer
+      const d = doc(), b = d && layer && d.createElement('i');
+      if (!b) return 0;
+      b.className = 'pz-sweep ' + cls; b.setAttribute('aria-hidden', 'true'); layer.append(b);
+      run(b, [{ opacity: 0, transform: 'translateX(-110%)' }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0, transform: 'translateX(300%)' }],
+        { duration: dur, delay, easing: 'cubic-bezier(.45,.05,.35,1)' });
+      return delay + dur;
+    },
+    stars(layer, pts, lines = [], { step = 26, max = 420 } = {}) { // pts [x, y, r] in 0..100 layer units; lines [i, j]
+      const d = doc(), N = 'http://www.w3.org/2000/svg', s = d && layer && d.createElementNS(N, 'svg');
+      if (!s) return 0;
+      const mk = (t, a) => { const e = d.createElementNS(N, t); for (const k in a) e.setAttribute(k, a[k]); s.append(e); return e; };
+      for (const [k, v] of [['viewBox', '0 0 100 100'], ['class', 'pz-stars'], ['aria-hidden', 'true']]) s.setAttribute(k, v);
+      const ls = lines.map(([a, b]) => mk('line', { x1: pts[a][0], y1: pts[a][1], x2: pts[b][0], y2: pts[b][1] }));
+      const ps = pts.map(([x, y, r]) => { const q = r * 0.28; return mk('path', { d: 'M' + [[0, -r], [q, -q], [r, 0], [q, q], [0, r], [-q, q], [-r, 0], [-q, -q]].map(([a, b]) => (x + a).toFixed(2) + ' ' + (y + b).toFixed(2)).join('L') + 'Z' }); });
+      layer.append(s);
+      const t = light.ignite(ps, { step, max, dur: 360, from: 'scale(0) rotate(-45deg)' });
+      return Math.max(t, light.ignite(ls, { step: 50, max: 300, dur: 420, from: 'none', delay: t * 0.5 }));
+    },
+  });
+  function fx(grid, rows, cols) { // the light layer over a board: one <i> per cell, aria-hidden; a new one replaces the old
+    const g = grid && grid.el ? grid.el : grid, d = doc();
+    if (!g || !d || typeof g.append !== 'function') throw err('fx', 'grid must be a Grid or an element', grid);
+    style();
+    const old = g.querySelector(':scope>.pz-fx'), layer = d.createElement('div'), cells = [];
+    if (old) old.remove();
+    layer.className = 'pz-fx'; layer.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < (rows | 0) * (cols | 0); i++) cells.push(layer.appendChild(d.createElement('i')));
+    g.append(layer);
+    return Object.freeze({ layer, cells, clear() { A.forEach((a) => a.cancel()); A = []; cells.forEach((i) => { i.className = ''; }); layer.querySelectorAll('svg,.pz-sweep').forEach((x) => x.remove()); } });
   }
-  function burst(count = 80, seed = 1) { // pure: px/s velocities, spin in rad/s, size, colour index; + - * only
-    const rnd = pm(seed), out = [], n = Math.min(500, Math.max(0, Math.floor(+count) || 0)); // Infinity -> 500, NaN -> 0
-    for (let i = 0; i < n; i++) {
-      out.push({ vx: (rnd() - .5) * 900, vy: -300 - rnd() * 600, spin: (rnd() - .5) * 20, w: 6 + rnd() * 6, h: 4 + rnd() * 4, c: i });
-    }
-    return out;
-  }
-  const OKABE = ['#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#d55e00', '#cc79a7'];
-  let stopConfetti = () => {};
-  function celebrate({ at = null, colors = null, count = 80, ms = 1200, seed = 1 } = {}) {
-    const d = doc(), cv = d && d.body && !reduced() && d.createElement('canvas'), g = cv && cv.getContext && cv.getContext('2d');
-    if (!g || typeof requestAnimationFrame !== 'function') return Promise.resolve(false);
-    let pal = colors && colors.length ? colors : null;
-    if (!pal) try { pal = [1, 2, 3, 4, 5, 6].map((i) => PZ.theme.color('piece-' + i)); } catch (e) { /* no theme */ }
-    if (!pal || !pal.every(Boolean)) pal = OKABE; // Okabe-Ito
-    const W = G.innerWidth || 360, H = G.innerHeight || 640, dpr = Math.min(2, G.devicePixelRatio || 1), parts = burst(count, seed);
-    let o = at && typeof at.getBoundingClientRect === 'function' ? at.getBoundingClientRect() : at;
-    o = o && Number.isFinite(o.x) ? { x: o.x + (o.width || 0) / 2, y: o.y + (o.height || 0) / 2 } : { x: W / 2, y: H / 3 };
-    cv.width = W * dpr; cv.height = H * dpr; cv.setAttribute('aria-hidden', 'true');
-    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483646';
-    d.body.appendChild(cv);
-    return new Promise((ok) => {
-      let over = false;
-      const t0 = performance.now(), end = () => { if (!over) { over = true; cv.remove(); ok(true); } };
-      stopConfetti = end;
-      const frame = (now) => {
-        const t = Math.max(0, now - t0) / 1000;
-        if (over || t * 1000 >= ms) return end();
-        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-        g.globalAlpha = Math.min(1, 3 - 3 * t * 1000 / ms); // fade over the last third
-        for (const p of parts) {
-          const cos = Math.cos(p.spin * t) * dpr, sin = Math.sin(p.spin * t) * dpr;
-          g.setTransform(cos, sin, -sin, cos, (o.x + p.vx * t) * dpr, (o.y + p.vy * t + 600 * t * t) * dpr);
-          g.fillStyle = pal[p.c % pal.length]; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        }
-        requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame); setTimeout(end, ms + 100); // rAF stops in hidden frames; the timeout still cleans up
-    });
-  }
-  // The win sequence: settle, sound, haptic, ripple from the last move, confetti; then the card (shell.win). Any tap or
-  // key skips: the ripple finishes, the confetti goes, the promise resolves at once with true. The skipping press is
-  // swallowed, its click too, so it never lands on Undo or the board. Reduced motion holds the board still instead.
-  function win({ cellEl, rows, cols, from, colors, cardMs = MOTION.winPanel } = {}) { // never after Solve or Reveal
-    const red = reduced(), f = cellEl ? from || mid(rows, cols) : null, list = [], W = typeof G.removeEventListener === 'function' ? G : null;
-    if (cellEl && typeof cellEl !== 'function') throw err('win', 'cellEl must be a function(r, c)', cellEl);
-    if (cellEl) rippleDelays(rows, cols, f); // bad arguments throw now, not later in a timer
-    const card = red ? MOTION.winHold : Math.min(900, Math.max(MOTION.winSettle, +cardMs || MOTION.winPanel));
-    play('solve', { delay: MOTION.winSettle }); // scheduled now, sounds after the settle
-    let done, over = false, swallowUntil = 0;
-    const t1 = setTimeout(() => { // settle, then haptic, ripple from the last move and confetti from its cell
-      haptic([15, 60, 15, 60, 30]);
-      if (red) return;
-      let at = null;
-      if (f) { ripple(cellEl, { rows, cols, from: f }, list); try { at = cellEl(f.r, f.c); } catch (e) { /* no such cell */ } }
-      celebrate({ at, colors });
-    }, MOTION.winSettle);
+  function still(compose) { quiet++; try { return compose(light); } finally { quiet--; } } // end states, no motion (a restored solve)
+  // A light moment: a held breath (120 ms), then compose(light); the promise resolves at cardAt (reduced motion: hold, and
+  // nothing moves). Any tap or key finishes every event at once, resolves with true and is swallowed (it never lands on
+  // Undo or the board).
+  function solve(compose, { cardAt = MOTION.winPanel, hold = MOTION.winHold, breath = MOTION.winSettle } = {}) {
+    if (typeof compose !== 'function') throw err('solve', 'compose must be a function(light)', compose);
+    const red = reduced(), W = typeof G.removeEventListener === 'function' ? G : null;
+    let done, over = false, lit = false, swallowUntil = 0;
+    const go = () => { if (!lit) { lit = true; try { (red ? still : (f) => f(light))(compose); } catch (e) { console.error(e); } } };
+    const t1 = setTimeout(go, red ? 0 : breath);
     const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
     const click = (e) => { if (Date.now() < swallowUntil) eat(e); W.removeEventListener('click', click, true); }; // the skip's own click
-    const skip = (e) => { eat(e); swallowUntil = Date.now() + 800; finish(true); };
+    const skip = (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; eat(e); swallowUntil = Date.now() + 800; finish(true); };
     const finish = (skipped) => {
       if (over) return;
       over = true; clearTimeout(t1); clearTimeout(t2);
+      if (!lit) { quiet++; go(); quiet--; }
       if (W) {
         W.removeEventListener('pointerdown', skip, true); W.removeEventListener('keydown', skip, true);
         setTimeout(() => W.removeEventListener('click', click, true), skipped ? 800 : 0);
       }
-      if (skipped) { list.forEach((a) => { try { a && a.finish(); } catch (x) { /* gone */ } }); stopConfetti(); }
+      if (skipped) { A.forEach((a) => { try { a.finish(); } catch { /* gone */ } }); A = []; }
       done(skipped);
     };
-    const t2 = setTimeout(() => finish(false), card);
+    const t2 = setTimeout(() => finish(false), red ? hold : Math.min(MOTION.cardMax, Math.max(MOTION.winSettle, +cardAt || MOTION.winPanel)));
     if (W) { W.addEventListener('pointerdown', skip, true); W.addEventListener('keydown', skip, true); W.addEventListener('click', click, true); }
     return new Promise((ok) => { done = ok; });
+  }
+  // The standard win: the solve sound and buzz after the held breath, then the board lights up from the last move (or
+  // the game's own compose), and the card at cardMs (at most 800). Never after Solve or Reveal.
+  function win({ cellEl, rows, cols, from, cardMs = MOTION.winPanel, compose } = {}) {
+    if (cellEl && typeof cellEl !== 'function') throw err('win', 'cellEl must be a function(r, c)', cellEl);
+    const f = cellEl ? from || mid(rows, cols) : null, d = f ? rippleDelays(rows, cols, f) : null; // bad arguments throw now
+    play('solve', { delay: MOTION.winSettle });
+    return solve((L) => {
+      haptic([15, 60, 15, 60, 30]);
+      if (compose) return compose(L);
+      let g = null;
+      try { g = f && cellEl(f.r, f.c).closest('.pz-grid'); } catch { /* no such cell */ }
+      if (g) fx(g, rows, cols).cells.forEach((e, i) => L.ignite(e, { delay: d[Math.floor(i / cols)][i % cols] }));
+    }, { cardAt: cardMs });
+  }
+  // The idle demo (C18): play(light) after `after` ms with no input on the page, again `again` ms later, at most
+  // `times` times; any input cancels it within the same frame (its animations and its classes go), then it never returns.
+  function demo(play, { after = 4500, again = 15000, times = 2 } = {}) {
+    if (typeof play !== 'function') throw err('demo', 'play must be a function(light) -> cleanup?', play);
+    const d = doc();
+    let n = 0, t = 0, mine = [], undo = null, off = false;
+    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (typeof undo === 'function') try { undo(); } catch { /* game code */ } undo = null; };
+    const end = () => { off = true; stop(); if (d) for (const k of EV) d.removeEventListener(k, end, true); };
+    const show = () => {
+      if (off || reduced() || (d && d.hidden)) return;
+      const before = A.length;
+      try { undo = play(light); } catch (e) { console.error(e); }
+      mine = A.splice(before); n++;
+      const last = Math.max(0, ...mine.map((a) => { try { const x = a.effect.getComputedTiming(); return x.endTime; } catch (e) { return 0; } }));
+      t = setTimeout(() => { stop(); if (n < times) t = setTimeout(show, again); }, last + 50);
+    };
+    const EV = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    if (d) for (const k of EV) d.addEventListener(k, end, { capture: true, passive: true });
+    t = setTimeout(show, after);
+    return Object.freeze({ stop: end, get shown() { return n; } });
   }
 
   // ---- idle: one watcher for the page. Input or becoming visible wakes it; loop() only asks for frames while awake.
@@ -2318,47 +2024,40 @@
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
 
-  PZ.feel = Object.freeze({ version: '0.3.0-pre', init, play, sound: Object.freeze({ unlock, state, define, names: () => Object.keys(recipes) }),
-    haptic, MOTION, EASE, reduced, motion, pop, shake, pulse, flip, rippleDelays, ripple, burst, celebrate, win, idle, loop, timer, formatTime });
+  PZ.feel = Object.freeze({ version: '0.4.0', init, play,
+    haptic, MOTION, EASE, reduced, pop, shake, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/shell.js ---- */
-/* PZ.shell: the frame around the board: header (title, timer), toolbar, stage, controls, status and save lines,
- * dialogs instead of alert/confirm (ask, dialog, help, settings), toasts, the win panel, copy and share text.
- * Contract: core/API.md §3.7.
+/* PZ.shell: the house frame: a band (mark, Contents, title, hook) the board overlaps, the light meter, caption,
+ * tools, a side column from 1180 px, dialogs, the result card and share text. Needs PZ.input. Contract: core/API.md §3.7.
  * API
- *   init({root='#pz-app', title, subtitle, prefs, toolbar, settings, help: {title, body, controls}, on: {undo, redo, hint,
- *         check, restart, new, reset, exportCode, importCode}, store, timer, text}) -> Shell
- *     Shell: els {root, header, title, timer, toolbar, stage, controls, status, save}, setTitle(t, sub), setEnabled(action, on),
- *       bindHistory(h) -> off, bindStore(s) -> off, setStatus(t), announce(t, priority), toast(t, {ms, tone}),
- *       ask(t, {title, ok, cancel, danger}) -> Promise<bool>, dialog({title, body, actions, dismissible}) -> Promise<value|null>,
- *       help(), settings(), win({title, stats, share, link, code, next, revealed}) -> Promise<'next'|'close'>,
- *       copy(text, {button}) -> Promise<'clipboard'|'manual'>, destroy()
- *   pure: shareText({title, number, time, moves, hints, curve, grid, solution, link, template, glyphs}) -> {text, alt}
- *           the shape of the solve, not its cells; no URL unless the template names {link}
- *         shareCurve(values, {width = 8}) -> '▁▃▅█' progress samples in time order
- *         shareGrid(rows, {glyphs = 'contrast'|'color'|string[], solution}) -> string   index 0 white, 1 orange/green, 2 blue/yellow, 3 black
- *         shareLeaks(grid, solution) -> bool   true when the grid, cell by cell, tells the solution's values apart
- *   ICONS (names), TEXT
- * Needs PZ.input (announcer, helpText, press). Uses PZ.theme tokens, PZ.feel.haptic, PZ.config.qa when loaded.
- * The 'story' settings row shows only with PZ.story (the optional pz-story block).
+ *   init({root, title, subtitle, hook, prefs, toolbar, settings, help: {title, body, controls, example, caption}, menu,
+ *     colophon, art, on: {undo redo hint check restart new mark reset exportCode importCode}, store, timer, text}) -> {
+ *     els, setTitle(t, sub), setHook(t), setMeter(p, text, spoken), setEnabled(action, on), bindHistory(h), bindStore(s),
+ *     setStatus(t), announce(t, p), toast(t, {ms, tone}), ask(t, o) -> Promise<bool>, dialog({title, body, actions, sheet}),
+ *     help(), settings(), menu(items?), win({title, kicker, line, body, stats, share, curve, link, code, next, revealed})
+ *     -> Promise<'next'|'close'>, copy(text, {button}), destroy()}
+ *   pure: shareText({title, number, time, moves, hints, curve, link, template}) -> {text, alt, curve}; shareCurve(v); ICONS, TEXT
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
-/* Sources: research/design/game-feel-and-ux.md §12, §15 + .ux.js (shareText, GLYPH); research/engineering/
- *   html5-puzzle-engineering.dom.js (ask), .md §2.5 (stage CSS); research/platform/probe-runtime.md (clipboard, dialogs)
+/* Sources: research/design-system/direction-c2/DESIGN.md §4-§13 and showcase.html (the frame, card, Contents);
+ *   jury-2/VERDICT.md (fixes owed, grafts); research/design/game-feel-and-ux.md §12, §15 (shareText);
+ *   research/platform/probe-runtime.md (clipboard, dialogs, focus without user activation)
  */
 (function (PZ) {
   'use strict';
-  if (PZ.shell) { console.warn('PZ.shell loaded twice; keeping the first copy'); return; }
+  if (PZ.shell) return void console.warn('PZ.shell loaded twice; keeping the first copy');
   const err = (fn, what, got, E = TypeError) => new E('PZ.shell.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isFn = (f) => typeof f === 'function', noop = () => {}, NBSP = ' ', SVG = 'http://www.w3.org/2000/svg';
-  const report = (e) => { console.error('PZ.shell: a game callback threw', e); try { PZ.config.qa().errors.push(String(e && e.message || e)); } catch (x) { /* no config */ } };
+  const report = (e) => { console.error('PZ.shell: a game callback threw', e); try { PZ.config.qa().errors.push(String(e && e.message || e)); } catch { /* no config */ } };
   function call(fn, ...a) { // game callbacks never break the shell; a rejected promise is reported too
     if (!isFn(fn)) return undefined;
     try { const r = fn(...a); if (r && isFn(r.then)) r.then(null, report); return r; } catch (e) { report(e); }
   }
-  const qa = (p) => { try { if (PZ.config) PZ.config.qa(p); } catch (e) { /* QA is optional */ } };
+  const qa = (p) => { try { if (PZ.config) PZ.config.qa(p); } catch { /* QA is optional */ } };
+  const still = () => { try { return PZ.feel.reduced(); } catch (e) { return true; } };
 
-  const ROWS_TEXT = { sound: ['Sound'], volume: ['Volume'], motion: ['Motion', 'Auto (follow device)', 'Reduce', 'Full'],
+  const ROWS_TEXT = { sound: ['Sound'], motion: ['Motion', 'Auto (follow device)', 'Reduce', 'Full'],
     colors: ['Colours', 'Standard', 'High contrast (colour-blind safe)'], timer: ['Show timer'], haptics: ['Haptics'],
     checking: ['Error checking', 'Off', 'Rule conflicts', 'Wrong answers'], coords: ['Coordinates', 'Before value', 'After value', 'Off'],
     edge: ['At the board edge', 'Say "edge"', 'Play a sound', 'Nothing'], story: ['Story', 'Full', 'Short', 'Off'],
@@ -2366,14 +2065,12 @@
   for (const k in ROWS_TEXT) Object.freeze(ROWS_TEXT[k]);
   const TEXT = Object.freeze({ // text: {...} in init overrides any key; rows[name] = [row label, option labels...]
     toolbar: 'Game controls', ok: 'OK', cancel: 'Cancel', close: 'Close', help: 'How to play', controls: 'Controls',
-    settings: 'Settings', solved: 'Solved!', revealed: 'Solution shown', code: 'Puzzle code',
+    settings: 'Settings', contents: 'Contents', solved: 'Solved!', revealed: 'Solution shown', code: 'Puzzle code',
     revealedText: 'The answer is on the board. Try another puzzle whenever you like.', copied: 'Copied',
     manual: 'Press Ctrl+C (or long-press) to copy', hapticsNote: 'Works on some Android phones.',
-    copyCode: 'Copy save code', pasteCode: 'Paste save code', paste: 'Paste the save code here', load: 'Load',
-    loaded: 'Progress loaded', badCode: "That code didn't work. Check that all of it was copied.",
-    resetAsk: 'Reset all progress in this game? This cannot be undone.', reset: 'Reset',
+    resetAsk: 'Reset all progress in this game? This cannot be undone.', reset: 'Reset', example: 'For example',
     actions: Object.freeze({ undo: 'Undo', redo: 'Redo', hint: 'Hint', check: 'Check', restart: 'Restart', new: 'New puzzle',
-      settings: 'Settings', help: 'Help', copy: 'Copy result', next: 'Next puzzle' }),
+      mark: 'Mark', settings: 'Settings', help: 'Help', copy: 'Copy result', next: 'Next puzzle' }),
     rows: Object.freeze(ROWS_TEXT),
     moves: (n) => n + (n === 1 ? ' move' : ' moves'), hints: (n) => n + (n === 1 ? ' hint' : ' hints'), time: (t) => 'time ' + t,
     alt: (head, bits) => (head || 'Puzzle') + ': solved' + bits.map((b) => ', ' + b).join('') + '.',
@@ -2383,109 +2080,99 @@
     restart: 'M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5', hint: 'M9 18h6m-5 3h4m1-7c.2-1 .7-1.7 1.5-2.5a6 6 0 1 0-9 0c.8.8 1.3 1.5 1.5 2.5',
     check: 'm20 6-11 11-5-5', new: 'M12 5v14M5 12h14', settings: 'M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-8 2v4',
     help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3m0 4h.01', close: 'M18 6 6 18M6 6l12 12',
-    copy: 'M9 9h11v11H9zM5 15H4V4h11v1', next: 'M5 12h14m-6-6 6 6-6 6',
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1', next: 'M5 12h14m-6-6 6 6-6 6', menu: 'M4 7h16M4 12h16M4 17h10', mark: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
   };
-  const ACTIONS = ['undo', 'redo', 'hint', 'check', 'restart', 'new', 'settings', 'help'];
-  const ROWS = { sound: 0, volume: 0, motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], timer: 0, haptics: 0,
-    checking: ['off', 'rules', 'answer'], coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'],
-    transfer: 0, reset: 0 };
+  const ACTIONS = ['undo', 'redo', 'hint', 'check', 'restart', 'new', 'mark', 'settings', 'help'];
 
-  // ---- pure: share text. Spoiler-free: the game passes counts, a progress curve and glyph indexes, and shareLeaks guards grids
-  function clock(ms, long) { // the same output as PZ.feel.formatTime, so shell needs no feel
-    const s = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0, h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
-    if (long) return [[h, 'hour'], [m, 'minute'], [x, 'second']].filter(([n], i) => n || (i === 2 && !h && !m)).map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ');
-    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
-  }
-  const GLYPHS = { contrast: ['⬜', '\u{1F7E7}', '\u{1F7E6}', '⬛'], color: ['⬜', '\u{1F7E9}', '\u{1F7E8}', '⬛'] }, BARS = '▁▂▃▄▅▆▇█';
-  const LEAK = 'the grid shows the solution. Fix: share the shape of the solve (time, moves, hints, curve), not the cells';
-  function shareGrid(rows, { glyphs = 'contrast', solution } = {}) { // 'standard' (the colors pref value) means 'color'
-    const g = Array.isArray(glyphs) ? glyphs.map(String) : glyphs === 'contrast' ? GLYPHS.contrast : glyphs === 'color' || glyphs === 'standard' ? GLYPHS.color : null;
-    if (!g || !g.length) throw err('shareGrid', "glyphs must be 'color', 'contrast' or an array of strings", glyphs, RangeError);
-    if (!Array.isArray(rows) || !rows.every(Array.isArray)) throw err('shareGrid', 'rows must be an array of arrays', rows);
-    const out = rows.map((row) => row.map((i) => {
-      if (!Number.isInteger(i) || i < 0 || i >= g.length) throw err('shareGrid', 'each cell must index glyphs', i, RangeError);
-      return g[i];
-    }).join('')).join('\n');
-    if (solution != null && shareLeaks(rows, solution)) throw err('shareGrid', LEAK, 'a copy of the solution', RangeError);
-    return out;
-  }
-  const cells = (x) => (typeof x === 'string' ? [...x.replace(/\n/g, '')] : Array.isArray(x) ? x.flatMap((r) => (typeof r === 'string' ? [...r] : Array.isArray(r) ? r : [r])) : []);
-  function shareLeaks(grid, solution) { // compares cell by cell in reading order, so pass the grid and solution with one shape
-    const g = cells(grid), s = cells(solution), by = new Map(), all = new Map(), add = (m, k) => m.set(k, (m.get(k) || 0) + 1), top = (m) => Math.max(0, ...m.values());
-    if (!g.length || g.length !== s.length) return false;
-    g.forEach((x, i) => { const k = String(s[i]); add(by.get(String(x)) || by.set(String(x), new Map()).get(String(x)), k); add(all, k); });
-    let hit = 0;
-    for (const m of by.values()) hit += top(m);
-    const base = s.length - top(all); // cells a reader gets wrong by guessing the commonest value
-    return base > 0 && (s.length - hit) * 10 <= base; // the glyphs explain 90% or more of what the guess gets wrong
-  }
-  function shareCurve(v, { width = 8 } = {}) { // the last sample of each time slice, scaled to the largest (or to 1)
+  // ---- pure: share text. The shape of the solve (time, moves, hints, a light curve of progress), never its cells
+  const clock = (ms, long) => PZ.feel.formatTime(ms, { long });
+  const BARS = '▁▂▃▄▅▆▇█';
+  function samples(v, width) { // the last sample of each time slice, scaled to the largest (or to 1)
     if (!Array.isArray(v) || !v.every(Number.isFinite)) throw err('shareCurve', 'values must be an array of finite numbers', v);
     if (!Number.isInteger(width) || width < 1 || width > 30) throw err('shareCurve', 'width must be an integer from 1 to 30', width, RangeError);
     const n = Math.min(width, v.length), hi = v.reduce((a, x) => Math.max(a, x), 1);
-    return Array.from({ length: n }, (_, i) => BARS[Math.round(Math.max(0, v[Math.ceil((i + 1) * v.length / n) - 1]) / hi * 7)]).join('');
+    return Array.from({ length: n }, (_, i) => Math.max(0, v[Math.ceil((i + 1) * v.length / n) - 1]) / hi);
   }
-  const TOKENS = ['title', 'number', 'time', 'moves', 'hints', 'curve', 'grid', 'link'];
+  const shareCurve = (v, { width = 10 } = {}) => samples(v, width).map((x) => BARS[Math.round(x * 7)]).join('');
+  const TOKENS = ['title', 'number', 'time', 'moves', 'hints', 'curve', 'link'];
   function shareText(o = {}) {
     if (!o || typeof o !== 'object') throw err('shareText', 'options must be an object', o);
-    const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v));
+    if (o.grid != null) throw err('shareText', 'shares no grid since core 0.2; pass curve', 'grid');
+    const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v)), cv = Array.isArray(o.curve) ? o.curve : null;
     const v = { title: str(o.title), number: o.number == null ? '' : '#' + o.number, time: ok(o.time) ? clock(o.time) : '',
       moves: ok(o.moves) ? TEXT.moves(o.moves) : '', hints: o.hints > 0 ? TEXT.hints(o.hints) : '', link: str(o.link),
-      curve: Array.isArray(o.curve) ? shareCurve(o.curve) : str(o.curve), grid: Array.isArray(o.grid) ? shareGrid(o.grid, { glyphs: o.glyphs }) : str(o.grid) };
-    if (o.solution != null && v.grid && shareLeaks(Array.isArray(o.grid) ? o.grid : v.grid, o.solution)) { // owners see it in QA; viewers still share
-      v.grid = ''; console.error('PZ.shell.shareText: ' + LEAK); try { PZ.config.qa().errors.push('PZ.shell.shareText: ' + LEAK); } catch (e) { /* no config */ }
-    }
-    const tpl = o.template == null ? '{title} {number} · {time} · {moves} · {hints}\n{curve}\n{grid}' : String(o.template); // {link} opts in to a URL
+      curve: cv ? shareCurve(cv) : str(o.curve) };
+    const tpl = o.template == null ? '{title} {number} · {time} · {moves} · {hints}\n{curve}' : String(o.template); // {link} opts in to a URL
     const text = tpl.split('\n').map((line) => { // empty tokens drop their ' · ' separator, and their line if nothing is left
-      let gap = false; // lines without an empty token stay exactly as written (a grid of custom glyphs may hold spaces)
+      let gap = false; // lines without an empty token stay exactly as written
       const sub = line.replace(/\{(\w*)\}/g, (m, k) => { if (!TOKENS.includes(k)) throw err('shareText', 'unknown template token', m); gap = gap || !v[k]; return v[k]; });
       const out = gap ? sub.split(' · ').map((s) => s.trim()).filter(Boolean).join(' · ') : sub;
       return out || !gap ? out : null;
     }).filter((l) => l !== null).join('\n');
     const bits = [v.time && TEXT.time(clock(o.time, true)), v.moves, v.hints].filter(Boolean);
-    return { text, alt: TEXT.alt((v.title + ' ' + v.number).trim(), bits) }; // screen readers read every emoji aloud
+    return { text, alt: TEXT.alt((v.title + ' ' + v.number).trim(), bits), curve: cv ? samples(cv, 10) : [] }; // screen readers read every bar aloud
   }
 
-  // ---- CSS, injected once; game CSS is unlayered and always wins
-  const V = (n, f) => 'var(--pz-' + n + ',' + f + ')';
-  const INK = V('ink', 'CanvasText'), MUTED = V('ink-muted', 'CanvasText'), EDGE = V('edge', 'GrayText'), SURF = V('surface', 'Canvas');
-  const CSS = '@layer pz{:root:not([data-pz-mode]){color-scheme:light dark}[data-theme=light]:not([data-pz-mode]){color-scheme:light}' +
-    '[data-theme=dark]:not([data-pz-mode]){color-scheme:dark}html,body{height:100%}body{margin:0;background:' + V('bg', 'Canvas') +
-    ';color:' + INK + ';font:16px/1.45 ' + V('font', 'system-ui,sans-serif') + '}' +
-    '.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
-    '.pz-root{container:pz/inline-size;height:100%}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;margin:0 auto;display:grid;gap:8px;' +
-    'padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));' +
-    'grid-template:"head" auto "tools" auto "stage" minmax(0,1fr) "ctrl" auto "foot" auto/minmax(0,1fr)}' +
-    '.pz-head{grid-area:head;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}.pz-head h1{flex:1;margin:0;font:700 1.25rem/1.3 ' +
-    V('font-display', 'system-ui,sans-serif') + '}.pz-sub{order:3;flex-basis:100%;margin:0}.pz-sub,.pz-timer,.pz-foot,.pz-note,.pz-stats dt{color:' + MUTED +
-    '}.pz-timer{font-variant-numeric:tabular-nums}.pz-tools{grid-area:tools;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}' +
-    '.pz-tools:empty,.pz-ctrl:empty{display:none}.pz-tools .pz-lbl{display:none}' +
-    '.pz-stage{grid-area:stage;container-type:size;min-height:18rem;min-width:0;display:grid;place-items:center}.pz-stage>*{max-width:100%}' +
-    '.pz-stage>[data-pz-board]{width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,64px)),calc(100cqb * var(--pz-cols,1) / var(--pz-rows,1)))}' +
-    '.pz-ctrl{grid-area:ctrl;min-width:0}.pz-foot{grid-area:foot;font-size:.875rem}.pz-foot p{margin:0;min-height:1.45em}' +
-    '@container pz (min-width:480px){.pz-tools .pz-lbl{display:inline}}@container pz (min-width:900px){.pz-shell{column-gap:24px;' +
-    'grid-template:"head head" auto "stage tools" auto "stage ctrl" auto "stage foot" minmax(0,1fr)/minmax(0,1fr) minmax(16rem,22rem)}.pz-tools{justify-content:flex-start}}' +
-    '.pz-btn{box-sizing:border-box;min-width:' + V('target', '44px') + ';min-height:' + V('target', '44px') + ';display:inline-flex;align-items:center;' +
-    'justify-content:center;gap:6px;padding:0 12px;border:1px solid ' + EDGE + ';border-radius:' + V('radius-sm', '8px') + ';background:' + SURF +
-    ';color:' + INK + ';font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}.pz-btn.is-primary{border:2px solid ' + V('primary', 'ButtonText') +
-    ';background:' + V('primary', 'ButtonFace') + ';color:' + V('on-primary', 'ButtonText') + '}.pz-btn.is-danger{border:2px solid;color:' + V('bad', 'CanvasText') +
-    '}.pz-btn[aria-disabled=true]{opacity:.45;cursor:default}.pz-icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;' +
-    'stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :is(input,textarea):focus-visible{outline:' + V('focus-w', '3px') +
-    ' solid ' + V('focus', 'CanvasText') + ';outline-offset:2px}.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);' +
-    'overflow:auto;padding:20px;border:1px solid ' + EDGE + ';border-radius:' + V('radius', '14px') + ';background:' + SURF + ';color:' + INK +
-    '}.pz-dlg::backdrop{background:rgb(0 0 0/.5)}.pz-dlg.is-fallback{position:fixed;inset:0;z-index:100;margin:auto;height:fit-content;' +
-    'box-shadow:0 0 0 100vmax rgb(0 0 0/.5)}.pz-dlg h2{margin:0 0 12px;font-size:1.25rem}.pz-dlg h3{margin:16px 0 4px;font-size:1rem}' +
-    '.pz-dlg :is(p,ul,dl,pre){margin:0 0 12px}.pz-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}' +
-    '.pz-stats{display:flex;flex-wrap:wrap;gap:8px 24px}.pz-stats dt{font-size:.875rem}.pz-stats dd{margin:0;font:700 1.5rem/1.2 ' + V('font-num', 'system-ui') +
-    ';font-variant-numeric:tabular-nums}.pz-share{font:inherit;line-height:1.2;white-space:pre-wrap}.pz-dlg fieldset{border:0;margin:0 0 8px;padding:0}' +
-    '.pz-dlg legend{padding:0;font-weight:600}.pz-opt{display:flex;align-items:center;gap:12px;min-height:44px}.pz-opt.is-switch{justify-content:space-between;' +
-    'font-weight:600}.pz-opt input{width:24px;height:24px;margin:0;flex:none;accent-color:' + V('primary', 'auto') + '}.pz-opt input[type=range]{flex:1}' +
-    '.pz-note{margin:-4px 0 8px;font-size:.875rem}.pz-ta{box-sizing:border-box;width:100%;margin-top:4px;font:inherit;color:inherit;background:' +
-    V('bg', 'Canvas') + '}.pz-err{color:' + V('bad', 'CanvasText') + '}.pz-toast{position:fixed;z-index:200;left:50%;bottom:max(16px,env(safe-area-inset-bottom));' +
-    'transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;min-height:44px;' +
-    'padding:6px 8px 6px 16px;border-radius:' + V('radius-sm', '8px') + ';background:' + INK + ';color:' + V('bg', 'Canvas') + ';box-shadow:0 4px 16px rgb(0 0 0/.3)}' +
-    '.pz-toast[data-tone=ok]{border-left:6px solid ' + V('ok', 'Canvas') + '}.pz-toast[data-tone=warn]{border-left:6px solid ' + V('warn', 'Canvas') + '}' +
-    '@media (forced-colors:active){.pz-toast{border:2px solid}}}';
+  // ---- CSS through PZ.input.style ($name is var(--pz-name, a system colour)); game CSS is unlayered and always wins
+  const W = '.pz-dlg[data-pz-dialog=win]', SH = '.pz-dlg:is([data-pz-dialog=win],.is-sheet)', R = '.pz-root[data-pz-density=';
+  const CSS = ':root:not([data-pz-mode]){color-scheme:light dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
+    '.pz-root{container:pz/inline-size;min-height:100%;--pz-lap:52px;--pz-chrome:370px}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;' +
+    'margin:0 auto;display:grid;align-content:start;padding:0 16px 8px;grid-template:"band" "stage" "lede" "meter" "cap" "tools" "ctrl" "side" "foot"/minmax(0,1fr)}' +
+    '.pz-l,.pz-r{display:contents}' +
+    // the band: full bleed; the board overlaps its foot by --pz-lap; .pz-art holds a world's motif
+    '.pz-band{grid-area:band;position:relative;z-index:0;isolation:isolate;margin:0 -16px;padding:6px 16px calc(var(--pz-lap,52px) + 16px);background:$band;' +
+    'color:$on-band;text-align:center;box-shadow:0 0 0 100vmax $band;clip-path:inset(0 -100vmax)}.pz-art{position:absolute;inset:0;z-index:-1;overflow:hidden;' +
+    'pointer-events:none;color:$art}.pz-mast{display:flex;align-items:center;justify-content:space-between;min-height:44px}.pz-mark{display:flex;gap:7px;' +
+    'align-items:center;font-weight:700;font-size:15px}.pz-head{display:flex;flex-direction:column;align-items:center}.pz-head h1{margin:0;max-width:16ch;' +
+    'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub{order:-1;margin:0 0 4px;' +
+    'font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
+    'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none;outline-color:$on-band}' +
+    '.pz-stage{grid-area:stage;container-type:inline-size;min-width:0;margin-top:calc(-1 * var(--pz-lap,52px));position:relative;z-index:1}' +
+    '.pz-grid{--pz-fit:clamp(44px,calc((100svh - var(--pz-chrome,370px)) / var(--pz-rows,5)),76px)}.pz-lede{grid-area:lede}' +
+    // the meter (light, not a score), the caption (status and toasts), tools, controls, the side column
+    '.pz-meter{grid-area:meter;display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,34rem);margin:14px auto 0}' +
+    '.pz-scale{flex:1;position:relative;height:10px;border-radius:5px;background:$well;overflow:hidden}.pz-scale::after{content:"";position:absolute;inset:0;' +
+    'background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 1px),$tick 0 10%)}.pz-scale>i{position:absolute;inset:0;background:$accent;transform-origin:0;' +
+    'transform:scaleX(var(--pz-m,0));transition:transform .45s $ease}.pz-meter:not(.is-on) .pz-scale,.pz-root :is(.pz-lede,.pz-side,.pz-tools,.pz-ctrl,.pz-hook,.pz-sub):empty{display:none}' +
+    '.pz-read{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.pz-timer{margin-left:10px;color:$ink-muted}' +
+    '.pz-cap{grid-area:cap;display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 0;max-width:34rem;text-align:center;font-size:15px}' +
+    '.pz-cap [hidden]{display:none}.pz-cap p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.pz-tools{grid-area:tools;display:flex;flex-wrap:wrap;' +
+    'justify-content:center;gap:6px;margin-top:6px}.pz-lbl{display:none}.pz-ctrl{grid-area:ctrl;min-width:0}.pz-side{grid-area:side;margin-top:20px}' +
+    '.pz-foot{grid-area:foot;margin:20px 0 8px;text-align:center;font-size:14px;color:$ink-muted}.pz-foot p{margin:0}@container pz (min-width:480px){.pz-lbl{display:inline}}' +
+    // buttons: the keycap travel is .is-down (PZ.input.press), the spring brings it back
+    '.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;' +
+    'padding:0 12px;border:1px solid $line;border-radius:12px;background:$surface;color:$ink;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;' +
+    'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$band;color:$on-band}.pz-btn.is-danger{border:2px solid;color:$bad}' +
+    '.pz-btn[aria-pressed=true]{background:$ink;color:$bg}.pz-btn[aria-disabled=true]{opacity:.45;cursor:default}.pz-ico{padding:0}.pz-icon{width:24px;height:24px;' +
+    'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}' +
+    // dialogs: one 150 ms entry (opacity and an 8 px rise) on the box only; a closing box fades as a still copy (a crossfade)
+    '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
+    'background:$surface;color:$ink;box-shadow:0 24px 60px -20px #0008;animation:pz-in .15s $ease}@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}' +
+    '.pz-dlg::backdrop{background:#0a080e6b}.pz-ghost{position:fixed;margin:0;animation:none}' +
+    '.pz-dlg h2{margin:0 0 12px;font:800 24px/1.15 $font-display;font-stretch:80%}.pz-dlg :is(p,ul,dl,figure,fieldset){margin:0 0 12px}' +
+    '.pz-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.pz-dlg>.pz-acts{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:10px 22px 22px;background:$surface}' +
+    '.pz-stats{display:flex;flex-wrap:wrap;gap:6px 22px}.pz-stats dd{margin:0;font:800 22px/1.1 $font-num;font-variant-numeric:tabular-nums}' +
+    '.pz-share{display:none}.pz-dlg fieldset{border:0;padding:0}.pz-dlg legend{padding:0;font-weight:600}.pz-opt{display:flex;align-items:center;gap:12px;min-height:44px}' +
+    '.pz-opt.is-switch{justify-content:space-between;font-weight:600}.pz-opt input{width:24px;height:24px;margin:0;accent-color:$band}' +
+    '.pz-ta{box-sizing:border-box;width:100%;font:inherit;color:inherit;background:$bg}.pz-err{color:$bad}' +
+    // the Contents (a table of contents with dotted leaders), its colophon, and the card's kicker, line and light curve
+    '.pz-toc{list-style:none;padding:0}.pz-toc button{display:flex;align-items:baseline;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;' +
+    'color:inherit;font:500 17px $font;text-align:left;cursor:pointer}.pz-toc button::after{content:"";order:2;flex:1;border-bottom:2px dotted $line}' +
+    '.pz-toc small{order:3;font-size:14px}.pz-toc [aria-disabled],.pz-toc small,.pz-colo,.pz-kick,.pz-note,.pz-stats dt{color:$ink-muted}.pz-colo{padding-top:10px;' +
+    'border-top:1px solid $line;font-size:13px}.pz-kick{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}' +
+    '.pz-line{font:italic 17px/1.4 $font-voice}.pz-curve{display:block;width:100%;height:auto;margin:0 0 10px;border-radius:12px}' +
+    '.pz-example{display:flex;gap:14px;align-items:center}.pz-example>:first-child{flex:none;width:96px}' +
+    // phones: the card is a bottom sheet with no veil, so the solved board stays in view; wide: a side panel
+    '@media (max-width:1179px){' + SH + '{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px;max-height:min(46svh,330px)}' +
+    SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}}' +
+    '@container pz (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
+    '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}.pz-r>*{margin:0;justify-content:flex-start;text-align:left}}' +
+    '@media (min-width:1180px){.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
+    // density (C8), chosen on every resize: compact and min give the board the height
+    R + 'compact]{--pz-lap:44px}' + R + 'compact] h1{font-size:clamp(34px,10vw,56px)}' + R + 'min]{--pz-lap:36px;--pz-chrome:330px}' + R + 'min] .pz-band{padding-top:0}' +
+    R + 'min] h1{font-size:clamp(28px,8.5vw,40px)}' + R + 'min] :is(.pz-sub,.pz-hook){display:none}' +
+    '[data-pz-motion=reduce] *{transition-duration:0s!important;animation:none!important}' +
+    '@media (forced-colors:active){.pz-band{border-bottom:1px solid}.pz-art{display:none}.pz-scale{border:1px solid}.pz-scale>i,.pz-btn[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}}';
 
   // ---- DOM helpers (called only from init, so loading stays node-safe)
   const D = () => globalThis.document;
@@ -2497,17 +2184,33 @@
     el.append(...kids.filter((k) => k != null && k !== ''));
     return el;
   }
-  function icon(name) {
-    const s = D().createElementNS(SVG, 'svg'), p = D().createElementNS(SVG, 'path');
-    for (const [k, v] of [['viewBox', '0 0 24 24'], ['class', 'pz-icon'], ['aria-hidden', 'true'], ['focusable', 'false']]) s.setAttribute(k, v);
-    p.setAttribute('d', PATHS[name] || name);
-    s.append(p);
+  function svg(box, cls, parts) { // parts: [tag, {attr: value}] built with createElementNS
+    const s = D().createElementNS(SVG, 'svg');
+    for (const [k, v] of [['viewBox', box], ['class', cls], ['aria-hidden', 'true'], ['focusable', 'false']]) s.setAttribute(k, v);
+    for (const [t, a] of parts) { const e = D().createElementNS(SVG, t); for (const k in a) e.setAttribute(k, a[k]); s.append(e); }
     return s;
+  }
+  const icon = (name) => svg('0 0 24 24', 'pz-icon', [['path', { d: PATHS[name] || name }]]);
+  function curveSvg(c) { // the light curve on the band colour: the solve's shape, never its cells
+    const d = 'M' + [0].concat(c).map((v, k) => k * (300 / Math.max(1, c.length)) + ' ' + (58 - v * 46).toFixed(1)).join('L');
+    return svg('0 0 300 64', 'pz-curve', [['rect', { width: 300, height: 64, style: 'fill:var(--pz-band,CanvasText)' }],
+      ['path', { d: d + 'L300 64L0 64Z', style: 'fill:var(--pz-art,GrayText);opacity:.5' }],
+      ['path', { d, style: 'fill:none;stroke:var(--pz-on-band,Canvas);stroke-width:2.5;stroke-linejoin:round' }]]);
   }
   function btn(label, action, cls, ic) { // icon buttons keep their name in aria-label and title when the label is hidden
     const b = h('button', { type: 'button', class: 'pz-btn' + (cls ? ' ' + cls : ''), 'data-pz-action': action });
     if (ic) { b.append(icon(ic), h('span', { class: 'pz-lbl' }, label)); b.setAttribute('aria-label', label); b.title = label; } else b.textContent = label;
     return b;
+  }
+  function countUp(el) { // a result figure counts up from zero in 500 ms ("1:05" as a time); reduced motion: as is
+    const t = el.textContent, m = /^(?:(\d+):(\d\d)|(\d+))$/.exec(t), to = m ? (m[3] ? +m[3] : m[1] * 60 + +m[2]) : 0;
+    if (!m || !to || still() || typeof requestAnimationFrame !== 'function') return;
+    const t0 = performance.now(), f = (now) => {
+      const k = Math.min(1, (now - t0) / 500), v = Math.round(to * (1 - (1 - k) ** 3));
+      el.textContent = k < 1 ? (m[3] ? String(v) : Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0')) : t;
+      if (k < 1) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
   }
   const stack = []; // open dialogs, newest last. While one is modal the page behind is inert, so speech goes into it.
   const mounted = new WeakMap(); // root -> destroy() of the shell in it: a second init on that root replaces it cleanly
@@ -2528,63 +2231,84 @@
     const tools = (o.toolbar || ['undo', 'redo', 'restart', 'settings', 'help']).map((t) => {
       if (typeof t === 'string') {
         if (!ACTIONS.includes(t)) throw err('init', 'unknown toolbar action', t, RangeError);
-        if (['hint', 'check', 'new'].includes(t) && !isFn(on[t])) throw err('init', 'toolbar "' + t + '" needs on.' + t, on[t]);
+        if (['hint', 'check', 'new', 'mark'].includes(t) && !isFn(on[t])) throw err('init', 'toolbar "' + t + '" needs on.' + t, on[t]);
         return { action: t, label: T.actions[t], icon: t };
       }
       if (!t || !/^[a-z][\w-]*$/i.test(t.action) || typeof t.label !== 'string' || !isFn(t.run)) throw err('init', 'a custom toolbar button needs {action, label, run}', t && t.action);
       return t;
     });
-    const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).slice();
+    const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).filter((r) => r !== 'volume'); // the volume row went in 0.2
     const canBuzz = typeof navigator === 'object' && navigator && isFn(navigator.vibrate) && pref('haptics', null) !== null;
-    if (canBuzz && !rows.some((r) => (r && r.name || r) === 'haptics')) { // after timer, else before transfer and reset, else last
+    if (canBuzz && !rows.some((r) => (r && r.name || r) === 'haptics')) { // before transfer and reset, else last
       const end = rows.findIndex((r) => r === 'transfer' || r === 'reset');
-      rows.splice(rows.indexOf('timer') + 1 || (end < 0 ? rows.length : end), 0, 'haptics');
+      rows.splice(end < 0 ? rows.length : end, 0, 'haptics');
     }
     for (const r of rows) {
       const name = typeof r === 'string' ? r : r && r.name;
-      if (typeof r === 'string' ? !Object.keys(ROWS).includes(r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
+      if (typeof r === 'string' ? !Object.keys(ROWS_TEXT).includes(r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
       if (r === 'transfer' && !(isFn(on.exportCode) && isFn(on.importCode))) throw err('init', 'the transfer row needs on.exportCode and on.importCode', on.exportCode);
       if (r === 'reset' && !isFn(on.reset)) throw err('init', 'the reset row needs on.reset', on.reset);
       if (prefs && r !== 'transfer' && r !== 'reset') prefs.get(name); // an unknown pref throws its TypeError now, not in a click
     }
 
-    // ---- layout: header, toolbar, stage, controls, footer; one column, two from 900 px (container queries)
+    // ---- layout: band, stage, lede, meter, caption, tools, controls, side, footer; three columns from 1180 px
     if (mounted.has(root)) mounted.get(root)(); // init twice on one root: no leaked timer, key listener or subscriptions
-    if (!doc.querySelector('style[data-pz-css="shell"]')) { const st = h('style', { 'data-pz-css': 'shell' }); st.textContent = CSS; (doc.head || doc.body).append(st); }
+    PZ.input.style('shell', CSS, doc);
     const P = (tag, part, cls, a) => h(tag, Object.assign({ 'data-pz-part': part, class: cls }, a));
-    const title = P('h1', 'title'), sub = h('p', { class: 'pz-sub' }), timerEl = P('span', 'timer', 'pz-timer', { role: 'timer' });
-    const header = P('header', 'header', 'pz-head'), toolbar = P('div', 'toolbar', 'pz-tools', { role: 'group', 'aria-label': T.toolbar });
-    const stage = P('main', 'stage', 'pz-stage'), controls = P('div', 'controls', 'pz-ctrl'), status = P('p', 'status'), save = P('p', 'save');
-    header.append(title, timerEl, sub);
-    const shellEl = h('div', { class: 'pz-shell' }, header, toolbar, stage, controls, h('footer', { class: 'pz-foot' }, status, save));
+    const title = P('h1', 'title'), sub = h('p', { class: 'pz-sub' }), hook = P('p', 'hook', 'pz-hook'), timerEl = P('span', 'timer', 'pz-timer', { role: 'timer' });
+    const menuBtn = btn(T.contents, 'menu', 'pz-ico', 'menu'), mark = h('span', { class: 'pz-mark' }, svg('0 0 16 16', '', [
+      ['rect', { x: 0.75, y: 0.75, width: 14.5, height: 14.5, rx: 3, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 }], ['rect', { x: 8, y: 3, width: 5, height: 5, rx: 1, fill: 'currentColor' }]]), '@puzzle');
+    const art = h('div', { class: 'pz-art', 'aria-hidden': 'true' });
+    if (o.art && o.art.nodeType) art.append(o.art);
+    const header = P('header', 'header', 'pz-band', { 'aria-label': o.title }), toolbar = P('div', 'toolbar', 'pz-tools', { role: 'group', 'aria-label': T.toolbar });
+    header.append(art, h('div', { class: 'pz-mast' }, mark, menuBtn), h('div', { class: 'pz-head' }, sub, title), hook);
+    const stage = P('main', 'stage', 'pz-stage'), lede = P('div', 'lede', 'pz-lede'), controls = P('div', 'controls', 'pz-ctrl'), side = P('div', 'side', 'pz-side');
+    const status = P('p', 'status'), cap = P('p', 'toast', 'pz-toast', { hidden: true }), save = P('p', 'save'), bar = h('i'), readT = h('span'), meter = P('div', 'meter', 'pz-meter', { 'aria-label': null });
+    meter.append(h('div', { class: 'pz-scale', 'aria-hidden': 'true' }, bar), h('p', { class: 'pz-read' }, readT, timerEl));
+    const shellEl = h('div', { class: 'pz-shell' }, header, stage, lede, h('div', { class: 'pz-l' }, side),
+      h('div', { class: 'pz-r' }, meter, h('div', { class: 'pz-cap' }, status, cap), toolbar, controls, h('footer', { class: 'pz-foot' }, save)));
     root.classList.add('pz-root');
     root.replaceChildren(shellEl);
     const pressed = isFn(PZ.input.press) ? PZ.input.press(doc, { selector: '.pz-btn,[data-pz-press]' }) : null; // .is-down while held
-    let hist = null, unHist = noop, unStore = noop, toastEl = null, toastT = 0;
+    let hist = null, unHist = noop, unStore = noop, toastT = 0;
+    menuBtn.addEventListener('click', () => menu());
     for (const t of tools) {
       const b = btn(t.label, t.action, '', t.icon || (t.run ? null : t.action));
+      if (t.action === 'mark') b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => {
         if (b.getAttribute('aria-disabled') === 'true') return; // disabled with aria-disabled, so focus is never dropped
-        const a = t.action, H = hist;
-        const fn = t.run || (a === 'settings' ? settings : a === 'help' ? help : on[a] || (H && isFn(H[a]) ? () => H[a]() : null));
+        const a = t.action, H = hist, down = b.getAttribute('aria-pressed') === 'false';
+        if (a === 'mark') b.setAttribute('aria-pressed', String(down));
+        const fn = t.run || (a === 'settings' ? settings : a === 'help' ? help : a === 'mark' ? () => on.mark(down) : on[a] || (H && isFn(H[a]) ? () => H[a]() : null));
         const m = call(fn);
         if (typeof m === 'string' && m) announce(m);
       });
       toolbar.append(b);
     }
+    // the timer line: every 500 ms while the clock runs; it stops once the puzzle is solved and starts on the next input
+    let tick = 0;
     const showTimer = () => {
       timerEl.hidden = !timer || pref('timer', true) === false; // hidden only: the timer keeps running
       const t = timerEl.hidden ? '' : clock(call(() => timer.elapsed()));
-      if (t && timerEl.textContent !== t) timerEl.textContent = t;
+      if (timerEl.textContent !== t) timerEl.textContent = t;
+      if (timer && timer.completed && tick) { clearInterval(tick); tick = 0; }
     };
-    const tick = timer ? setInterval(showTimer, 500) : 0;
+    const wake = () => { if (timer && !tick && !timer.completed) tick = setInterval(showTimer, 500); };
     const unPrefs = prefs ? prefs.subscribe((k) => { if (k === 'timer') showTimer(); }) : noop;
     const onKey = (e) => { // '?' opens help, except in text fields, in dialogs, or when the board already used the key
       const t = e.target || {};
+      wake();
       if (e.key !== '?' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || stack.length || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       e.preventDefault(); help();
     };
     doc.addEventListener('keydown', onKey);
+    doc.addEventListener('pointerdown', wake, true);
+    // density (C8): full, compact or min from the room the board has; wide frames are always full
+    const fit = () => {
+      const w = root.clientWidth || 0, H = globalThis.innerHeight || 800, d = w >= 1180 || H >= 760 ? 'full' : H >= 640 ? 'compact' : 'min';
+      if (root.getAttribute('data-pz-density') !== d) root.setAttribute('data-pz-density', d);
+    };
+    if (isFn(globalThis.addEventListener)) globalThis.addEventListener('resize', fit);
 
     // ---- lines and announcements
     function say(text, p = 'polite') {
@@ -2594,7 +2318,14 @@
     }
     function setStatus(t) { status.textContent = t == null ? '' : String(t); }
     function announce(t, p) { say(t, p); setStatus(t); }
-    function setTitle(t, s) { title.textContent = String(t); if (s !== undefined) { sub.textContent = s || ''; sub.hidden = !s; } }
+    function setTitle(t, s) { title.textContent = String(t); header.setAttribute('aria-label', String(t)); if (s !== undefined) sub.textContent = s || ''; }
+    function setHook(t) { hook.textContent = t == null ? '' : String(t); }
+    function setMeter(p, text, spoken) { // p 0-1 warms the board toward the glow and fills the bar; text is the reading
+      const v = Math.min(1, Math.max(0, +p || 0)).toFixed(3);
+      meter.classList.add('is-on'); doc.documentElement.style.setProperty('--pz-p', v); bar.style.setProperty('--pz-m', v);
+      if (text != null) readT.textContent = String(text);
+      if (spoken) readT.setAttribute('aria-label', String(spoken)); else readT.removeAttribute('aria-label');
+    }
     function setEnabled(action, yes) {
       for (const b of toolbar.children) if (b.getAttribute('data-pz-action') === action) yes ? b.removeAttribute('aria-disabled') : b.setAttribute('aria-disabled', 'true');
     }
@@ -2602,7 +2333,7 @@
       if (H && !isFn(H.subscribe)) throw err('bindHistory', 'needs a PZ.state.history', H); // before the old binding ends
       unHist(); hist = H || null;
       if (!H) return noop;
-      const f = () => { setEnabled('undo', H.canUndo); setEnabled('redo', H.canRedo); setEnabled('restart', H.state !== H.initial); qa({ moves: H.moves }); };
+      const f = () => { setEnabled('undo', H.canUndo); setEnabled('redo', H.canRedo); setEnabled('restart', H.state !== H.initial); qa({ moves: H.moves }); wake(); };
       const u = H.subscribe(f), off = () => { u(); if (hist === H) hist = null; if (unHist === off) unHist = noop; };
       f();
       return (unHist = off);
@@ -2616,24 +2347,27 @@
       f();
       return (unStore = off);
     }
-    function hideToast() { // a toast button that had focus hands it back, so it never falls to <body>
-      clearTimeout(toastT);
-      if (toastEl) toastEl.remove();
-      toastEl = null;
-    }
-    function toast(text, { ms = 4000, tone = 'info', action } = {}) { // one at a time; never takes focus; nothing to press
+    function toast(text, { ms = 4000, tone = 'info' } = {}) { // in the caption line for ms, then the status comes back
       if (!['info', 'ok', 'warn'].includes(tone)) throw err('toast', "tone must be 'info', 'ok' or 'warn'", tone, RangeError);
-      if (action) throw err('toast', 'has no action button since core 0.2 (use ask or dialog)', action.label);
-      hideToast();
-      const el = toastEl = h('div', { class: 'pz-toast', 'data-pz-part': 'toast', 'data-tone': tone }, h('span', {}, String(text)));
-      const top = stack[stack.length - 1];
-      (top ? top.d : doc.body).append(el); // inside an open modal, or it would sit behind the backdrop
-      say(text);
-      const arm = () => { toastT = setTimeout(() => (el.matches(':hover') ? arm() : el === toastEl && hideToast()), ms); };
-      arm();
+      clearTimeout(toastT);
+      cap.textContent = String(text); cap.setAttribute('data-tone', tone); cap.hidden = !(status.hidden = true); say(text);
+      toastT = setTimeout(() => { cap.hidden = !(status.hidden = false); }, ms);
     }
 
-    // ---- dialogs: <dialog>.showModal(), else a role="dialog" box with a focus trap. Focus goes in and back to the opener.
+    // ---- dialogs: <dialog>.showModal() (it works in the viewer: probe-runtime #36). Focus goes in and back to the opener.
+    // Focus moves only after the player has acted on the page (the frame refuses focus without user activation).
+    const acted = () => { const u = typeof navigator === 'object' && navigator && navigator.userActivation; return !u || u.hasBeenActive !== false; };
+    function ghost(d) { // the closing box fades out as a still copy while the next one fades in: a crossfade, 120 ms
+      try {
+        if (still() || !d.isConnected || !isFn(d.animate)) return;
+        const r = d.getBoundingClientRect(), g = h('div', { class: d.className + ' pz-ghost', 'aria-hidden': 'true', inert: true });
+        g.append(...[...d.childNodes].map((n) => n.cloneNode(true)));
+        g.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+        Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        doc.body.append(g);
+        g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in' }).finished.then(() => g.remove(), () => g.remove());
+      } catch { /* a still frame: no crossfade */ }
+    }
     function modal(kind, head, fill, dismiss = null, dismissible = true) {
       return new Promise((resolve) => {
         const id = uid(), d = h('dialog', { class: 'pz-dlg', 'data-pz-dialog': kind, 'aria-labelledby': head ? id : null }), opener = doc.activeElement;
@@ -2645,27 +2379,17 @@
         function done(v) {
           const i = stack.indexOf(x);
           if (i < 0) return;
-          stack.splice(i, 1); x.off.forEach(call);
-          try { if (d.open && isFn(d.close)) d.close(); } catch (e) { /* removed below anyway */ }
+          stack.splice(i, 1); x.off.forEach(call); ghost(d);
+          try { if (d.open && isFn(d.close)) d.close(); } catch { /* removed below anyway */ }
           d.remove();
-          if (opener && opener.isConnected && isFn(opener.focus)) opener.focus();
+          if (opener && opener.isConnected && isFn(opener.focus) && acted()) opener.focus();
           resolve(v === undefined ? null : v);
         }
         d.addEventListener('cancel', (e) => { e.preventDefault(); if (dismissible) done(dismiss); }); // Escape
         d.addEventListener('close', () => done(dismiss));
         doc.body.append(d); stack.push(x);
-        let native = isFn(d.showModal);
-        try { if (native) d.showModal(); } catch (e) { native = false; }
-        if (!native) {
-          for (const [k, v] of [['role', 'dialog'], ['aria-modal', 'true'], ['open', '']]) d.setAttribute(k, v);
-          d.classList.add('is-fallback');
-          d.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { e.preventDefault(); if (dismissible) done(dismiss); return; }
-            const f = [...d.querySelectorAll('button,input,textarea,select,[href]')].filter((n) => !n.disabled), a = f[0], z = f[f.length - 1];
-            if (e.key === 'Tab' && f.length && (doc.activeElement === (e.shiftKey ? a : z) || !f.includes(doc.activeElement))) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
-          });
-        }
-        // focus() needs no user activation check: Chromium honours it in the frame, and a browser that refuses ignores it
+        try { d.showModal(); } catch { d.setAttribute('open', ''); } // no showModal: shown, not modal
+        if (!acted()) { try { PZ.config.qa().warnings.push('PZ.shell: a ' + kind + ' dialog opened before any player action. Fix: show it inline, or after a tap.'); } catch { /* no config */ } return; }
         const f = first || x.acts.querySelector('button');
         if (f) { f.focus(); if (f.tagName === 'TEXTAREA') f.select(); }
         if (head && d.scrollTop > 0) { const t = d.firstChild; t.tabIndex = -1; t.focus(); } // long content: start at the top (APG)
@@ -2678,10 +2402,11 @@
     const closeBtn = (x, v = null, label = T.close, cls = 'is-primary') => {
       const b = btn(label, 'close', cls); b.addEventListener('click', () => x.done(v)); x.acts.append(b); return b;
     };
-    function choose({ title, body, actions, dismissible = true } = {}, kind = 'custom', focus) {
+    function choose({ title, body, actions, dismissible = true, sheet } = {}, kind = 'custom', focus) {
       const acts = actions && actions.length ? actions : [{ label: T.close, value: null }];
       if (!Array.isArray(acts) || acts.some((a) => !a || typeof a.label !== 'string')) throw err('dialog', 'actions must be [{label, value}]', actions);
       return modal(kind, title, (x) => {
+        if (sheet) x.d.classList.add('is-sheet');
         fillBody(x.body, body);
         const bs = acts.map((a) => {
           const b = btn(a.label, null, a.danger ? 'is-danger' : a.primary ? 'is-primary' : '');
@@ -2698,8 +2423,9 @@
         'ask', danger ? 0 : 1).then((v) => v === true);
     }
     function help() {
-      const o2 = o.help || {};
+      const o2 = o.help || {}, ex = isFn(o2.example) ? call(o2.example) : o2.example;
       return modal('help', o2.title || T.help, (x) => {
+        if (ex && ex.nodeType) x.body.append(h('figure', { class: 'pz-example' }, ex, h('figcaption', {}, h('span', { class: 'pz-kick' }, T.example), h('br'), String(o2.caption || ''))));
         fillBody(x.body, o2.body);
         if (o2.controls !== false) {
           const lines = PZ.input.helpText(o2.controls && typeof o2.controls === 'object' ? o2.controls : {});
@@ -2708,6 +2434,24 @@
         return closeBtn(x);
       });
     }
+    function menu(items) { // the Contents: an editorial table of contents, then the colophon
+      const list = items || (isFn(o.menu) ? call(o.menu) : o.menu) || [{ label: T.help, run: help }, { label: T.settings, run: settings }];
+      let pick = null;
+      return modal('menu', o.title, (x) => {
+        let ul = null, first = null;
+        for (const it of list) {
+          if (!it) continue;
+          if (typeof it === 'string' || it.nodeType) { x.body.append(it.nodeType ? it : h('p', { class: 'pz-toc-h' }, it)); ul = null; continue; }
+          if (!ul) x.body.append(ul = h('ul', { class: 'pz-toc' }));
+          const b = h('button', { type: 'button', 'aria-disabled': it.off ? 'true' : null }, h('span', {}, String(it.label)), it.note != null ? h('small', {}, String(it.note)) : null);
+          b.addEventListener('click', () => { if (!it.off) { pick = it.run; x.done(null); } });
+          ul.append(h('li', {}, b)); first = first || (!it.off && b);
+        }
+        if (o.colophon) x.body.append(h('p', { class: 'pz-colo' }, String(o.colophon)));
+        const c = closeBtn(x, null, T.close, '');
+        return first || c;
+      }).then(() => pick && call(pick));
+    }
 
     // ---- settings: every row writes prefs at once and follows changes made elsewhere; no theme switch (the platform owns it)
     function settings() {
@@ -2715,17 +2459,13 @@
         const sync = [], resync = () => sync.forEach((f) => f());
         const put = (k, v) => { if (!prefs.set(k, v)) resync(); if (k === 'haptics' && v && PZ.feel) call(PZ.feel.haptic, 20); };
         for (const r of rows) {
-          if (r === 'story' && !PZ.story) continue; // no story block on this page: no Story row
+          if (!PZ[{ story: 'story', sound: 'sound', transfer: 'codes' }[r] || 'shell']) continue; // its block is not on this page: no row
           const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : [].concat(T.rows[name] || name);
-          const vals = own ? r.options && r.options.map((p) => p.value) : ROWS[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
+          const vals = own ? r.options && r.options.map((p) => p.value) : PZ.state.ENUM[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
           const nid = note ? uid() : null;
           let el;
-          if (name === 'transfer') {
-            const c = btn(T.copyCode, 'copy-code', ''), p = btn(T.pasteCode, 'paste-code', '');
-            c.addEventListener('click', () => { const code = call(on.exportCode); if (typeof code === 'string') copy(code, { button: c }); });
-            p.addEventListener('click', paste);
-            el = h('fieldset', {}, h('legend', {}, L[0]), h('div', { class: 'pz-acts' }, c, p));
-          } else if (name === 'reset') {
+          if (name === 'transfer') el = PZ.codes.row({ h, btn, uid, modal, closeBtn, copy, toast, say, call, on, T, label: L[0] });
+          else if (name === 'reset') {
             el = btn(L[0], 'reset', 'is-danger');
             el.addEventListener('click', () => ask(T.resetAsk, { title: L[0], ok: T.reset, danger: true }).then((yes) => { if (yes) { x.done(null); call(on.reset); } }));
           } else if (!prefs) continue;
@@ -2739,10 +2479,9 @@
               el.append(h('label', { class: 'pz-opt' }, inp, L[i + 1] == null ? String(v) : L[i + 1]));
             });
           } else {
-            const range = name === 'volume', inp = h('input', range ? { type: 'range', min: 0, max: 100, step: 5 } : { type: 'checkbox', role: 'switch' });
-            if (nid) inp.setAttribute('aria-describedby', nid);
-            inp.addEventListener(range ? 'input' : 'change', () => put(name, range ? inp.value / 100 : inp.checked));
-            sync.push(() => { if (range) inp.value = Math.round(pref(name, 0) * 100); else inp.checked = !!pref(name); });
+            const inp = h('input', { type: 'checkbox', role: 'switch', 'aria-describedby': nid });
+            inp.addEventListener('change', () => put(name, inp.checked));
+            sync.push(() => { inp.checked = !!pref(name); });
             el = h('label', { class: 'pz-opt is-switch' }, L[0], inp);
           }
           x.body.append(el);
@@ -2754,32 +2493,25 @@
         return x.body.querySelector('input,button');
       });
     }
-    function paste() {
-      return modal('custom', T.pasteCode, (x) => {
-        const id = uid(), bad = h('p', { class: 'pz-err', id: uid() }); // the error message describes the textarea
-        const ta = h('textarea', { id, rows: 4, class: 'pz-ta', spellcheck: 'false', autocomplete: 'off', 'aria-describedby': bad.id });
-        const load = btn(T.load, 'load', 'is-primary');
-        load.addEventListener('click', () => {
-          const r = call(on.importCode, ta.value.trim()); // true, or a message (string) saying why not
-          if (r === true) { x.done(true); toast(T.loaded, { tone: 'ok' }); } else { bad.textContent = typeof r === 'string' && r ? r : T.badCode; say(bad.textContent); }
-        });
-        x.body.append(h('label', { for: id }, T.paste), ta, bad);
-        closeBtn(x, false, T.cancel, '');
-        x.acts.append(load);
-        return ta;
-      });
-    }
-
-    // ---- win panel and copy
+    // ---- the result card (C2 §9): kicker, title, the story's line, the light curve, figures that count up, Next first.
+    // A bottom sheet on phones that never covers the solved board (the band scrolls away instead); a side panel when wide.
     function win(w = {}) {
       const rev = !!w.revealed, sh = rev || w.share == null ? null : typeof w.share === 'string' ? { text: w.share } : w.share;
       if (w.stats != null && !(Array.isArray(w.stats) && w.stats.every((s) => s && typeof s === 'object'))) throw err('win', 'stats must be an array of { label, value }', w.stats);
       if (w.next && !isFn(w.next.run)) throw err('win', 'next.run must be a function', w.next.run);
       if (sh && (typeof sh !== 'object' || sh.text == null)) throw err('win', 'share must be a string or shareText()\'s { text, alt }', sh);
       qa({ state: 'solved' });
+      const cv = rev ? null : Array.isArray(w.curve) ? w.curve : sh && Array.isArray(sh.curve) && sh.curve.length ? sh.curve : null;
       return modal('win', w.title || (rev ? T.revealed : T.solved), (x) => {
+        if (w.kicker) x.d.prepend(h('p', { class: 'pz-kick' }, String(w.kicker)));
         if (rev) x.body.append(h('p', {}, T.revealedText)); // a plain summary: no share, no celebration
-        if (w.stats && w.stats.length) x.body.append(h('dl', { class: 'pz-stats' }, ...w.stats.map((s) => h('div', {}, h('dt', {}, String(s.label)), h('dd', {}, String(s.value))))));
+        if (w.line) x.body.append(h('p', { class: 'pz-line' }, String(w.line)));
+        fillBody(x.body, w.body);
+        if (cv) x.body.append(curveSvg(cv));
+        if (w.stats && w.stats.length) {
+          const dl = h('dl', { class: 'pz-stats' }, ...w.stats.map((s) => h('div', {}, h('dt', {}, String(s.label)), h('dd', {}, String(s.value)))));
+          x.body.append(dl); dl.querySelectorAll('dd').forEach(countUp);
+        }
         if (w.code) x.body.append(h('p', {}, T.code + ': ', h('strong', {}, String(w.code))));
         if (sh) x.body.append(h('pre', { class: 'pz-share', 'aria-hidden': 'true' }, String(sh.text)), h('p', { class: 'pz-sr' }, String(sh.alt || sh.text)));
         let first = closeBtn(x, 'close', T.close, '');
@@ -2789,6 +2521,12 @@
           x.acts.append(b);
         }
         if (w.next) { first = closeBtn(x, 'next', String(w.next.label || T.actions.next)); first.setAttribute('data-pz-action', 'next'); }
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { // scroll the band away, never over the board
+          try {
+            const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 8, b.top - 4);
+            if (c.left < b.right && c.right > b.left && dy > 0) globalThis.scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' });
+          } catch { /* no layout */ }
+        });
         return first;
       }, 'close').then((v) => { // the next puzzle is not solved: QA sees 'playing' before next.run builds it
         if (v === 'next' && w.next) { qa({ state: 'playing' }); call(w.next.run); }
@@ -2813,29 +2551,31 @@
       });
     }
     function manual(s, button) { // a read-only textarea with the text selected: under the dialog's buttons, else in a dialog
-      const box = () => { const id = uid(); return h('div', { class: 'pz-copy' }, h('label', { for: id }, T.manual), h('textarea', { id, readonly: true, rows: 4, class: 'pz-ta' })); };
-      const at = button && button.isConnected && button.closest('.pz-acts');
-      if (!at) return modal('custom', T.actions.copy, (x) => { const w = box(); x.body.append(w); closeBtn(x); const ta = w.lastChild; ta.value = s; return ta; });
-      let w = at.nextElementSibling;
-      if (!w || !w.classList.contains('pz-copy')) { w = box(); at.after(w); }
-      const ta = w.lastChild;
-      ta.value = s; ta.focus(); ta.select();
+      const at = button && button.isConnected && button.closest('.pz-acts'), id = uid(), was = at && at.nextElementSibling;
+      const ta = h('textarea', { id, readonly: true, rows: 4, class: 'pz-ta' }), w = h('div', { class: 'pz-copy' }, h('label', { for: id }, T.manual), ta);
+      ta.value = s;
+      if (!at) return modal('custom', T.actions.copy, (x) => { x.body.append(w); closeBtn(x); return ta; });
+      if (was && was.classList.contains('pz-copy')) was.remove();
+      at.after(w); ta.focus(); ta.select();
     }
     function destroy() {
-      clearInterval(tick); unHist(); unStore(); unPrefs(); hideToast(); doc.removeEventListener('keydown', onKey); if (pressed) pressed.destroy();
+      clearInterval(tick); tick = 0; unHist(); unStore(); unPrefs(); clearTimeout(toastT); doc.removeEventListener('keydown', onKey); doc.removeEventListener('pointerdown', wake, true);
+      if (isFn(globalThis.removeEventListener)) globalThis.removeEventListener('resize', fit);
+      if (pressed) pressed.destroy();
       if (mounted.get(root) === destroy) mounted.delete(root);
       stack.slice().forEach((x) => x.done(null));
-      shellEl.remove(); root.classList.remove('pz-root');
+      shellEl.remove(); root.classList.remove('pz-root'); root.removeAttribute('data-pz-density');
     }
 
     setTitle(o.title, o.subtitle || '');
-    showTimer();
+    setHook(o.hook);
+    showTimer(); wake(); fit();
     if (o.store) bindStore(o.store);
     mounted.set(root, destroy);
-    const els = Object.freeze({ root, header, title, timer: timerEl, toolbar, stage, controls, status, save });
-    return Object.freeze({ els, setTitle, setEnabled, bindHistory, bindStore, setStatus, announce, toast, ask, dialog, help, settings, win, copy, destroy });
+    const els = Object.freeze({ root, header, band: header, title, hook, timer: timerEl, stage, lede, meter, toolbar, controls, side, status, save });
+    return Object.freeze({ els, setTitle, setHook, setMeter, setEnabled, bindHistory, bindStore, setStatus, announce, toast, ask, dialog, help, settings, menu, win, copy, destroy });
   }
 
-  PZ.shell = Object.freeze({ version: '0.2.0-pre', init, shareText, shareGrid, shareCurve, shareLeaks, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
+  PZ.shell = Object.freeze({ version: '0.3.0', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END CORE == */

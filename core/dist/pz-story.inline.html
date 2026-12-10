@@ -1,8 +1,8 @@
-<!-- @puzzle story block 0.2.0-pre (sha256:e6ce38cba9d76935). Only for pages whose CONFIG has a story: paste this block unchanged right after the pz-core block. -->
+<!-- @puzzle story block 0.2.0-pre (sha256:57519542e3e7eda2). Optional, only pages whose CONFIG has a story: paste this block unchanged after the pz-core block. -->
 <script id="pz-story">
-/*! == STORY pz-story 0.2.0-pre inline sha256:e6ce38cba9d76935 == Shared @puzzle story code. Do not edit; to upgrade, replace this whole block.
- * @puzzle story block 0.2.0-pre, built 2026-12-10. Module: story 0.2.0-pre. Optional: only pages whose CONFIG has a story
- * carry it, right after <script id="pz-core">. Contract: core/API.md §3.8; the module header lists its API. In-body comments are stripped; core/src has them.
+/*! == STORY pz-story 0.2.0-pre inline sha256:57519542e3e7eda2 == Shared @puzzle story code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle story block 0.2.0-pre, built dev. Module: story 0.2.0-pre. Optional: only pages whose CONFIG has a story
+ * carry it, after <script id="pz-core">. Contract: core/API.md §3.8; the module header lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
  */
@@ -13,13 +13,18 @@
  * API
  *   check(cfg, {content, triggers, keys(item, on), labels(item), reveals(item, key)}) -> {errors, warnings, mode}
  *   mode(cfgMode, pref, ok = true) -> 'full'|'short'|'off'   the viewer's Story setting can only lower CONFIG's mode
- *   run({story, item, app, prefs, ok, shell, show(beat), text}) -> {mode(), fire(on, key, {unlock}) -> Promise<beats>,
- *     seen(), journal(), reset()}   beat: {id, on, kind: 'card'|'inline'|'ending', text, parts, who, alt, log}
+ *   run({story, item, app, prefs, ok, shell, show(beat), kicker(beat), text}) -> {mode(), fire(on, key, {unlock}) ->
+ *     Promise<beats>, seen(), journal(), reset(), showJournal(), journalItem()}   beat: {id, on, kind: 'card'|'inline'|
+ *     'ending', text, parts, who, alt, log}. The default look: a card is an inline card under the board (never a modal,
+ *     never over the grid; Continue or Skip story, which sets the Story setting to short); an ending is a chapter card with
+ *     a drop cap; an inline note goes to the status line; "Story so far" is a dialog opened from the Contents.
+ *   look: prose(text) -> <div> of <p>; chapter(text) -> div.pz-chap; logbook(lines, {fresh}) -> ol.pz-log (i, ii, iii
+ *     in mono, the fresh line highlighted); roman(n); style(doc)
  *   beats(item, {on, key}, seen, mode); journal(item, seen, opened) -> [{id, text, log}]; markup('a ~~b~~') -> [{text, struck}]
  *   seal(payload, key, {subtle, bytes}) -> Promise<'v1:salt:iv:text'>; open(sealed, key, {subtle}) -> Promise<payload>
  *   norm(s) -> 'WAITINGROOM' (a seal key from the solution); TRIGGERS, CAPS, TEXT, version
  * Sealing is deterrence, not security: anyone who runs the solver can open a sealed ending.
- * Uses PZ.state (storage, prefs 'story'), PZ.shell (dialog, announce), PZ.config (qa, near) when loaded.
+ * Uses PZ.state (storage, prefs 'story'), PZ.shell (els.lede, dialog, toast, announce), PZ.input (style), PZ.config.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 (function (PZ) {
@@ -27,12 +32,14 @@
   if (PZ.story) { console.warn('PZ.story loaded twice; keeping the first copy'); return; }
   const G = globalThis, isFn = (f) => typeof f === 'function', isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), q = JSON.stringify;
   const err = (fn, what, got, E = TypeError) => new E('PZ.story.' + fn + ': ' + what + ' (got ' + String(got) + ')');
-  const qa = (m) => { console.error(m); try { PZ.config.qa().errors.push(m); } catch (e) { } };
+  const qa = (m) => { console.error(m); try { PZ.config.qa().errors.push(m); } catch { } };
   const TRIGGERS = Object.freeze({ start: 'card', unit: 'card', node: 'card', progress: 'inline', mistake: 'inline', hint: 'inline',
     idle: 'inline', return: 'inline', solved: 'ending', revealed: 'ending' });
   const CAPS = Object.freeze({ hook: [12, 70], intro: [40, 240], card: [60, 320], inline: [0, 90], ending: [80, 640], recap: [25, 160],
     log: [0, 92], alt: [0, 120], item: 450 });
-  const TEXT = Object.freeze({ skip: 'Skip story', continue: 'Continue', struck: 'crossed out:' });
+  const TEXT = Object.freeze({ skip: 'Skip story', continue: 'Continue', struck: 'crossed out:', story: 'Story', journal: 'Story so far',
+    empty: 'Nothing yet.', skipped: 'Story cards are off. They stay in Story so far; Settings turns them back on.',
+    of: (n, m) => n + ' of ' + m, plate: (n, m) => 'Plate ' + roman(n) + ' of ' + roman(m) });
   const okId = (v) => typeof v === 'string' && /^[a-z0-9-]{1,30}$/.test(v), MODES = ['off', 'short', 'full'], BEAT = ['id', 'on', 'key', 'who', 'text', 'sealed', 'alt', 'log', 'once'];
   const IDS = 'must be lowercase letters, digits and hyphens, 1 to 30 long. Fix: use an id such as ';
   const plain = (s) => String(s).replace(/~~/g, ''), chars = (s) => [...plain(s)].length, words = (s) => plain(s).split(/\s+/).filter(Boolean).length;
@@ -159,6 +166,37 @@
     return JSON.parse(new TextDecoder().decode(await sub(o).decrypt({ name: 'AES-GCM', iv: unb64(p[2]) }, k, unb64(p[3]))));
   }
 
+  const CSS = '.pz-card{margin:16px auto 0;max-width:34rem;padding:16px 20px;border-radius:18px;background:$surface;color:$ink;' +
+    'box-shadow:0 0 0 1px $line,0 18px 40px -30px #0006;animation:pz-in .15s $ease}.pz-card h2{margin:0 0 6px;font:600 22px/1.2 $font-voice}' +
+    '.pz-beat p,.pz-chap p{margin:0 0 10px;font:18px/1.5 $font-voice}.pz-chap p:first-of-type::first-letter{float:left;' +
+    'font:600 3.2em/.8 $font-voice;margin:.06em .08em 0 0}.pz-log{list-style:none;margin:0;padding:0;counter-reset:l}' +
+    '.pz-log li{counter-increment:l;display:grid;grid-template-columns:2.2em 1fr;padding:7px 0;border-bottom:1px solid $rule;' +
+    'font:italic 17px/1.4 $font-voice}.pz-log li::before{content:counter(l,lower-roman);font:500 12px/2 $font-mono;font-style:normal;' +
+    'color:$ink-muted}.pz-log s{text-decoration-thickness:2px}.pz-log li.is-new{background:linear-gradient(transparent 60%,$mark 60%)}' +
+    '@media (forced-colors:active){.pz-card{border:1px solid}.pz-log li.is-new{background:none;text-decoration:underline}}';
+  const style = (doc = G.document) => { if (PZ.input && PZ.input.style) PZ.input.style('story', CSS, doc); };
+  const roman = (n) => { let s = ''; for (const [v, r] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) for (; n >= v; n -= v) s += r; return s; };
+  const mk = (tag, cls, text) => { const e = G.document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function prose(text, T = TEXT) {
+    const el = mk('div');
+    for (const c of String(text).split(/\n\s*\n/)) {
+      const p = mk('p');
+      for (const x of markup(c)) {
+        if (!x.struck) { p.append(x.text); continue; }
+        const s = mk('s'); s.append(mk('span', 'pz-sr', T.struck + ' '), x.text); p.append(s);
+      }
+      el.append(p);
+    }
+    return el;
+  }
+  const chapter = (text) => { style(); const d = prose(text); d.className = 'pz-chap'; return d; };
+  function logbook(lines, { fresh = -1 } = {}) {
+    style();
+    const ol = mk('ol', 'pz-log');
+    [].concat(lines).forEach((t, i) => { const li = mk('li', i === fresh ? 'is-new' : ''); li.append(...prose(t).firstChild.childNodes); ol.append(li); });
+    return ol;
+  }
+
   function run(o = {}) {
     const st = isObj(o.story) ? o.story : null, it = isObj(o.item) ? o.item : {}, T = Object.assign({}, TEXT, o.text), sh = o.shell;
     const app = (st && st.serial && st.serial.id) || o.app, S = PZ.state && PZ.state.storage, id = String(it.id || 'x'), opened = {};
@@ -166,41 +204,55 @@
     if (o.show != null && !isFn(o.show)) throw err('run', 'show must be a function', o.show);
     const key = 'pz.' + app + '.story', today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
     let mem = null;
-    const rec = () => { try { const v = S ? JSON.parse(S.get(key)) : mem; if (isObj(v) && isObj(v.seen) && isObj(v.back)) return v; } catch (e) { } return { seen: {}, back: {} }; };
+    const rec = () => { try { const v = S ? JSON.parse(S.get(key)) : mem; if (isObj(v) && isObj(v.seen) && isObj(v.back)) return v; } catch { } return { seen: {}, back: {} }; };
     const put = (f) => { const r = rec(); f(r); if (S) S.set(key, q(r)); else mem = r; };
     const seen = () => [].concat(rec().seen[id] || []);
-    const now = () => { let p; try { p = o.prefs.get('story'); } catch (e) { } return mode(st && st.mode, p, o.ok !== false && !!st); };
-    let chain = Promise.resolve(), skip = false;
-    function para(text) {
-      const d = G.document, el = d.createElement('div');
-      for (const c of String(text).split(/\n\s*\n/)) {
-        const p = d.createElement('p');
-        for (const x of markup(c)) {
-          if (!x.struck) { p.append(x.text); continue; }
-          const s = d.createElement('s'), h = d.createElement('span');
-          h.className = 'pz-sr'; h.textContent = T.struck + ' '; s.append(h, x.text); p.append(s);
-        }
-        el.append(p);
-      }
-      return el;
+    const now = () => { let p; try { p = o.prefs.get('story'); } catch { } return mode(st && st.mode, p, o.ok !== false && !!st); };
+    let chain = Promise.resolve();
+    function card(b) {
+      const d = G.document, lede = sh.els && sh.els.lede, who = [].concat(st.cast || []).find((c) => c && c.id === b.who), end = b.kind === 'ending';
+      if (!lede) return sh.announce(plain(b.text));
+      style(d);
+      const el = mk('section', 'pz-card'), acts = mk('div', 'pz-acts'), k = isFn(o.kicker) && o.kicker(b), body = prose(b.text, T);
+      el.setAttribute('aria-label', who ? who.name : T.story); el.setAttribute('data-pz-beat', b.id);
+      if (k) el.append(mk('p', 'pz-kick', k));
+      if (who) el.append(mk('h2', '', who.name));
+      body.className = end ? 'pz-chap' : 'pz-beat'; el.append(body, acts);
+      const go = (v) => {
+        const had = el.contains(d.activeElement), cell = sh.els.stage && sh.els.stage.querySelector('[tabindex="0"]');
+        el.remove();
+        if (had && cell) cell.focus({ preventScroll: true });
+        if (v !== 'skip') return;
+        try { o.prefs.set('story', 'short'); } catch { }
+        if (isFn(sh.toast)) sh.toast(T.skipped);
+      };
+      const btn = (label, v, cls) => { const x = mk('button', 'pz-btn' + cls, label); x.type = 'button'; x.addEventListener('click', () => go(v)); acts.append(x); };
+      if (!end) btn(T.skip, 'skip', '');
+      btn(T.continue, 'go', ' is-primary');
+      const old = lede.querySelector('.pz-card');
+      if (old) old.replaceWith(el); else lede.append(el);
+      if (b.on !== 'start') sh.announce((who ? who.name + ': ' : '') + plain(b.text));
     }
-    function draw(b) {
-      if (o.show || !sh) return o.show && o.show(b);
-      if (b.kind === 'inline') return sh.announce(plain(b.text));
-      const who = [].concat(st.cast || []).find((c) => c && c.id === b.who);
-      return sh.dialog({ title: who ? who.name : undefined, body: para(b.text), actions: [{ label: T.skip, value: 'skip' }, { label: T.continue, value: 'go', primary: true }] })
-        .then((v) => { skip = v === 'skip'; });
+    const draw = (b) => (o.show || !sh ? o.show && o.show(b) : b.kind === 'inline' ? sh.announce(plain(b.text)) : card(b));
+    const cards = () => (it.beats || []).filter((b) => b && TRIGGERS[b.on] !== 'inline').length;
+    function showJournal() {
+      const body = mk('div', 'pz-beat'), list = journal(it, seen(), opened);
+      for (const e of list) {
+        const b = (it.beats || []).find((x) => x && x.id === e.id), k = b && isFn(o.kicker) && o.kicker(b);
+        if (k) body.append(mk('p', 'pz-kick', k));
+        body.append(...prose(e.text, T).childNodes);
+      }
+      if (!list.length) body.append(mk('p', 'pz-note', T.empty));
+      style(); return sh.dialog({ title: T.journal, body });
     }
     function fire(on, k, { unlock } = {}) {
       if (!TRIGGERS[on]) throw err('fire', 'unknown trigger', on, RangeError);
       const back = on === 'return', got = back && rec().back[id] === today ? [] : beats(it, { on, key: k }, back ? [] : seen(), now());
       if (!got.length) return Promise.resolve([]);
       put((r) => { if (back) r.back[id] = today; else r.seen[id] = [...new Set([].concat(r.seen[id] || [], got.map((b) => b.id)))]; });
-      skip = false;
       const out = chain.then(async () => {
         const shown = [];
         for (let b of got) {
-          if (skip) break;
           b = Object.assign({}, b);
           if (b.sealed) {
             try { Object.assign(b, await open(b.sealed, unlock, o)); opened[b.id] = { text: b.text, log: b.log || b.text }; }
@@ -215,10 +267,13 @@
       chain = out.catch(() => []);
       return out;
     }
-    return Object.freeze({ mode: now, fire, seen, journal: () => journal(it, seen(), opened), reset: () => put((r) => { delete r.seen[id]; delete r.back[id]; }) });
+    return Object.freeze({ mode: now, fire, seen, journal: () => journal(it, seen(), opened), showJournal,
+      journalItem: () => ({ label: T.journal, note: T.of(seen().filter((x) => (it.beats || []).some((b) => b && b.id === x && TRIGGERS[b.on] !== 'inline')).length, cards()), run: showJournal }),
+      reset: () => put((r) => { delete r.seen[id]; delete r.back[id]; }) });
   }
 
-  PZ.story = Object.freeze({ version: '0.2.0-pre', check, mode, run, beats, journal, markup, norm, seal, open, TRIGGERS, CAPS, TEXT });
+  PZ.story = Object.freeze({ version: '0.2.0-pre', check, mode, run, beats, journal, markup, norm, seal, open, prose, chapter, logbook, roman,
+    style, TRIGGERS, CAPS, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END STORY == */
 </script>
