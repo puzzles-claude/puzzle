@@ -1,0 +1,23 @@
+{
+  "name": "puzzle-qa-harness-probe",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Minimal QA harness proof for single-file HTML puzzle artifacts: Playwright, axe-core, fast-check, pixelmatch, pngjs.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test:gen": "node --test gen.test.js",
+    "qa": "node qa.js",
+    "test:visual": "playwright test",
+    "experiments": "node experiments.js",
+    "prepublish-check": "node pipeline.js"
+  },
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "fast-check": "4.11.0",
+    "pixelmatch": "7.1.0",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

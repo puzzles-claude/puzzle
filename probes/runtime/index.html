@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[probe] runtime</title>
+<meta name="claude:search" content="A test page that measures what the page runtime allows: loading a library and a web font from CDNs, browser storage, theme, screen size, frame rate, grid rendering speed, a worker, audio, clipboard and fullscreen. It shows a table of results, three small coloured 30 by 30 grids and buttons for the tests that need a click.">
+<link id="gf" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap">
+<style>
+/* VOICE: a plain lab sheet, results first.
+   IDEA: an instrument readout; every row is one measurement.
+   PICTURE: three identical 30x30 boards drawn three ways.
+   COLOUR and TYPE: neutral ground, green ok, red fail, amber waiting; Fredoka title (the font under test).
+   LAYOUT: title, buttons, boards, table, raw JSON; one column on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#16181d);--ink:light-dark(#1b1b1f,#ecebe6);--mut:light-dark(#5d5d66,#a3a3ad);--line:light-dark(#d9d6cc,#343842);--ok:light-dark(#11734b,#5fd49a);--bad:light-dark(#b3261e,#ff8a80);--wait:light-dark(#8a5a00,#f2c14e);--btn:light-dark(#ffffff,#23262e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:20px max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font:600 34px/1.05 Fredoka,system-ui,sans-serif;margin:0 0 6px}
+p{margin:4px 0}.mut{color:var(--mut);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{min-height:44px;padding:8px 14px;font:inherit;font-size:15px;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+button:hover{border-color:var(--mut)}button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}button:active{transform:translateY(1px)}
+button.done{border-color:var(--ok)}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
+figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+#boards:fullscreen{background:var(--bg);padding:16px;align-content:center}
+.board{display:block;width:100%;aspect-ratio:1;touch-action:none;border:1px solid var(--line);background:#20232b}
+#dom{display:grid;grid-template-columns:repeat(30,1fr);grid-template-rows:repeat(30,1fr)}
+#dom i{display:block}.k0{background:#20232b}.k1{background:#f25f5c}.k2{background:#ffe066}.k3{background:#3ec1d3}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
+td.v{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+td.n{text-align:right;white-space:nowrap}
+.s-ok{color:var(--ok);font-weight:600}.s-fail{color:var(--bad);font-weight:600}.s-wait{color:var(--wait);font-weight:600}.s-info{color:var(--mut);font-weight:600}
+textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:8px}
+@media(max-width:600px){h1{font-size:28px}th:nth-child(4),td:nth-child(4){display:none}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Runtime probe</h1>
+<p class="mut" id="fontline">The title uses Fredoka from Google Fonts if it loaded.</p>
+<p id="status">Running automatic tests…</p>
+<div class="btns">
+<button id="b-audio" type="button">Audio beep</button>
+<button id="b-clip" type="button">Copy text</button>
+<button id="b-full" type="button">Fullscreen</button>
+<button id="b-vib" type="button">Vibrate</button>
+<button id="b-open" type="button">window.open</button>
+<button id="b-confetti" type="button">Confetti</button>
+<button id="b-copyall" type="button">Copy results</button>
+</div>
+</header>
+<section class="band">
+<div class="boards" id="boards">
+<figure><div id="dom" class="board"></div><figcaption>DOM grid, 900 elements</figcaption></figure>
+<figure><svg id="svg" class="board" viewBox="0 0 30 30" shape-rendering="crispEdges"></svg><figcaption>SVG, 900 rects</figcaption></figure>
+<figure><canvas id="cvs" class="board"></canvas><figcaption>Canvas 2D (tap it: pointer test)</figcaption></figure>
+</div>
+</section>
+<section class="band">
+<div class="scroll"><table id="t"><thead><tr><th>Test</th><th>Result</th><th>Value</th><th>ms</th></tr></thead><tbody></tbody></table></div>
+<p class="mut">Raw results (window.__probe):</p>
+<textarea id="json" readonly aria-label="Raw results as JSON"></textarea>
+</section>
+<script>
+{
+const R = [];
+const P = window.__probe = { done: false, results: R, errors: [], csp: [], themeChanges: [], hashEvents: [], visibility: [], clicks: {}, t0: performance.now() };
+const $ = (s) => document.querySelector(s);
+const tb = $('#t tbody'), ta = $('#json');
+const round = (x) => typeof x === 'number' ? Math.round(x * 10) / 10 : x;
+const fmt = (v) => v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v);
+const err = (e) => (e && (e.name + ': ' + e.message)) || String(e);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+let dumpT = 0;
+function dump() { clearTimeout(dumpT); dumpT = setTimeout(() => { try { ta.value = JSON.stringify(P, null, 1); } catch (e) { ta.value = err(e); } }, 50); }
+function put(id, name, status, value, ms, note) {
+  let r = R.find((x) => x.id === id);
+  if (!r) { r = { id }; R.push(r); const tr = document.createElement('tr'); tr.id = 'r-' + id; tr.innerHTML = '<td></td><td></td><td class="v"></td><td class="n"></td>'; tb.appendChild(tr); }
+  Object.assign(r, { name, status, value, ms: ms == null ? null : round(ms), note: note || '' });
+  const c = document.getElementById('r-' + id).cells;
+  c[0].textContent = name; c[1].textContent = status; c[1].className = 's-' + status;
+  c[2].textContent = fmt(value) + (r.note ? '  (' + r.note + ')' : ''); c[3].textContent = r.ms == null ? '' : r.ms;
+  dump();
+}
+addEventListener('error', (e) => { P.errors.push({ msg: e.message, file: (e.filename || '').split('?')[0], line: e.lineno }); dump(); });
+addEventListener('unhandledrejection', (e) => { P.errors.push({ msg: 'unhandled: ' + err(e.reason) }); dump(); });
+let policySeen = false;
+document.addEventListener('securitypolicyviolation', (e) => {
+  P.csp.push({ blocked: e.blockedURI, directive: e.effectiveDirective || e.violatedDirective, disposition: e.disposition });
+  if (!policySeen) { policySeen = true; P.cspPolicy = e.originalPolicy; }
+  dump();
+});
+document.addEventListener('visibilitychange', () => { P.visibility.push({ t: round(performance.now()), state: document.visibilityState }); dump(); });
+addEventListener('hashchange', () => { P.hashEvents.push({ t: round(performance.now()), hash: location.hash }); dump(); });
+
+/* ---------- environment, theme, viewport (sync) ---------- */
+function envRow() {
+  let ref = ''; try { ref = document.referrer ? new URL(document.referrer).origin : ''; } catch (e) { ref = 'unparsable'; }
+  let framed = 'unknown'; try { framed = window.top !== window; } catch (e) { framed = 'top not readable'; }
+  const fp = document.featurePolicy && document.featurePolicy.allowedFeatures ? document.featurePolicy.allowedFeatures().sort() : 'no featurePolicy API';
+  P.allowedFeatures = fp;
+  const cl = window.claude; let clKeys = null; try { clKeys = cl ? Object.keys(cl).sort() : null; } catch (e) { clKeys = err(e); }
+  put('env', 'Environment', 'info', { ua: navigator.userAgent, origin: location.origin, path: location.pathname, queryLength: location.search.length, referrerOrigin: ref, framed, secure: isSecureContext, crossOriginIsolated: window.crossOriginIsolated, visibility: document.visibilityState, cores: navigator.hardwareConcurrency, deviceMemoryGB: navigator.deviceMemory ?? null, lang: navigator.language, windowClaude: cl ? typeof cl : 'absent', windowClaudeKeys: clKeys, hot: cl && cl.hot ? Object.keys(cl.hot).sort() : null, openIsNative: /\[native code\]/.test(Function.prototype.toString.call(window.open)) });
+  put('features', 'Permissions policy: allowed features', 'info', fp);
+}
+function themeRow() {
+  const mm = (q) => matchMedia(q).matches;
+  put('theme', 'data-theme and prefers-color-scheme', 'info', { dataTheme: document.documentElement.getAttribute('data-theme'), prefersDark: mm('(prefers-color-scheme: dark)'), prefersLight: mm('(prefers-color-scheme: light)'), reducedMotion: mm('(prefers-reduced-motion: reduce)'), contrastMore: mm('(prefers-contrast: more)'), bodyBg: getComputedStyle(document.body).backgroundColor, lightDarkSupported: CSS.supports('color', 'light-dark(#000,#fff)') }, null, P.themeChanges.length ? P.themeChanges.length + ' live changes seen' : '');
+}
+new MutationObserver((list) => { for (const m of list) P.themeChanges.push({ t: round(performance.now()), attr: m.attributeName, value: document.documentElement.getAttribute(m.attributeName) }); themeRow(); }).observe(document.documentElement, { attributes: true });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { P.themeChanges.push({ t: round(performance.now()), media: 'prefers-dark', value: e.matches }); themeRow(); });
+function viewRow() {
+  const vv = window.visualViewport;
+  put('viewport', 'Viewport size', 'info', { inner: [innerWidth, innerHeight], client: [document.documentElement.clientWidth, document.documentElement.clientHeight], visual: vv ? [round(vv.width), round(vv.height), round(vv.scale)] : null, screen: [screen.width, screen.height], orientation: screen.orientation ? screen.orientation.type : null });
+  put('dpr', 'devicePixelRatio', 'info', window.devicePixelRatio);
+}
+addEventListener('resize', viewRow);
+function pointerRow() {
+  const mm = (q) => matchMedia(q).matches;
+  put('pointer', 'Pointer Events support', 'PointerEvent' in window ? 'ok' : 'fail', { PointerEvent: 'PointerEvent' in window, maxTouchPoints: navigator.maxTouchPoints, coarse: mm('(pointer: coarse)'), fine: mm('(pointer: fine)'), hover: mm('(hover: hover)'), anyCoarse: mm('(any-pointer: coarse)'), touchEvents: 'ontouchstart' in window });
+  put('pointer-live', 'Pointer event on canvas board', 'wait', 'tap or click the canvas board');
+}
+function miscRow() {
+  put('vibrate', 'Vibration API', typeof navigator.vibrate === 'function' ? 'wait' : 'fail', { present: typeof navigator.vibrate === 'function' }, null, typeof navigator.vibrate === 'function' ? 'click Vibrate' : 'absent');
+  put('fullscreen', 'Fullscreen from a click', 'wait', { fullscreenEnabled: document.fullscreenEnabled ?? null, requestFullscreen: 'requestFullscreen' in Element.prototype, webkitRequestFullscreen: 'webkitRequestFullscreen' in Element.prototype }, null, 'click Fullscreen');
+  put('clipboard', 'clipboard.writeText from a click', 'wait', { api: !!(navigator.clipboard && navigator.clipboard.writeText), allowsClipboardWrite: document.featurePolicy ? document.featurePolicy.allowsFeature('clipboard-write') : null }, null, 'click Copy text');
+  put('open', 'window.open from a click', 'wait', null, null, 'click window.open');
+  const m = performance.memory;
+  put('memory', 'performance.memory', m ? 'info' : 'fail', m ? { usedMB: round(m.usedJSHeapSize / 1048576), totalMB: round(m.totalJSHeapSize / 1048576), limitMB: round(m.jsHeapSizeLimit / 1048576) } : 'absent');
+  let ev; try { ev = new Function('return 6*7')() === 42 ? 'allowed' : 'odd'; } catch (e) { ev = err(e); }
+  put('eval', 'new Function (unsafe-eval), extra', ev === 'allowed' ? 'ok' : 'fail', ev);
+}
+
+/* ---------- audio: context state before any click ---------- */
+let actx = null;
+try { const AC = window.AudioContext || window.webkitAudioContext; actx = AC ? new AC() : null; put('audio', 'Web Audio context', 'wait', { beforeClick: actx ? actx.state : 'no AudioContext', userActivation: navigator.userActivation ? navigator.userActivation.hasBeenActive : null }, null, 'click Audio beep'); }
+catch (e) { put('audio', 'Web Audio context', 'fail', { construct: err(e) }); }
+
+/* ---------- storage ---------- */
+function kv(store, name) {
+  const t0 = performance.now();
+  try {
+    const s = window[store]; if (!s) return put(name, store, 'fail', 'missing');
+    s.setItem('probe.runtime.v1.test', 'x'); const ok = s.getItem('probe.runtime.v1.test') === 'x'; s.removeItem('probe.runtime.v1.test');
+    const visits = (parseInt(s.getItem('probe.runtime.v1.visits') || '0', 10) || 0) + 1; s.setItem('probe.runtime.v1.visits', String(visits));
+    put(name, store, ok ? 'ok' : 'fail', { roundTrip: ok, visitsCounted: visits, keys: s.length }, performance.now() - t0);
+  } catch (e) { put(name, store, 'fail', err(e), performance.now() - t0); }
+}
+async function idb() {
+  const t0 = performance.now();
+  try {
+    if (!window.indexedDB) return put('idb', 'IndexedDB', 'fail', 'missing');
+    const db = await new Promise((res, rej) => { const q = indexedDB.open('probe-runtime', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); q.onblocked = () => rej(new Error('blocked')); setTimeout(() => rej(new Error('timeout 4s')), 4000); });
+    const tx = (mode) => db.transaction('kv', mode).objectStore('kv');
+    const prev = await new Promise((res, rej) => { const q = tx('readonly').get('visits'); q.onsuccess = () => res(q.result || 0); q.onerror = () => rej(q.error); });
+    await new Promise((res, rej) => { const q = tx('readwrite').put(prev + 1, 'visits'); q.onsuccess = res; q.onerror = () => rej(q.error); });
+    const back = await new Promise((res, rej) => { const q = tx('readonly').get('visits'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close();
+    put('idb', 'IndexedDB', back === prev + 1 ? 'ok' : 'fail', { roundTrip: back === prev + 1, visitsCounted: back }, performance.now() - t0);
+  } catch (e) { put('idb', 'IndexedDB', 'fail', err(e), performance.now() - t0); }
+  try {
+    if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); put('quota', 'navigator.storage.estimate', 'info', { quotaMB: round(e.quota / 1048576), usageKB: round(e.usage / 1024), persisted: navigator.storage.persisted ? await navigator.storage.persisted() : null }); }
+    else put('quota', 'navigator.storage.estimate', 'fail', 'absent');
+  } catch (e) { put('quota', 'navigator.storage.estimate', 'fail', err(e)); }
+}
+
+/* ---------- libraries and font ---------- */
+function loadScript(src, ms) {
+  return new Promise((res) => {
+    const s = document.createElement('script'); const t0 = performance.now(); let runErr = null;
+    const onErr = (e) => { if ((e.filename || '').startsWith(src)) { runErr = e.message; e.preventDefault(); } };
+    addEventListener('error', onErr);
+    const done = (ok, how) => { clearTimeout(tm); removeEventListener('error', onErr); const rt = performance.getEntriesByName(src)[0]; res({ ok, how, ms: performance.now() - t0, runErr, bytes: rt ? rt.transferSize || rt.encodedBodySize || null : null }); };
+    const tm = setTimeout(() => done(false, 'timeout 10s'), ms || 10000);
+    s.onload = () => done(true, 'load'); s.onerror = () => done(false, 'error event (blocked, offline or 404)');
+    s.crossOrigin = 'anonymous'; s.src = src; document.head.appendChild(s);
+  });
+}
+let confettiFn = null;
+async function libs() {
+  const CDNJS = 'https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.min.js';
+  const JSD = 'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.js';
+  let r = await loadScript(CDNJS);
+  put('lib-cdnjs-bare', 'cdnjs canvas-confetti 1.9.3, no shim', r.ok && !r.runErr ? 'ok' : 'fail', { loaded: r.ok, how: r.how, scriptError: r.runErr, bytes: r.bytes }, r.ms, 'cdnjs has only the CommonJS build');
+  window.module = { exports: {} };
+  r = await loadScript(CDNJS);
+  const f1 = window.module.exports; delete window.module;
+  put('lib-cdnjs', 'cdnjs canvas-confetti 1.9.3 with module shim', r.ok && typeof f1 === 'function' ? 'ok' : 'fail', { loaded: r.ok, how: r.how, scriptError: r.runErr, isFunction: typeof f1 === 'function', bytes: r.bytes }, r.ms);
+  if (typeof f1 === 'function') confettiFn = f1;
+  delete window.confetti;
+  r = await loadScript(JSD);
+  const f2 = window.confetti;
+  put('lib-jsdelivr', 'jsdelivr canvas-confetti 1.9.3 browser build', r.ok && typeof f2 === 'function' ? 'ok' : 'fail', { loaded: r.ok, how: r.how, scriptError: r.runErr, isFunction: typeof f2 === 'function', bytes: r.bytes }, r.ms);
+  if (typeof f2 === 'function') confettiFn = f2;
+  put('confetti', 'Confetti call from a click', confettiFn ? 'wait' : 'fail', confettiFn ? 'library ready' : 'no library loaded', null, confettiFn ? 'click Confetti' : '');
+}
+async function font() {
+  const t0 = performance.now(); const link = $('#gf');
+  const sheet = await new Promise((res) => { if (link.sheet) return res('loaded before script ran'); link.addEventListener('load', () => res('load event')); link.addEventListener('error', () => res('error event')); setTimeout(() => res('timeout 8s'), 8000); });
+  let faces = [];
+  try { faces = await Promise.race([document.fonts.load('600 20px Fredoka'), wait(6000).then(() => 'timeout')]); } catch (e) { faces = err(e); }
+  const fr = [...document.fonts].filter((f) => /Fredoka/.test(f.family)).map((f) => f.status);
+  const woff = performance.getEntriesByType('resource').filter((e) => e.name.includes('fonts.gstatic.com'));
+  const ok = Array.isArray(faces) && faces.length > 0 && fr.includes('loaded');
+  let widths = null; try { const c = document.createElement('canvas').getContext('2d'); const w = (f) => { c.font = f; return round(c.measureText('Puzzle 1234567890 Wq').width); }; widths = { fredoka: w('600 20px Fredoka, monospace'), fallback: w('600 20px monospace') }; } catch (e) { widths = err(e); }
+  put('font', 'Google Font (Fredoka 600) via <link>', ok ? 'ok' : 'fail', { stylesheet: sheet, facesLoaded: Array.isArray(faces) ? faces.length : faces, faceStatus: fr, gstaticFiles: woff.length, fontBytes: woff.reduce((a, e) => a + (e.transferSize || e.encodedBodySize || 0), 0) || null, measuredWidthPx: widths }, performance.now() - t0, 'widths differ = font really renders');
+}
+function remoteImg() {
+  return new Promise((res) => {
+    const t0 = performance.now(); const im = new Image(); const tm = setTimeout(() => done('timeout 6s'), 6000);
+    const done = (how) => { clearTimeout(tm); put('csp-img', 'Remote image (expected blocked), extra', how === 'load' ? 'fail' : 'ok', { result: how, violations: P.csp.length }, performance.now() - t0, 'ok = blocked as documented'); res(); };
+    im.onload = () => done('load'); im.onerror = () => done('error (blocked)'); im.src = 'https://example.com/probe.png';
+  });
+}
+async function wasm() {
+  try { const m = await WebAssembly.instantiate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); put('wasm', 'WebAssembly.instantiate, extra', 'ok', 'allowed: ' + typeof m.instance); }
+  catch (e) { put('wasm', 'WebAssembly.instantiate, extra', 'fail', err(e)); }
+}
+
+/* ---------- frame rate ---------- */
+function fps(ms) {
+  return new Promise((res) => {
+    let n = 0, t0 = null, last = 0, maxGap = 0, fin = false; const t00 = performance.now();
+    const end = (why) => { if (fin) return; fin = true; const s = ((last || performance.now()) - (t0 ?? t00)) / 1000; res({ frames: n, seconds: round(s), fps: s > 0 ? round(n / s) : 0, maxGapMs: round(maxGap), end: why }); };
+    const step = (t) => { if (fin) return; if (t0 === null) { t0 = t; last = t; } else { n++; maxGap = Math.max(maxGap, t - last); last = t; } if (t - t0 < ms) requestAnimationFrame(step); else end('3 s elapsed'); };
+    requestAnimationFrame(step); setTimeout(() => end('timer fallback: rAF stalled or throttled'), ms + 2500);
+  });
+}
+
+/* ---------- boards ---------- */
+const N = 30, NN = 900, COL = ['#20232b', '#f25f5c', '#ffe066', '#3ec1d3'];
+const st = new Uint8Array(NN); let seed = 12345;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+for (let i = 0; i < NN; i++) st[i] = Math.floor(rnd() * 4);
+const mutate = () => { const i = Math.floor(rnd() * NN); st[i] = (st[i] + 1) % 4; return i; };
+const dom = $('#dom'), svg = $('#svg'), cvs = $('#cvs');
+const domHTML = () => { let h = ''; for (let i = 0; i < NN; i++) h += '<i class="k' + st[i] + '"></i>'; return h; };
+const svgHTML = () => { let h = ''; for (let i = 0; i < NN; i++) h += '<rect x="' + (i % N) + '" y="' + ((i / N) | 0) + '" width="1" height="1" fill="' + COL[st[i]] + '"/>'; return h; };
+let ctx = null, cs = 1;
+function cvsSize() { const d = window.devicePixelRatio || 1; const w = Math.max(30, Math.round(cvs.clientWidth * d)); if (cvs.width !== w) { cvs.width = w; cvs.height = w; } cs = w / N; ctx = cvs.getContext('2d'); }
+const cvsCell = (i) => { ctx.fillStyle = COL[st[i]]; ctx.fillRect(Math.floor((i % N) * cs), Math.floor(((i / N) | 0) * cs), Math.ceil(cs), Math.ceil(cs)); };
+const cvsAll = () => { for (let i = 0; i < NN; i++) cvsCell(i); };
+const ways = {
+  dom: { full: () => { dom.innerHTML = domHTML(); }, one: (i) => { dom.children[i].className = 'k' + st[i]; }, flush: () => dom.offsetHeight },
+  svg: { full: () => { svg.innerHTML = svgHTML(); }, one: (i) => { svg.children[i].setAttribute('fill', COL[st[i]]); }, flush: () => document.body.offsetHeight },
+  canvas: { full: () => { cvsSize(); cvsAll(); }, one: (i) => cvsCell(i), flush: () => 0 }
+};
+async function board(name) {
+  const w = ways[name]; const r = {};
+  let t = performance.now(); w.full(); w.flush(); r.firstRenderMs = round(performance.now() - t);
+  await frame(); await frame(); r.firstToNextFramesMs = round(performance.now() - t);
+  t = performance.now(); for (let k = 0; k < 100; k++) { mutate(); w.full(); w.flush(); } r.full100Ms = round(performance.now() - t); r.perFullMs = round(r.full100Ms / 100);
+  t = performance.now(); for (let k = 0; k < 100; k++) { w.one(mutate()); w.flush(); } r.incr100Ms = round(performance.now() - t);
+  t = performance.now(); await frame(); r.nextFrameAfterMs = round(performance.now() - t);
+  if (name === 'canvas') r.backingPx = cvs.width;
+  put('board-' + name, '30x30 board: ' + (name === 'dom' ? 'DOM grid' : name === 'svg' ? 'SVG' : 'Canvas 2D'), 'info', r, r.firstRenderMs, 'full = rebuild all 900 cells, incr = change 1 cell; forced layout each step');
+}
+new ResizeObserver(() => { if (ctx) { cvsSize(); cvsAll(); } }).observe(cvs);
+cvs.addEventListener('pointerdown', (e) => {
+  const b = cvs.getBoundingClientRect(); const x = Math.floor((e.clientX - b.left) / b.width * N), y = Math.floor((e.clientY - b.top) / b.height * N);
+  if (x >= 0 && x < N && y >= 0 && y < N && ctx) { const i = y * N + x; st[i] = (st[i] + 1) % 4; cvsCell(i); }
+  put('pointer-live', 'Pointer event on canvas board', 'ok', { pointerType: e.pointerType, isPrimary: e.isPrimary, button: e.button, pressure: round(e.pressure), cell: [x, y] });
+});
+
+/* ---------- worker ---------- */
+async function worker() {
+  const code = 'onmessage=function(e){var t0=performance.now(),n=0,x=0;while(performance.now()-t0<e.data){for(var i=0;i<2000;i++)x+=Math.sqrt(i+n);n++}postMessage({n:n,ms:performance.now()-t0,x:x>0})};postMessage("ready")';
+  const t0 = performance.now(); let url = null, w = null;
+  try {
+    url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    w = new Worker(url);
+    const res = await new Promise((resolve, reject) => {
+      let tReady = null, frames = 0, counting = false;
+      const tick = () => { if (counting) { frames++; requestAnimationFrame(tick); } };
+      w.onerror = (e) => { e.preventDefault(); reject(new Error('worker error: ' + (e.message || 'blocked or failed to start'))); };
+      w.onmessage = (e) => {
+        if (e.data === 'ready') { tReady = performance.now(); counting = true; requestAnimationFrame(tick); w.postMessage(200); return; }
+        counting = false; resolve({ startupMs: round(tReady - t0), cpuMs: round(e.data.ms), loops: e.data.n, roundTripMs: round(performance.now() - tReady), mainFramesDuring: frames });
+      };
+      setTimeout(() => reject(new Error('timeout 6s')), 6000);
+    });
+    put('worker', 'Web Worker from blob: URL, 200 ms CPU task', 'ok', res, res.roundTripMs);
+  } catch (e) { put('worker', 'Web Worker from blob: URL, 200 ms CPU task', 'fail', err(e), performance.now() - t0); }
+  finally { if (w) w.terminate(); if (url) URL.revokeObjectURL(url); }
+}
+
+/* ---------- hash ---------- */
+async function hash() {
+  const initial = location.hash; const before = P.hashEvents.length; let wrote = null;
+  try { location.hash = 'probe-12'; wrote = location.hash; } catch (e) { wrote = err(e); }
+  await wait(300);
+  put('hash', 'location.hash read and write', wrote === '#probe-12' ? 'ok' : 'fail', { initial, afterWrite: wrote, hashchangeFired: P.hashEvents.length > before });
+}
+
+/* ---------- click-gated ---------- */
+const mark = (id) => { P.clicks[id] = true; const b = $('#b-' + id); if (b) b.classList.add('done'); };
+$('#b-audio').addEventListener('click', async () => {
+  mark('audio'); const t0 = performance.now(); const v = { beforeClick: P.results.find((r) => r.id === 'audio')?.value?.beforeClick };
+  try {
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); v.createdInClick = true; }
+    v.stateInClickBeforeResume = actx.state;
+    const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0.05; o.frequency.value = 660; o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.08);
+    await actx.resume(); v.afterResume = actx.state; v.resumeMs = round(performance.now() - t0);
+    await wait(250); v.currentTime = round(actx.currentTime); v.sampleRate = actx.sampleRate; v.baseLatency = actx.baseLatency ?? null;
+    put('audio', 'Web Audio context', v.afterResume === 'running' && v.currentTime > 0 ? 'ok' : 'fail', v);
+  } catch (e) { v.error = err(e); put('audio', 'Web Audio context', 'fail', v); }
+});
+$('#b-clip').addEventListener('click', async () => {
+  mark('clip'); const t0 = performance.now();
+  try { await navigator.clipboard.writeText('Runtime probe copy test ' + new Date().toLocaleTimeString()); put('clipboard', 'clipboard.writeText from a click', 'ok', 'resolved', performance.now() - t0); }
+  catch (e) { put('clipboard', 'clipboard.writeText from a click', 'fail', err(e), performance.now() - t0); }
+});
+$('#b-full').addEventListener('click', async () => {
+  mark('full'); const t0 = performance.now(); const el = $('#boards');
+  try {
+    const req = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : Promise.reject(new Error('no requestFullscreen'));
+    await req; const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    put('fullscreen', 'Fullscreen from a click', inFs ? 'ok' : 'fail', { resolved: true, fullscreenElement: inFs, enabled: document.fullscreenEnabled ?? null }, performance.now() - t0, 'exits after 1.5 s');
+    setTimeout(() => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, 1500);
+  } catch (e) { put('fullscreen', 'Fullscreen from a click', 'fail', { error: err(e), enabled: document.fullscreenEnabled ?? null }, performance.now() - t0); }
+});
+$('#b-vib').addEventListener('click', () => {
+  mark('vib');
+  try { const r = typeof navigator.vibrate === 'function' ? navigator.vibrate(30) : 'absent'; put('vibrate', 'Vibration API', r === true ? 'ok' : 'fail', { present: typeof navigator.vibrate === 'function', returned: r }); }
+  catch (e) { put('vibrate', 'Vibration API', 'fail', err(e)); }
+});
+$('#b-open').addEventListener('click', () => {
+  mark('open');
+  try { const w = window.open('https://example.com/', '_blank'); put('open', 'window.open from a click', w ? 'ok' : 'fail', { returned: w === null ? 'null' : typeof w }); if (w) setTimeout(() => { try { w.close(); } catch (e) {} }, 800); }
+  catch (e) { put('open', 'window.open from a click', 'fail', err(e)); }
+});
+$('#b-confetti').addEventListener('click', () => {
+  mark('confetti');
+  try { if (!confettiFn) throw new Error('no library loaded'); confettiFn({ particleCount: 80, spread: 70, origin: { y: 0.25 } }); put('confetti', 'Confetti call from a click', 'ok', 'called without error'); }
+  catch (e) { put('confetti', 'Confetti call from a click', 'fail', err(e)); }
+});
+$('#b-copyall').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(P, null, 1)); $('#status').textContent = 'Results copied. Paste them into the chat.'; }
+  catch (e) { ta.focus(); ta.select(); $('#status').textContent = 'Copy was refused (' + err(e) + '). The results text is selected below: copy it by hand.'; }
+});
+
+/* ---------- run ---------- */
+envRow(); themeRow(); viewRow(); pointerRow(); miscRow();
+kv('localStorage', 'ls'); kv('sessionStorage', 'ss');
+(async () => {
+  const net = Promise.all([libs().catch((e) => put('libs', 'library loading', 'fail', err(e))), font().catch((e) => put('font', 'Google Font', 'fail', err(e)))]);
+  await idb(); await wasm();
+  const f = await fps(3000);
+  put('fps', 'requestAnimationFrame rate over 3 s', f.fps >= 50 ? 'ok' : 'info', f, f.seconds * 1000);
+  for (const n of ['dom', 'svg', 'canvas']) { try { await board(n); } catch (e) { put('board-' + n, '30x30 board: ' + n, 'fail', err(e)); } }
+  await worker(); await remoteImg(); await net; await hash();
+  P.resources = performance.getEntriesByType('resource').filter((e) => !e.name.startsWith(location.origin) && !e.name.startsWith('blob:') && !e.name.startsWith('data:')).map((e) => { let u = e.name; try { const x = new URL(e.name); u = x.origin + x.pathname; } catch (_) {} return { url: u, type: e.initiatorType, bytes: e.transferSize || e.encodedBodySize || 0, ms: round(e.duration) }; });
+  put('resources', 'Outside resources fetched (resource timing)', 'info', P.resources.map((r) => r.url + ' [' + r.type + ', ' + r.bytes + ' B, ' + r.ms + ' ms]'));
+  const nav = performance.getEntriesByType('navigation')[0];
+  put('timing', 'Page timing', 'info', { domContentLoaded: nav ? round(nav.domContentLoadedEventEnd) : null, load: nav ? round(nav.loadEventEnd) : null, autoTestsDone: round(performance.now()) });
+  themeRow(); viewRow();
+  P.done = true; P.doneAt = round(performance.now());
+  $('#status').textContent = 'Automatic tests done in ' + Math.round(performance.now() - P.t0) + ' ms. Click each button for the click-only tests, then Copy results.';
+  dump();
+})();
+}
+</script>
+</body>
+</html>

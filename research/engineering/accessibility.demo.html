@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessible board demo</title>
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--a11y-fg); background: var(--page-bg, #f6f6f9); }
+  :root[data-theme=dark] { --page-bg: #121216; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --page-bg: #121216; } }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.4rem; margin: 0 0 8px; }
+  h2 { font-size: 1.1rem; margin: 24px 0 4px; }
+  p { margin: 4px 0 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; justify-content: center; }
+  button, select { font: inherit; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 8px;
+    border: 1px solid var(--a11y-line); background: var(--a11y-bg); color: var(--a11y-fg); }
+  button[aria-pressed=true] { background: var(--a11y-fill); color: var(--a11y-onfill); font-weight: 700; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--a11y-focus); outline-offset: 2px; }
+  .status { min-height: 1.5em; text-align: center; font-weight: 600; }
+  details { margin: 16px 0; }
+  label { display: inline-flex; gap: 8px; align-items: center; }
+  @media (forced-colors: active) { button[aria-pressed=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Accessible board demo</h1>
+
+  <h2 id="n-title">Number grid</h2>
+  <p id="n-help">Put 1 to 4 in every row, every column and every 2 by 2 box. Grey cells with bold numbers are given.
+    Keyboard: arrows move, type 1 to 4, Delete clears, R reads the row, C the column, G the box, S the progress, N jumps to the next empty cell.
+    Touch: tap a cell, then a number button.</p>
+  <div id="n-host"></div>
+  <div class="bar" role="group" aria-label="Number pad">
+    <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button>
+    <button type="button" data-v="3">3</button><button type="button" data-v="4">4</button>
+    <button type="button" data-v="clear">Clear</button>
+  </div>
+  <div class="bar">
+    <button type="button" id="n-undo">Undo</button><button type="button" id="n-redo">Redo</button>
+    <button type="button" id="n-check">Check</button>
+  </div>
+  <p class="status" id="n-status" aria-hidden="true"></p>
+
+  <h2 id="s-title">Shading sandbox</h2>
+  <p id="s-help">Shade cells by tapping them, or drag across several. Shift plus Enter, or Mark mode, puts a dot in a cell you know is empty.
+    Shift plus an arrow key shades while moving.</p>
+  <div class="bar"><button type="button" id="s-mode" aria-pressed="false">Mark mode</button></div>
+  <div id="s-host"></div>
+  <p class="status" id="s-status" aria-hidden="true"></p>
+
+  <details>
+    <summary>Reading options</summary>
+    <p><label>Cell position is spoken
+      <select id="opt-coords"><option value="after">after the value</option><option value="before">before the value</option><option value="none">not at all</option></select></label></p>
+    <p><label>Position style
+      <select id="opt-style"><option value="rc">row 3, column 5</option><option value="a1">E3</option></select></label></p>
+    <p><label>At the edge of the board
+      <select id="opt-edge"><option value="speech">say "Edge of board"</option><option value="sound">play a sound</option><option value="both">both</option><option value="none">nothing</option></select></label></p>
+  </details>
+</main>
+<script src="accessibility.grid.js"></script>
+<script>
+(function () {
+  'use strict';
+  // ---------- optional sound cue (player setting "At the edge of the board"). Speech stays the default:
+  // braille and muted players miss sounds. The AudioContext is made inside a key or click handler.
+  let cueCount = 0, actx = null;
+  function cueSound(name) {
+    cueCount++;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = name === 'edge' ? 220 : 660;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.09);
+    } catch (e) { /* no audio here: the setting still offers speech */ }
+  }
+
+  // ---------- Number grid (4x4, boxes 2x2). Original toy content for testing.
+  const SOL = [[1,2,3,4],[3,4,1,2],[2,1,4,3],[4,3,2,1]];
+  const GIVEN = [[1,0,0,4],[0,0,1,0],[0,1,0,0],[4,0,0,1]];
+  let grid = GIVEN.map((row) => row.slice());
+  let bad = new Set();
+  const undo = [], redo = [];
+  const empties = () => grid.flat().filter((v) => !v).length;
+  const nGrid = A11yGrid.create(document.getElementById('n-host'), {
+    rows: 4, cols: 4, label: 'Number grid, 4 by 4', describedBy: 'n-help',
+    values: ['1', '2', '3', '4'], tapAction: 'select', statusEl: document.getElementById('n-status'), pageRows: 2, onCue: cueSound,
+    cell(r, c) {
+      const v = grid[r][c], g = !!GIVEN[r][c], b = bad.has(r * 4 + c);
+      return { text: v ? String(v) : '', spoken: (v ? String(v) : 'blank') + (g ? ', given' : '') + (b ? ', wrong' : ''),
+        short: v ? String(v) : 'blank', given: g, bad: b, empty: !v };
+    },
+    onAction(r, c, name, value) {
+      if (GIVEN[r][c]) return 'Given cell, cannot change';
+      const next = name === 'value' ? +value : (name === 'clear' ? 0 : null);
+      if (next === null || next === grid[r][c]) return null;
+      undo.push(grid.map((row) => row.slice())); redo.length = 0;
+      grid[r][c] = next; bad.delete(r * 4 + c);
+      if (empties() === 0 && grid.every((row, i) => row.every((v, j) => v === SOL[i][j]))) return 'Solved. Every row, column and box is complete.';
+      return next ? next + ' placed' : 'Cleared';
+    },
+    commands: {
+      undo() { if (!undo.length) return 'Nothing to undo'; redo.push(grid); grid = undo.pop(); bad = new Set(); return 'Undone'; },
+      redo() { if (!redo.length) return 'Nothing to redo'; undo.push(grid); grid = redo.pop(); return 'Redone'; },
+      status() { return empties() + ' empty cells left'; },
+      readRegion(r, c) {
+        const r0 = r - r % 2, c0 = c - c % 2, vals = [];
+        for (let i = r0; i < r0 + 2; i++) for (let j = c0; j < c0 + 2; j++) vals.push(grid[i][j] || 'blank');
+        const missing = [1, 2, 3, 4].filter((n) => vals.indexOf(n) < 0);
+        return 'Box: ' + vals.join(', ') + '. Missing: ' + (missing.join(', ') || 'none');
+      },
+    },
+  });
+  document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.dataset.v;
+    nGrid.act(v === 'clear' ? 'clear' : 'value', v);
+  }));
+  document.getElementById('n-undo').addEventListener('click', () => nGrid.command('undo'));
+  document.getElementById('n-redo').addEventListener('click', () => nGrid.command('redo'));
+  document.getElementById('n-check').addEventListener('click', () => {
+    bad = new Set();
+    grid.forEach((row, r) => row.forEach((v, c) => { if (v && v !== SOL[r][c]) bad.add(r * 4 + c); }));
+    nGrid.refresh();
+    nGrid.announce(bad.size ? 'Not quite: ' + bad.size + (bad.size === 1 ? ' cell is' : ' cells are') + ' wrong. They are marked with a dashed border.'
+      : (empties() ? 'No mistakes so far. ' + empties() + ' empty cells left.' : 'Solved.'));
+  });
+
+  // ---------- Shading sandbox (5x5): drag-paint with tap alternative, secondary mark
+  const S = Array.from({ length: 5 }, () => Array(5).fill(0)); // 0 empty, 1 shaded, 2 dot
+  const sUndo = [];
+  const mode = document.getElementById('s-mode');
+  mode.addEventListener('click', () => mode.setAttribute('aria-pressed', String(mode.getAttribute('aria-pressed') !== 'true')));
+  const shaded = () => S.flat().filter((v) => v === 1).length;
+  const word = (v) => (v === 1 ? 'shaded' : v === 2 ? 'dot' : 'blank');
+  const sGrid = A11yGrid.create(document.getElementById('s-host'), {
+    rows: 5, cols: 5, label: 'Shading sandbox, 5 by 5', describedBy: 's-help', statusEl: document.getElementById('s-status'),
+    dragPaint: true, shiftPaint: true, secondaryOnRightClick: true, onCue: cueSound,
+    tapAction: () => (mode.getAttribute('aria-pressed') === 'true' ? 'secondary' : 'primary'),
+    cell(r, c) { const v = S[r][c]; return { text: v === 2 ? '•' : '', spoken: word(v), short: word(v), filled: v === 1, empty: v === 0 }; },
+    onAction(r, c, name) {
+      const before = S[r][c];
+      if (name === 'primary') S[r][c] = before === 1 ? 0 : 1;
+      else if (name === 'secondary') S[r][c] = before === 2 ? 0 : 2;
+      else if (name === 'clear') S[r][c] = 0;
+      else if (name === 'paint') S[r][c] = 1;
+      else return null;
+      if (S[r][c] === before) return null;
+      sUndo.push([[r, c, before]]);
+      return word(S[r][c]);
+    },
+    onStroke(list) {
+      const step = list.filter((p) => S[p.r][p.c] !== 1).map((p) => [p.r, p.c, S[p.r][p.c]]);
+      step.forEach(([r, c]) => { S[r][c] = 1; });
+      if (step.length) sUndo.push(step);
+      return step.length + ' cells shaded';
+    },
+    commands: {
+      undo() { const step = sUndo.pop(); if (!step) return 'Nothing to undo'; step.forEach(([r, c, v]) => { S[r][c] = v; }); return 'Undone'; },
+      status() { return shaded() + ' cells shaded'; },
+    },
+  });
+
+  // ---------- reading options apply to both boards and are remembered when storage works
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* in-memory only */ } } };
+  [['opt-coords', 'coords'], ['opt-style', 'coordStyle'], ['opt-edge', 'edge']].forEach(([id, name]) => {
+    const el = document.getElementById(id);
+    const saved = store.get('a11y.' + name);
+    if (saved) el.value = saved;
+    const apply = () => { nGrid.setOption(name, el.value); sGrid.setOption(name, el.value); store.set('a11y.' + name, el.value); };
+    el.addEventListener('change', apply);
+    apply();
+  });
+  window.__demo = { nGrid, sGrid, S, get grid() { return grid; }, get cues() { return cueCount; } };
+})();
+</script>
+</body>
+</html>

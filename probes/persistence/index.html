@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[probe] persistence</title>
+<meta name="claude:search" content="A developer test page that measures how a page saves and loads data: a per-person game save, a shared score table, a daily streak record, write conflicts, large documents and who the viewer is. It runs timed checks and shows a results table with pass or fail and milliseconds for each check. A diagnostics readout, not a game.">
+<style>
+/* VOICE: a plain lab readout, nothing decorative
+   IDEA: an instrument log sheet
+   PICTURE: the results table itself
+   COLOUR and TYPE: ink on paper, green for pass, red for fail; system UI and monospace values
+   LAYOUT: title, controls, status, table in a scroll wrapper, summary JSON */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#121416);--ink:light-dark(#16181b,#e8eaed);--mute:light-dark(#5b6168,#a0a7af);--line:light-dark(#d9dbd6,#2c3035);--ok:light-dark(#11703a,#5fd08f);--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#8a5a00,#f0c060);--btn:light-dark(#16181b,#e8eaed);--btnink:light-dark(#ffffff,#121416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+h1{font-size:26px;line-height:1.1;margin:0 0 6px}
+h2{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 12px;color:var(--mute);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 12px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--btn);background:var(--btn);color:var(--btnink);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:disabled{opacity:.5;cursor:progress}
+button:hover{filter:brightness(1.08)}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+#status{font-weight:600;color:var(--ink)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--bg)}
+td.v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;overflow-wrap:anywhere;max-width:48ch}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok);font-weight:600}.fail{color:var(--bad);font-weight:600}.info{color:var(--mute);font-weight:600}.warn{color:var(--warn);font-weight:600}
+pre{overflow-x:auto;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:320px;margin:0}
+@media (max-width:600px){.hide-s{display:none}td.v{max-width:26ch}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Persistence probe</h1>
+<p>Measures the artifact, db and user capabilities: saves, a shared score table, a daily streak, conflicts, size limits and timing. Read-only checks run at load. The buttons write test data.</p>
+<div class="bar">
+<button id="run" type="button">Run db and user suite</button>
+<button id="self" type="button" class="alt">Artifact self-save (publishes)</button>
+<button id="burst" type="button" class="alt">Burst test</button>
+<button id="copy" type="button" class="alt">Copy results JSON</button>
+</div>
+<p id="status">Starting…</p>
+<div class="scroll"><table><thead><tr><th>#</th><th>Test</th><th>Result</th><th>Value</th><th class="n">ms</th><th class="hide-s">Note</th></tr></thead><tbody id="rows"></tbody></table></div>
+<h2>Latency summary</h2>
+<pre id="json">{}</pre>
+<script>
+{
+const P = window.__probe = {done:false, bootDone:false, selfDone:false, burstDone:false, phase:"boot", status:"", results:[], lat:{}, meta:{}};
+const rows = document.getElementById("rows"), statusEl = document.getElementById("status"), jsonEl = document.getElementById("json");
+const now = () => performance.now();
+let seq = 0;
+function add(group, name, status, value, ms, note){
+  let v = value === undefined ? "" : (typeof value === "string" ? value : JSON.stringify(value));
+  if (v && v.length > 500) v = v.slice(0, 500) + "…";
+  const r = {i: ++seq, group, name, status, value: v, ms: ms == null ? null : Math.round(ms * 10) / 10, note: note || ""};
+  P.results.push(r);
+  const tr = document.createElement("tr");
+  const cells = [[r.i, ""], [group + ": " + name, ""], [status, status], [v, "v"], [r.ms == null ? "" : r.ms, "n"], [r.note, "hide-s"]];
+  for (const [text, cls] of cells){ const td = document.createElement("td"); td.textContent = String(text); if (cls) td.className = cls; tr.appendChild(td); }
+  rows.appendChild(tr);
+  jsonEl.textContent = JSON.stringify({phase: P.phase, done: P.done, lat: P.lat}, null, 1);
+  return r;
+}
+const setStatus = t => { statusEl.textContent = t; P.status = t; };
+function withTimeout(p, ms, label){ let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej({code: "probe_timeout", message: label + " gave no answer in " + ms + " ms"}), ms); })]).finally(() => clearTimeout(t)); }
+const errStr = e => !e ? String(e) : e.code ? e.code + ": " + String(e.message || "").slice(0, 200) : e.name ? e.name + ": " + String(e.message || "").slice(0, 200) : String(e).slice(0, 200);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function check(group, name, fn, note){
+  const t = now();
+  try { const out = (await withTimeout(Promise.resolve().then(fn), 20000, name)) || {}; return add(group, name, out.status || "ok", out.value, out.ms ?? (now() - t), out.note ?? note); }
+  catch (e){ return add(group, name, "fail", errStr(e), now() - t, note); }
+}
+async function expectReject(group, name, fn, wantCode){
+  const t = now();
+  try { await withTimeout(Promise.resolve().then(fn), 20000, name); return add(group, name, "fail", "resolved (no rejection)", now() - t, "expected " + wantCode); }
+  catch (e){ const got = e && (e.code || e.name); return add(group, name, got === wantCode ? "ok" : "warn", errStr(e), now() - t, "expected " + wantCode); }
+}
+function stats(a){ const s = [...a].sort((x, y) => x - y), L = s.length; const med = L % 2 ? s[(L - 1) / 2] : (s[L / 2 - 1] + s[L / 2]) / 2; const p95 = s[Math.min(L - 1, Math.ceil(0.95 * L) - 1)]; const f = x => Math.round(x * 10) / 10; return {n: L, median: f(med), p95: f(p95), min: f(s[0]), max: f(s[L - 1])}; }
+async function bench(group, name, reps, fn){
+  const times = []; let err = null;
+  for (let i = 0; i < reps; i++){ const t = now(); try { await withTimeout(Promise.resolve().then(() => fn(i)), 15000, name); } catch (e){ err = e; break; } times.push(now() - t); }
+  if (err) return add(group, name + " x" + reps, "fail", errStr(err) + " after " + times.length + " ok", null);
+  const st = stats(times); P.lat[name] = st;
+  return add(group, name + " x" + reps, "ok", "median " + st.median + " / p95 " + st.p95 + " / min " + st.min + " / max " + st.max, st.median, "ms = median; p95 = nearest rank");
+}
+const pad = n => String(n).padStart(2, "0");
+const dayKey = (d = new Date()) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const prevDay = k => { const d = new Date(k + "T12:00:00"); d.setDate(d.getDate() - 1); return dayKey(d); };
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : x);
+const use = name => window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null);
+const today = dayKey();
+const runId = today + "T" + new Date().toTimeString().slice(0, 8).replace(/:/g, "-") + "-" + Math.random().toString(36).slice(2, 6);
+let db = null, user = null, art = null, uid = null, busy = false;
+const caps = {};
+function bumpStreak(rec, day){
+  if (!rec || !rec.last) return {last: day, count: 1, best: Math.max(1, (rec && rec.best) || 0)};
+  if (rec.last === day) return rec;
+  const count = rec.last === prevDay(day) ? rec.count + 1 : 1;
+  return {last: day, count, best: Math.max(rec.best || 0, count)};
+}
+const shapeId = id => id == null ? null : {type: typeof id, len: String(id).length, prefix: String(id).slice(0, 2), urlSafe: /^[A-Za-z0-9_-]+$/.test(String(id))};
+
+async function boot(hotData){
+  P.meta.hotAtBoot = hotData && Object.keys(hotData).length ? hotData : null;
+  try { const h = window.claude && window.claude.hot; if (h){ const d = h.data; P.meta.hotFields = {gen: h.gen, from: h.from == null ? null : typeof h.from, dataKeys: d && typeof d === "object" ? Object.keys(d) : d}; } } catch (e){ P.meta.hotFields = errStr(e); }
+  P.meta.surface = {w: innerWidth, h: innerHeight, dpr: devicePixelRatio, theme: document.documentElement.getAttribute("data-theme")};
+  add("env", "window.claude", window.claude ? "ok" : "info", window.claude ? Object.keys(window.claude) : "absent");
+  add("env", "claude.hot", window.claude && window.claude.hot ? "ok" : "info", window.claude && window.claude.hot ? Object.keys(window.claude.hot) : "absent", null, "hot data at boot: " + JSON.stringify(P.meta.hotAtBoot));
+  await check("local", "localStorage roundtrip", () => { const k = "probe.persist.v1"; const prev = JSON.parse(localStorage.getItem(k) || "null"); const c = (prev ? prev.boots : 0) + 1; localStorage.setItem(k, JSON.stringify({boots: c, at: Date.now()})); P.meta.boots = c; return {value: "boots in this browser: " + c}; });
+  await check("local", "sessionStorage roundtrip", () => { sessionStorage.setItem("probe.s", "1"); return {value: sessionStorage.getItem("probe.s")}; });
+  await check("local", "IndexedDB open", () => new Promise((res, rej) => { const r = indexedDB.open("probe-persist", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => { r.result.close(); res({value: "opened"}); }; r.onerror = () => rej(r.error); }));
+  await check("local", "navigator.storage.estimate", async () => { const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; return e ? {value: {quotaMB: Math.round(e.quota / 1048576), usageKB: Math.round(e.usage / 1024)}} : {status: "info", value: "no estimate()"}; });
+  await check("files", "fetch own file probe-seed.json", async () => { const r = await fetch("probe-seed.json", {cache: "no-store"}); if (!r.ok) return {status: "fail", value: "status " + r.status}; const a = await r.json(); return {value: {status: r.status, records: a.length, type: r.headers.get("content-type")}}; });
+  await check("files", "fetch probe-state.json (from artifact.publish)", async () => { const r = await fetch("probe-state.json", {cache: "no-store"}); return {status: r.ok ? "ok" : "info", value: r.ok ? await r.text() : "status " + r.status + " (not published yet, or not in this version)"}; });
+  P.meta.framePath = location.pathname.split("/").slice(0, 3).join("/") + "/…";
+  setStatus("Resolving capabilities…");
+  await Promise.all(["db", "user", "artifact", "self", "nonexistent_cap"].map(async nm => {
+    const t = now();
+    try { const ns = await withTimeout(use(nm), 70000, "use " + nm); caps[nm] = ns; add("use", 'claude.use("' + nm + '")', ns ? "ok" : "info", ns ? "namespace: " + Object.keys(ns).join(",") : "null", now() - t, ns ? (Object.isFrozen(ns) ? "frozen" : "not frozen") : "resolved null"); }
+    catch (e){ add("use", 'claude.use("' + nm + '")', "fail", errStr(e), now() - t); }
+  }));
+  db = caps.db || null; user = caps.user || null; art = caps.artifact || null;
+  if (user){
+    for (const nm of ["isOwner", "canEdit"]) await check("user", nm + "()", async () => ({value: await user[nm]()}));
+    for (const c of ["data.write", "files.write", "assets.write", "people.add", "bogus.cap"]) await check("user", 'can("' + c + '")', async () => ({value: await user.can(c)}));
+    await check("user", "id()", async () => { const t = now(); uid = await user.id(); return {value: shapeId(uid), ms: now() - t, note: "shape only; the id itself is not shown"}; });
+    await check("user", "me()", async () => { const m = await user.me(); return {value: {keys: Object.keys(m), id: m.id == null ? null : (m.id === uid ? "same as id()" : "differs from id()"), name: m.name ? "non-empty, " + m.name.length + " chars" : JSON.stringify(m.name), avatarUrl: m.avatarUrl ? String(m.avatarUrl).slice(0, 12) + "… (" + String(m.avatarUrl).length + " chars)" : JSON.stringify(m.avatarUrl), color: m.color, email: m.email == null ? null : "non-null (hidden)", isOwner: m.isOwner, canEdit: m.canEdit}}; });
+    await check("user", "name() / avatarUrl() / email()", async () => { const nm = typeof user.name === "function" ? await user.name() : "n/a"; const av = typeof user.avatarUrl === "function" ? await user.avatarUrl() : "n/a"; const em = typeof user.email === "function" ? await user.email() : "n/a (no method)"; return {value: {name: nm ? (nm === "n/a" ? nm : "non-empty") : '""', avatarUrl: av == null ? null : (av === "n/a" ? av : "string"), email: em == null ? null : (em.startsWith && em.startsWith("n/a") ? em : "non-null (hidden)")}}; });
+    if (uid) await check("user", "profiles([id])", async () => { const ps = await user.profiles([uid]); const p = ps[uid]; return {value: p ? {keys: Object.keys(p), name: p.name ? "non-empty" : '""', isMe: p.isMe, guest: p.guest, roles: p.roles, email: p.email == null ? null : "non-null (hidden)"} : {returnedKeys: Object.keys(ps).length}}; });
+    if (typeof user.search === "function") await check("user", 'search("")', async () => { const hits = await user.search(""); return {value: "results: " + hits.length}; });
+    await bench("user", "user.id()", 10, () => user.id());
+    await bench("user", "user.me()", 10, () => user.me());
+  } else add("user", "namespace", "info", "null: no identity, no private subtree");
+  if (!db) add("db", "namespace", "info", "null: run the game with local storage only");
+  else if (!uid) add("db", "private subtree", "info", "user.id() is null: data/users/<id>/ is unavailable this visit");
+  P.bootDone = true; P.phase = "ready";
+  setStatus(db ? "Ready. Press Run db and user suite." : "Ready. db is null in this view.");
+}
+
+async function suite(){
+  if (!db){ add("db", "suite", "info", "db namespace is null: nothing to run"); return; }
+  setStatus("Running db suite…");
+  await check("db", "path grammar: doc('odd')", () => { try { db.doc("odd"); return {status: "fail", value: "no throw"}; } catch (e){ return {status: e instanceof TypeError ? "ok" : "warn", value: errStr(e)}; } }, "expected synchronous TypeError");
+  await check("db", "path grammar: collection('a/b')", () => { try { db.collection("a/b"); return {status: "fail", value: "no throw"}; } catch (e){ return {status: e instanceof TypeError ? "ok" : "warn", value: errStr(e)}; } }, "expected synchronous TypeError");
+  const base = uid ? "data/users/" + uid : null;
+  const saveRef = base ? db.doc(base + "/save") : db.doc("probe/save-shared");
+  if (!base) add("save", "location", "info", "no uid: using shared probe/save-shared");
+  const state = {v: 1, puzzle: "probe-7x7", board: Array.from({length: 49}, (_, i) => (i * 7) % 5), moves: 23, elapsedMs: 81234, hints: ["r2c3"], done: false, savedAt: Date.now(), day: today};
+  await check("save", "set(game state)", async () => { await saveRef.set(state); return {value: "bytes " + JSON.stringify(state).length}; });
+  await check("save", "get() and compare", async () => { const s = await saveRef.get(); return {status: s.exists && canon(s.data()) === canon(state) ? "ok" : "fail", value: {exists: s.exists, equal: s.exists && canon(s.data()) === canon(state), snapKeys: Object.keys(s), metadata: s.metadata, dataFrozen: s.exists && Object.isFrozen(s.data())}}; });
+  await check("save", "update() nested merge", async () => { await saveRef.update({moves: 24, opts: {a: 1}}); await saveRef.update({opts: {b: 2}, hints: ["r1c1"]}); const d = (await saveRef.get()).data(); return {status: d.moves === 24 && d.opts && d.opts.a === 1 && d.opts.b === 2 ? "ok" : "warn", value: {moves: d.moves, opts: d.opts, hints: d.hints, board49: Array.isArray(d.board) && d.board.length}}; }, "nested objects merge, arrays replace");
+  await expectReject("save", "update() on missing doc", () => db.doc("probe/never-" + runId).update({x: 1}), "invalid_argument");
+  await check("save", "get() missing doc", async () => { const s = await db.doc("probe/missing-" + runId).get(); return {status: s.exists === false ? "ok" : "fail", value: {exists: s.exists, data: s.data() === undefined ? "undefined" : "defined", metadata: s.metadata}}; });
+  await check("save", "add() client id", async () => { const ref = await db.collection("probe-adds").add({at: Date.now()}); const id = ref.id; await ref.delete(); return {value: {idLen: id.length, idSample: id.slice(0, 4) + "…", path: ref.path.split("/")[0]}}; });
+  // daily streak
+  await check("streak", "pure logic over 5 days", () => { let r = null; const out = []; for (const d of ["2026-12-08", "2026-12-09", "2026-12-09", "2026-12-10", "2026-12-12"]){ r = bumpStreak(r, d); out.push(r.count); } return {status: out.join() === "1,2,2,3,1" && r.best === 3 ? "ok" : "fail", value: {counts: out, best: r.best}}; });
+  await check("streak", "read, bump, write, read back", async () => { const ref = db.doc((base || "probe") + "/streak"); const s = await ref.get(); if (s.metadata && s.metadata.fromCache) return {status: "warn", value: "cached snapshot: not writing"}; const prev = s.exists ? s.data() : null; const next = bumpStreak(prev, today); if (canon(next) !== canon(prev)) await ref.set(next); const back = (await ref.get()).data(); return {status: canon(back) === canon(next) ? "ok" : "fail", value: {prev, next, wrote: canon(next) !== canon(prev)}}; });
+  // leaderboard
+  const lb = db.collection("scores");
+  const myId = uid || "anon-probe";
+  const bots = [[myId, 870, 51200, today, "daily", ["me"]], ["bot-01", 990, 40100, today, "daily", ["fast"]], ["bot-02", 870, 39000, today, "daily", []], ["bot-03", 640, 60000, today, "daily", ["fast"]], ["bot-04", 720, 55000, prevDay(today), "daily", []], ["bot-05", 300, 90000, today, "weekly", []], ["bot-06", 455, 70000, today, "daily", []], ["bot-07", 510, 66000, today, "daily", ["slow"]], ["bot-08", 120, 99000, today, "daily", []], ["bot-09", 999, 38000, prevDay(today), "daily", []], ["bot-10", 777, 47000, today, "weekly", []], ["bot-11", null, 10000, today, "daily", []]];
+  await check("board", "write 12 score docs (sequential)", async () => { const fails = []; const t = now(); for (const [id, best, ms, day, puzzle, tags] of bots){ const d = {ms, day, puzzle, tags, at: Date.now()}; if (best != null) d.best = best; try { await lb.doc(id).set(d); } catch (e){ fails.push(id === myId ? "own:" + errStr(e) : id + ":" + errStr(e)); } } return {status: fails.length ? "warn" : "ok", value: fails.length ? fails.slice(0, 3) : "12 ok", ms: now() - t, note: "ms = total for 12"}; });
+  const ids = snap => snap.docs.map(d => d.id === myId ? "ME" : d.id + "=" + (d.data().best ?? "∅"));
+  const Q = [["orderBy(best,desc).limit(10)", () => lb.orderBy("best", "desc").limit(10)], ["where(day==today).orderBy(best,desc).limit(10)", () => lb.where("day", "==", today).orderBy("best", "desc").limit(10)], ["where(best>=500).orderBy(best,desc)", () => lb.where("best", ">=", 500).orderBy("best", "desc")], ["where(puzzle in [weekly]).limit(10)", () => lb.where("puzzle", "in", ["weekly"]).limit(10)], ["orderBy(best,asc).limit(4) (missing field?)", () => lb.orderBy("best", "asc").limit(4)], ["2 filters + orderBy(ms) on 3rd field", () => lb.where("day", "==", today).where("best", ">", 100).orderBy("ms", "asc").limit(10)], ["where(tags array-contains fast)", () => lb.where("tags", "array-contains", "fast")], ["no orderBy (id order)", () => lb.limit(5)]];
+  for (const [label, mk] of Q) await check("board", label, async () => { const s = await mk().get(); return {value: {size: s.size, order: ids(s), fromCache: s.metadata.fromCache}}; });
+  await check("board", "two orderBy calls", async () => { try { const s = await lb.orderBy("best", "desc").orderBy("ms").limit(3).get(); return {status: "warn", value: "accepted: " + ids(s).join(",")}; } catch (e){ return {status: "ok", value: errStr(e)}; } }, "docs: at most one orderBy");
+  await check("board", "limit(0) and limit(1001)", async () => { const out = []; for (const n of [0, 1001]){ try { const s = await lb.limit(n).get(); out.push(n + ": accepted size " + s.size); } catch (e){ out.push(n + ": " + errStr(e)); } } return {value: out}; }, "docs: 1-1000");
+  await check("board", "query onSnapshot sees new top score", async () => {
+    const q = lb.orderBy("best", "desc").limit(10), stamp = Date.now(), rowId = (await user?.isOwner?.()) ? "bot-12" : myId;
+    let t0 = 0, seen = 0, onFirst, onSeen, onErr, un = null;
+    const first = new Promise(r => onFirst = r), change = new Promise((r, j) => { onSeen = r; onErr = j; });
+    un = q.onSnapshot(s => { onFirst(); if (t0 && !seen && s.docs.some(d => d.id === rowId && d.data().at === stamp)){ seen = now(); onSeen(); } }, e => onErr(e));
+    try {
+      await withTimeout(first, 10000, "first query snapshot");
+      t0 = now();
+      await lb.doc(rowId).set({best: 1000 + (stamp % 7), ms: 30000, day: today, puzzle: "daily", tags: [], at: stamp});
+      await withTimeout(change, 10000, "query change");
+    } finally { if (un) un(); }
+    return {value: "first snapshot, then the new row arrived", ms: seen - t0, note: "ms = write start to snapshot showing it"};
+  });
+  await check("board", "write another player's row", async () => { try { await lb.doc("bot-01").update({ms: 40100}); return {value: "allowed (this viewer may write any scores/* doc)"}; } catch (e){ return {status: "info", value: "refused: " + errStr(e)}; } }, "rules: scores write owner; scores/{self} interact");
+  if (uid) await expectReject("rules", "write another viewer's data/users subtree", () => db.doc("data/users/u_someone_else_xx/save").set({x: 1}), "invalid_argument");
+  // conflicts
+  await check("conflict", "two set() at once, 5 rounds", async () => { const ref = db.doc("probe/lww"); const tally = {A: 0, B: 0, other: 0}; for (let i = 0; i < 5; i++){ await Promise.allSettled([ref.set({w: "A", i}), ref.set({w: "B", i})]); const d = (await ref.get()).data(); tally[d && d.i === i ? d.w : "other"]++; } return {value: tally, note: "no ifVersion on page writes: last writer wins"}; });
+  await check("conflict", "snapshot exposes a version?", async () => { const s = await db.doc("probe/lww").get(); return {value: {snapKeys: Object.keys(s), metaKeys: Object.keys(s.metadata), setArity: db.doc("probe/lww").set.length}}; });
+  await check("conflict", "acquire lease A / B / A again", async () => { const ref = db.doc("locks/turn"); const a1 = await ref.acquire({holder: "tab-A-" + runId, ttlMs: 3000}); const b1 = await ref.acquire({holder: "tab-B-" + runId, ttlMs: 3000}); const a2 = await ref.acquire({holder: "tab-A-" + runId, ttlMs: 3000}); const strip = r => ({acquired: r.acquired, version: r.version, hasExpiry: !!r.expiresAt, holderEcho: r.holder ? "yes" : "no"}); return {status: a1.acquired && !b1.acquired && a2.acquired ? "ok" : "warn", value: {A: strip(a1), B: strip(b1), Arenew: strip(a2)}}; });
+  await check("conflict", "lease expires (B after 3.4 s)", async () => { await sleep(3400); const b = await db.doc("locks/turn").acquire({holder: "tab-B-" + runId, ttlMs: 1000}); return {status: b.acquired ? "ok" : "warn", value: {acquired: b.acquired, version: b.version}}; });
+  await check("conflict", "claim-a-slot pattern", async () => { const ref = db.doc("slots/seat-" + runId); const l = await ref.acquire({holder: myId, ttlMs: 2000}); if (!l.acquired) return {status: "warn", value: "busy"}; const s = await ref.get(); const body = s.exists ? s.data() : null; if (!body || !body.owner) await ref.set({owner: myId === uid ? "self" : myId, at: Date.now()}); const back = (await ref.get()).data(); await ref.delete(); return {value: {claimed: back && back.owner ? "yes" : "no", leaseFieldsInBody: back ? Object.keys(back) : null}}; });
+  // size limits
+  for (const kb of [50, 200, 250, 255, 257, 300]){
+    const label = kb + " KiB string field";
+    if (kb <= 255) await check("size", label, async () => { const ref = db.doc("probe/big" + kb); const body = {pad: "x".repeat(kb * 1024 - 20), kb}; const t = now(); await ref.set(body); const w = now() - t; const t2 = now(); const back = await ref.get(); const r = now() - t2; return {status: back.data().pad.length === body.pad.length ? "ok" : "fail", value: {serialized: JSON.stringify(body).length, writeMs: Math.round(w), readMs: Math.round(r), backLen: back.data().pad.length}}; });
+    else await expectReject("size", label, () => db.doc("probe/big" + kb).set({pad: "x".repeat(kb * 1024)}), "invalid_argument");
+  }
+  await expectReject("size", "33 levels deep", () => { let o = {leaf: 1}; for (let i = 0; i < 33; i++) o = {n: o}; return db.doc("probe/deep").set(o); }, "invalid_argument");
+  await check("size", "32 levels deep", async () => { let o = {leaf: 1}; for (let i = 0; i < 31; i++) o = {n: o}; await db.doc("probe/deep").set(o); return {value: "accepted"}; }, "top object counts as level 1 (assumed)");
+  await expectReject("size", "top-level array body", () => db.doc("probe/arr").set([1, 2, 3]), "invalid_argument");
+  await check("size", "undefined / NaN / Date values", async () => { const out = {}; for (const [k, v] of [["undef", undefined], ["nan", NaN], ["date", new Date(0)]]){ try { await db.doc("probe/types-" + k).set({v}); const d = (await db.doc("probe/types-" + k).get()).data(); out[k] = "stored as " + JSON.stringify(d); } catch (e){ out[k] = errStr(e); } } return {value: out}; });
+  // latency
+  setStatus("Timing operations (10 each)…");
+  const big = {pad: "y".repeat(50 * 1024)};
+  await bench("lat", "set 1 KB save", 10, i => saveRef.set({...state, moves: 100 + i}));
+  await bench("lat", "get save", 10, () => saveRef.get());
+  await bench("lat", "update 1 field", 10, i => saveRef.update({moves: 200 + i}));
+  await bench("lat", "query top 10", 10, () => lb.orderBy("best", "desc").limit(10).get());
+  await bench("lat", "set 50 KB", 10, () => db.doc("probe/big50").set(big));
+  await bench("lat", "get 50 KB", 10, () => db.doc("probe/big50").get());
+  await bench("lat", "acquire (renew)", 10, () => db.doc("locks/bench").acquire({holder: "bench-" + runId, ttlMs: 5000}));
+  await bench("lat", "create+delete (delete timed)", 10, async i => { const r = db.doc("probe-del/d" + i); await r.set({i}); const t = now(); await r.delete(); return now() - t; });
+  await check("lat", "onSnapshot echo x10", async () => {
+    const ref = db.doc("probe/echo"); const local = [], confirmed = [], resolved = [];
+    let want = null, gotL = 0, gotC = 0, onFirst, onErr;
+    const first = new Promise((r, j) => { onFirst = r; onErr = j; });
+    const un = ref.onSnapshot(s => { onFirst(); const d = s.data(); if (want && d && d.token === want){ if (!gotL) gotL = now(); if (!s.metadata.hasPendingWrites && !gotC) gotC = now(); } }, e => onErr(e));
+    try {
+      await withTimeout(first, 10000, "first echo snapshot");
+      for (let i = 0; i < 10; i++){
+        want = runId + "-" + i; gotL = gotC = 0; const t = now();
+        await ref.set({token: want}); resolved.push(now() - t);
+        const until = now() + 5000; while ((!gotL || !gotC) && now() < until) await sleep(4);
+        if (gotL) local.push(gotL - t); if (gotC) confirmed.push(gotC - t);
+      }
+    } finally { un(); }
+    const L = local.length ? stats(local) : null, C = confirmed.length ? stats(confirmed) : null, R = stats(resolved);
+    P.lat["onSnapshot local echo"] = L; P.lat["onSnapshot confirmed"] = C; P.lat["set resolve (echo doc)"] = R;
+    return {status: L && C && C.n === 10 ? "ok" : "warn", value: {localEcho: L, confirmed: C, setResolved: R}, ms: C ? C.median : null, note: "ms = median to first snapshot without pending writes"};
+  });
+  // save this run for Claude to read
+  await check("report", "save run to probe-runs/" + runId, async () => { const body = {runId, day: today, at: Date.now(), surface: P.meta.surface, ua: navigator.userAgent.slice(0, 160), lat: P.lat, results: P.results.map(r => [r.i, r.group, r.name, r.status, String(r.value).slice(0, 240), r.ms])}; await db.doc("probe-runs/" + runId).set(body); return {value: "bytes " + JSON.stringify(body).length}; });
+}
+
+async function selfSave(){
+  if (!art){ add("artifact", "namespace", "info", "null: this view cannot publish"); return; }
+  add("artifact", "members", "ok", {keys: Object.keys(art), hasMetadata: "metadata" in art});
+  const shas = [];
+  for (let i = 0; i < 3; i++) await check("artifact", "publish({probe-state.json}) #" + (i + 1), async () => { const body = JSON.stringify({n: i, at: Date.now(), runId}); const t = now(); const res = await art.publish({"probe-state.json": {content: body, contentType: "application/json"}}); const ms = now() - t; const sha = res && res.shas && res.shas["probe-state.json"]; if (sha) shas.push(sha); let fetched = "not fetched"; try { const r = await fetch("probe-state.json?r=" + Date.now(), {cache: "no-store"}); fetched = r.ok ? ((await r.text()) === body ? "fetch matches" : "fetch differs (" + r.status + ")") : "fetch status " + r.status; } catch (e){ fetched = "fetch " + errStr(e); } return {value: {resKeys: res ? Object.keys(res) : null, version: res && res.version ? String(res.version).slice(0, 6) + "… (" + String(res.version).length + ")" : "none", changed: res && res.changed ? res.changed.map(c => c.path) : null, sha: sha ? sha.slice(0, 8) : null, fetched}, ms}; });
+  await check("artifact", "publish with stale ifMatch", async () => { try { await art.publish({"probe-state.json": {content: "{}", ifMatch: "0".repeat(64)}}); return {status: "warn", value: "accepted"}; } catch (e){ return {status: e.code === "conflict" ? "ok" : "warn", value: {code: e.code, live: e.live ? "yes" : "no", paths: e.paths ? e.paths.length : null}}; } }, "expected conflict");
+  if ("metadata" in art) await check("artifact", "metadata([])", async () => ({value: await art.metadata([])}));
+}
+
+async function burst(){
+  if (!db){ add("burst", "db", "info", "null"); return; }
+  const ref = db.doc("probe/save-shared");
+  await check("burst", "60 parallel get()", async () => { const t = now(); const rs = await Promise.allSettled(Array.from({length: 60}, () => ref.get())); const codes = {}; rs.forEach(r => { const k = r.status === "fulfilled" ? "ok" : (r.reason && r.reason.code) || "error"; codes[k] = (codes[k] || 0) + 1; }); return {value: codes, ms: now() - t, note: "ms = total"}; });
+  await check("burst", "30 parallel set() to 30 docs", async () => { const t = now(); const rs = await Promise.allSettled(Array.from({length: 30}, (_, i) => db.doc("probe-burst/b" + i).set({i, at: Date.now()}))); const codes = {}; rs.forEach(r => { const k = r.status === "fulfilled" ? "ok" : (r.reason && r.reason.code) || "error"; codes[k] = (codes[k] || 0) + 1; }); return {value: codes, ms: now() - t, note: "ms = total"}; });
+  await check("burst", "100 sequential set() same doc", async () => { const t = now(); const codes = {}; for (let i = 0; i < 100; i++){ try { await ref.set({i}); codes.ok = (codes.ok || 0) + 1; } catch (e){ codes[e.code || "error"] = (codes[e.code || "error"] || 0) + 1; if (e.code === "resource_exhausted") break; } } return {value: codes, ms: now() - t, note: "ms = total; stops at first resource_exhausted"}; });
+}
+
+const btn = id => document.getElementById(id);
+function gate(id, fn, flag){ btn(id).addEventListener("click", async () => { if (busy || !P.bootDone) return; busy = true; for (const b of document.querySelectorAll("button")) b.disabled = true; P.phase = id; try { await fn(); } catch (e){ add(id, "uncaught", "fail", errStr(e)); } P[flag] = true; if (flag === "done") P.meta.lastRunId = runId; P.phase = "ready"; busy = false; for (const b of document.querySelectorAll("button")) b.disabled = false; setStatus("Finished: " + id + ". " + P.results.filter(r => r.status === "fail").length + " failed, " + P.results.filter(r => r.status === "warn").length + " warnings."); jsonEl.textContent = JSON.stringify({phase: P.phase, done: P.done, lat: P.lat}, null, 1); }); }
+gate("run", suite, "done");
+gate("self", selfSave, "selfDone");
+gate("burst", burst, "burstDone");
+btn("copy").addEventListener("click", async () => { const text = JSON.stringify(P); try { await navigator.clipboard.writeText(text); setStatus("Copied " + text.length + " characters."); } catch (e){ jsonEl.textContent = text; setStatus("Copy refused (" + errStr(e) + "): the JSON is shown below."); } });
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({boots: P.meta.boots || 0, lastRunId: P.meta.lastRunId || null, results: P.results.length}));
+const start = d => { boot(d || {}).catch(e => { add("boot", "uncaught", "fail", errStr(e)); P.bootDone = true; }); };
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+}
+</script>
+</body>
+</html>

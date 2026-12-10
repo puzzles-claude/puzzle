@@ -1,0 +1,468 @@
+{
+ "env": {
+  "browser": "158.0.8127.88",
+  "axe": "4.14.1"
+ },
+ "checks": [
+  {
+   "name": "axe: no violations (WCAG 2.2 AA + best practice), light, 1240px",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "axe: no violations, dark, 1240px",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "axe: no violations, light, 360px",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "axe: no violations, dark, 360px",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "AX: given cell name and readonly",
+   "ok": true,
+   "detail": {
+    "name": "1, given, row 1, column 1",
+    "props": [
+     "focusable=true",
+     "readonly=true"
+    ]
+   }
+  },
+  {
+   "name": "AX: 4 + 5 rows exposed",
+   "ok": true,
+   "detail": 9
+  },
+  {
+   "name": "Tab reaches the board on its first cell",
+   "ok": true,
+   "detail": {
+    "tabs": 1,
+    "a": {
+     "role": "gridcell",
+     "label": "1, given, row 1, column 1",
+     "text": "1",
+     "tab": 0
+    }
+   }
+  },
+  {
+   "name": "Left at column 1 says \"Edge of board\"",
+   "ok": true,
+   "detail": [
+    "Edge of board",
+    ""
+   ]
+  },
+  {
+   "name": "a repeated message changes (no-break space) so it is spoken again",
+   "ok": true,
+   "detail": "\"Edge of board \""
+  },
+  {
+   "name": "Right moves focus and the tab stop",
+   "ok": true,
+   "detail": {
+    "role": "gridcell",
+    "label": "blank, row 1, column 2",
+    "text": "",
+    "tab": 0
+   }
+  },
+  {
+   "name": "typing 2 sets the value and announces it",
+   "ok": true,
+   "detail": {
+    "a": {
+     "role": "gridcell",
+     "label": "2, row 1, column 2",
+     "text": "2",
+     "tab": 0
+    },
+    "live": [
+     "2 placed",
+     ""
+    ]
+   }
+  },
+  {
+   "name": "given cell refuses edits with a message",
+   "ok": true,
+   "detail": [
+    "Given cell, cannot change",
+    ""
+   ]
+  },
+  {
+   "name": "R reads the row",
+   "ok": true,
+   "detail": [
+    "Row 1: 1, 2, blank, 4",
+    ""
+   ]
+  },
+  {
+   "name": "G reads the 2x2 box with missing numbers",
+   "ok": true,
+   "detail": [
+    "Box: blank, 4, 1, blank. Missing: 2, 3",
+    ""
+   ]
+  },
+  {
+   "name": "N jumps to the next empty cell",
+   "ok": true,
+   "detail": {
+    "role": "gridcell",
+    "label": "blank, row 1, column 3",
+    "text": "",
+    "tab": 0
+   }
+  },
+  {
+   "name": "Ctrl+End goes to the last cell",
+   "ok": true,
+   "detail": {
+    "role": "gridcell",
+    "label": "1, given, row 4, column 4",
+    "text": "1",
+    "tab": 0
+   }
+  },
+  {
+   "name": "Ctrl+Z undoes through the same command path",
+   "ok": true,
+   "detail": [
+    "Undone",
+    ""
+   ]
+  },
+  {
+   "name": "Tab leaves the board to the next control (no keyboard trap)",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "Shift+Tab returns to the last cell used (roving tabindex)",
+   "ok": true,
+   "detail": {
+    "role": "gridcell",
+    "label": "1, given, row 4, column 4",
+    "text": "1",
+    "tab": 0
+   }
+  },
+  {
+   "name": "Space on a cell does not scroll the page",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "name": "a click moves focus and the tab stop",
+   "ok": true,
+   "detail": {
+    "role": "gridcell",
+    "label": "blank, row 3, column 3",
+    "text": "",
+    "tab": 0
+   }
+  },
+  {
+   "name": "number pad acts on the selected cell",
+   "ok": true,
+   "detail": [
+    "3 placed",
+    ""
+   ]
+  },
+  {
+   "name": "Check reports a count, marks the cell",
+   "ok": true,
+   "detail": "Not quite: 1 cell is wrong. They are marked with a dashed border."
+  },
+  {
+   "name": "wrong cell: aria-invalid + words + dashed border",
+   "ok": true,
+   "detail": {
+    "label": "3, wrong, row 3, column 3",
+    "invalid": "true",
+    "border": "dashed"
+   }
+  },
+  {
+   "name": "stroke previews while dragging and commits 4 cells on pointer-up",
+   "ok": true,
+   "detail": {
+    "midStroke": 0,
+    "afterUp": 4
+   }
+  },
+  {
+   "name": "one Ctrl+Z undoes the whole stroke",
+   "ok": true
+  },
+  {
+   "name": "Escape during a stroke cancels it (WCAG 2.5.2 abort)",
+   "ok": true,
+   "detail": [
+    "Stroke cancelled",
+    ""
+   ]
+  },
+  {
+   "name": "tap then Shift+Arrow paints along the row",
+   "ok": true,
+   "detail": "11100"
+  },
+  {
+   "name": "Mark mode makes a tap place a dot (no long-press or right-click needed)",
+   "ok": true,
+   "detail": "00000/00000/00000/00020/11100"
+  },
+  {
+   "name": "no horizontal page scroll at 320px (reflow)",
+   "ok": true,
+   "detail": {
+    "scrollW": 320,
+    "n": 64,
+    "s": 55.1875,
+    "minButton": 44
+   }
+  },
+  {
+   "name": "cells and buttons at least 44px at 320px",
+   "ok": true,
+   "detail": {
+    "scrollW": 320,
+    "n": 64,
+    "s": 55.1875,
+    "minButton": 44
+   }
+  },
+  {
+   "name": "no horizontal page scroll at 360px (reflow)",
+   "ok": true,
+   "detail": {
+    "scrollW": 360,
+    "n": 64,
+    "s": 63.1875,
+    "minButton": 44
+   }
+  },
+  {
+   "name": "cells and buttons at least 44px at 360px",
+   "ok": true,
+   "detail": {
+    "scrollW": 360,
+    "n": 64,
+    "s": 63.1875,
+    "minButton": 44
+   }
+  },
+  {
+   "name": "no horizontal page scroll at 1240px (reflow)",
+   "ok": true,
+   "detail": {
+    "scrollW": 1240,
+    "n": 64,
+    "s": 64,
+    "minButton": 44
+   }
+  },
+  {
+   "name": "cells and buttons at least 44px at 1240px",
+   "ok": true,
+   "detail": {
+    "scrollW": 1240,
+    "n": 64,
+    "s": 64,
+    "minButton": 44
+   }
+  },
+  {
+   "name": "WCAG 1.4.12 text spacing: no clipped cells or buttons",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "name": "prefers-reduced-motion removes cell transitions",
+   "ok": true
+  },
+  {
+   "name": "forced colors: focus ring stays, in Highlight",
+   "ok": true,
+   "detail": {
+    "outline": "solid 3px rgba(5, 0, 73, 0.8)",
+    "highlight": "rgba(5, 0, 73, 0.8)",
+    "filledBg": "rgb(0, 0, 0)",
+    "canvasText": "rgb(0, 0, 0)",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "name": "forced colors: shaded cells stay visible (CanvasText)",
+   "ok": true,
+   "detail": {
+    "outline": "solid 3px rgba(5, 0, 73, 0.8)",
+    "highlight": "rgba(5, 0, 73, 0.8)",
+    "filledBg": "rgb(0, 0, 0)",
+    "canvasText": "rgb(0, 0, 0)",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "name": "setting: position spoken first, A1 style",
+   "ok": true,
+   "detail": "A1, 1, given"
+  },
+  {
+   "name": "setting: edge feedback as a sound only (no speech)",
+   "ok": true,
+   "detail": {
+    "cues": 1,
+    "liveBefore": [
+     "",
+     ""
+    ],
+    "liveAfter": [
+     "",
+     ""
+    ]
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "failures": [],
+ "axeDefault": {
+  "violations": [],
+  "targetSizeRan": false
+ },
+ "axeTags": {
+  "violations": [],
+  "incomplete": [],
+  "targetSizeRan": true
+ },
+ "ariaSnapshot": [
+  "- grid \"Number grid, 4 by 4\":",
+  "  - row \"1, given, row 1, column 1 blank, row 1, column 2 blank, row 1, column 3 4, given, row 1, column 4\":",
+  "    - gridcell \"1, given, row 1, column 1\"",
+  "    - gridcell \"blank, row 1, column 2\"",
+  "    - gridcell \"blank, row 1, column 3\"",
+  "    - gridcell \"4, given, row 1, column 4\"",
+  "  - row \"blank, row 2, column 1 blank, row 2, column 2 1, given, row 2, column 3 blank, row 2, column 4\":",
+  "    - gridcell \"blank, row 2, column 1\""
+ ],
+ "axCells": [
+  {
+   "name": "1, given, row 1, column 1",
+   "props": [
+    "focusable=true",
+    "readonly=true"
+   ]
+  },
+  {
+   "name": "blank, row 1, column 2",
+   "props": [
+    "focusable=true",
+    "readonly=false"
+   ]
+  },
+  {
+   "name": "blank, row 1, column 3",
+   "props": [
+    "focusable=true",
+    "readonly=false"
+   ]
+  },
+  {
+   "name": "4, given, row 1, column 4",
+   "props": [
+    "focusable=true",
+    "readonly=true"
+   ]
+  }
+ ],
+ "size320": {
+  "scrollW": 320,
+  "n": 64,
+  "s": 55.1875,
+  "minButton": 44
+ },
+ "size360": {
+  "scrollW": 360,
+  "n": 64,
+  "s": 63.1875,
+  "minButton": 44
+ },
+ "size1240": {
+  "scrollW": 1240,
+  "n": 64,
+  "s": 64,
+  "minButton": 44
+ },
+ "forcedColors": {
+  "outline": "solid 3px rgba(5, 0, 73, 0.8)",
+  "highlight": "rgba(5, 0, 73, 0.8)",
+  "filledBg": "rgb(0, 0, 0)",
+  "canvasText": "rgb(0, 0, 0)",
+  "boxShadow": "none"
+ },
+ "colors": {
+  "light": {
+   "bg": "#ffffff",
+   "fg": "#1b1b1f",
+   "line": "#6e6e78",
+   "given": "#e8e8ef",
+   "fill": "#1b1b1f",
+   "onfill": "#ffffff",
+   "focus": "#0b57d0",
+   "halo": "#ffffff",
+   "bad": "#b3261e",
+   "preview": "#5f82d0"
+  },
+  "dark": {
+   "bg": "#1c1c22",
+   "fg": "#f2f2f5",
+   "line": "#9a9aa6",
+   "given": "#2e2e38",
+   "fill": "#e9e9ee",
+   "onfill": "#121216",
+   "focus": "#8ab4f8",
+   "halo": "#121216",
+   "bad": "#ff8a80",
+   "preview": "#5577bb"
+  }
+ },
+ "ariaNotify": {
+  "document": "function",
+  "element": "function",
+  "topAllowed": true,
+  "iframe allow=\"\"": true,
+  "iframe allow=\"aria-notify\"": true
+ },
+ "naive": [
+  "aria-required-parent (critical, 1)",
+  "button-name (critical, 1)",
+  "html-has-lang (serious, 1)",
+  "landmark-one-main (moderate, 1)",
+  "meta-viewport (moderate, 1)",
+  "page-has-heading-one (moderate, 1)",
+  "region (moderate, 3)"
+ ],
+ "naiveIncomplete": [
+  "color-contrast"
+ ],
+ "pageErrors": [],
+ "summary": "42/42 checks passed"
+}

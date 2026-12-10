@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Grid (QA probe)</title>
+<style>
+  /* Theme: the host sets data-theme="light" | "dark" on <html>, or nothing (then prefers-color-scheme decides). */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f6f4, #15171b);
+    --ink: light-dark(#1c1e22, #e8e9ec);
+    --muted: light-dark(#585d68, #a6abb5);
+    --cell: light-dark(#ffffff, #1f2227);
+    --line: light-dark(#c3c7ce, #3b4049);
+    --thick: light-dark(#5b606b, #8d939e);
+    --accent: light-dark(#1f5fd1, #8fb0ff);
+    --sel: light-dark(#d9e6ff, #263452);
+    --peer: light-dark(#eef2f8, #1b2230);
+    --bad: light-dark(#b3261e, #ff9b8f);
+    --ok: light-dark(#1d6b3a, #7fd69c);
+    --radius: 10px;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 32px; }
+  h1 { font-size: 1.375rem; margin: 4px 0 4px; }
+  p.lede { margin: 0 0 12px; color: var(--muted); }
+  .board {
+    --n: 5;
+    display: grid; grid-template-columns: repeat(var(--n), 1fr);
+    width: min(100%, calc(var(--n) * 64px)); aspect-ratio: 1; margin: 0 auto;
+    border: 2px solid var(--thick); border-radius: var(--radius); overflow: hidden;
+    background: var(--line); gap: 1px; touch-action: manipulation; user-select: none;
+  }
+  .row { display: contents; }
+  .cell {
+    display: grid; place-items: center; min-width: 44px; min-height: 44px;
+    background: var(--cell); color: var(--accent); font-size: clamp(1.25rem, 6vw, 1.75rem);
+    font-weight: 600; cursor: pointer; outline: none; position: relative;
+  }
+  .cell.given { color: var(--ink); font-weight: 800; cursor: default; }
+  .cell.peer { background: var(--peer); }
+  .cell.sel { background: var(--sel); }
+  .cell:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+  .cell.bad { color: var(--bad); text-decoration: underline wavy; text-underline-offset: 4px; }
+  .pad { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px auto 0; max-width: 420px; }
+  button {
+    font: inherit; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--cell); color: var(--ink); cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .pad button { font-weight: 700; font-size: 1.125rem; min-width: 48px; }
+  .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .status { min-height: 1.5em; text-align: center; margin: 12px 0 0; font-weight: 600; }
+  .status.won { color: var(--ok); }
+  .meta { text-align: center; color: var(--muted); font-size: 0.875rem; margin-top: 8px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .cell { transition: background-color 120ms ease; }
+    .won-pop { animation: pop 420ms ease-out; }
+    @keyframes pop { 0% { transform: scale(0.96); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Number Grid</h1>
+  <p class="lede">Fill the grid so every row and every column holds each number once.</p>
+  <div id="board" class="board" role="grid" aria-label="Puzzle grid" aria-describedby="status"></div>
+  <div class="pad" id="pad" aria-label="Number pad" role="group"></div>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <div class="bar">
+    <button type="button" id="new">New puzzle</button>
+    <button type="button" id="size">Size: 5</button>
+  </div>
+  <p class="meta" id="meta"></p>
+</main>
+
+<!-- ENGINE: pure, DOM-free, deterministic. Tests extract this block by id and run it in node:vm. -->
+<script id="engine">
+(function (root) {
+  'use strict';
+  const GEN = 1; // bump whenever generator output for a given seed changes
+
+  function xmur3(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+  }
+  function sfc32(a, b, c, d) {
+    return function () {
+      a |= 0; b |= 0; c |= 0; d |= 0;
+      const t = (((a + b) | 0) + d) | 0;
+      d = (d + 1) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+  function makeRng(seed) {
+    const h = xmur3(String(seed));
+    const next = sfc32(h(), h(), h(), h());
+    for (let i = 0; i < 15; i++) next();
+    return next;
+  }
+  function shuffle(arr, rng) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  const popcount = (x) => { let c = 0; while (x) { x &= x - 1; c++; } return c; };
+
+  // Latin-square search over a flat grid (0 = empty, 1..n = value). Bitmask rows/cols, MRV cell choice.
+  // Returns the number of solutions found, stopping at `limit`. If `out` is an array, the first solution is copied into it.
+  // If `rng` is given, candidate values are tried in a random order (used to build random full grids).
+  function search(grid, n, limit, out, rng) {
+    const g = grid.slice();
+    const full = (1 << n) - 1;
+    const rowM = new Array(n).fill(0), colM = new Array(n).fill(0);
+    for (let i = 0; i < n * n; i++) {
+      const v = g[i];
+      if (!v) continue;
+      const r = (i / n) | 0, c = i % n, bit = 1 << (v - 1);
+      if ((rowM[r] & bit) || (colM[c] & bit)) return 0; // givens already conflict
+      rowM[r] |= bit; colM[c] |= bit;
+    }
+    let count = 0;
+    (function rec() {
+      if (count >= limit) return;
+      let best = -1, bestMask = 0, bestN = n + 1;
+      for (let i = 0; i < n * n; i++) {
+        if (g[i]) continue;
+        const r = (i / n) | 0, c = i % n;
+        const m = full & ~(rowM[r] | colM[c]);
+        const k = popcount(m);
+        if (k < bestN) { best = i; bestMask = m; bestN = k; if (k <= 1) break; }
+      }
+      if (best === -1) { if (count === 0 && out) for (let i = 0; i < g.length; i++) out[i] = g[i]; count++; return; }
+      if (bestN === 0) return;
+      const vals = [];
+      for (let v = 1; v <= n; v++) if (bestMask & (1 << (v - 1))) vals.push(v);
+      if (rng) shuffle(vals, rng);
+      const r = (best / n) | 0, c = best % n;
+      for (const v of vals) {
+        const bit = 1 << (v - 1);
+        g[best] = v; rowM[r] |= bit; colM[c] |= bit;
+        rec();
+        g[best] = 0; rowM[r] &= ~bit; colM[c] &= ~bit;
+        if (count >= limit) return;
+      }
+    })();
+    return count;
+  }
+  function countSolutions(grid, n, limit) { return search(grid, n, limit === undefined ? 2 : limit, null, null); }
+  function solve(grid, n) { const out = new Array(n * n).fill(0); return search(grid, n, 1, out, null) ? out : null; }
+
+  // Generator: random full Latin square, then remove clues in random order while the solution stays unique.
+  // The result is minimal: removing any remaining clue gives two or more solutions.
+  function generate(seed, n) {
+    if (!(n >= 3 && n <= 7)) throw new RangeError('size must be 3..7');
+    const rng = makeRng('grid:g' + GEN + ':' + n + ':' + seed);
+    const solution = new Array(n * n).fill(0);
+    search(new Array(n * n).fill(0), n, 1, solution, rng);
+    const givens = solution.slice();
+    const order = shuffle([...Array(n * n).keys()], rng);
+    for (const i of order) {
+      const keep = givens[i];
+      givens[i] = 0;
+      if (countSolutions(givens, n, 2) !== 1) givens[i] = keep;
+    }
+    return { gen: GEN, seed: String(seed), n, givens, solution };
+  }
+  // Conflicts in a player grid: indices of cells that repeat a value in their row or column.
+  function conflicts(grid, n) {
+    const bad = new Set();
+    for (let a = 0; a < n * n; a++) {
+      if (!grid[a]) continue;
+      const ra = (a / n) | 0, ca = a % n;
+      for (let b = a + 1; b < n * n; b++) {
+        if (grid[b] !== grid[a]) continue;
+        if (((b / n) | 0) === ra || b % n === ca) { bad.add(a); bad.add(b); }
+      }
+    }
+    return [...bad];
+  }
+  function isSolved(grid, n) { return grid.every((v) => v > 0) && conflicts(grid, n).length === 0; }
+
+  const Engine = { GEN, makeRng, generate, countSolutions, solve, conflicts, isSolved };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Engine; else root.Engine = Engine;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+
+<!-- UI -->
+<script>
+(function () {
+  'use strict';
+  const E = window.Engine;
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  const fault = query.get('fault'); // QA negative controls only
+
+  // Safe storage: localStorage may be missing or throw inside the artifact frame.
+  const store = (() => {
+    try { const k = '__probe__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; }
+    catch (e) { return null; }
+  })();
+  const save = (k, v) => { try { store && store.setItem(k, JSON.stringify(v)); } catch (e) { /* quota or blocked */ } };
+  const load = (k) => { try { return store ? JSON.parse(store.getItem(k)) : null; } catch (e) { return null; } };
+
+  function localDayKey(d) {
+    const p = (x) => String(x).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  let n = Math.min(7, Math.max(3, parseInt(params.get('n'), 10) || 5));
+  let seed = params.get('seed') || ('daily:' + localDayKey(new Date()));
+  let puzzle, grid, sel = -1;
+
+  const board = $('board'), pad = $('pad'), status = $('status');
+
+  function start(newSeed) {
+    seed = newSeed;
+    const t0 = performance.now();
+    puzzle = E.generate(seed, n);
+    const genMs = performance.now() - t0;
+    const saved = load('grid:' + puzzle.gen + ':' + n + ':' + seed);
+    grid = Array.isArray(saved) && saved.length === n * n ? saved : puzzle.givens.slice();
+    sel = puzzle.givens.findIndex((v) => v === 0);
+    build();
+    render();
+    $('meta').textContent = 'Puzzle ' + seed + ' · ' + n + '×' + n;
+    $('size').textContent = 'Size: ' + n;
+    document.documentElement.dataset.genMs = genMs.toFixed(2);
+  }
+
+  // Build the cells once per puzzle and update them in place: replacing the node under the pointer
+  // during pointerdown drops focus to <body> (the QA harness caught exactly that in the first version).
+  function build() {
+    board.style.setProperty('--n', n);
+    board.textContent = '';
+    for (let r = 0; r < n; r++) {
+      const row = document.createElement('div');
+      row.className = 'row'; row.setAttribute('role', 'row');
+      for (let c = 0; c < n; c++) {
+        const el = document.createElement('div');
+        el.setAttribute('role', 'gridcell');
+        el.dataset.i = r * n + c;
+        row.appendChild(el);
+      }
+      board.appendChild(row);
+    }
+    pad.textContent = '';
+    for (let v = 1; v <= n; v++) pad.appendChild(padButton(String(v), 'Enter ' + v, () => enter(v)));
+    pad.appendChild(padButton('Erase', 'Erase cell', () => enter(0)));
+  }
+  function render() {
+    const bad = new Set(E.conflicts(grid, n));
+    const sr = sel >= 0 ? (sel / n) | 0 : -1, sc = sel >= 0 ? sel % n : -1;
+    for (const el of board.querySelectorAll('[role="gridcell"]')) {
+      const i = +el.dataset.i, r = (i / n) | 0, c = i % n, v = grid[i], given = puzzle.givens[i] !== 0;
+      el.className = 'cell' + (given ? ' given' : '') + (i === sel ? ' sel' : (r === sr || c === sc ? ' peer' : '')) + (bad.has(i) ? ' bad' : '');
+      el.tabIndex = i === sel ? 0 : -1;
+      el.textContent = v ? String(v) : '';
+      el.setAttribute('aria-label', (v ? v : 'empty') + (given ? ', given' : '') + (bad.has(i) ? ', conflict' : '') + ', row ' + (r + 1) + ', column ' + (c + 1));
+      if (given) el.setAttribute('aria-readonly', 'true'); else el.removeAttribute('aria-readonly');
+      el.setAttribute('aria-selected', i === sel ? 'true' : 'false');
+    }
+    const won = E.isSolved(grid, n);
+    status.textContent = won ? 'Solved. Every row and column is complete.' : (bad.size ? 'Some numbers repeat in a row or column.' : '');
+    status.className = 'status' + (won ? ' won' : '');
+    if (won) { board.classList.remove('won-pop'); void board.offsetWidth; board.classList.add('won-pop'); }
+    document.documentElement.dataset.state = won ? 'solved' : 'playing';
+  }
+  function padButton(label, aria, fn) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', aria);
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function enter(v) {
+    if (sel < 0 || puzzle.givens[sel]) return;
+    if (fault === 'jank') { const t = performance.now(); while (performance.now() - t < 120) { /* deliberate long task */ } }
+    grid[sel] = v;
+    save('grid:' + puzzle.gen + ':' + n + ':' + seed, grid);
+    render();
+    focusSel();
+  }
+  function focusSel() { const el = board.querySelector('[data-i="' + sel + '"]'); if (el) el.focus(); }
+
+  board.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.cell');
+    if (!el) return;
+    sel = +el.dataset.i; render(); focusSel();
+  });
+  board.addEventListener('keydown', (e) => {
+    const r = (sel / n) | 0, c = sel % n;
+    const move = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (move) {
+      const nr = r + move[0], nc = c + move[1];
+      if (nr >= 0 && nr < n && nc >= 0 && nc < n) { sel = nr * n + nc; render(); focusSel(); }
+      e.preventDefault();
+    } else if (/^[1-9]$/.test(e.key) && +e.key <= n) { enter(+e.key); e.preventDefault(); }
+    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { enter(0); e.preventDefault(); }
+  });
+  $('new').addEventListener('click', () => start('free:' + E.makeRng(seed + '/next')().toString(36).slice(2, 8)));
+  $('size').addEventListener('click', () => { n = n >= 6 ? 4 : n + 1; start(seed); });
+
+  // Negative controls, used by qa.js to prove the harness catches each class of failure.
+  if (fault === 'throw') setTimeout(() => { throw new Error('deliberate uncaught error'); }, 0);
+  if (fault === 'console') console.error('deliberate console.error');
+  if (fault === 'csp') { fetch('https://example.com/x.json').catch(() => {}); const im = new Image(); im.src = 'https://example.com/x.png'; }
+  if (fault === 'random') Math.random();
+  if (fault === 'tiny') document.head.insertAdjacentHTML('beforeend', '<style>.pad button{min-width:24px;min-height:24px;padding:0}</style>');
+  if (query.get('touch') === 'none') board.style.touchAction = 'none'; // QA experiment: drag mechanics need this
+  if (fault === 'contrast') document.documentElement.style.setProperty('--accent', '#8fb0ff'); // entered numbers ~2.2:1 on white
+  if (fault === 'overflow') document.body.insertAdjacentHTML('beforeend', '<div style="width:900px;height:4px"></div>');
+
+  start(seed);
+  document.documentElement.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
