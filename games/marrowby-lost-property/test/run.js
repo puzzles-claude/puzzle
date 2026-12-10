@@ -473,10 +473,11 @@ async function browser() {
     // crypto.subtle needs a secure context: serve a blank page as http://localhost/ from memory (no network)
     await page.route('http://localhost/marrowby-test.html', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>marrowby-test</title><body></body>' }));
     await page.goto('http://localhost/marrowby-test.html');
-    for (const f of [CORE, path.join(ROOT, 'story.js'), path.join(ROOT, 'engine.js')]) await page.addScriptTag({ content: fs.readFileSync(f, 'utf8') });
+    // the page's order: config, pz-core, the pz-story block as pages carry it (inline build), engine
+    for (const f of [path.join(ROOT, 'story.js'), CORE, path.join(REPO, 'core', 'dist', 'pz-story.inline.js'), path.join(ROOT, 'engine.js')]) await page.addScriptTag({ content: fs.readFileSync(f, 'utf8') });
     const res = await page.evaluate(async ([fnSrc]) => {
       const fn = new Function('return ' + fnSrc)();
-      const v = PZ.config.check(CONFIG, Engine.SPEC);
+      const v = PZ.config.check(CONFIG, Engine.SPEC, { story: Engine.storyOpts });
       const cfg = v.ok ? v.value : CONFIG;
       const t = performance.now();
       const self = Engine.selfTest(cfg, PZ);
@@ -485,13 +486,14 @@ async function browser() {
       const i = cfg.episodes.findIndex((e) => e.id === 'suitcase'), r = Engine.load(cfg.episodes[i], Engine.band(cfg.episodes, i), cfg.text);
       const s = Engine.reveal(r.puz, Engine.newState(r.puz)).reduce((st, a) => Engine.apply(st, a), Engine.newState(r.puz));
       const t2 = performance.now();
-      const opened = await Engine.open(cfg.episodes[i].beats.find((b) => b.id === 'dawn-3').sealed, Engine.sealKey(r.puz, s), crypto.subtle);
-      return { gold: fn(Engine, cfg, PZ), self: self.filter((q) => !q.ok).map((q) => q.name), selfMs, opened, openMs: performance.now() - t2, errors: v.errors.length + v.warnings.length };
+      const opened = await PZ.story.open(cfg.episodes[i].beats.find((b) => b.id === 'dawn-3').sealed, Engine.sealKey(r.puz, s));
+      return { gold: fn(Engine, cfg, PZ), self: self.filter((q) => !q.ok).map((q) => q.name), selfN: self.length, selfMs, opened, openMs: performance.now() - t2,
+        errors: v.errors.length + v.warnings.length + (v.story ? v.story.errors.length + v.story.warnings.length : 99) };
     }, [goldenOutput.toString()]);
-    ok(res.errors === 0, 'Chromium: CONFIG checks clean');
+    ok(res.errors === 0, 'Chromium: CONFIG and its story (PZ.story.check, the inline pz-story block) check clean');
     ok(res.gold === nodeGold, 'Chromium output is byte-identical to node (casebook weeks, hint transcripts, keys)', res.gold.length + ' bytes');
-    ok(res.self.length === 0, 'Chromium: selfTest passes', res.self.join(' | ') || res.selfMs.toFixed(0) + ' ms');
-    ok(JSON.stringify(res.opened) === JSON.stringify(ENDINGS.suitcase['dawn-3']), 'Chromium: the solved board opens the shift 3 ending with crypto.subtle', res.openMs.toFixed(0) + ' ms');
+    ok(res.self.length === 0, 'Chromium: selfTest passes', res.self.join(' | ') || res.selfN + ' checks, ' + res.selfMs.toFixed(0) + ' ms');
+    ok(JSON.stringify(res.opened) === JSON.stringify(ENDINGS.suitcase['dawn-3']), 'Chromium: PZ.story.open opens the shift 3 ending, sign included, from the solved board with crypto.subtle', res.openMs.toFixed(0) + ' ms');
   } finally { await b.close(); }
 }
 
