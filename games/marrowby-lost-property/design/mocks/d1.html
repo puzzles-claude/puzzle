@@ -197,6 +197,22 @@ body.only{padding:0;background:transparent}body.only #frames{display:block}body.
   background:radial-gradient(22px 24px at 50% 24px,#4a3416 96%,transparent 100%),radial-gradient(60px 44px at 50% 78px,#4a3416 96%,transparent 100%)}
 .win h2{top:30px;font-size:30px}
 .winsign{top:6px}
+.stick{left:0;right:0;padding:0 10px;background:var(--lm-page);box-shadow:none}
+.stick .canopy{padding:0 6px;box-shadow:0 10px 18px -12px rgb(0 0 0/.6)}
+.cottage{position:absolute;left:2px;bottom:34px;width:58px;height:33px;color:var(--valance);opacity:.95}
+.lt{--cot-win:#1a2f29}.dk{--cot-win:#0d1714}
+.ledger .fx{position:absolute;left:6px;right:6px;top:104px;bottom:0;pointer-events:none;z-index:2}
+.ledger .fx .cw{background:linear-gradient(color-mix(in oklab,var(--lm-light) 55%,transparent),color-mix(in oklab,var(--lm-light) 12%,transparent) 70%,transparent);border-radius:0 0 10px 10px}
+.win .who{height:62px}
+.win h2{top:24px;font-size:27px}
+.dock.open{top:34%;overflow:hidden;-webkit-mask-image:none}
+.dock.open .log{max-height:none}
+.d1p .nameboard{font-size:84px;padding:12px 40px 10px}
+.d1p .sub{font-size:16px;margin-top:12px}
+.d1p .hookline{font-size:20px}
+.d1p .cols3{grid-template-columns:270px 440px 270px}
+.lcard{margin-top:30px;padding:14px 14px 12px;border-radius:14px;background:var(--lm-surf);box-shadow:0 10px 24px -16px rgb(0 0 0/.4)}
+.lcard .ln{font-size:16px}
 
 </style></head><body>
 <div class="doc"><h1>Marrowby Lost Property · D1 · Marrowby Halt: Last Lamp</h1><p>Pushes C2 Marrowby Halt: the ledger with five lamps over five hooks, a docked logbook drawer, the ticket window, morning douses the lamps in the order the owners came; one stays on.</p><p>Static mock, no game logic. Built on direction-c2 showcase tokens (derive), shell look and story kit. Add <code>?only=&lt;frame id&gt;</code> to render one frame at its real size.</p></div>
@@ -333,6 +349,7 @@ paint({band:[.33,.065,165],tile:[.955,.018,92],ink:[.22,.03,170],fill:[.45,.085,
       paper:'#fbf8ef','paper-ink':'#1d2a26','paper-ink2':'#56645f','paper-rule':'#e6dfcf'},
   dk:{night:'#06110e',morning:'linear-gradient(#406879,#93abaa)',valance:'#030a08',lamp:'#f0c46a','lamp-body':'#010403',brass:'#a88a48',tagc:'#d8caa4','canopy-ink':'#8fb0a6',
       paper:'#1d2724','paper-ink':'#eef1ec','paper-ink2':'#a9b8b2','paper-rule':'#2b3834'}});
+const COT='<svg viewBox="0 0 60 34" aria-hidden="true"><path d="M4 34V17L20 6l16 11v17Z M27 9V3h5v10" fill="currentColor"/><rect x="13" y="20" width="7" height="7" fill="var(--cot-win)"/><path d="M36 34h24" stroke="currentColor" stroke-width="2"/></svg>';
 const VAL='<svg viewBox="0 0 400 16" preserveAspectRatio="none"><path fill="currentColor" d="M0 0H400V9'+Array.from({length:40},(_,k)=>'L'+(395-k*10)+' 16L'+(390-k*10)+' 9').join('')+'L0 9Z"/></svg>';
 const HOOK='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="0" width="6" height="3" rx="1" fill="currentColor"/><path d="M8 2V8C8 12.5 3 12.5 3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const CK=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','ck');s.innerHTML='<path d="m5 12.5 4.5 4.5L19 7"/>';return s;};
@@ -349,10 +366,10 @@ function band(o){
 function canopy(o){
   const sv=o.solve||{},home=o.home||[];
   const c=el('div',{class:'canopy'},el('i',{class:'sky',style:'opacity:'+(sv.sky||0)}),el('div',{class:'val',html:VAL}));
-  const g=el('div',{class:'grid5'},el('div',{style:'position:relative'},el('span',{class:'hk',text:'Hook'})));
+  const g=el('div',{class:'grid5'},el('div',{style:'position:relative'},el('span',{class:'cottage',html:COT}),el('span',{class:'hk',text:'Hook'})));
   for(let h=0;h<5;h++){
-    const lamp=sv.lamps?sv.lamps[h]:1,name=home[h]?(h===4?'E':OWN[h]):null;
-    g.append(el('div',{class:'col'},el('i',{class:'wash',style:'opacity:'+((sv.wash&&sv.wash[h])||0)}),el('i',{class:'glow',style:'opacity:'+lamp}),el('i',{class:'stem'}),el('i',{class:'lamp'}),
+    const lamp=sv.lamps?sv.lamps[h]:1,name=home[h]?(['Abara','Tomasz','June','Priya','E'][h]):null;
+    g.append(el('div',{class:'col'},el('i',{class:'glow',style:'opacity:'+lamp}),el('i',{class:'stem'}),el('i',{class:'lamp'}),
       el('i',{class:'bulb',style:'opacity:'+(.25+.75*lamp)}),el('span',{class:'hook',html:HOOK}),
       el('div',{class:'tag'+(name?' home':'')},el('b',{text:String(h+1)}),name?el('i',{text:name}):null)));
   }
@@ -374,7 +391,9 @@ function block(k,o){
   });
   return out;
 }
-function ledger(o){const L=el('div',{class:'ledger'},canopy(o));KEYS.forEach(k=>L.append(...block(k,o)));return L;}
+function ledger(o){const L=el('div',{class:'ledger'},canopy(o));KEYS.forEach(k=>L.append(...block(k,o)));
+  if(o.solve&&o.solve.wash){const fx=el('div',{class:'fx grid5','aria-hidden':'true'},el('i'));o.solve.wash.forEach(w=>fx.append(el('i',{class:'cw',style:'opacity:'+w})));L.append(fx);}
+  return L;}
 function lineRow(i,mark){
   return el('div',{class:'lrow'},el('div',{class:'ln'+(mark?' is-mark':'')},el('b',{text:ROMAN[i]}),prose(S1.lines[i])),
     el('div',{class:'lnav2'},el('button',{class:'btn ghost','aria-label':'Previous line'},ico('prev')),el('button',{class:'btn ghost','aria-label':'Next line'},ico('next'))));
@@ -430,8 +449,7 @@ function lastPage(p,o){
     el('div',{class:'acts'},el('button',{class:'btn pri'},'Close the logbook')));}
   return s;
 }
-function curve(){return el('svg',{class:'curve',viewBox:'0 0 300 46',preserveAspectRatio:'none','aria-hidden':'true',html:
-  '<path d="M0 44 L30 42 L60 40 L90 36 L120 30 L150 28 L180 20 L210 16 L240 9 L270 6 L300 2 L300 46 L0 46Z" fill="var(--lm-well)"/><path d="M0 44 L30 42 L60 40 L90 36 L120 30 L150 28 L180 20 L210 16 L240 9 L270 6 L300 2" fill="none" stroke="var(--lm-glow)" stroke-width="2.5"/>'});}
+function curve(){return el('div',{html:'<svg class="curve" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 L30 42 L60 40 L90 36 L120 30 L150 28 L180 20 L210 16 L240 9 L270 6 L300 2 L300 46 L0 46Z" fill="var(--lm-well)"/><path d="M0 44 L30 42 L60 40 L90 36 L120 30 L150 28 L180 20 L210 16 L240 9 L270 6 L300 2" fill="none" stroke="var(--lm-glow)" stroke-width="2.5"/></svg>'}).firstChild;}
 function result(){
   return el('div',{class:'sheet',role:'dialog','aria-labelledby':'rt'},el('i',{class:'grab'}),
     el('p',{class:'kick',text:'End of the night shift · Shift 1'}),
@@ -462,7 +480,7 @@ function contents(){
   s.append(t,el('p',{class:'kick',style:'margin:16px 0 4px',text:'Shifts'}));
   const d=el('ol',{class:'dep'});
   const row=(lamp,num,title,when,cls,extra)=>el('li',{class:cls||''},el('i',{class:'lampi'+(lamp?' on':'')}),el('b',{class:'mono',text:num}),el('span',{class:'dt'},title,extra||null),el('small',{text:when}));
-  d.append(row(0,'P','Three hooks','done'),row(1,'1','The seed tray','done'),
+  d.append(row(0,'P','Three hooks','done'),row(0,'1','The seed tray','done'),
     row(1,'2','The sun hat','Wed 10 Feb','is-new',el('em',{text:S2.hook})),row(0,'3','Opens after shift 2','','is-locked'));
   s.append(d,el('p',{class:'colo',text:'Marrowby Halt · Lost Property. Shifts open every other Wednesday, in order. Saved on this device.'}));
   return s;
@@ -472,9 +490,8 @@ const W=390,H=844;
 F('a-lt',{w:W,h:H,mode:'light',label:'first frame'},(fr)=>phone(fr,{w:W,marks:blank(),dock:{mode:'quiet',line:0}}));
 F('a-dk',{w:W,h:H,mode:'dark',label:'first frame'},(fr)=>phone(fr,{w:W,marks:blank(),dock:{mode:'quiet',line:0}}));
 function poster(fr){
-  const d=el('div',{class:'d1 d1p',style:'--lab:104px;--cell:46px'});
-  const side=el('div',{class:'side'},el('p',{class:'kick',style:'margin:26px 0 6px',text:'Logbook · O. Marsh'}));
-  const ol=el('ol',{class:'log'});S1.lines.slice(0,5).forEach((t,i)=>ol.append(el('li',{},el('b',{text:ROMAN[i]}),prose(t))));side.append(ol);
+  const d=el('div',{class:'d1 d1p',style:'--lab:104px;--cell:50px'});
+  const side=el('div',{class:'side'},el('div',{class:'lcard'},el('p',{class:'kick',text:'Logbook · O. Marsh'}),el('div',{class:'ln'},el('b',{text:'i'}),prose(S1.lines[0])),el('p',{class:'note mono',style:'margin:8px 0 0 2.1em',text:'i / viii'})));
   d.append(band({}),el('div',{class:'cols3'},side,ledger({marks:blank()}),el('div',{})));
   fr.append(d);
 }
@@ -488,10 +505,10 @@ const ord=S1.arrival,at=(t)=>{const sky=Math.max(0,Math.min(1,(t-120)/900)),e=x=
   ord.slice(0,4).forEach((h,k)=>{const s=160+110*k,x=Math.max(0,Math.min(1,(t-s)/300));lamps[h]=1-x*x;wash[h]=e(Math.max(0,Math.min(1,(t-s-60)/420)));});
   return {sky:+e(sky).toFixed(2),lamps,wash};};
 const SOL=solved(),HOME=[1,1,1,1,1];
-[[0,'Every hook is right.'],[120,'Morning. The lamps go out in the order the owners came. One stays on.'],[300,null],[500,null],[800,null]].forEach(([t,cap],k)=>{
+[[0,'Every hook is right.'],[120,'Morning. The lamps go out in the order the owners came. One stays on.'],[300,null],[500,null],[800,TEXT.sealedWait]].forEach(([t,cap],k)=>{
   F('d'+k,{w:W,h:H,mode:'dark',label:'solve '+t+' ms'},(fr)=>{phone(fr,{w:W,marks:SOL,home:HOME,solve:at(t),noHook:false,
     dock:{mode:'play',home:5,locked:true,cap:cap||'Morning. The lamps go out in the order the owners came. One stays on.'},
-    sheet:t===800?el('div',{class:'sheet page',style:'opacity:.35;transform:translateY(6px)'},el('i',{class:'grab'}),el('p',{class:'kick',text:'The logbook · last page'}),el('p',{class:'serif',style:'margin:6px 0 30px;font-style:italic;font-size:18px',text:TEXT.sealedWait})):null});
+    sheet:null});
     fr.append(el('span',{class:'timebadge',text:t+' ms'}));});
 });
 F('d5',{w:W,h:H,mode:'dark',label:'card: the last page opens'},(fr)=>{phone(fr,{w:W,marks:SOL,home:HOME,solve:at(1400),dock:{mode:'play',home:5,locked:true,cap:'x'},sheet:lastPage(0)});fr.append(el('span',{class:'timebadge',text:'~900 ms'}));});

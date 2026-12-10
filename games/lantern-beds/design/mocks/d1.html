@@ -150,7 +150,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 :root[data-hc]{--lm-page:#ffffff;--lm-band:#223240;--lm-tile:#ffffff;--lm-ink:#070707;--lm-fill:#20303d;--lm-light:#20303d;--lm-board:#070707;--lm-surf:#ffffff;--lm-focus:#223240;--lm-on-fill:#fcfeff;--lm-on-band:#fcfeff;--lm-on-band2:#b7bec4;--lm-ink2:#595959;--lm-edge:#929292;--lm-bad:#b7191c;--lm-glow:#20303d;--lm-well:#efe6e8;--lm-tick:#c4bbbd;--lm-line:#d7cacd;--lm-rule:#e9dcdf;--lm-art:#415261;--lm-mark:#d6e8ed;--lm-fill-edge:#20303d}
 :root[data-pz-mode=dark][data-hc]{--lm-page:#060606;--lm-band:#20303d;--lm-tile:#060606;--lm-ink:#fcfcfc;--lm-fill:#c5e4ed;--lm-light:#c5e4ed;--lm-board:#fcfcfc;--lm-surf:#060606;--lm-focus:#c5e4ed;--lm-on-fill:#091018;--lm-on-band:#fcfeff;--lm-on-band2:#b3bbc1;--lm-ink2:#989898;--lm-edge:#5d5d5d;--lm-bad:#ff7266;--lm-glow:#c5e4ed;--lm-well:#171213;--lm-tick:#373133;--lm-line:#2d2326;--lm-rule:#201719;--lm-art:#394a58;--lm-mark:#364549;--lm-fill-edge:#c5e4ed}
 :root{--lb-t0:#f4d5d9;--lb-t1:#bfdbc5;--lb-t2:#f3e8c4;--lb-t3:#bfc7de;--lb-wall:#101c28}
-:root[data-pz-mode=dark]{--lb-t0:#604045;--lb-t1:#304936;--lb-t2:#61583b;--lb-t3:#31374d;--lb-wall:#cadbe2}</style>
+:root[data-pz-mode=dark]{--lb-t0:#6a4251;--lb-t1:#355643;--lb-t2:#726545;--lb-t3:#3c445d;--lb-wall:#cadbe2}</style>
 <style id="game">/* == GAME CSS: Lantern Beds (every world) == beds are the colour: tint + pattern + wall; three cell states; conflicts; hint; fit */
 [data-n="5"]{--lm-rows:5}[data-n="6"]{--lm-rows:6}[data-n="7"]{--lm-rows:7}[data-n="8"]{--lm-rows:8}[data-n="9"]{--lm-rows:9}
 @media (max-width:1179px){[data-n="8"] .pz-shell,[data-n="9"] .pz-shell{padding-inline:12px}[data-n="8"] .lm-band,[data-n="9"] .lm-band{margin-inline:-12px}}
@@ -187,6 +187,8 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-sw-lan{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lm-fill);color:var(--lm-on-fill)}.lb-sw-lan svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .lb-sw-dot{width:8px;height:8px;margin:0 7px;border-radius:50%;background:currentColor}
 .lm-seg label:has(:checked) .lb-sw-lan{box-shadow:0 0 0 2px var(--lm-page)}
+/* the gallery poster (1200 x 630): a deeper lap, so the board sits in the band ground and clears the bottom edge */
+@media (min-width:1180px) and (max-height:700px){:root{--lm-lap:150px;--pz-cell-max:clamp(44px,calc((100svh - 292px) / var(--lm-rows)),88px)}}
 /* the bottom sheet as a plain element in the mock (the real one is shell.win's dialog) */
 .lb-sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;margin:0 auto;box-shadow:0 -10px 40px -12px rgb(0 0 0/.45)}
 /* loupe: on boards whose squares are under 44 px, a touch shows the square under the finger, doubled, above it */
@@ -231,7 +233,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-board .t2{background-image:repeating-linear-gradient(0deg,var(--lb-pc) 0 1.3px,transparent 1.3px 7px)}
 .lb-board .t3{background-image:repeating-linear-gradient(135deg,var(--lb-pc) 0 1.2px,transparent 1.2px 6px)}
 /* a candle's reach: a warm rounded square round its eight neighbours (the no-touch rule, rule-visible, never the answer) */
-.fw-reach{fill:none;stroke:var(--fw-warm);stroke-width:2px;vector-effect:non-scaling-stroke;stroke-dasharray:none;opacity:.95}
+.fw-reach{fill:none;stroke:var(--fw-warm);stroke-width:1.6px;vector-effect:non-scaling-stroke;opacity:.7}
 [data-pz-mode=light] .fw-reach{stroke:color-mix(in oklab,var(--fw-flame),var(--lm-ink) 25%)}
 .fw-flame{fill:var(--fw-flame);stroke:none}
 .lb-lan .fw-pot{fill:currentColor;fill-opacity:.18}
@@ -251,17 +253,17 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lm-art .fw-branch{position:absolute;inset:0 0 auto;top:0;height:62px;width:100%}
 .fw-branch path{fill:none;stroke:var(--lm-art);stroke-width:2.4;stroke-linecap:round}
 .fw-bud{fill:color-mix(in oklab,var(--lm-art),#fff 22%)}
-.fw-bud.is-open{fill:#f6e3ea}
+.fw-bud{transform-box:fill-box;transform-origin:center}.fw-bud.is-open{fill:#f7dfe7;transform:scale(1.7)}
 [data-wide] .lm-art .fw-branch{height:74px}
 /* frost log (story surface) */
 .fw-log{list-style:none;margin:0;padding:0}
-.fw-log li{display:grid;grid-template-columns:4.4em 1fr 44px;gap:4px 10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--lm-rule)}
-.fw-log b{font:600 13px/1.2 var(--lm-fm);text-transform:uppercase;letter-spacing:.04em}
+.fw-log li{display:grid;grid-template-columns:5.2em 1fr 44px;gap:4px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--lm-rule)}
+.fw-log b{grid-row:1/3;align-self:start;font:600 13px/1.2 var(--lm-fm);text-transform:uppercase;letter-spacing:.04em}
 .fw-log small{display:block;font:500 13px/1.3 var(--lm-f);color:var(--lm-ink2)}
 .fw-log p{grid-column:2/4;margin:0;font:italic 400 16px/1.4 var(--lm-fv)}
 .fw-log p+p{color:var(--lm-ink)}.fw-log .is-a{color:var(--lm-ink2)}
-.fw-temp{justify-self:end;font:600 14px/1 var(--lm-fm);font-variant-numeric:tabular-nums}
-.fw-bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--lm-well);position:relative;overflow:hidden}
+.fw-temp{grid-column:3;grid-row:1;justify-self:end;font:600 14px/1 var(--lm-fm);font-variant-numeric:tabular-nums}
+.fw-bar{grid-column:2;grid-row:1;height:6px;border-radius:3px;background:var(--lm-well);position:relative;overflow:hidden}
 .fw-bar i{position:absolute;inset:0 auto 0 0;background:var(--fw-rime2)}
 .fw-log li.is-today{background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--lm-mark) 60%,transparent))}
 .lb-week .fw-sev{display:flex;gap:2px;height:12px;align-items:end}.lb-week .fw-sev i{width:4px;border-radius:2px;background:var(--fw-rime2)}
@@ -344,6 +346,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
       for (let c = 0; c < n; c++) {
         const i = r * n + c, g = P.reg[i], m = marks[i], t = P.tints[g];
         const cls = ['pz-cell', 't' + t, m === '*' ? 'is-filled is-lantern' : m === 'x' ? 'is-marked is-dot' : 'is-empty'];
+        if (r === 0 || P.reg[i - n] !== g) cls.push('wt'); if (r === n - 1 || P.reg[i + n] !== g) cls.push('wb'); if (c === 0 || P.reg[i - 1] !== g) cls.push('wl'); if (c === n - 1 || P.reg[i + 1] !== g) cls.push('wr');
         if (bad.has(i)) cls.push('is-bad');
         if (near.has(i) && m !== '*') cls.push('is-near');
         if (o.cur === i) cls.push('is-current');
@@ -399,7 +402,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
   // ---- bottom sheet (result card) in C2 markup
   function sheet(W, s) {
     const d = el('div', { class: 'pz-dlg lb-sheet', role: 'dialog', 'aria-label': s.title, 'data-pz-dialog': 'win' },
-      el('p', { class: 'lm-kick', text: s.kicker }), el('h2', { text: s.title }), s.line ? el('p', { class: 'lm-line', text: s.line }) : null,
+      el('p', { class: 'lm-kick', text: s.kicker }), el('h2', { text: s.title }), s.line ? el('p', { class: 'lm-line ' + (s.lineClass || ''), text: s.line }) : null,
       s.extra || null,
       el('div', { html: curveSvg(s.curve || [.1, .2, .2, .35, .45, .5, .62, .75, .85, 1]) }),
       el('dl', { class: 'pz-stats' }, ...(s.stats || []).map(([a, b]) => el('div', {}, el('dt', { text: a }), el('dd', { text: b })))),
@@ -439,7 +442,8 @@ transition:transform .42s var(--lm-spring);touch-action:none}
     if (fr.wide) html.dataset.wide = '1';
     const S = shell(W, fr);
     if (W.decorate) W.decorate(S, fr);
-    if (fr.after) fr.after(S, { el, svgEl, sheet: (s) => sheet(W, s), bedDistance, solMarks, icon, bars, bedOutline });
+    const H = { el, svgEl, sheet: (s) => sheet(W, s), bedDistance, solMarks, icon, bars, bedOutline };
+    if (fr.after) document.fonts.ready.then(() => { fr.after(S, H); html.dataset.done = '1'; });
   }
   window.MOCK = { el, svgEl, icon, board, shell, sheet, curveSvg, bars, boot, parse, solMarks, bedDistance, bedOutline };
 })();

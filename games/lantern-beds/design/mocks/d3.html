@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en" data-game="lb" data-world="lb-d3">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lantern Beds · Moth Night · creative direction mock</title>
+<!--
+CREATIVE DIRECTION MOCK (static, no game logic) for Lantern Beds: Moth Night.
+A wild garden on moth nights: one lamp per row, column and bed, and at the solve the moths come in to the lamps. Each night adds a moth to the book.
+Open with no query to see every frame; ?f=<frame>&m=light|dark renders one frame at its real size.
+Blocks: core CSS (frozen from direction-c2/thumbnail.html) · C2 SHELL CSS and story kit (verbatim from direction-c2/showcase.html) ·
+lm-tokens (C2 derive() on this world's five inputs, plus four bed tints) · GAME CSS (Lantern Beds board, shared by every world) ·
+WORLD CSS · boards (real engine boards: dailies 2027-01-04/06/08 and a 9 x 9) · MOCK core + frames · WORLD JS.
+Fonts: Archivo, Newsreader, IBM Plex Mono and the world's display face from Google Fonts (SIL OFL 1.1).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..800,0..100;1,9..144,300..800,0..100&amp;display=swap">
+<style id="core">@layer pz{:root{color-scheme:light;--pz-radius:14px;--pz-radius-sm:8px;--pz-stroke:2px;--pz-focus-w:3px;--pz-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--pz-font-num:var(--pz-font,system-ui);--pz-font-display:var(--pz-font,system-ui);--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier(.2,.8,.2,1);--pz-ease-back:cubic-bezier(.34,1.56,.64,1);--pz-target:44px;--pz-target-min:24px;--pz-gutter:16px;--pz-bg:#ffefed;--pz-surface:#fffbfa;--pz-board:#f5e3e0;--pz-cell:#fff8f7;--pz-cell-alt:#fceae7;--pz-peer:#fde7e3;--pz-same:#ffd0c7;--pz-sel:#9fd7ff;--pz-region-1:#ffd0c7;--pz-region-2:#f9debb;--pz-region-3:#e4f0c7;--pz-region-4:#bbe9d3;--pz-region-5:#b9eef7;--pz-region-6:#dcebff;--pz-region-7:#e2d5fc;--pz-region-8:#ffd5eb;--pz-ink:#2f1c19;--pz-ink-muted:#695350;--pz-edge:#826b67;--pz-primary:#c21b0d;--pz-on-primary:#fff8f7;--pz-accent:#0095db;--pz-accent-text:#0075ac;--pz-focus:#0079b3;--pz-grid:#90807e;--pz-grid-strong:#5c4743;--pz-entry:#0558aa;--pz-fill:#402622;--pz-on-fill:#fff8f7;--pz-sel-ring:#005b88;--pz-ok:#007835;--pz-warn:#9b6200;--pz-bad:#ae1c1d;--pz-frame:#a77971;--pz-frame-hi:#bc938c;--pz-frame-lo:#8e625a;--pz-piece-1:#4477aa;--pz-on-piece-1:#ffffff;--pz-piece-2:#ee6677;--pz-on-piece-2:#1e1311;--pz-piece-3:#228833;--pz-on-piece-3:#ffffff;--pz-piece-4:#ccbb44;--pz-on-piece-4:#1e1311;--pz-piece-5:#66ccee;--pz-on-piece-5:#1e1311;--pz-piece-6:#aa3377;--pz-on-piece-6:#fff8f7;--pz-piece-edge:#2b1e1c}
+:root[data-pz-mode=dark]{color-scheme:dark;--pz-bg:#1f1210;--pz-surface:#2a1d1a;--pz-board:#231715;--pz-cell:#2d2422;--pz-cell-alt:#392b29;--pz-peer:#3c2c29;--pz-same:#59302a;--pz-sel:#034d73;--pz-region-1:#48251f;--pz-region-2:#463111;--pz-region-3:#373f1c;--pz-region-4:#0e3929;--pz-region-5:#043d45;--pz-region-6:#263c57;--pz-region-7:#352a48;--pz-region-8:#49293c;--pz-ink:#f6ecea;--pz-ink-muted:#d0b7b2;--pz-edge:#826b67;--pz-primary:#ff735f;--pz-on-primary:#1e1311;--pz-accent:#39b5ff;--pz-accent-text:#39b5ff;--pz-focus:#0eafff;--pz-grid:#847572;--pz-grid-strong:#cab1ac;--pz-entry:#85baff;--pz-fill:#e7c5bf;--pz-on-fill:#1e1311;--pz-sel-ring:#46b9ff;--pz-ok:#6fd087;--pz-warn:#feb354;--pz-bad:#ff9e93;--pz-frame:#59302a;--pz-frame-hi:#6c4842;--pz-frame-lo:#421c16;--pz-piece-1:#4477aa;--pz-on-piece-1:#ffffff;--pz-piece-2:#ee6677;--pz-on-piece-2:#1e1311;--pz-piece-3:#228833;--pz-on-piece-3:#ffffff;--pz-piece-4:#ccbb44;--pz-on-piece-4:#1e1311;--pz-piece-5:#66ccee;--pz-on-piece-5:#1e1311;--pz-piece-6:#aa3377;--pz-on-piece-6:#fff8f7;--pz-piece-edge:#ebd9d6}
+:root:not([data-pz-mode=dark])[data-pz-colors=contrast]{--pz-ok:#007654;--pz-warn:#936400;--pz-bad:#944000;--pz-piece-1:#e69f00;--pz-on-piece-1:#1e1311;--pz-piece-2:#56b4e9;--pz-on-piece-2:#1e1311;--pz-piece-3:#009e73;--pz-on-piece-3:#1e1311;--pz-piece-4:#f0e442;--pz-on-piece-4:#1e1311;--pz-piece-5:#0072b2;--pz-on-piece-5:#fff8f7;--pz-piece-6:#d55e00;--pz-on-piece-6:#1e1311}
+:root[data-pz-mode=dark][data-pz-colors=contrast]{--pz-ok:#49d3a1;--pz-warn:#f7b74e;--pz-bad:#ffa271;--pz-piece-1:#e69f00;--pz-on-piece-1:#1e1311;--pz-piece-2:#56b4e9;--pz-on-piece-2:#1e1311;--pz-piece-3:#009e73;--pz-on-piece-3:#1e1311;--pz-piece-4:#f0e442;--pz-on-piece-4:#1e1311;--pz-piece-5:#0072b2;--pz-on-piece-5:#fff8f7;--pz-piece-6:#d55e00;--pz-on-piece-6:#1e1311}
+:root[data-pz-motion=reduce]{--pz-dur:0ms;--pz-dur-fast:0ms}}@layer pz{:root:not([data-pz-mode]){color-scheme:light dark}[data-theme=light]:not([data-pz-mode]){color-scheme:light}[data-theme=dark]:not([data-pz-mode]){color-scheme:dark}html,body{height:100%}body{margin:0;background:var(--pz-bg,Canvas);color:var(--pz-ink,CanvasText);font:16px/1.45 var(--pz-font,system-ui,sans-serif)}.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.pz-root{container:pz/inline-size;height:100%}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;margin:0 auto;display:grid;gap:8px;padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));grid-template:"head" auto "tools" auto "stage" minmax(0,1fr) "ctrl" auto "foot" auto/minmax(0,1fr)}.pz-head{grid-area:head;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}.pz-head h1{flex:1;margin:0;font:700 1.25rem/1.3 var(--pz-font-display,system-ui,sans-serif)}.pz-sub{order:3;flex-basis:100%;margin:0}.pz-sub,.pz-timer,.pz-foot,.pz-note,.pz-stats dt{color:var(--pz-ink-muted,CanvasText)}.pz-timer{font-variant-numeric:tabular-nums}.pz-tools{grid-area:tools;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.pz-tools:empty,.pz-ctrl:empty{display:none}.pz-tools .pz-lbl{display:none}.pz-stage{grid-area:stage;container-type:size;min-height:18rem;min-width:0;display:grid;place-items:center}.pz-stage>*{max-width:100%}.pz-stage>[data-pz-board]{width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,64px)),calc(100cqb * var(--pz-cols,1) / var(--pz-rows,1)))}.pz-ctrl{grid-area:ctrl;min-width:0}.pz-foot{grid-area:foot;font-size:.875rem}.pz-foot p{margin:0;min-height:1.45em}@container pz (min-width:480px){.pz-tools .pz-lbl{display:inline}}@container pz (min-width:900px){.pz-shell{column-gap:24px;grid-template:"head head" auto "stage tools" auto "stage ctrl" auto "stage foot" minmax(0,1fr)/minmax(0,1fr) minmax(16rem,22rem)}.pz-tools{justify-content:flex-start}}.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:var(--pz-target,44px);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid var(--pz-edge,GrayText);border-radius:var(--pz-radius-sm,8px);background:var(--pz-surface,Canvas);color:var(--pz-ink,CanvasText);font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}.pz-btn.is-primary{border:2px solid var(--pz-primary,ButtonText);background:var(--pz-primary,ButtonFace);color:var(--pz-on-primary,ButtonText)}.pz-btn.is-danger{border:2px solid;color:var(--pz-bad,CanvasText)}.pz-btn[aria-disabled=true]{opacity:.45;cursor:default}.pz-icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :is(input,textarea):focus-visible{outline:var(--pz-focus-w,3px) solid var(--pz-focus,CanvasText);outline-offset:2px}.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:20px;border:1px solid var(--pz-edge,GrayText);border-radius:var(--pz-radius,14px);background:var(--pz-surface,Canvas);color:var(--pz-ink,CanvasText)}.pz-dlg::backdrop{background:rgb(0 0 0/.5)}.pz-dlg.is-fallback{position:fixed;inset:0;z-index:100;margin:auto;height:fit-content;box-shadow:0 0 0 100vmax rgb(0 0 0/.5)}.pz-dlg h2{margin:0 0 12px;font-size:1.25rem}.pz-dlg h3{margin:16px 0 4px;font-size:1rem}.pz-dlg :is(p,ul,dl,pre){margin:0 0 12px}.pz-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}.pz-stats{display:flex;flex-wrap:wrap;gap:8px 24px}.pz-stats dt{font-size:.875rem}.pz-stats dd{margin:0;font:700 1.5rem/1.2 var(--pz-font-num,system-ui);font-variant-numeric:tabular-nums}.pz-share{font:inherit;line-height:1.2;white-space:pre-wrap}.pz-dlg fieldset{border:0;margin:0 0 8px;padding:0}.pz-dlg legend{padding:0;font-weight:600}.pz-opt{display:flex;align-items:center;gap:12px;min-height:44px}.pz-opt.is-switch{justify-content:space-between;font-weight:600}.pz-opt input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--pz-primary,auto)}.pz-opt input[type=range]{flex:1}.pz-note{margin:-4px 0 8px;font-size:.875rem}.pz-ta{box-sizing:border-box;width:100%;margin-top:4px;font:inherit;color:inherit;background:var(--pz-bg,Canvas)}.pz-err{color:var(--pz-bad,CanvasText)}.pz-toast{position:fixed;z-index:200;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 8px 6px 16px;border-radius:var(--pz-radius-sm,8px);background:var(--pz-ink,CanvasText);color:var(--pz-bg,Canvas);box-shadow:0 4px 16px rgb(0 0 0/.3)}.pz-toast[data-tone=ok]{border-left:6px solid var(--pz-ok,Canvas)}.pz-toast[data-tone=warn]{border-left:6px solid var(--pz-warn,Canvas)}.pz-toast .pz-btn{background:none;color:inherit;border-color:currentColor;outline-color:currentColor}@media (forced-colors:active){.pz-toast{border:2px solid}}}@layer pz{.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,2px);padding:var(--pz-gap,2px);box-sizing:border-box;width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,64px)));margin-inline:auto;direction:ltr;color-scheme:light dark;background:var(--pz-board,Canvas);border-radius:var(--pz-radius-sm,8px);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}[data-theme=light] .pz-grid{color-scheme:light}[data-theme=dark] .pz-grid{color-scheme:dark}.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,2px)}.pz-cell{position:relative;aspect-ratio:1;min-width:0;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;border:1px solid var(--pz-grid,GrayText);border-radius:4px;background:var(--pz-cell,Canvas);color:var(--pz-entry,CanvasText);font:500 calc(55cqi / var(--pz-cols,9))/1 var(--pz-font-num,system-ui);font-variant-numeric:tabular-nums;transition:background-color var(--pz-dur-fast,100ms)}.pz-cell.is-given{color:var(--pz-ink,CanvasText);font-weight:700;background:var(--pz-cell-alt,Canvas)}.pz-cell.is-marked{color:var(--pz-ink-muted,CanvasText)}.pz-cell.is-filled{background:var(--pz-fill,CanvasText);color:var(--pz-on-fill,Canvas)}.pz-cell.is-bad{color:var(--pz-bad,CanvasText);border:2px dashed var(--pz-bad,CanvasText)}.pz-cell.is-bad>span{text-decoration:underline 2px}.pz-cell.is-bad::after{content:"";position:absolute;right:2px;bottom:2px;width:25%;height:25%;background:var(--pz-bad,CanvasText);clip-path:polygon(100% 0,100% 100%,0 100%)}.pz-cell.is-filled.is-bad{color:var(--pz-on-fill,Canvas)}.pz-cell.is-filled.is-bad::after{background:var(--pz-on-fill,Canvas)}.pz-cell.is-current{outline:2px dashed var(--pz-sel-ring,Highlight);outline-offset:-4px}.pz-cell:focus-visible{z-index:1;outline:var(--pz-focus-w,3px) solid var(--pz-focus,Highlight);outline-offset:1px}.pz-grid.is-overlay{gap:0;padding:0;background:none}.pz-grid.is-overlay .pz-row{gap:0}.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}@media (hover:hover){.pz-cell:hover{border-color:var(--pz-ink,CanvasText)}}@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}@media (forced-colors:active){.pz-cell{border-color:CanvasText}.pz-cell.is-filled{border-width:6px}}}</style>
+<style id="shell">/* == SHELL CSS == moves into core: the house look. --lm-* tokens come from LM.paint(); worlds add art and motifs only. */
+:root{--lm-f:"Archivo",system-ui,sans-serif;--lm-fv:"Newsreader",Georgia,serif;--lm-fm:"IBM Plex Mono",ui-monospace,monospace;
+--lm-spring:linear(0,.1348,.395,.6602,.8688,1.0027,1.0692,1.0872,1.0768,1.0545,1.0312,1.0125,1.0004,.9942,.9924,.9932,.9951,.9971,.9988,.9999,1.0005,1.0007,1.0006,1.0004,1.0003,1);
+--lm-out:cubic-bezier(.16,1,.3,1);--lm-lap:52px;--lm-chrome:370px;--lm-rows:5;--lm-r:14px;
+--pz-cell-max:clamp(50px,calc((100svh - var(--lm-chrome)) / var(--lm-rows)),76px);--pz-gap:3px;--pz-target:44px;--pz-radius:var(--lm-r);--pz-radius-sm:10px;
+--pz-font:var(--lm-f);--pz-font-num:var(--lm-f);--pz-font-display:var(--lm-f);--pz-bg:var(--lm-page);--pz-ink:var(--lm-ink);--pz-ink-muted:var(--lm-ink2);
+--pz-edge:var(--lm-line);--pz-surface:var(--lm-surf);--pz-primary:var(--lm-band);--pz-on-primary:var(--lm-on-band);--pz-focus:var(--lm-focus);
+--pz-bad:var(--lm-bad);--pz-fill:var(--lm-fill);--pz-on-fill:var(--lm-on-fill);--pz-cell:var(--lm-tile);--pz-cell-alt:var(--lm-tile);--pz-board:var(--lm-board);
+--pz-grid:var(--lm-edge);--pz-entry:var(--lm-ink);--pz-sel-ring:var(--lm-focus)}
+html,body{background:var(--lm-page);color:var(--lm-ink);font:400 16px/1.45 var(--lm-f);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+.pz-shell{padding-top:0;gap:0;align-content:start;grid-template:"band" auto "stage" auto "meter" auto "cap" auto "tools" auto "ctrl" auto "side" auto "foot" auto/minmax(0,1fr)}
+.lm-l,.lm-r{display:contents}.pz-root{height:auto;min-height:100%}
+.lm-band{grid-area:band;position:relative;z-index:0;isolation:isolate;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 16px calc(var(--lm-lap) + 16px);
+background:var(--lm-band);color:var(--lm-on-band);text-align:center;box-shadow:0 0 0 100vmax var(--lm-band);clip-path:inset(0 -100vmax)}
+.lm-art{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:var(--lm-art)}
+.lm-art svg{position:absolute;inset:0;width:100%;height:100%}
+.lm-mast{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:2px}
+.lm-mark{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:15px}.lm-mark svg{width:16px}
+.lm-band .pz-head{display:flex;flex-direction:column;align-items:center;gap:2px}
+.lm-band .pz-head h1{order:2;flex:none;margin:0;font:var(--lm-tw,800) var(--lm-ts,clamp(40px,11.5vw,84px))/.92 var(--lm-tf,var(--lm-f));font-stretch:var(--lm-tx,72%);
+text-transform:var(--lm-tc,uppercase);letter-spacing:var(--lm-tl,-.005em);text-wrap:balance;max-width:16ch}
+.lm-band .pz-sub{order:1;flex:none;margin-bottom:4px;font:600 13px/1.3 var(--lm-kf,var(--lm-f));letter-spacing:.12em;text-transform:uppercase;color:var(--lm-on-band2)}
+.lm-band .lm-ico{color:var(--lm-on-band);border-color:transparent;background:transparent}
+.pz-stage{grid-area:stage;container-type:inline-size;min-height:0;display:block;margin-top:calc(-1*var(--lm-lap));position:relative;z-index:1}
+.pz-grid{padding:6px;gap:3px;border-radius:var(--lm-r);background:color-mix(in oklab,var(--lm-board),var(--lm-light) calc(var(--lm-p,0)*42%));
+box-shadow:0 18px 36px -18px rgb(0 0 0/.45)}
+.pz-cell{border:1px solid var(--lm-edge);border-radius:7px;background:var(--lm-tile);color:var(--lm-ink);font:750 calc(50cqi/var(--pz-cols,5))/1 var(--lm-f);font-stretch:88%;
+transition:transform .42s var(--lm-spring);touch-action:none}
+.pz-cell>span{position:relative;z-index:1}
+.pz-cell.is-filled{background:var(--lm-fill);color:var(--lm-on-fill);border-color:var(--lm-fill-edge);box-shadow:inset 0 0 0 2px var(--lm-fill-edge)}
+.pz-cell.is-filled::before{content:"";position:absolute;inset:0;border-radius:6px;background:var(--lm-motif,none);opacity:.42;pointer-events:none}
+.pz-cell.is-marked::before{content:"";position:absolute;width:22%;aspect-ratio:1;border-radius:50%;border:2.5px solid var(--lm-ink2)}
+.pz-cell.has-clue.is-marked::before{width:14%;top:9%;left:9%;border-width:2px}
+.pz-cell.is-bad{border:2px dashed var(--lm-bad);color:var(--lm-bad)}
+.pz-cell.is-filled.is-bad{color:var(--lm-on-fill);outline:3px dashed var(--lm-bad);outline-offset:-1px;z-index:1}
+.pz-cell.is-bad>span{text-decoration:underline 2px;text-underline-offset:3px}
+.pz-cell.is-hint,.pz-cell.is-hint:focus-visible{outline:4px solid var(--lm-focus);outline-offset:-4px;z-index:3}
+.pz-cell.is-hint-from{outline:2px dashed var(--lm-focus);outline-offset:-4px}
+.pz-grid:not(:focus-within) .pz-cell.is-current:not(.is-hint){outline:none}
+.pz-cell:focus-visible{outline:3px solid var(--lm-focus);outline-offset:-3px;z-index:3}
+@media (hover:hover){.pz-cell:hover{border-color:var(--lm-ink2)}}
+.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down,.lm-key.is-down{transform:translateY(1.5px) scale(.965)}
+.pz-btn,.lm-btn,.lm-key{transition:transform .42s var(--lm-spring)}
+.lm-fx{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--pz-cols),minmax(0,1fr));grid-auto-rows:1fr;padding:inherit;gap:inherit;pointer-events:none;z-index:4;border-radius:inherit}
+.lm-fx>i{border-radius:7px;opacity:0}.lm-fx>i.is-on{opacity:1}
+.lm-fx>svg,.lm-sweep{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.lm-sweep{width:34%;opacity:0}
+.lm-meter{grid-area:meter;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;width:min(100%,calc(var(--lm-rows)*var(--pz-cell-max) + 12px));margin:14px auto 0;font-variant-numeric:tabular-nums}
+.lm-scale{position:relative;height:10px;border-radius:5px;background:var(--lm-well);overflow:hidden}
+.lm-scale::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--lm-tick) calc(10% - 1px) 10%)}
+.lm-scale>i{position:absolute;inset:0;background:var(--lm-glow);transform-origin:0 50%;transform:scaleX(var(--lm-m,0));transition:transform .45s var(--lm-out)}
+.lm-read{margin:0;font:600 15px/1.2 var(--lm-f);white-space:nowrap}.lm-read b{font-weight:800;font-size:17px}
+.lm-read .pz-timer{margin-left:10px;color:var(--lm-ink2)}
+.lm-cap{grid-area:cap;display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 0;max-width:34rem;text-align:center;font-size:15px;line-height:1.4}
+.lm-cap p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pz-tools{grid-area:tools;gap:6px;margin-top:6px;flex-wrap:nowrap}@media (max-width:374px){.pz-tools{flex-wrap:wrap}}.pz-tools .pz-btn{padding:0 10px;min-width:48px}.lm-mode label{padding:0 10px}
+.pz-ctrl{grid-area:ctrl}.lm-side{grid-area:side;margin-top:20px}
+.pz-foot{grid-area:foot;margin:20px 0 8px;text-align:center;font-size:14px;color:var(--lm-ink2)}
+.pz-btn,.lm-btn{min-height:48px;border-radius:12px;border:1px solid var(--lm-line);background:var(--lm-surf);color:var(--lm-ink);font-weight:650}
+.pz-btn.is-primary,.lm-btn.is-primary{border:0;background:var(--lm-band);color:var(--lm-on-band)}
+.pz-btn:focus-visible,.lm-btn:focus-visible,.lm-key:focus-visible{outline:3px solid var(--lm-focus);outline-offset:2px}
+.lm-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}.lm-ico{width:44px;padding:0}
+.lm-ico svg,.pz-icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lm-seg{display:inline-flex;border:1px solid var(--lm-line);border-radius:12px;overflow:hidden}
+.lm-seg label{position:relative;display:flex;align-items:center;gap:6px;min-height:46px;padding:0 12px;cursor:pointer;font-weight:650}
+.lm-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.lm-seg label:has(:checked){background:var(--lm-ink);color:var(--lm-page)}
+.lm-seg label:has(:focus-visible){outline:3px solid var(--lm-focus);outline-offset:-3px}
+.pz-dlg{border:0;border-radius:18px;background:var(--lm-surf);color:var(--lm-ink);box-shadow:0 24px 60px -20px rgb(0 0 0/.5);padding:22px}
+.pz-dlg::backdrop{background:rgb(10 8 14/.42)}.pz-dlg h2{font:800 24px/1.15 var(--lm-f);font-stretch:80%;outline:none}
+.pz-dlg .pz-acts{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:10px 22px 22px;background:var(--lm-surf)}
+.pz-dlg .pz-note{margin:0 0 10px;font-size:14px;color:var(--lm-ink2)}
+.lm-toc{list-style:none;margin:0 0 6px;padding:0}
+.lm-toc button{display:flex;align-items:baseline;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;font:500 17px/1.2 var(--lm-f);text-align:left;cursor:pointer}
+.lm-toc button::after{content:"";order:2;flex:1;border-bottom:2px dotted var(--lm-line);transform:translateY(-4px)}
+.lm-toc small{order:3;font:600 14px var(--lm-f);color:var(--lm-ink2);font-variant-numeric:tabular-nums}
+.lm-toc button[aria-disabled=true]{color:var(--lm-ink2);cursor:default}
+.lm-toc button:focus-visible{outline:3px solid var(--lm-focus);outline-offset:2px;border-radius:4px}
+.lm-colo{margin-top:14px;padding-top:10px;border-top:1px solid var(--lm-line);font-size:13px;line-height:1.5;color:var(--lm-ink2)}
+.pz-dlg[data-pz-dialog=win] h2{font-size:28px;margin-bottom:4px}
+.lm-line{margin:0 0 12px;font:italic 400 17px/1.4 var(--lm-fv)}
+.lm-curve{display:block;width:100%;height:auto;margin:0 0 10px;border-radius:12px}
+.pz-stats{gap:6px 22px}.pz-stats dd{font:800 22px/1.1 var(--lm-f);font-stretch:85%}
+.pz-share{display:none}
+.lm-kick,.lm-toc-h{margin:0 0 6px;font:700 12px/1.2 var(--lm-f);letter-spacing:.12em;text-transform:uppercase;color:var(--lm-ink2)}.lm-toc-h{margin-top:14px}
+@media (max-width:1179px){.pz-dlg[data-pz-dialog=win],.pz-dlg.is-sheet{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px max(14px,env(safe-area-inset-bottom));max-height:min(46svh,330px)}
+.pz-dlg[data-pz-dialog=win]::backdrop,.pz-dlg.is-sheet::backdrop{background:transparent}
+.pz-dlg[data-pz-dialog=win] h2{font-size:22px}.pz-dlg[data-pz-dialog=win] .lm-line{font-size:15px;margin-bottom:8px}
+.pz-dlg[data-pz-dialog=win] .pz-acts,.pz-dlg.is-sheet .pz-acts{margin:10px -18px -14px;padding:8px 18px max(14px,env(safe-area-inset-bottom));bottom:-14px}.pz-dlg[data-pz-dialog=win] .lm-curve{max-height:56px;object-fit:cover}}
+@container pz (min-width:1180px){
+.pz-shell{column-gap:clamp(24px,3vw,48px);grid-template:"band band band" auto "l stage r" auto/minmax(0,1fr) minmax(0,calc(var(--lm-rows) * var(--pz-cell-max) + 12px + var(--lm-wide,0px))) minmax(0,1fr)}
+.lm-l,.lm-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.lm-l{grid-area:l}.lm-r{grid-area:r}
+.lm-band{padding-bottom:calc(var(--lm-lap) + 22px)}
+.lm-meter{width:100%;margin:0}.lm-cap{justify-content:flex-start;text-align:left;margin:0}.pz-tools{justify-content:flex-start;margin:0;flex-wrap:wrap}.lm-mode{order:9}
+.lm-side{margin:0}.pz-foot{text-align:left;margin:4px 0}}
+@media (min-width:1180px){:root{--pz-cell-max:clamp(56px,calc((100svh - 250px) / var(--lm-rows)),88px)}
+.pz-dlg[data-pz-dialog=win]{margin:auto max(16px,calc((100vw - 1240px)/2 + 16px)) auto auto;width:min(370px,calc((min(100vw,1240px) - var(--lm-rows) * var(--pz-cell-max) - var(--lm-wide,0px))/2 - 44px))}
+.pz-dlg[data-pz-dialog=win] .pz-acts{display:grid;grid-template-columns:1fr 1fr}.pz-dlg[data-pz-dialog=win] [data-pz-action=next]{order:-1;grid-column:1/-1}.pz-dlg[data-pz-dialog=win]::backdrop{background:rgb(10 8 14/.12)}}
+@media (max-height:700px) and (max-width:1179px){:root{--lm-lap:40px}.lm-band{padding-top:2px}.lm-band .pz-head h1{font-size:clamp(32px,9.5vw,44px)}.lm-hook{display:none}}
+[data-pz-motion=reduce] *,[data-pz-motion=reduce] *::before{transition-duration:0s!important}
+[data-hc] .pz-cell,[data-hc] .pz-cell.is-filled{border:2px solid var(--lm-ink)}[data-hc] .pz-cell.is-filled::before{opacity:.7}[data-hc] .pz-grid{background:var(--lm-ink)}
+@media (forced-colors:active){
+.pz-grid{background:Canvas!important;border:1px solid CanvasText}
+.pz-cell{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
+.pz-cell.is-filled{forced-color-adjust:none;background:CanvasText!important;color:Canvas!important;box-shadow:none}
+.lm-seg label:has(:checked){forced-color-adjust:none;background:Highlight;color:HighlightText}
+.pz-cell.is-filled::before{display:none}
+.pz-cell.is-marked::before{border-color:CanvasText}
+.pz-cell.is-bad{outline:3px dashed CanvasText!important;outline-offset:-5px}
+.pz-cell.is-hint{outline:4px solid Highlight!important}
+.lm-fx,.lm-art,.lm-sweep{display:none}
+.lm-scale{border:1px solid CanvasText}.lm-scale>i{forced-color-adjust:none;background:Highlight}
+.lm-band{box-shadow:none;border-bottom:1px solid CanvasText}}
+</style>
+<style id="kit-story">/* == KIT: STORY CSS == the story voice (serif), beat cards, the chapter end with a drop cap, logbook lines */
+.lm-beat p,.lm-chap p{font:400 18px/1.5 var(--lm-fv)}
+.lm-chap p:first-of-type::first-letter{float:left;font:600 3.2em/.8 var(--lm-fv);margin:.06em .08em 0 0}
+.lm-log{list-style:none;margin:0;padding:0;counter-reset:l}
+.lm-log li{counter-increment:l;display:grid;grid-template-columns:2.2em 1fr;padding:7px 0;border-bottom:1px solid var(--lm-rule);font:italic 400 17px/1.4 var(--lm-fv)}.lm-log p{margin:0}
+.lm-log li::before{content:counter(l,lower-roman);font:500 12px/2 var(--lm-fm);font-style:normal;color:var(--lm-ink2)}
+.lm-log s{text-decoration-thickness:2px}
+.lm-log li.is-new{background:linear-gradient(transparent 60%,var(--lm-mark) 60%)}
+.lm-hook{margin:8px auto 0;max-width:30ch;font:italic 400 17px/1.35 var(--lm-fv);color:var(--lm-on-band2)}
+</style>
+<style id="lm-tokens">:root{--lm-page:#fcf5ec;--lm-band:#362113;--lm-tile:#f6efe5;--lm-ink:#26160e;--lm-fill:#2b283c;--lm-light:#d8d1ff;--lm-board:#2f241d;--lm-surf:#fffdfa;--lm-focus:#362113;--lm-on-fill:#fffdfa;--lm-on-band:#fffdfa;--lm-on-band2:#958c80;--lm-ink2:#7c6d64;--lm-edge:#908a81;--lm-bad:#b7191c;--lm-glow:#9085c2;--lm-well:#e9ddce;--lm-tick:#b9b4ae;--lm-line:#cbc4ba;--lm-rule:#dcd5cc;--lm-art:#573f31;--lm-mark:#e4e0ff;--lm-fill-edge:#2b283c}
+:root[data-pz-mode=dark]{--lm-page:#130d0a;--lm-band:#342217;--lm-tile:#26221c;--lm-ink:#f6eeea;--lm-fill:#aaa8c0;--lm-light:#d8d1ff;--lm-board:#0a0503;--lm-surf:#231913;--lm-focus:#d8d1ff;--lm-on-fill:#170d08;--lm-on-band:#fffdfa;--lm-on-band2:#948c82;--lm-ink2:#8c827d;--lm-edge:#716c66;--lm-bad:#ff7266;--lm-glow:#d8d1ff;--lm-well:#261b14;--lm-tick:#433d3a;--lm-line:#38302b;--lm-rule:#2a221d;--lm-art:#4f3b2f;--lm-mark:#433d5d;--lm-fill-edge:#aaa8c0}
+:root[data-hc]{--lm-page:#ffffff;--lm-band:#362113;--lm-tile:#ffffff;--lm-ink:#070707;--lm-fill:#3e281b;--lm-light:#3e281b;--lm-board:#070707;--lm-surf:#ffffff;--lm-focus:#362113;--lm-on-fill:#fffdfa;--lm-on-band:#fffdfa;--lm-on-band2:#b6afa5;--lm-ink2:#595959;--lm-edge:#929292;--lm-bad:#b7191c;--lm-glow:#3e281b;--lm-well:#efe6e8;--lm-tick:#c4bbbd;--lm-line:#d7cacd;--lm-rule:#e9dcdf;--lm-art:#573f31;--lm-mark:#e4e0ff;--lm-fill-edge:#3e281b}
+:root[data-pz-mode=dark][data-hc]{--lm-page:#060606;--lm-band:#3e281b;--lm-tile:#060606;--lm-ink:#fcfcfc;--lm-fill:#ded8ff;--lm-light:#ded8ff;--lm-board:#fcfcfc;--lm-surf:#060606;--lm-focus:#ded8ff;--lm-on-fill:#170d08;--lm-on-band:#fffdfa;--lm-on-band2:#bfb8af;--lm-ink2:#989898;--lm-edge:#5d5d5d;--lm-bad:#ff7266;--lm-glow:#ded8ff;--lm-well:#171213;--lm-tick:#373133;--lm-line:#2d2326;--lm-rule:#201719;--lm-art:#594234;--lm-mark:#433d5d;--lm-fill-edge:#ded8ff}
+:root{--lb-t0:#f0e5a3;--lb-t1:#f0bdd2;--lb-t2:#cbe3ae;--lb-t3:#cfbce6;--lb-wall:#26160e}
+:root[data-pz-mode=dark]{--lb-t0:#877b40;--lb-t1:#8a576d;--lb-t2:#637b4b;--lb-t3:#6f5d84;--lb-wall:#0a0502}</style>
+<style id="game">/* == GAME CSS: Lantern Beds (every world) == beds are the colour: tint + pattern + wall; three cell states; conflicts; hint; fit */
+[data-n="5"]{--lm-rows:5}[data-n="6"]{--lm-rows:6}[data-n="7"]{--lm-rows:7}[data-n="8"]{--lm-rows:8}[data-n="9"]{--lm-rows:9}
+@media (max-width:1179px){[data-n="8"] .pz-shell,[data-n="9"] .pz-shell{padding-inline:12px}[data-n="8"] .lm-band,[data-n="9"] .lm-band{margin-inline:-12px}}
+.lb-board{--pz-gap:0px;gap:0;padding:5px;border-radius:13px;background:var(--lm-board);--lb-pc:color-mix(in oklab,var(--lm-ink) 16%,transparent);--lb-hair:color-mix(in oklab,var(--lm-ink) 13%,transparent)}
+[data-pz-mode=dark] .lb-board{--lb-pc:color-mix(in oklab,var(--lm-ink) 15%,transparent);--lb-hair:color-mix(in oklab,var(--lm-ink) 16%,transparent)}
+.lb-board .pz-row{gap:0}
+.lb-board .pz-cell,.lb-board .pz-cell.is-filled{border:0;border-radius:0;background-color:var(--lb-bg);background-image:var(--lb-pat,none);box-shadow:none;color:var(--lm-ink)}
+.lb-board .k-tl{border-top-left-radius:8px}.lb-board .k-tr{border-top-right-radius:8px}.lb-board .k-bl{border-bottom-left-radius:8px}.lb-board .k-br{border-bottom-right-radius:8px}
+.lb-board .t0{--lb-bg:var(--lb-t0);--lb-pat:var(--lb-p0)}.lb-board .t1{--lb-bg:var(--lb-t1);--lb-pat:var(--lb-p1)}.lb-board .t2{--lb-bg:var(--lb-t2);--lb-pat:var(--lb-p2)}.lb-board .t3{--lb-bg:var(--lb-t3);--lb-pat:var(--lb-p3)}
+.lb-board .pz-cell>span{position:relative;z-index:3;width:100%;height:100%;display:grid;place-items:center}
+.lb-board .pz-cell.is-filled::before,.lb-board .pz-cell.is-marked::before{content:none}
+/* dot: a solid ink point, 20% of the square (shape + size, never colour alone) */
+.lb-board .pz-cell.is-dot::after{content:"";position:absolute;z-index:3;width:19%;aspect-ratio:1;border-radius:50%;background:var(--lm-ink)}
+/* lantern: a plate (fill) with the world's glyph (on-fill), a 2 px ring that separates it from any bed */
+.lb-lan{display:grid;place-items:center;width:76%;aspect-ratio:1;border-radius:50%;background:var(--lm-fill);color:var(--lm-on-fill);box-shadow:0 0 0 2px var(--lb-ring,var(--lm-board))}
+.lb-lan svg{width:72%;height:72%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+/* walls: one SVG over the cells; heavy between beds, hairline inside a bed */
+.lb-walls,.lb-over{position:absolute;left:5px;top:5px;width:calc(100% - 10px);height:calc(100% - 10px);pointer-events:none;overflow:visible}
+.lb-walls{z-index:2}.lb-over{z-index:5}
+.lb-wall,.lb-hair,.lb-hint,.lb-badbed{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.lb-wall{stroke:var(--lb-wall);stroke-width:3.2px}.lb-hair{stroke:var(--lb-hair);stroke-width:1px}
+[data-n="9"] .lb-wall{stroke-width:2.8px}
+.lb-hint{stroke:var(--lm-focus);stroke-width:6px}
+.lb-badbed{stroke:var(--lm-bad);stroke-width:3px;stroke-dasharray:5 5}
+/* conflict: both lanterns get a dashed ring (never which one is wrong) */
+.lb-board .pz-cell.is-bad{border:0}
+.lb-link{stroke:var(--lm-bad);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linecap:round;fill:none}
+/* bed letters: off by default; on in high contrast, forced colours and Settings → Bed letters */
+.lb-letter{display:none;position:absolute;z-index:4;top:2px;left:4px;font:700 12px/1 var(--lm-f);color:var(--lm-ink)}
+[data-hc] .lb-letter,[data-letters] .lb-letter{display:block}
+.lb-board .pz-cell.is-current{outline:none}
+.lb-board .pz-cell:focus-visible{outline:3px solid var(--lm-focus);outline-offset:-3px}
+/* mode switch swatches */
+.lb-sw-lan{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lm-fill);color:var(--lm-on-fill)}.lb-sw-lan svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.lb-sw-dot{width:8px;height:8px;margin:0 7px;border-radius:50%;background:currentColor}
+.lm-seg label:has(:checked) .lb-sw-lan{box-shadow:0 0 0 2px var(--lm-page)}
+/* the gallery poster (1200 x 630): a deeper lap, so the board sits in the band ground and clears the bottom edge */
+@media (min-width:1180px) and (max-height:700px){:root{--lm-lap:150px;--pz-cell-max:clamp(44px,calc((100svh - 292px) / var(--lm-rows)),88px)}}
+/* the bottom sheet as a plain element in the mock (the real one is shell.win's dialog) */
+.lb-sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;margin:0 auto;box-shadow:0 -10px 40px -12px rgb(0 0 0/.45)}
+/* loupe: on boards whose squares are under 44 px, a touch shows the square under the finger, doubled, above it */
+.lb-loupe{position:absolute;z-index:30;width:132px;height:132px;border-radius:24px;overflow:hidden;background:var(--lm-board);box-shadow:0 0 0 3px var(--lm-surf),0 14px 30px -8px rgb(0 0 0/.55)}
+.lb-loupe>.pz-grid{position:absolute;transform-origin:0 0;margin:0}
+.lb-loupe::after{content:"";position:absolute;inset:0;margin:auto;width:var(--lz);height:var(--lz);border-radius:6px;box-shadow:0 0 0 3px var(--lm-surf),0 0 0 6px var(--lm-focus)}
+.lb-finger{position:absolute;z-index:29;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:color-mix(in oklab,var(--lm-ink) 22%,transparent);box-shadow:0 0 0 2px color-mix(in oklab,var(--lm-surf) 70%,transparent)}
+.lb-loupe-cap{position:absolute;z-index:30;padding:3px 8px;border-radius:8px;background:var(--lm-surf);color:var(--lm-ink);font:650 13px/1.2 var(--lm-f);box-shadow:0 2px 8px rgb(0 0 0/.2)}
+/* first-visit offer, week strip, story sheet, share preview */
+.lb-offer{margin:14px 0 0;padding:14px;border-radius:16px;background:var(--lm-surf);box-shadow:inset 0 0 0 1px var(--lm-line)}
+.lb-offer p{margin:0 0 10px;font:italic 400 17px/1.35 var(--lm-fv)}
+.lb-offer .acts{display:flex;gap:8px;flex-wrap:wrap}.lb-offer .pz-btn{flex:1 1 auto}
+.lb-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 0}
+.lb-week button{display:grid;justify-items:center;gap:3px;min-height:58px;padding:6px 0;border:1px solid var(--lm-line);border-radius:12px;background:var(--lm-surf);color:var(--lm-ink);font:650 13px/1 var(--lm-f)}
+.lb-week button[aria-current]{outline:3px solid var(--lm-focus);outline-offset:1px}
+.lb-week .is-done{background:var(--lm-well)}
+.lb-week small{font:500 12px/1 var(--lm-f);color:var(--lm-ink2)}
+.lb-dlg{position:fixed;z-index:20;inset:auto 0 0;margin:0 auto;max-height:86svh;border-radius:20px 20px 0 0!important;width:100%!important;max-width:34rem;box-sizing:border-box;overflow:auto}
+.lb-dlg h2{margin:0 0 2px}.lb-dlg .lm-dek{margin:0 0 10px;font:italic 400 16px/1.4 var(--lm-fv);color:var(--lm-ink2)}
+.lb-share{box-sizing:border-box;padding:18px;font:400 15px/1.4 var(--lm-f);color:var(--lm-ink);background:var(--lm-page);min-height:100vh}
+.lb-share-t{margin:6px 0 10px;padding:14px 16px;border-radius:18px 18px 18px 4px;background:var(--lm-surf);box-shadow:inset 0 0 0 1px var(--lm-line);font:500 17px/1.45 var(--lm-f);white-space:pre-wrap}
+.lb-share-alt{margin:0;font-size:14px;color:var(--lm-ink2)}
+
+@media (forced-colors:active){
+.lb-board .pz-cell,.lb-board .pz-cell.is-filled{background:Canvas!important;background-image:none!important;color:CanvasText!important;border:0!important}
+.lb-wall{stroke:CanvasText}.lb-hair{stroke:GrayText}.lb-hint{stroke:Highlight}.lb-badbed,.lb-link{stroke:CanvasText}
+.lb-letter{display:block;color:CanvasText}
+.lb-lan{forced-color-adjust:none;background:CanvasText;color:Canvas;box-shadow:none}
+.lb-board .pz-cell.is-dot::after{forced-color-adjust:none;background:CanvasText}
+.lb-board .pz-cell.is-near{box-shadow:none!important;background-image:none!important}
+.lb-deco{display:none}}
+</style>
+<style id="world">/* == WORLD CSS: Moth Night == a wild garden on moth nights. Beds are night-scented plantings marked like moth wings;
+   a lantern is a moth lamp. The light moment: the lamps come up, the moths come in to them and settle. */
+:root{--lm-tf:"Fraunces",Georgia,serif;--lm-tw:620;--lm-tx:100%;--lm-tc:none;--lm-tl:-.015em;--lm-ts:clamp(46px,13.4vw,86px);
+--mn-moth:#eadfca;--mn-mark:#9c8466;--mn-act:#d9d2ff}
+[data-pz-mode=dark]{--mn-moth:#f1e7d4;--mn-mark:#8d7559}
+.lm-band .pz-head h1{font-variation-settings:"opsz" 144,"SOFT" 60}
+.lm-band .pz-sub{letter-spacing:.14em}
+/* the actinic glow behind the title (static; a decor layer) */
+.mn-glow{position:absolute;left:50%;top:38%;width:min(560px,120%);aspect-ratio:1.6;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--lm-light) 30%,transparent),color-mix(in oklab,var(--lm-light) 9%,transparent) 55%,transparent)}
+.mn-band-moth{position:absolute;width:22px;height:16px;color:var(--lm-on-band2);opacity:.75}
+.mn-band-moth.is-new{opacity:0}.mn-band-moth.is-new.is-on{opacity:1;color:var(--mn-moth)}
+/* beds: primrose freckles · phlox scallops · nicotiana lattice · sweet rocket plain (wing markings, not only hue) */
+.lb-board .t0{background-image:radial-gradient(var(--lb-pc) 1.3px,transparent 1.9px),radial-gradient(var(--lb-pc) 1px,transparent 1.5px);background-size:11px 11px,11px 11px;background-position:0 0,5px 6px}
+.lb-board .t1{background-image:repeating-radial-gradient(circle at 50% 115%,transparent 0 6px,var(--lb-pc) 6px 7.3px)}
+.lb-board .t2{background-image:repeating-linear-gradient(45deg,var(--lb-pc) 0 1px,transparent 1px 8px),repeating-linear-gradient(-45deg,var(--lb-pc) 0 1px,transparent 1px 8px)}
+/* the lamp: a dark plate with a pale globe under a shade */
+.lb-lan .mn-globe{fill:var(--mn-act);stroke:currentColor}
+[data-pz-mode=dark] .lb-lan .mn-globe{fill:#fff}
+/* two lamps too close: their glows compete; a dotted chain joins them */
+.lb-link{stroke-dasharray:0 7;stroke-width:4px}
+/* light layer: the lamps come up (actinic halo), then moths travel in from the board edge and settle */
+.lm-fx>i{border-radius:50%}
+.lm-fx>i.mn-on{opacity:1;transform:scale(1.9);background:radial-gradient(closest-side,color-mix(in oklab,var(--lm-light) 70%,transparent),color-mix(in oklab,var(--lm-light) 22%,transparent) 50%,transparent)}
+.lm-fx>i.mn-on.is-half{opacity:.5;transform:scale(1.3)}
+.lm-fx{z-index:1}
+.mn-moth{position:absolute;z-index:8;width:30px;height:22px;margin:-11px 0 0 -15px;color:var(--mn-moth);pointer-events:none}
+.mn-moth svg{display:block;width:100%;height:100%;overflow:visible}
+.mn-moth .w{fill:currentColor}.mn-moth .k{fill:var(--mn-mark)}.mn-moth .b{fill:#5b4a3a}
+.mn-moth.is-fly{width:24px;height:18px;margin:-9px 0 0 -12px;opacity:.85}
+.mn-moth.is-rest{width:28px;height:20px}
+/* the moth book */
+.mn-book{list-style:none;margin:0;padding:0}
+.mn-book li{display:grid;grid-template-columns:4.6em 1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--lm-rule);align-items:baseline}
+.mn-book b{font:600 13px/1.2 var(--lm-f)}.mn-book small{display:block;font:500 12px/1.3 var(--lm-f);color:var(--lm-ink2)}
+.mn-book p{margin:0;font:italic 400 16px/1.35 var(--lm-fv)}
+.mn-book .sp{font:italic 600 16px/1.3 "Fraunces",serif}
+.mn-tick{font:600 13px/1 var(--lm-f);white-space:nowrap;color:var(--lm-ink2)}.mn-tick.is-mine{color:var(--lm-ink)}
+.mn-book li.is-today{background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--lm-mark) 70%,transparent))}
+.lb-week .mn-wx{width:18px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mn-count{display:flex;gap:6px;align-items:center;margin:0 0 8px;color:var(--lm-ink2);font:500 14px/1.2 var(--lm-f)}.mn-count svg{width:22px;height:16px;color:var(--lm-ink2)}
+@media (forced-colors:active){.lm-fx,.mn-moth,.mn-glow{display:none}.lb-lan .mn-globe{fill:Canvas}}
+</style>
+<style id="mock">html[data-index] body{background:#1c1b1f;color:#eee;font:14px system-ui;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}html[data-index] #pz-app{display:contents}.ix-h{width:100%;margin:0;font-size:18px}.ix-f{margin:0}.ix-f figcaption{margin-bottom:4px;color:#bbb}</style>
+</head>
+<body>
+<div id="pz-app" class="pz-root"></div>
+<script id="boards">window.BOARDS={"b6":{"n":6,"beds":"aaaaab/aaaaaa/caaaad/ceeedd/fffeed/ffeeed","tints":[0,1,2,3,1,0],"solution":[5,2,0,4,1,3]},"b7":{"n":7,"beds":"aaabbbb/aacccdd/eeccddd/eecccdd/effccdd/gfggddd/gggggdd","tints":[2,1,0,3,1,3,2],"solution":[5,1,3,0,2,6,4]},"b8":{"n":8,"beds":"aabbcccc/aaadcddd/aaadddee/aaadffee/gaafffee/gfffeeee/gfgfhhhe/ggghhhhh","tints":[2,3,1,0,2,1,0,3],"solution":[2,4,1,3,5,7,0,6]},"b9":{"n":9,"beds":"abbbbcccc/aabbddccc/aabbeddcc/aaeeeddef/aaeeeeeef/aaeeeeeeg/aeeehhegg/eehhhhiig/eehhiiigg","tints":[2,1,2,3,0,1,2,1,3],"solution":[1,6,0,5,8,3,7,2,4]}};</script>
+<script id="mock-core">/* == MOCK CORE == static frames on the C2 shell markup (no game logic). Shared by d1/d2/d3. */
+(function () {
+  'use strict';
+  const Q = new URLSearchParams(location.search), html = document.documentElement;
+  const el = (tag, a, ...kids) => {
+    const e = document.createElement(tag);
+    for (const k in a || {}) if (a[k] != null && a[k] !== false) k === 'class' ? (e.className = a[k]) : k === 'text' ? (e.textContent = a[k]) : k === 'html' ? (e.innerHTML = a[k]) : e.setAttribute(k, a[k]);
+    e.append(...kids.flat().filter((x) => x != null && x !== false));
+    return e;
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (box, inner, cls) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', box); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls); s.innerHTML = inner; return s; };
+  const ICON = {
+    undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4', redo: 'm15 14 5-5-5-5m5 5H9a5 5 0 0 0 0 10h4',
+    hint: 'M9 18h6m-5 3h4m1-7c.2-1 .7-1.7 1.5-2.5a6 6 0 1 0-9 0c.8.8 1.3 1.5 1.5 2.5', menu: 'M4 7h16M4 12h16M4 17h10',
+    copy: 'M9 9h10v10H9zM5 15V5h10', zoom: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6M11 8v6',
+  };
+  const icon = (k) => svgEl('0 0 24 24', '<path d="' + ICON[k] + '"/>', 'pz-icon');
+
+  // ---- board model: rows "aab/abb/..." + tints [bed] + marks string ('.', 'x', '*')
+  function parse(b) {
+    const rows = b.beds.split('/'), n = rows.length, reg = [], letters = [];
+    for (const r of rows) for (const ch of r) { if (!letters.includes(ch)) letters.push(ch); }
+    letters.sort();
+    for (const r of rows) for (const ch of r) reg.push(letters.indexOf(ch));
+    return { n, reg, tints: b.tints, letters };
+  }
+  const solMarks = (sol, n) => { let m = Array(n * n).fill('.'); sol.forEach((c, r) => (m[r * n + c] = '*')); return m.join(''); };
+  // BFS distance from each bed's lantern inside its bed (for "travels by distance" compositions)
+  function bedDistance(P, sol) {
+    const { n, reg } = P, d = Array(n * n).fill(99), q = [];
+    sol.forEach((c, r) => { d[r * n + c] = 0; q.push(r * n + c); });
+    while (q.length) { const i = q.shift(), r = (i / n) | 0, c = i % n; for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue; const j = rr * n + cc; if (reg[j] === reg[i] && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } } }
+    return d;
+  }
+  function wallPaths(P) {
+    const { n, reg } = P; let w = '', h = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c;
+      const top = r === 0 || reg[i] !== reg[i - n], left = c === 0 || reg[i] !== reg[i - 1];
+      (top ? (x) => (w += x) : (x) => (h += x))('M' + c + ' ' + r + 'H' + (c + 1));
+      (left ? (x) => (w += x) : (x) => (h += x))('M' + c + ' ' + r + 'V' + (r + 1));
+      if (r === n - 1) w += 'M' + c + ' ' + n + 'H' + (c + 1);
+      if (c === n - 1) w += 'M' + n + ' ' + r + 'V' + (r + 1);
+    }
+    return { w, h };
+  }
+  function bedOutline(P, bed) { // path of one bed's boundary (for hints and bed-level marks)
+    const { n, reg } = P; let p = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c; if (reg[i] !== bed) continue;
+      if (r === 0 || reg[i - n] !== bed) p += 'M' + c + ' ' + r + 'H' + (c + 1);
+      if (r === n - 1 || reg[i + n] !== bed) p += 'M' + c + ' ' + (r + 1) + 'H' + (c + 1);
+      if (c === 0 || reg[i - 1] !== bed) p += 'M' + c + ' ' + r + 'V' + (r + 1);
+      if (c === n - 1 || reg[i + 1] !== bed) p += 'M' + (c + 1) + ' ' + r + 'V' + (r + 1);
+    }
+    return p;
+  }
+
+  // ---- the board: .pz-grid with rows/cells (C2 + core markup), walls SVG, light layer
+  function board(W, b, o = {}) {
+    const P = parse(b), n = P.n, marks = (o.marks || '.'.repeat(n * n)).split('');
+    const bad = new Set(o.bad || []), near = new Set();
+    if (o.near !== false) marks.forEach((m, i) => { if (m !== '*') return; const r = (i / n) | 0, c = i % n; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if ((dr || dc) && rr >= 0 && cc >= 0 && rr < n && cc < n) near.add(rr * n + cc); } });
+    const firstOf = {}; P.reg.forEach((g, i) => { if (!(g in firstOf)) firstOf[g] = i; });
+    const grid = el('div', { class: 'pz-grid lb-board', role: 'grid', 'aria-label': 'Lantern Beds board, ' + n + ' by ' + n, 'data-pz-board': '', style: '--pz-cols:' + n + ';--pz-rows:' + n });
+    const cells = [];
+    for (let r = 0; r < n; r++) {
+      const row = el('div', { class: 'pz-row', role: 'row' });
+      for (let c = 0; c < n; c++) {
+        const i = r * n + c, g = P.reg[i], m = marks[i], t = P.tints[g];
+        const cls = ['pz-cell', 't' + t, m === '*' ? 'is-filled is-lantern' : m === 'x' ? 'is-marked is-dot' : 'is-empty'];
+        if (r === 0 || P.reg[i - n] !== g) cls.push('wt'); if (r === n - 1 || P.reg[i + n] !== g) cls.push('wb'); if (c === 0 || P.reg[i - 1] !== g) cls.push('wl'); if (c === n - 1 || P.reg[i + 1] !== g) cls.push('wr');
+        if (bad.has(i)) cls.push('is-bad');
+        if (near.has(i) && m !== '*') cls.push('is-near');
+        if (o.cur === i) cls.push('is-current');
+        if (r === 0 && c === 0) cls.push('k-tl'); if (r === 0 && c === n - 1) cls.push('k-tr'); if (r === n - 1 && c === 0) cls.push('k-bl'); if (r === n - 1 && c === n - 1) cls.push('k-br');
+        const name = m === '*' ? 'lantern' : m === 'x' ? 'dot' : 'empty';
+        const cell = el('div', { role: 'gridcell', tabindex: i === (o.cur || 0) ? '0' : '-1', class: cls.join(' '), 'data-r': r, 'data-c': c, 'aria-label': name + ', bed ' + P.letters[g].toUpperCase() + ', row ' + (r + 1) + ', column ' + (c + 1) });
+        const span = el('span', { 'aria-hidden': 'true' });
+        if (m === '*') span.append(el('i', { class: 'lb-lan', html: W.glyph }));
+        if (firstOf[g] === i) cell.append(el('b', { class: 'lb-letter', 'aria-hidden': 'true', text: P.letters[g].toUpperCase() }));
+        cell.append(span); row.append(cell); cells.push(cell);
+      }
+      grid.append(row);
+    }
+    const wp = wallPaths(P);
+    const walls = svgEl('0 0 ' + n + ' ' + n, '<path class="lb-hair" d="' + wp.h + '"/><path class="lb-wall" d="' + wp.w + '"/>' + (o.hintBed != null ? '<path class="lb-hint" d="' + bedOutline(P, o.hintBed) + '"/>' : '') + (o.badBed != null ? '<path class="lb-badbed" d="' + bedOutline(P, o.badBed) + '"/>' : ''), 'lb-walls');
+    walls.setAttribute('preserveAspectRatio', 'none');
+    grid.append(walls);
+    const fx = el('div', { class: 'lm-fx', 'aria-hidden': 'true' }); const fxc = [];
+    for (let i = 0; i < n * n; i++) fxc.push(fx.appendChild(el('i')));
+    grid.append(fx);
+    const over = svgEl('0 0 ' + n + ' ' + n, '', 'lb-over'); over.setAttribute('preserveAspectRatio', 'none'); grid.append(over);
+    return { grid, cells, fx: fxc, layer: fx, over, P, n, marks: marks.join('') };
+  }
+
+  // ---- the shell (C2 markup): band, stage, meter, caption, tools, foot
+  function shell(W, f) {
+    const app = document.getElementById('pz-app');
+    const art = el('div', { class: 'lm-art', 'aria-hidden': 'true', html: W.art(f) });
+    const band = el('section', { class: 'lm-band', 'aria-label': 'Lantern Beds' }, art,
+      el('div', { class: 'lm-mast' }, el('span', { class: 'lm-mark', html: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x=".75" y=".75" width="14.5" height="14.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="3" width="5" height="5" rx="1" fill="currentColor"/></svg>@puzzle' }),
+        el('button', { type: 'button', class: 'lm-btn lm-ico', 'aria-label': 'Contents' }, icon('menu'))),
+      el('header', { class: 'pz-head' }, el('h1', { text: W.title }), f.kicker ? el('p', { class: 'pz-sub', text: f.kicker }) : null),
+      f.hook ? el('p', { class: 'lm-hook', text: f.hook }) : null);
+    const B = board(W, f.board, f);
+    const stage = el('main', { class: 'pz-stage' }, B.grid, f.stageExtra || null);
+    const right = el('div', { class: 'lm-r' });
+    if (f.meter) right.append(el('div', { class: 'lm-meter' }, el('div', { class: 'lm-scale', 'aria-hidden': 'true' }, el('i', { style: '--lm-m:' + f.meter[0] })), el('p', { class: 'lm-read', html: f.meter[1] })));
+    if (f.cap != null) right.append(el('div', { class: 'lm-cap' }, el('p', { text: f.cap })));
+    if (f.tools) right.append(el('div', { class: 'pz-tools', role: 'group', 'aria-label': 'Game controls' },
+      el('button', { type: 'button', class: 'pz-btn', 'aria-label': 'Undo' }, icon('undo')),
+      el('button', { type: 'button', class: 'pz-btn', 'aria-label': 'Redo', 'aria-disabled': 'true' }, icon('redo')),
+      el('fieldset', { class: 'lm-seg lm-mode' }, el('legend', { class: 'pz-sr', text: 'A tap' }),
+        el('label', {}, el('input', { type: 'radio', name: 'm', checked: f.tools === 'dot' ? null : '' }), el('i', { class: 'lb-sw-lan', html: W.glyph }), el('span', { text: W.words.lantern })),
+        el('label', {}, el('input', { type: 'radio', name: 'm', checked: f.tools === 'dot' ? '' : null }), el('i', { class: 'lb-sw-dot' }), el('span', { text: 'Dot' }))),
+      el('button', { type: 'button', class: 'pz-btn', 'aria-label': 'Hint' }, icon('hint'))));
+    if (f.below) right.append(f.below);
+    if (f.foot !== false) right.append(el('footer', { class: 'pz-foot' }, el('p', { text: f.foot || 'Progress is saved on this device only.' })));
+    const left = el('div', { class: 'lm-l' }, el('div', { class: 'lm-side' }, f.side || null));
+    app.append(el('div', { class: 'pz-shell' }, band, stage, left, right));
+    return { band, art, B, stage };
+  }
+
+  // ---- bottom sheet (result card) in C2 markup
+  function sheet(W, s) {
+    const d = el('div', { class: 'pz-dlg lb-sheet', role: 'dialog', 'aria-label': s.title, 'data-pz-dialog': 'win' },
+      el('p', { class: 'lm-kick', text: s.kicker }), el('h2', { text: s.title }), s.line ? el('p', { class: 'lm-line ' + (s.lineClass || ''), text: s.line }) : null,
+      s.extra || null,
+      el('div', { html: curveSvg(s.curve || [.1, .2, .2, .35, .45, .5, .62, .75, .85, 1]) }),
+      el('dl', { class: 'pz-stats' }, ...(s.stats || []).map(([a, b]) => el('div', {}, el('dt', { text: a }), el('dd', { text: b })))),
+      el('div', { class: 'pz-acts' }, el('button', { class: 'pz-btn', text: 'Close' }), el('button', { class: 'pz-btn' }, icon('copy'), el('span', { text: 'Copy' })), el('button', { class: 'pz-btn is-primary', 'data-pz-action': 'next', text: s.next || 'Next' })));
+    document.body.append(d);
+    return d;
+  }
+  function curveSvg(c) {
+    const pts = [0].concat(c).map((v, k) => k * 30 + ' ' + (58 - v * 46).toFixed(1)), d = 'M' + pts.join('L');
+    return '<svg class="lm-curve" viewBox="0 0 300 64" aria-hidden="true"><rect width="300" height="64" style="fill:var(--lm-band)"/><path d="' + d + 'L300 64L0 64Z" style="fill:var(--lm-art);opacity:.5"/><path d="' + d + '" style="fill:none;stroke:var(--lm-on-band);stroke-width:2.5;stroke-linejoin:round"/></svg>';
+  }
+  const bars = (c) => c.map((v) => '▁▂▃▄▅▆▇█'[Math.round(v * 7)]).join('');
+
+  // ---- index: every frame as an iframe at its real size (open the file with no query to see them all)
+  function index(W) {
+    document.title = W.title + ' · ' + W.dir + ' · mock index';
+    html.dataset.index = '1';
+    const app = document.getElementById('pz-app');
+    app.append(el('h1', { class: 'ix-h', text: W.dir + ' · ' + W.world + ': all frames' }));
+    for (const [id, fr] of Object.entries(W.frames)) {
+      const [w, h] = fr.size || [390, 844];
+      for (const m of fr.modes || ['light']) {
+        const sc = w > 600 ? .5 : .6;
+        app.append(el('figure', { class: 'ix-f', style: 'width:' + w * sc + 'px' }, el('figcaption', { text: id + ' · ' + m + ' · ' + w + '×' + h }),
+          el('div', { style: 'width:' + w * sc + 'px;height:' + h * sc + 'px;overflow:hidden' }, el('iframe', { src: '?f=' + id + '&m=' + m, width: w, height: h, style: 'transform:scale(' + sc + ');transform-origin:0 0;border:0', title: id + ' ' + m }))));
+      }
+    }
+  }
+
+  function boot(W) {
+    const f = Q.get('f'), m = Q.get('m') || 'light';
+    html.dataset.pzMode = m; html.dataset.theme = m;
+    if (Q.get('hc')) html.setAttribute('data-hc', '');
+    if (!f) return index(W);
+    const fr = W.frames[f]; if (!fr) return;
+    html.dataset.frame = f; html.dataset.n = fr.board ? fr.board.beds.split('/').length : '';
+    if (fr.wide) html.dataset.wide = '1';
+    const S = shell(W, fr);
+    if (W.decorate) W.decorate(S, fr);
+    const H = { el, svgEl, sheet: (s) => sheet(W, s), bedDistance, solMarks, icon, bars, bedOutline };
+    if (fr.after) document.fonts.ready.then(() => { fr.after(S, H); html.dataset.done = '1'; });
+  }
+  window.MOCK = { el, svgEl, icon, board, shell, sheet, curveSvg, bars, boot, parse, solMarks, bedDistance, bedOutline };
+})();
+</script>
+<script id="mock-frames">/* == MOCK FRAMES == the same frame list for every direction; each direction fills in words, art and its light moment. */
+(function () {
+  'use strict';
+  const B = window.BOARDS;
+  const idx = (n, list) => list.map(([r, c]) => r * n + c);
+  const marks = (n, lan, dots) => { const m = Array(n * n).fill('.'); idx(n, dots).forEach((i) => (m[i] = 'x')); idx(n, lan).forEach((i) => (m[i] = '*')); return m.join(''); };
+  const nb = (n, cells) => { const s = new Set(); cells.forEach(([r, c]) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const rr = r + a, cc = c + b; if ((a || b) && rr >= 0 && cc >= 0 && rr < n && cc < n) s.add(rr + ',' + cc); } }); return [...s].map((k) => k.split(',').map(Number)); };
+  // mid-play on the Wednesday 7 x 7: three right lanterns, one that touches (2,2)~(1,1), dots
+  const MID = { lan: [[0, 5], [1, 1], [3, 0], [2, 2]], dots: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [0, 4], [0, 6], [1, 4], [1, 5], [1, 6], [3, 1], [4, 0], [4, 1], [5, 0], [6, 0]] };
+  const solLan = (b) => b.solution.map((c, r) => [r, c]);
+  const solved = (b) => { const L = solLan(b); return marks(b.n, L, nb(b.n, L).filter(([r, c]) => (r * 7 + c * 3) % 5 !== 0)); };
+  function frames(W, T) {
+    const b7 = B.b7, b8 = B.b8, b9 = B.b9;
+    const n7 = 7, badIdx = idx(n7, [[1, 1], [2, 2]]);
+    const solveFrame = (ms) => ({ size: [390, 844], modes: ['dark'], board: b7, marks: solved(b7), near: T.nearSolved !== false, kicker: T.kicker7, hook: T.hook7, meter: ['1', T.meterDone], cap: T.solvedCap[ms] || T.solvedCap[0], tools: true,
+      after: (S, h) => T.solve(ms, S, h, b7) });
+    return {
+      first: { size: [390, 844], modes: ['light', 'dark'], board: b7, kicker: T.kicker7, hook: T.hook, foot: false, after: T.firstAfter },
+      poster: { size: [1200, 630], modes: ['light', 'dark'], board: b7, kicker: T.kicker7, hook: T.hook, foot: false, wide: true, after: T.firstAfter },
+      mid: { size: [390, 844], modes: ['light', 'dark'], board: b7, marks: marks(7, MID.lan, MID.dots), bad: badIdx, kicker: T.kicker7, hook: T.hook7, meter: ['.' + Math.round(4 / 7 * 92), T.meterMid], cap: T.midCap, tools: true,
+        after: (S, h) => { T.mid && T.mid(S, h, b7, badIdx); } },
+      s0: solveFrame(0), s120: solveFrame(120), s300: solveFrame(300), s500: solveFrame(500), s800: solveFrame(800),
+      card: { size: [390, 844], modes: ['dark', 'light'], board: b7, marks: solved(b7), near: T.nearSolved !== false, kicker: T.kicker7, hook: T.hook7, meter: ['1', T.meterDone], cap: T.solvedCap[0], tools: true,
+        after: (S, h) => { T.solve(800, S, h, b7); const d = h.sheet(T.card); requestAnimationFrame(() => { const g = S.B.grid.getBoundingClientRect(), c = d.getBoundingClientRect(); const dy = g.bottom - c.top + 10; if (dy > 0) scrollTo(0, dy); }); } },
+      story: { size: [390, 844], modes: ['light', 'dark'], board: b7, marks: solved(b7), kicker: T.kicker7, hook: T.hook7, meter: ['1', T.meterDone], cap: T.solvedCap[0], tools: true, after: (S, h) => T.story(S, h) },
+      fit9: { size: [360, 780], modes: ['light', 'dark'], board: b9, marks: marks(9, [[0, 1], [1, 6], [2, 0], [3, 5]], nb(9, [[0, 1], [1, 6], [2, 0], [3, 5]]).concat([[4, 0], [5, 0], [6, 0]])), kicker: T.kicker9, hook: null, meter: ['.' + Math.round(4 / 9 * 92), T.meter9], cap: T.cap9, tools: true, foot: false,
+        after: (S, h) => { loupe(S, h, 6, 4); T.fit9 && T.fit9(S, h); } },
+      week: { size: [360, 780], modes: ['light', 'dark'], board: b8, kicker: T.kicker8, hook: T.hookFri, foot: false, after: (S, h) => T.week(S, h) },
+      share: { size: [360, 330], modes: ['light'], board: B.b6, kicker: '', hook: '', foot: false, after: (S, h) => share(S, h, T) },
+    };
+  }
+  function loupe(S, h, r, c) { // the precision loupe: the touched square and its neighbours, doubled, above the finger
+    const g = S.B.grid, gr = g.getBoundingClientRect(), cell = S.B.cells[r * S.B.n + c], cr = cell.getBoundingClientRect();
+    const st = S.stage.getBoundingClientRect(), z = 2, w = 132;
+    const lp = h.el('div', { class: 'lb-loupe', 'aria-hidden': 'true', style: '--lz:' + (cr.width * z) + 'px' });
+    const clone = g.cloneNode(true); clone.style.width = gr.width + 'px';
+    const cx = cr.left + cr.width / 2 - gr.left, cy = cr.top + cr.height / 2 - gr.top;
+    clone.style.transform = 'translate(' + (w / 2 - cx * z) + 'px,' + (w / 2 - cy * z) + 'px) scale(' + z + ')';
+    lp.append(clone);
+    const fx = cr.left + cr.width / 2 - st.left, fy = cr.top + cr.height / 2 - st.top;
+    lp.style.left = Math.min(st.width - w - 4, Math.max(4, fx - w / 2)) + 'px'; lp.style.top = (fy - w - 46) + 'px';
+    S.stage.append(h.el('i', { class: 'lb-finger', style: 'left:' + fx + 'px;top:' + fy + 'px' }), lp,
+      h.el('span', { class: 'lb-loupe-cap', text: 'Row ' + (r + 1) + ', column ' + (c + 1) + ' · bed ' + S.B.P.letters[S.B.P.reg[r * S.B.n + c]].toUpperCase(), style: 'left:' + Math.max(4, Math.min(st.width - 190, fx - 95)) + 'px;top:' + (fy - w - 78) + 'px' }));
+  }
+  function share(S, h, T) {
+    document.documentElement.dataset.share = '1';
+    document.body.replaceChildren(h.el('div', { class: 'lb-share' },
+      h.el('p', { class: 'lm-kick', text: 'Copied to share · the text, then the image alt' }),
+      h.el('pre', { class: 'lb-share-t', text: T.share }),
+      h.el('p', { class: 'lb-share-alt', text: 'Alt: ' + T.shareAlt }),
+      h.el('div', { class: 'lb-share-img', html: T.shareImg || '' })));
+  }
+  window.FRAMES = { frames, marks, nb, idx, solLan };
+})();
+</script>
+<script id="world-js">/* == WORLD: MOTH NIGHT == a wild garden on moth nights. One lamp per row, column and bed. The light moment: the lamps come
+   up, the moths come in from the dark at the board's edge and settle by the lamps. Each night adds a moth to Gran's book. */
+(function () {
+  'use strict';
+  const { el } = MOCK;
+  const GLYPH = '<svg viewBox="0 0 24 24"><path d="M12 2.4v3.2"/><path d="M6.6 10 12 5.6l5.4 4.4z" fill="currentColor"/><circle class="mn-globe" cx="12" cy="14" r="3.7"/><path d="M12 19.9v1.6M6.5 16.2l-1.4.8M17.5 16.2l1.4.8"/></svg>';
+  const MOTH = '<svg viewBox="0 0 30 22" aria-hidden="true"><path class="w" d="M15 9C11 4 5 1 1 3c1 5 5 9 14 9zM15 9c4-5 10-8 14-6-1 5-5 9-14 9z"/><path class="w" d="M15 11c-4 1-8 4-7 8 3 0 6-3 7-6zM15 11c4 1 8 4 7 8-3 0-6-3-7-6z" style="opacity:.85"/><path class="k" d="M7 6.2a1.3 1.3 0 1 0 .1 0zM23 6.2a1.3 1.3 0 1 0 .1 0zM4 4.6l6 4.2-.5.6-6-4.1zM26 4.6l-6 4.2.5.6 6-4.1z"/><ellipse class="b" cx="15" cy="12" rx="1.4" ry="5"/><path d="M14.4 7.4C13 4.5 12 3 10.8 2.4M15.6 7.4C17 4.5 18 3 19.2 2.4" fill="none" stroke="#5b4a3a" stroke-width=".8"/></svg>';
+  function art(f) {
+    const W = f.wide ? 1200 : 390, pos = f.wide ? [[150, 18, -20], [1040, 26, 15], [300, 64, 8], [900, 70, -12]] : [[122, 14, -18], [282, 18, 22], [36, 122, 10]];
+    const nw = f.wide ? [[690, 112, -8], [520, 46, 14]] : [[318, 104, -10], [70, 70, 16]];
+    return '<i class="mn-glow"></i>' + pos.map(([x, y, a]) => '<i class="mn-band-moth" style="left:' + (x / W * 100).toFixed(2) + '%;top:' + y + 'px;rotate:' + a + 'deg">' + MOTH + '</i>').join('') +
+      nw.map(([x, y, a]) => '<i class="mn-band-moth is-new" style="left:' + (x / W * 100).toFixed(2) + '%;top:' + y + 'px;rotate:' + a + 'deg">' + MOTH + '</i>').join('');
+  }
+  const COUNTS = [2, 1, 1, 2, 1, 1, 1]; // seeded from the date in the real game (never from the board): 9 moths, 6 kinds
+  function moths(S, t) { // t: 0..1 along each moth's path from the board edge to its lamp
+    const { n, marks, grid, cells } = S.B, st = S.stage.getBoundingClientRect(), g = grid.getBoundingClientRect();
+    const lan = []; marks.split('').forEach((m, i) => m === '*' && lan.push(i));
+    lan.forEach((i, k) => {
+      const cr = cells[i].getBoundingClientRect(), cx = cr.left + cr.width / 2 - st.left, cy = cr.top + cr.height / 2 - st.top, s = cr.width;
+      for (let q = 0; q < COUNTS[k]; q++) {
+        const ex = cx + (q ? -.36 : .34) * s, ey = cy + (q ? .3 : -.34) * s;
+        const r = (i / n) | 0, c = i % n, side = [c, n - 1 - c, r, n - 1 - r].indexOf(Math.min(c, n - 1 - c, r, n - 1 - r));
+        const sx = side === 0 ? g.left - st.left - 34 : side === 1 ? g.right - st.left + 34 : ex + (q ? -40 : 30), sy = side === 2 ? g.top - st.top - 30 : side === 3 ? g.bottom - st.top + 30 : ey + (q ? 40 : -36);
+        const x = sx + (ex - sx) * t, y = sy + (ey - sy) * t, ang = Math.atan2(ey - sy, ex - sx) * 180 / Math.PI + 90;
+        const m = el('i', { class: 'mn-moth ' + (t < 1 ? 'is-fly' : 'is-rest'), html: MOTH, style: 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;rotate:' + (t < 1 ? ang : (q ? -24 : 18) + k * 5) + 'deg' });
+        S.stage.append(m);
+      }
+    });
+  }
+  function solve(ms, S, h, b) {
+    const { fx, marks } = S.B, lan = []; marks.split('').forEach((m, i) => m === '*' && lan.push(i));
+    if (ms === 120) lan.forEach((i, k) => fx[i].classList.add('mn-on', k > 3 ? 'is-half' : 'x'));
+    if (ms >= 300) lan.forEach((i) => fx[i].classList.add('mn-on'));
+    if (ms === 300) moths(S, .42);
+    if (ms === 500) moths(S, .84);
+    if (ms >= 800) { moths(S, 1); S.art.querySelectorAll('.is-new').forEach((x) => x.classList.add('is-on')); }
+  }
+  const BOOK = [
+    ['Mon 4', 'Still night', 'Six Heart and Darts. Gran’s regulars.', 'Gran ✓'],
+    ['Tue 5', 'Still night', 'Glad I didn’t skip it. One Peach Blossom, perfect.', 'Gran ✓'],
+    ['Wed 6', 'Warm night', 'Two Elephant Hawk-moths, pink as sugared almonds.', 'Gran ✓ · me ✓'],
+    ['Thu 7', 'Warm night', null], ['Fri 8', 'Thundery night', null], ['Sat 9', 'Thundery night', null], ['Sun 10', 'Warm night', null],
+  ];
+  function story(S, h) { // the moth book: Gran's ticks and mine, one moth a night
+    const list = el('ol', { class: 'mn-book' });
+    BOOK.forEach(([day, wx, line, tick], k) => list.append(el('li', { class: k === 2 ? 'is-today' : '' }, el('b', { text: day }, el('small', { text: wx })),
+      el('p', { text: line || (k === 3 ? 'Tomorrow night.' : '') }), el('span', { class: 'mn-tick' + (k === 2 ? ' is-mine' : ''), text: tick || '' }))));
+    document.body.append(el('div', { class: 'pz-dlg lb-dlg', role: 'dialog', 'aria-label': 'The moth book' },
+      el('p', { class: 'lm-kick', text: 'Contents · The moth book' }), el('h2', { text: 'Gran’s list, and mine' }),
+      el('p', { class: 'lm-dek', text: 'Her ticks are in ink, from 1974 on. Mine are in pencil. 23 of 91 so far.' }), list,
+      el('div', { class: 'pz-acts' }, el('button', { class: 'pz-btn is-primary', text: 'Close' }))));
+  }
+  const WX = { still: '<path d="M2 6h14"/>', warm: '<circle cx="9" cy="6" r="2.6"/><path d="M9 .6v1.4M9 10v1.4M3.4 6H2M16 6h-1.4"/>', thunder: '<path d="M4 7a3 3 0 0 1 1-5.6A4 4 0 0 1 13 3a2.5 2.5 0 0 1 0 5M9.5 6 8 9h3l-1.5 3"/>' };
+  function week(S, h) {
+    const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], wx = ['still', 'still', 'warm', 'warm', 'thunder', 'thunder', 'warm'];
+    S.stage.after(el('div', { class: 'lb-below' },
+      el('div', { class: 'lb-offer' }, el('p', { text: 'New here? Start on a still night.' }),
+        el('div', { class: 'acts' }, el('button', { class: 'pz-btn is-primary', text: 'A still night first' }), el('button', { class: 'pz-btn', text: 'Tonight’s garden' }))),
+      el('div', { class: 'lb-week', role: 'list', 'aria-label': 'This week' }, ...days.map((d, k) => el('button', { type: 'button', role: 'listitem', 'aria-current': k === 4 ? 'date' : null, 'aria-label': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][k] + ', ' + { still: 'still', warm: 'warm', thunder: 'thundery' }[wx[k]] + ' night' },
+        el('span', { text: d }), el('span', { html: '<svg class="mn-wx" viewBox="0 0 18 12">' + WX[wx[k]] + '</svg>' }), el('small', { text: String(4 + k) }))))));
+  }
+  const T = {
+    kicker7: 'Moth night 3 · Warm', kicker8: 'Moth night 5 · Thundery', kicker9: 'A friend’s garden · 9 × 9',
+    hook: 'One lamp to every row, column and bed. The moths will come.', hook7: 'Warm and close. Gran’s book promises Elephant Hawk.', hookFri: 'Thunder about. Best moth weather there is.',
+    meterMid: '<b>4</b> of 7 lamps', meterDone: '<b>7</b> of 7 lamps', meter9: '<b>4</b> of 9 lamps',
+    midCap: 'The lamps at row 2, column 2 and row 3, column 3 touch.', cap9: 'Squares here are 36 px: a touch shows them doubled.',
+    solvedCap: { 0: 'Every bed has its lamp.', 120: 'The lamps come up.', 300: 'Something is coming in to the light.', 500: 'Something is coming in to the light.', 800: 'Morning: nine moths, six kinds.' },
+    mid: (S, h, b, bad) => { const n = S.B.n, c = (i) => [(i % n) + .5, ((i / n) | 0) + .5], [x1, y1] = c(bad[0]), [x2, y2] = c(bad[1]); S.B.over.innerHTML += '<path class="lb-link" d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '"/>'; },
+    solve, story, week, nearSolved: false,
+    card: { kicker: 'Moth night 3 · Warm', title: 'Morning: 9 moths, 6 kinds', line: 'Warm and close. Gran’s book promises Elephant Hawk. Two, pink as sugared almonds.', stats: [['Time', '3:12'], ['Lamps', '7'], ['Hints', '0']], next: 'Practice garden', curve: [.14, .14, .28, .43, .43, .57, .57, .71, .86, 1] },
+    share: 'Lantern Beds · Moth night 3 · Warm\n▁▁▃▄▄▅▅▆▇█ 3:12\nno hints · 9 moths, 6 kinds · @puzzle',
+    shareAlt: 'Lantern Beds, moth night 3, warm: solved in 3:12, no hints, nine moths of six kinds.',
+  };
+  const W = { dir: 'Direction 3', world: 'Moth Night', title: 'Lantern Beds', words: { lantern: 'Lamp' }, glyph: GLYPH, art };
+  W.frames = FRAMES.frames(W, T);
+  MOCK.boot(W);
+})();
+</script>
+</body>
+</html>

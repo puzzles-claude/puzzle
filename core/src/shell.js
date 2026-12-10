@@ -455,7 +455,7 @@
         const sync = [], resync = () => sync.forEach((f) => f());
         const put = (k, v) => { if (!prefs.set(k, v)) resync(); if (k === 'haptics' && v && PZ.feel) call(PZ.feel.haptic, 20); };
         for (const r of rows) {
-          if (r === 'story' && !PZ.story) continue; // no story block on this page: no Story row
+          if ((r === 'story' && !PZ.story) || (r === 'sound' && !PZ.sound)) continue; // no story or sound block on this page: no row
           const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : [].concat(T.rows[name] || name);
           const vals = own ? r.options && r.options.map((p) => p.value) : ROWS[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
           const nid = note ? uid() : null;

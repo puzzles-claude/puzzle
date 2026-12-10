@@ -51,8 +51,13 @@ const KiB = 1024;
 const GATE = { totalWarn: 150 * KiB, totalFail: 160 * KiB, moduleFail: 60 * KiB, preCeiling: 172 * KiB };
 const isPre = (v) => v.includes('-');
 // The optional story block: its own gate. Its bytes count in the page's game part (check 58), not in the core's.
-const STORY = { id: 'story', name: 'pz-story' };
-const STORY_GATE = { warn: 20 * KiB, fail: 24 * KiB };
+const STORY = { id: 'story', name: 'pz-story', mark: 'STORY', gate: { warn: 20 * KiB, fail: 24 * KiB }, section: '§3.8',
+  who: 'only pages whose CONFIG has a story' };
+const STORY_GATE = STORY.gate;
+// The other optional blocks (kits) work the same way: their own banner, hash and gate; bytes count in the game part.
+const KITS = [STORY,
+  { id: 'words', name: 'pz-words', mark: 'WORDS', gate: { warn: 12 * KiB, fail: 16 * KiB }, section: '§3.10', who: 'only word games (the page calls PZ.words)' },
+  { id: 'sound', name: 'pz-sound', mark: 'SOUND', gate: { warn: 10 * KiB, fail: 12 * KiB }, section: '§3.9', who: 'only pages with sound (off until the player turns it on)' }];
 
 // Load order of the core block. `needs` only matters for --only subset builds (engine test pages); every game page
 // carries all of these. PZ.story is not here: it is the optional second block (STORY).
@@ -86,7 +91,7 @@ function parseArgs(argv) {
 function pick(only) { // ids in load order, with hard dependencies added
   if (!only) return MODULES.map((m) => m.id);
   const want = new Set(only.split(',').map((s) => s.trim()).filter(Boolean));
-  for (const id of want) if (!MODULES.some((m) => m.id === id)) throw new Error('unknown module ' + id + ' (known: ' + MODULES.map((m) => m.id).join(', ') + (id === STORY.id ? '; the story is its own block, dist/pz-story.*, built with every full build' : '') + ')');
+  for (const id of want) if (!MODULES.some((m) => m.id === id)) throw new Error('unknown module ' + id + ' (known: ' + MODULES.map((m) => m.id).join(', ') + (KITS.some((k) => k.id === id) ? '; ' + id + ' is its own optional block, dist/pz-' + id + '.*, built with every full build' : '') + ')');
   for (const m of MODULES) if (want.has(m.id)) m.needs.forEach((d) => want.add(d));
   return MODULES.filter((m) => want.has(m.id)).map((m) => m.id);
 }
@@ -288,35 +293,38 @@ function safeVersion(src, id) {
 
 // ---- bundle
 const BEGIN = (v, sha, inline) => `== CORE pz-core ${v} ${inline ? 'inline ' : ''}sha256:${sha} ==`;
-const BEGIN_STORY = (v, sha, inline) => `== STORY pz-story ${v} ${inline ? 'inline ' : ''}sha256:${sha} ==`;
-const END = { core: '/* == END CORE == */', story: '/* == END STORY == */' };
+const BEGIN_KIT = (k, v, sha, inline) => `== ${k.mark} ${k.name} ${v} ${inline ? 'inline ' : ''}sha256:${sha} ==`;
+const BEGIN_STORY = (v, sha, inline) => BEGIN_KIT(STORY, v, sha, inline);
+const END = { core: '/* == END CORE == */', story: '/* == END STORY == */', words: '/* == END WORDS == */', sound: '/* == END SOUND == */' };
 const SEPARATOR = (id) => `/* ---- core/src/${id}.js ---- */\n`;
-// opts.inline: use each module's stripped form (results[i].inline, or strip the file now). opts.story: the optional
-// story block (no coreVersion line; STORY banner and end mark).
+// opts.inline: use each module's stripped form (results[i].inline, or strip the file now). opts.kit (or opts.story):
+// an optional block (no coreVersion line; its own banner and end mark).
 function bundle(ids, results, date, opts = {}) {
+  const kit = opts.kit || (opts.story ? STORY : null);
   const read = (id) => {
     const r = results.find((x) => x.id === id), src = fs.readFileSync(path.join(SRC, id + '.js'), 'utf8');
     return opts.inline ? (r && r.inline != null ? r.inline : stripInline(src)) : src;
   };
   const parts = ids.map((id) => SEPARATOR(id) + read(id).trimEnd() + '\n');
-  const body = (opts.story ? '' : `(globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '${VERSION}';\n`) + parts.join('');
+  const body = (kit ? '' : `(globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '${VERSION}';\n`) + parts.join('');
   const sha = crypto.createHash('sha256').update(body).digest('hex').slice(0, 16);
   const list = ids.map((id) => id + ' ' + results.find((r) => r.id === id).version).join(', ');
   const stripped = opts.inline ? ' In-body comments are stripped; core/src has them.' : '';
-  const banner = (opts.story ? [
-    `/*! ${BEGIN_STORY(VERSION, sha, opts.inline)} Shared @puzzle story code. Do not edit; to upgrade, replace this whole block.`,
-    ` * @puzzle story block ${VERSION}, built ${date}. Module: ${list}. Optional: only pages whose CONFIG has a story`,
-    ' * carry it, right after <script id="pz-core">. Contract: core/API.md §3.8; the module header lists its API.' + stripped,
+  const banner = (kit ? [
+    `/*! ${BEGIN_KIT(kit, VERSION, sha, opts.inline)} Shared @puzzle ${kit.id} code. Do not edit; to upgrade, replace this whole block.`,
+    ` * @puzzle ${kit.id} block ${VERSION}, built ${date}. Module: ${list}. Optional: ${kit.who}`,
+    ` * carry it, after <script id="pz-core">. Contract: core/API.md ${kit.section}; the module header lists its API.` + stripped,
   ] : [
     `/*! ${BEGIN(VERSION, sha, opts.inline)} Shared @puzzle code. Do not edit; to upgrade, replace this whole block.`,
     ` * @puzzle core ${VERSION}, built ${date}. Modules (load order): ${list}.`,
     ' * Contract: core/API.md. Each module starts with a header comment that lists its API.' + stripped,
   ]).concat([' * ' + ENGINE_LINE, ' * MIT, @puzzle', ' */']).join('\n');
-  return { text: banner + '\n' + body + (opts.story ? END.story : END.core) + '\n', body, sha };
+  return { text: banner + '\n' + body + (kit ? END[kit.id] : END.core) + '\n', body, sha };
 }
-function inlineBlock(js, v, sha, story) {
-  return (story
-    ? `<!-- @puzzle story block ${v} (sha256:${sha}). Only for pages whose CONFIG has a story: paste this block unchanged right after the pz-core block. -->\n<script id="pz-story">\n`
+function inlineBlock(js, v, sha, kit) {
+  if (kit === true) kit = STORY;
+  return (kit
+    ? `<!-- @puzzle ${kit.id} block ${v} (sha256:${sha}). Optional, ${kit.who}: paste this block unchanged after the pz-core block. -->\n<script id="${kit.name}">\n`
     : `<!-- @puzzle core ${v} (sha256:${sha}). Paste this block unchanged after <script id="config"> and before the game's own scripts. -->\n<script id="pz-core">\n`) +
     js.replace(/<\/script/gi, '<\\/script') + '</script>\n';
 }
@@ -324,7 +332,7 @@ function inlineBlock(js, v, sha, story) {
 // module from its separator to the next one.
 function blockSizes(text) {
   const total = Buffer.byteLength('\n' + text), marks = [...text.matchAll(/\/\* ---- core\/src\/(\w+)\.js ---- \*\//g)];
-  const end = Math.max(text.lastIndexOf(END.core), text.lastIndexOf(END.story));
+  const end = Math.max(...Object.values(END).map((e) => text.lastIndexOf(e)));
   const modules = marks.map((m, k) => ({ id: m[1], bytes: Buffer.byteLength(text.slice(m.index, k + 1 < marks.length ? marks[k + 1].index : end)) }));
   return { total, modules };
 }
@@ -345,14 +353,14 @@ function exportShape(text) {
   })(PZ, 'PZ', 0);
   return out;
 }
-function checkBundle(text, ids, label, opts = {}) { // opts.story: the story block (no coreVersion of its own)
+function checkBundle(text, ids, label, opts = {}) { // opts.story: an optional block (no coreVersion of its own)
   const fails = [], ctx = vm.createContext({ console: quietConsole() });
   vm.runInContext('Math.random = () => { throw new Error("Math.random was called"); };', ctx);
   try {
     vm.runInContext(text, ctx, { filename: label });
     for (const id of ids) if (!vm.runInContext('!!(PZ.' + id + ' && PZ.' + id + '.version)', ctx)) fails.push(label + ': PZ.' + id + ' missing after load');
     if (!opts.story && vm.runInContext('PZ.coreVersion', ctx) !== VERSION) fails.push(label + ': PZ.coreVersion is not ' + VERSION);
-    if (opts.story && vm.runInContext('PZ.coreVersion', ctx) !== undefined) fails.push(label + ': the story block must not set PZ.coreVersion');
+    if (opts.story && vm.runInContext('PZ.coreVersion', ctx) !== undefined) fails.push(label + ': an optional block must not set PZ.coreVersion');
     const first = vm.runInContext('PZ.' + ids[0], ctx);
     vm.runInContext(text, ctx, { filename: label + ' (second copy)' }); // pasted twice: the first copy wins, no throw
     if (vm.runInContext('PZ.' + ids[0], ctx) !== first) fails.push(label + ': a second copy replaced PZ.' + ids[0]);
@@ -362,18 +370,20 @@ function checkBundle(text, ids, label, opts = {}) { // opts.story: the story blo
 }
 // The story block loads after the core in one context, as a page runs them: PZ.story is set, the core is unchanged, and
 // PZ.config.check hands a CONFIG story to PZ.story.check.
-function checkPair(coreText, storyText) {
-  const fails = [], ctx = vm.createContext({ console: quietConsole() });
+function checkPair(coreText, storyText, kit = STORY) {
+  const fails = [], ctx = vm.createContext({ console: quietConsole() }), at = kit.name + ' after pz-core: ';
   vm.runInContext('Math.random = () => { throw new Error("Math.random was called"); };', ctx);
   try {
     vm.runInContext(coreText, ctx, { filename: 'pz-core.inline.js' });
     const keys = vm.runInContext('Object.keys(PZ).join()', ctx);
-    vm.runInContext(storyText, ctx, { filename: 'pz-story.inline.js' });
-    if (vm.runInContext('Object.keys(PZ).join()', ctx) !== keys + ',' + STORY.id) fails.push('pz-story after pz-core: PZ should gain exactly PZ.story');
-    if (vm.runInContext('PZ.coreVersion', ctx) !== VERSION) fails.push('pz-story after pz-core: PZ.coreVersion changed');
-    const r = vm.runInContext('PZ.config.check({ story: {} }, { story: { type: \'any\' } }, { story: {} })', ctx);
-    if (!r || !r.story || !Array.isArray(r.story.errors)) fails.push('pz-story after pz-core: PZ.config.check does not hand the story to PZ.story.check');
-  } catch (e) { fails.push('pz-story after pz-core: ' + e.message); }
+    vm.runInContext(storyText, ctx, { filename: kit.name + '.inline.js' });
+    if (vm.runInContext('Object.keys(PZ).join()', ctx) !== keys + ',' + kit.id) fails.push(at + 'PZ should gain exactly PZ.' + kit.id);
+    if (vm.runInContext('PZ.coreVersion', ctx) !== VERSION) fails.push(at + 'PZ.coreVersion changed');
+    if (kit === STORY) {
+      const r = vm.runInContext('PZ.config.check({ story: {} }, { story: { type: \'any\' } }, { story: {} })', ctx);
+      if (!r || !r.story || !Array.isArray(r.story.errors)) fails.push(at + 'PZ.config.check does not hand the story to PZ.story.check');
+    }
+  } catch (e) { fails.push(at + e.message); }
   return fails;
 }
 function demoBlock(html, id = 'pz-core') { // -> { start, end, js } of <script id="pz-core">...</script> in a demo page, or null
@@ -409,19 +419,21 @@ function main() {
   else if (size.total > GATE.totalWarn) warns.push(`inline build: ${size.total} B (${kib(size.total)}) is over the ${kib(GATE.totalWarn)} warning line`);
   for (const m of size.modules) if (m.bytes > GATE.moduleFail) fails.push(`${m.id}: ${m.bytes} B in the inline build is over the ${kib(GATE.moduleFail)} module limit`);
 
-  // the optional story block (full builds only): the same checks, loads after the core, its own gate
-  let st = null;
+  // the optional blocks (full builds only): the same checks, each loads after the core, each has its own gate
+  const kits = [];
   if (!o.only) {
-    const r = checkModule(STORY.id, path.join(SRC, STORY.id + '.js'));
-    fails.push(...r.fails); warns.push(...r.warns);
-    const sf = bundle([STORY.id], [r], o.date, { story: true }), si = bundle([STORY.id], [r], o.date, { story: true, inline: true });
-    fails.push(...checkBundle(sf.text, [STORY.id], STORY.name + '.js', { story: true }), ...checkBundle(si.text, [STORY.id], STORY.name + '.inline.js', { story: true }));
-    sameShape(sf.text, si.text, 'story inline build');
-    fails.push(...checkPair(inl.text, si.text));
-    const ss = blockSizes(si.text);
-    if (ss.total > STORY_GATE.fail) fails.push(`story block: ${ss.total} B (${kib(ss.total)}) is over the ${kib(STORY_GATE.fail)} limit`);
-    else if (ss.total > STORY_GATE.warn) warns.push(`story block: ${ss.total} B (${kib(ss.total)}) is over the ${kib(STORY_GATE.warn)} warning line`);
-    st = { r, full: sf, inl: si, size: ss };
+    for (const k of KITS) {
+      const r = checkModule(k.id, path.join(SRC, k.id + '.js'));
+      fails.push(...r.fails); warns.push(...r.warns);
+      const sf = bundle([k.id], [r], o.date, { kit: k }), si = bundle([k.id], [r], o.date, { kit: k, inline: true });
+      fails.push(...checkBundle(sf.text, [k.id], k.name + '.js', { story: true }), ...checkBundle(si.text, [k.id], k.name + '.inline.js', { story: true }));
+      sameShape(sf.text, si.text, k.id + ' inline build');
+      fails.push(...checkPair(inl.text, si.text, k));
+      const ss = blockSizes(si.text);
+      if (ss.total > k.gate.fail) fails.push(`${k.id} block: ${ss.total} B (${kib(ss.total)}) is over the ${kib(k.gate.fail)} limit`);
+      else if (ss.total > k.gate.warn) warns.push(`${k.id} block: ${ss.total} B (${kib(ss.total)}) is over the ${kib(k.gate.warn)} warning line`);
+      kits.push({ k, r, full: sf, inl: si, size: ss });
+    }
   }
 
   // each core/demo/*.html must carry these exact inline builds (only for full builds: a subset is not what demos inline)
@@ -429,12 +441,12 @@ function main() {
   if (!o.only && fs.existsSync(DEMOS)) {
     for (const f of fs.readdirSync(DEMOS).filter((x) => x.endsWith('.html')).sort()) {
       const file = path.join(DEMOS, f), html = fs.readFileSync(file, 'utf8'), name = 'core/demo/' + f;
-      const blk = demoBlock(html), sblk = demoBlock(html, 'pz-story');
+      const blk = demoBlock(html);
       if (!blk) { fails.push(`demo: ${name} has no <script id="pz-core"> block`); continue; }
-      const d = { file, name, html, blk, sblk, same: shaOf(blk.js) === inl.sha && blk.js.includes(inl.body),
-        storySame: !sblk || (shaOf(sblk.js) === st.inl.sha && sblk.js.includes(st.inl.body)) };
+      const stale = kits.filter((x) => { const b = demoBlock(html, x.k.name); return b && !(shaOf(b.js) === x.inl.sha && b.js.includes(x.inl.body)); });
+      const d = { file, name, html, blk, same: shaOf(blk.js) === inl.sha && blk.js.includes(inl.body), storySame: !stale.length };
       if (!o.demo && !d.same) fails.push(`demo: the core inlined in ${name} is not this inline build; run node core/build.js --demo`);
-      if (!o.demo && !d.storySame) fails.push(`demo: the story block inlined in ${name} is not this inline build; run node core/build.js --demo`);
+      for (const x of o.demo ? [] : stale) fails.push(`demo: the ${x.k.id} block inlined in ${name} is not this inline build; run node core/build.js --demo`);
       demos.push(d);
     }
   }
@@ -447,9 +459,9 @@ function main() {
   }
   say(`${'total'.padEnd(8)} ${VERSION.padEnd(10)} ${String(Buffer.byteLength(full.text)).padStart(7)}  ${String(size.total).padStart(7)}  ` +
     `inline block ${kib(size.total)} (warn > ${kib(GATE.totalWarn)}, fail > ${kib(GATE.totalFail)}, ratchet ${kib(GATE.preCeiling)})`);
-  if (st) {
-    say(`${STORY.id.padEnd(8)} ${String(st.r.version).padEnd(10)} ${String(Buffer.byteLength(st.full.text)).padStart(7)}  ${String(st.size.total).padStart(7)}  ` +
-      `optional story block ${kib(st.size.total)} (warn > ${kib(STORY_GATE.warn)}, fail > ${kib(STORY_GATE.fail)}; full sha256:${st.full.sha}, inline sha256:${st.inl.sha})`);
+  for (const x of kits) {
+    say(`${x.k.id.padEnd(8)} ${String(x.r.version).padEnd(10)} ${String(Buffer.byteLength(x.full.text)).padStart(7)}  ${String(x.size.total).padStart(7)}  ` +
+      `optional ${x.k.id} block ${kib(x.size.total)} (warn > ${kib(x.k.gate.warn)}, fail > ${kib(x.k.gate.fail)}; full sha256:${x.full.sha}, inline sha256:${x.inl.sha})`);
   }
   for (const w of warns) console.warn('warn: ' + w);
   for (const f of fails) console.error('FAIL: ' + f);
@@ -457,24 +469,24 @@ function main() {
   if (o.check) { say('all checks passed (--check: nothing written)'); return; }
 
   fs.mkdirSync(DIST, { recursive: true });
-  const write = (name, f, i, story) => {
+  const write = (name, f, i, kit) => {
     const fjs = path.join(DIST, name + '.js'), ijs = path.join(DIST, name + '.inline.js'), ihtml = path.join(DIST, name + '.inline.html');
     fs.writeFileSync(fjs, f.text);
     fs.writeFileSync(ijs, i.text);
-    fs.writeFileSync(ihtml, inlineBlock(i.text, VERSION, i.sha, story));
+    fs.writeFileSync(ihtml, inlineBlock(i.text, VERSION, i.sha, kit));
     say(`wrote ${path.relative(process.cwd(), fjs)} (${Buffer.byteLength(f.text)} B), ${path.relative(process.cwd(), ijs)} (${Buffer.byteLength(i.text)} B) and ${path.relative(process.cwd(), ihtml)}`);
   };
   write(o.only ? 'pz-core.' + ids.join('-') : 'pz-core', full, inl, false);
-  if (st) write(STORY.name, st.full, st.inl, true);
+  for (const x of kits) write(x.k.name, x.full, x.inl, x.k);
   if (o.demo && demos.length) {
     const esc = (t) => t.replace(/<\/script/gi, '<\\/script');
     for (const d of demos) {
       if (d.same && d.storySame) { say(`demo: ${d.name} already carries these builds`); continue; }
       let html = d.html.slice(0, d.blk.start) + esc(inl.text) + d.html.slice(d.blk.end);
-      const sb = demoBlock(html, 'pz-story');
-      if (sb) html = html.slice(0, sb.start) + esc(st.inl.text) + html.slice(sb.end);
+      const put = [];
+      for (const x of kits) { const b = demoBlock(html, x.k.name); if (b) { html = html.slice(0, b.start) + esc(x.inl.text) + html.slice(b.end); put.push(x.k.id); } }
       fs.writeFileSync(d.file, html);
-      say(`demo: put the inline build${sb ? 's (core and story)' : ''} inside ${d.name}`);
+      say(`demo: put the inline builds (core${put.map((x) => ', ' + x).join('')}) inside ${d.name}`);
     }
   } else if (o.demo) say('demo: nothing to do (no core/demo/*.html, or a subset build)');
 }
@@ -482,4 +494,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (e) { console.error('core/build.js: ' + e.message); process.exit(2); }
 }
-module.exports = { scanComments, stripComments, stripInline, checkModule, bundle, blockSizes, exportShape, MODULES, VERSION, GATE, isPre, STORY, STORY_GATE }; // for core/test/build.test.js
+module.exports = { scanComments, stripComments, stripInline, checkModule, bundle, blockSizes, exportShape, MODULES, VERSION, GATE, isPre, STORY, STORY_GATE, KITS }; // for core/test/build.test.js
