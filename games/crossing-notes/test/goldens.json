@@ -1,0 +1,624 @@
+{
+ "gen": "cn:g1",
+ "engine": "1.0.0",
+ "rng": "PZ.rng.create (core/src/rng.js: xmur3 + sfc32, 15 warm-up draws)",
+ "digest": "hash32(JSON.stringify([cols, rows, placements.map(p => [entry, row, col, dir[0], number])])) as 8 hex digits",
+ "cases": [
+  {
+   "name": "herbs-s1",
+   "answers": [
+    "BASIL",
+    "THYME",
+    "PARSLEY",
+    "MINT",
+    "SAGE",
+    "CHIVES",
+    "OREGANO",
+    "DILL"
+   ],
+   "opts": {
+    "layoutSeed": 1
+   },
+   "ok": true,
+   "seed": "cn:g1:edcd5ae6:1",
+   "digest": "fb1f1233",
+   "errors": null,
+   "picture": ". . . . . . . . D .\n. . . . . P . . I .\n. . . . B A S I L .\n. . M . . R . . L .\nC H I V E S . . . .\n. . N . . L . O . .\n. . T . . E . R . .\n. . . T H Y M E . .\n. . . . . . . G . .\n. . . . . . S A G E\n. . . . . . . N . .\n. . . . . . . O . .",
+   "phase": "backtrack"
+  },
+  {
+   "name": "herbs-s2",
+   "answers": [
+    "BASIL",
+    "THYME",
+    "PARSLEY",
+    "MINT",
+    "SAGE",
+    "CHIVES",
+    "OREGANO",
+    "DILL"
+   ],
+   "opts": {
+    "layoutSeed": 2
+   },
+   "ok": true,
+   "seed": "cn:g1:edcd5ae6:2",
+   "digest": "21bbd753",
+   "errors": null,
+   "picture": ". . . . . . M I N T\n. . . . . . . . . H\n. . . . . . . . . Y\n. . . . . . . B . M\n. . . . . . S A G E\n. O . . . C . S . .\n. R . . . H . I . .\n. E . . D I L L . .\n. G . . . V . . . .\nP A R S L E Y . . .\n. N . . . S . . . .\n. O . . . . . . . .",
+   "phase": "backtrack"
+  },
+  {
+   "name": "herbs-s3",
+   "answers": [
+    "BASIL",
+    "THYME",
+    "PARSLEY",
+    "MINT",
+    "SAGE",
+    "CHIVES",
+    "OREGANO",
+    "DILL"
+   ],
+   "opts": {
+    "layoutSeed": 3
+   },
+   "ok": true,
+   "seed": "cn:g1:edcd5ae6:3",
+   "digest": "c7c149f8",
+   "errors": null,
+   "picture": ". M I N T . . . . .\n. . . . H . . . . .\n. . . . Y . . . . .\n. . . . M . P . . .\n. . O R E G A N O .\n. . . . . . R . . .\n. . . . . . S A G E\n. . . . D . L . . .\n. . C H I V E S . .\n. . . . L . Y . . .\nB A S I L . . . . .",
+   "phase": "backtrack"
+  },
+  {
+   "name": "nested",
+   "answers": [
+    "CAT",
+    "CATS",
+    "SCAT",
+    "TACO",
+    "COAST"
+   ],
+   "opts": {},
+   "ok": true,
+   "seed": "cn:g1:a718a42b:1",
+   "digest": "f29b2ad0",
+   "errors": null,
+   "picture": "C A T S . S\nA . A . . C\nT . C . . A\n. C O A S T",
+   "phase": "greedy"
+  },
+  {
+   "name": "anagrams",
+   "answers": [
+    "STAR",
+    "RATS",
+    "ARTS",
+    "TSAR",
+    "TARS"
+   ],
+   "opts": {},
+   "ok": true,
+   "seed": "cn:g1:7a538617:1",
+   "digest": "bdda04a9",
+   "errors": null,
+   "picture": ". . . T A R S\n. . . S . A .\n. . . A R T S\nS T A R . S .",
+   "phase": "greedy"
+  },
+  {
+   "name": "accents",
+   "answers": [
+    "Café",
+    "Crème brûlée",
+    "Jalapeño",
+    "Smörgåsbord",
+    "Piñata",
+    "naïve"
+   ],
+   "opts": {},
+   "ok": true,
+   "seed": "cn:g1:f97bb99f:1",
+   "digest": "afa5a6a3",
+   "errors": null,
+   "picture": ". P . . . . . .\n. I . . . C . S\n. N . C . R . M\nJ A L A P E N O\n. T . F . M . R\n. A . E . E . G\n. . . . . B . A\n. . . . . R . S\n. . . . . U . B\n. . . . . L . O\n. . . . . E . R\n. N A I V E . D",
+   "phase": "greedy"
+  },
+  {
+   "name": "long-down",
+   "answers": [
+    "CHAMPIONSHIP",
+    "CHAMP",
+    "PIANO",
+    "SHIP",
+    "OPERA",
+    "HONEY"
+   ],
+   "opts": {},
+   "ok": true,
+   "seed": "cn:g1:ca9f7f40:1",
+   "digest": "9b4c06c3",
+   "errors": null,
+   "picture": ". C . O . .\nS H I P . .\n. A . E . .\n. M . R . .\n. P I A N O\n. I . . . .\nH O N E Y .\n. N . . . .\n. S . . . .\nC H A M P .\n. I . . . .\n. P . . . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "rand-5-10x12-7",
+   "answers": [
+    "SEIZE",
+    "BAP",
+    "GOOF",
+    "GNAWS",
+    "PHOEBES"
+   ],
+   "opts": {
+    "maxCols": 10,
+    "maxRows": 12
+   },
+   "ok": true,
+   "seed": "cn:g1:62722050:1",
+   "digest": "96354175",
+   "errors": null,
+   "picture": ". . . S . . G O O F\n. . . E . . N . . .\nB . . I . . A . . .\nA . . Z . . W . . .\nP H O E B E S . . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "rand-8-10x12-8",
+   "answers": [
+    "BEING",
+    "SOMEBODY",
+    "BONEYARD",
+    "ADIPOSE",
+    "SEPTIMES",
+    "LOUSE",
+    "YAH",
+    "DRONGOS"
+   ],
+   "opts": {
+    "maxCols": 10,
+    "maxRows": 12
+   },
+   "ok": true,
+   "seed": "cn:g1:1c894a96:1",
+   "digest": "f4c8f38c",
+   "errors": null,
+   "picture": "S . . . . . B . . .\nE . . A . . O . L .\nP . . D R O N G O S\nT . . I . . E . U .\nI . . P . . Y . S .\nM . . O . . A . E .\nE . . S . . R . . .\nS O M E B O D Y . .\n. . . . E . . A . .\n. . . . I . . H . .\n. . . . N . . . . .\n. . . . G . . . . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "rand-10-10x12-9",
+   "answers": [
+    "NIL",
+    "CARB",
+    "CARNET",
+    "MICHING",
+    "FLUBBED",
+    "ZOO",
+    "CANASTAS",
+    "SEAMY",
+    "THAT",
+    "EXERCISE"
+   ],
+   "opts": {
+    "maxCols": 10,
+    "maxRows": 12
+   },
+   "ok": false,
+   "seed": null,
+   "digest": null,
+   "errors": [
+    "CONFIG.puzzles[0].entries[5].answer: ZOO shares no letters with the other answers; fix: add a word that shares letters with it, or remove it."
+   ],
+   "picture": null,
+   "phase": null
+  },
+  {
+   "name": "rand-12-10x12-10",
+   "answers": [
+    "DEAFLY",
+    "DRAFFISH",
+    "DEN",
+    "SAPONINS",
+    "SICKERLY",
+    "LEAKIER",
+    "TART",
+    "TADS",
+    "PALL",
+    "FIRN",
+    "MOTS",
+    "TAUTAUGS"
+   ],
+   "opts": {
+    "maxCols": 10,
+    "maxRows": 12
+   },
+   "ok": false,
+   "seed": "cn:g1:c569ab4d:1",
+   "digest": null,
+   "errors": [
+    "CONFIG.puzzles[0].entries[0].answer: DEAFLY did not fit in a 10x12 grid (best layout placed 11 of 12 entries); fix: add a word that shares letters with it, change it, or remove 1 entry."
+   ],
+   "picture": null,
+   "phase": null
+  },
+  {
+   "name": "rand-10-13x13-11",
+   "answers": [
+    "PANS",
+    "FIEFDOM",
+    "CAFES",
+    "NICKLED",
+    "ANTIQUE",
+    "IGNATIA",
+    "TAMER",
+    "AUGERS",
+    "DATUMS",
+    "SECALOSE"
+   ],
+   "opts": {
+    "maxCols": 13,
+    "maxRows": 13
+   },
+   "ok": true,
+   "seed": "cn:g1:21a1bd0f:1",
+   "digest": "f0a50e04",
+   "errors": null,
+   "picture": ". . . C . I . . . . .\n. . . A U G E R S . F\n. . . F . N . . E . I\n. . . E . A . . C . E\nP A N S . T . . A . F\n. . . . N I C K L E D\n. . . . . A . . O . O\n. . D . . . . . S . M\n. . A N T I Q U E . .\n. . T . A . . . . . .\n. . U . M . . . . . .\n. . M . E . . . . . .\n. . S . R . . . . . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "rand-12-13x13-12",
+   "answers": [
+    "DOCTORAL",
+    "ENATIC",
+    "ONCE",
+    "SHOGUNAL",
+    "ILEA",
+    "OWE",
+    "SCULP",
+    "FOU",
+    "DOM",
+    "CHOSE",
+    "FELTS",
+    "CRITERIA"
+   ],
+   "opts": {
+    "maxCols": 13,
+    "maxRows": 13
+   },
+   "ok": true,
+   "seed": "cn:g1:49148ea7:1",
+   "digest": "607e7f31",
+   "errors": null,
+   "picture": ". . . . . D O M . . . . .\n. . . C . O . . . . . . .\n. . . H . C R I T E R I A\n. . . O . T . . . N . . .\n. . . S H O G U N A L . .\nO N C E . R . . . T . . .\nW . . . . A . . . I . . .\nE . . F E L T S . C . . .\n. . . O . . . C . . . . .\n. . . U . . . U . . . . .\n. . . . . . I L E A . . .\n. . . . . . . P . . . . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "rand-15-13x13-13",
+   "answers": [
+    "PUDDLY",
+    "YAP",
+    "BICE",
+    "GLUT",
+    "BRANKS",
+    "JESTER",
+    "PARGET",
+    "RAJ",
+    "SAWFLY",
+    "SCORER",
+    "TYPING",
+    "CAIN",
+    "TUX",
+    "SLUNG",
+    "KAY"
+   ],
+   "opts": {
+    "maxCols": 13,
+    "maxRows": 13
+   },
+   "ok": true,
+   "seed": "cn:g1:f01672b3:1",
+   "digest": "59c36123",
+   "errors": null,
+   "picture": "R . . . . . . . . . . . .\nA . . . . . . . . . . . .\nJ E S T E R . . . . . P .\n. . A . . . . . . . K A Y\n. . W . . B I C E . . R .\n. . F . . R . . . . . G .\n. . L . . A . S C O R E R\n. T Y P I N G . A . . T .\n. . . U . K . . I . . . .\n. . . D . S L U N G . . .\n. . . D . . . . . L . . .\n. . . L . . . . T U X . .\n. . . Y A P . . . T . . .",
+   "phase": "backtrack"
+  },
+  {
+   "name": "rand-15-15x15-14",
+   "answers": [
+    "FRATS",
+    "THAE",
+    "WILES",
+    "WIPED",
+    "LOB",
+    "PUPATE",
+    "SAGGAR",
+    "HOOLIE",
+    "GUL",
+    "LION",
+    "BYZANT",
+    "TOMS",
+    "VET",
+    "MIS",
+    "PYA"
+   ],
+   "opts": {
+    "maxCols": 15,
+    "maxRows": 15
+   },
+   "ok": true,
+   "seed": "cn:g1:4f3e2b99:1",
+   "digest": "aeae6a50",
+   "errors": null,
+   "picture": ". . . . V . P . . . .\n. . . . E . Y . . . .\n. . . . T H A E . . .\n. . . . . O . . . . .\n. . . B . O . L . . .\nW . . Y . L I O N . .\nI . . Z . I . B . . .\nP U P A T E . . . . .\nE . . N . . . . . . .\nD . . T O M S . . F .\n. . . . . I . . . R .\n. . . . . S A G G A R\n. . . . . . . U . T .\n. . . . . W I L E S .",
+   "phase": "greedy"
+  },
+  {
+   "name": "rand-20-15x15-15",
+   "answers": [
+    "RUCK",
+    "DEGREE",
+    "PEA",
+    "YOM",
+    "POL",
+    "JUICE",
+    "TAFIA",
+    "DUG",
+    "FASCES",
+    "RICKEY",
+    "DJIN",
+    "TOY",
+    "KNOUT",
+    "PEW",
+    "BARHOP",
+    "SEISES",
+    "EQUALS",
+    "RIMED",
+    "CANER",
+    "GOOSE"
+   ],
+   "opts": {
+    "maxCols": 15,
+    "maxRows": 15
+   },
+   "ok": true,
+   "seed": "cn:g1:dcec54eb:1",
+   "digest": "48c9a753",
+   "errors": null,
+   "picture": ". . T O Y . . . . . . . . . .\nP E A . . . . . . . . . . . .\n. . F . . K . . . . . . . G .\n. . I . . N . . F . D . Y O M\n. B A R H O P . A . J . . O .\n. . . I . U . . S E I S E S .\n. J . C . T . . C . N . . E .\nR U C K . . C . E . . . . . .\n. I . E Q U A L S . . . . . .\n. C . Y . . N . . . . . . . .\nP E W . . . E . . . . . . . .\nO . . . . . R I M E D . . . .\nL . . . . . . . . . U . . . .\n. . . . . . . . D E G R E E .",
+   "phase": "backtrack"
+  },
+  {
+   "name": "rand-12-10x12-16",
+   "answers": [
+    "LIS",
+    "FLONG",
+    "QUAKE",
+    "MITES",
+    "SAW",
+    "LOGGY",
+    "CELL",
+    "VEST",
+    "APHORIZE",
+    "PODITIC",
+    "FUNNY",
+    "RESOAKS"
+   ],
+   "opts": {
+    "maxCols": 10,
+    "maxRows": 12
+   },
+   "ok": true,
+   "seed": "cn:g1:a7858b23:1",
+   "digest": "5b8315a9",
+   "errors": null,
+   "picture": ". . . . . . S A W .\n. . . . . . . P . .\n. . . R . . . H . .\nM I T E S . . O . .\n. . . S . . . R . .\n. . P O D I T I C .\n. F . A . . . Z . .\nQ U A K E . C E L L\n. N . S . . . . . O\n. N . . . F L O N G\n. Y . . . . I . . G\n. . . . V E S T . Y",
+   "phase": "backtrack"
+  },
+  {
+   "name": "seed-7",
+   "answers": [
+    "BASIL",
+    "THYME",
+    "PARSLEY",
+    "MINT",
+    "SAGE",
+    "CHIVES",
+    "OREGANO",
+    "DILL"
+   ],
+   "opts": {
+    "layoutSeed": 7
+   },
+   "ok": true,
+   "seed": "cn:g1:edcd5ae6:7",
+   "digest": "fb1f1233",
+   "errors": null,
+   "picture": ". . . . . . . . D .\n. . . . . P . . I .\n. . . . B A S I L .\n. . M . . R . . L .\nC H I V E S . . . .\n. . N . . L . O . .\n. . T . . E . R . .\n. . . T H Y M E . .\n. . . . . . . G . .\n. . . . . . S A G E\n. . . . . . . N . .\n. . . . . . . O . .",
+   "phase": "backtrack"
+  },
+  {
+   "name": "herbs-13",
+   "answers": [
+    "BASIL",
+    "THYME",
+    "PARSLEY",
+    "MINT",
+    "SAGE",
+    "CHIVES",
+    "OREGANO",
+    "DILL"
+   ],
+   "opts": {
+    "maxCols": 13,
+    "maxRows": 13
+   },
+   "ok": true,
+   "seed": "cn:g1:edcd5ae6:1",
+   "digest": "dc7e12ef",
+   "errors": null,
+   "picture": ". . . . . . . . . . D .\n. . . . . . . . . . I .\n. . . . . . . P . . L .\n. . . . . . B A S I L .\n. . . T . . . R . . . .\n. . C H I V E S . . M .\n. . . Y . . . L . . I .\n. . . M . O R E G A N O\nS A G E . . . Y . . T .",
+   "phase": "greedy"
+  },
+  {
+   "name": "herbs-15",
+   "answers": [
+    "BASIL",
+    "THYME",
+    "PARSLEY",
+    "MINT",
+    "SAGE",
+    "CHIVES",
+    "OREGANO",
+    "DILL"
+   ],
+   "opts": {
+    "maxCols": 15,
+    "maxRows": 15
+   },
+   "ok": true,
+   "seed": "cn:g1:edcd5ae6:1",
+   "digest": "dc7e12ef",
+   "errors": null,
+   "picture": ". . . . . . . . . . D .\n. . . . . . . . . . I .\n. . . . . . . P . . L .\n. . . . . . B A S I L .\n. . . T . . . R . . . .\n. . C H I V E S . . M .\n. . . Y . . . L . . I .\n. . . M . O R E G A N O\nS A G E . . . Y . . T .",
+   "phase": "greedy"
+  },
+  {
+   "name": "house-morning-boat",
+   "answers": [
+    "BELL",
+    "ROPE",
+    "TIDE",
+    "GULL",
+    "KETTLE",
+    "LANTERN",
+    "OARS",
+    "JETTY",
+    "DAWN"
+   ],
+   "opts": {
+    "house": true
+   },
+   "ok": true,
+   "seed": "cn:g1:8e19d3ab:1",
+   "digest": "7d5b7b27",
+   "errors": null,
+   "picture": "K . . . . . . . .\nE . . J . . D . .\nT I D E . O A R S\nT . . T . . W . .\nL A N T E R N . .\nE . . Y . O . G .\n. . . . . P . U .\n. . . . B E L L .\n. . . . . . . L .",
+   "phase": "greedy"
+  },
+  {
+   "name": "house-tea-hatch",
+   "answers": [
+    "TEAPOT",
+    "SCONE",
+    "HONEY",
+    "LEMON",
+    "SPOON",
+    "MUG",
+    "TRAY",
+    "NAPKIN",
+    "SUGAR"
+   ],
+   "opts": {
+    "house": true
+   },
+   "ok": true,
+   "seed": "cn:g1:16ffbee4:1",
+   "digest": "fcafff35",
+   "errors": null,
+   "picture": ". . L E M O N\n. . . . U . .\n. . S U G A R\n. . C . . . .\nS P O O N . .\n. . N . A . .\n. T E A P O T\n. . . . K . R\n. . . . I . A\n. . H O N E Y",
+   "phase": "greedy"
+  },
+  {
+   "name": "house-left-on-bench",
+   "answers": [
+    "UMBRELLA",
+    "GLOVE",
+    "SCARF",
+    "KEYS",
+    "TICKET",
+    "WALLET",
+    "POSTCARD",
+    "SATCHEL",
+    "LETTER"
+   ],
+   "opts": {
+    "house": true
+   },
+   "ok": true,
+   "seed": "cn:g1:5594c26a:1",
+   "digest": "27c3823e",
+   "errors": null,
+   "picture": "G . . . K . . . U .\nL E T T E R . . M .\nO . . . Y . . . B .\nV . P O S T C A R D\nE . . . . I . . E .\n. . S A T C H E L .\n. . C . . K . . L .\n. W A L L E T . A .\n. . R . . T . . . .\n. . F . . . . . . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "house-night-crossing",
+   "answers": [
+    "MOON",
+    "STARS",
+    "OWL",
+    "TORCH",
+    "HERON",
+    "SHADOW",
+    "ANCHOR",
+    "LAMP",
+    "CANDLE"
+   ],
+   "opts": {
+    "house": true
+   },
+   "ok": true,
+   "seed": "cn:g1:444c7139:1",
+   "digest": "2c9b048b",
+   "errors": null,
+   "picture": ". . . . T . . . .\n. . . . O . . . .\n. S T A R S . . .\n. H . . C . . . .\n. A N C H O R . .\n. D . A . W . . .\nM O O N . L A M P\n. W . D . . . . .\n. . . L . . . . .\n. . H E R O N . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "house-market-day",
+   "answers": [
+    "GOOSE",
+    "APPLES",
+    "CHEESE",
+    "CRATE",
+    "SCALES",
+    "STALL",
+    "PEARS",
+    "LEEKS",
+    "TURNIP"
+   ],
+   "opts": {
+    "house": true
+   },
+   "ok": true,
+   "seed": "cn:g1:efa5d8f3:1",
+   "digest": "24582cc8",
+   "errors": null,
+   "picture": ". . . . . . C . . A\n. . . . T U R N I P\n. P . . . . A . . P\nL E E K S . T . . L\n. A . . C H E E S E\n. R . . A . . . . S\n. S T A L L . . . .\n. . . . E . . . . .\n. G O O S E . . . .",
+   "phase": "greedy"
+  },
+  {
+   "name": "house-high-water",
+   "answers": [
+    "BOOTS",
+    "PUDDLE",
+    "BUCKET",
+    "WADERS",
+    "DRIZZLE",
+    "PADDLE",
+    "GUTTER",
+    "PUMP",
+    "TOWEL"
+   ],
+   "opts": {
+    "house": true
+   },
+   "ok": true,
+   "seed": "cn:g1:ec37a594:1",
+   "digest": "19edf981",
+   "errors": null,
+   "picture": ". . . P . . . . W\n. . . U . . P . A\n. . . M . . A . D\n. . . P U D D L E\n. . . . . . D . R\n. . . G . . L . S\n. . B U C K E T .\n. . . T . . . O .\nB O O T S . . W .\n. . . E . . . E .\n. . D R I Z Z L E",
+   "phase": "greedy"
+  }
+ ],
+ "demoGiftCode": "CN1-0JF14YK60N49J49AY0T40M942CCS3CR220KK826MDYGCDCGGBNM33SKQA92605720GT0MKT03BH00EPBCV8V7C74NP1W11W26SNNWWN5K9BJMY3MSA8F0H7AQ304NF3H4DXKD8DKP3JAVF4A9DN498Z30DAZ0HN4C5SY58AG4N4DNK8W1NDN62F4A4NB3R3JV66XNG9A8Y3M7T15930NY744620P5R7Q6VJ6TSME09CNWF4AAKC8F44C2AJ43YGG8F0Z759PNAGDH31MM130JMHV7W0SFG381592NY66AJEE5TY8XNHBWDTS875PC5RV5WS3FGZNT6W4CR2PV3KJMR5FGDRD08FRN8387YY6RHGQ7RN6W4FHG2DKCN6TMV26RHQDKHE2AJ7CVX06VGV2WENB4D759SDK3WZ7NX3E3R1T0Y0WPSV10XGXK69759P4D63XFCDR7Q6VJ4M7M2RQ38V711Q1PD0RDKQSADBSJDREKT1CBHQDKHE2AJ7CCM38QFZR1W98AVWN3CT0VE2CW23R1592NE67M7B1F4VGP77CQKJMVAN86RHAAVBGFEDQ48FRN82M15938S25W3J4ZZMJ"
+}

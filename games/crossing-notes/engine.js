@@ -5,7 +5,8 @@
  *   build(rng, entries, opts) / buildSteps(...)   lanes 10x12 -> 13x13 (-> 15x15 opt-in); named errors
  *   layout(rng, entries, opts) / layoutSteps(...) one box; validateLayout, friendliness, counter, normAnswer
  *   model(layout, entries) -> grid; start(model, opts) -> state; apply(state, action); isSolved(state)
- *   input(model, state, view, intent, opts) -> {action, view}; keyIntent(event); softKey(name); hint(model, state, view)
+ *   input(model, state, view, intent, opts) -> {action, view}; keyIntent(event); softKey(name); textIntents(type, data)
+ *   scope(model, view, 'letter'|'word'|'grid'); hint(model, state, view) -> hintAction(h)
  *   events(model, before, after) -> story triggers; weekly(rng, count, dayKey, firstWeek)
  *   sanitizeGift(gift, opts); encodeGift(rng, gift, opts); decodeGift(rng, text, opts); lint(entries, opts)
  *   SPEC (for PZ.config.check) and selfTest(config, PZ)
@@ -731,6 +732,16 @@ var Engine = (function () {
     const t = { back: 'backspace', turn: 'toggle', next: 'next', prev: 'prev' }[name];
     return t ? { type: t } : null;
   }
+  // A page that opens the phone's own keyboard (a hidden text field) passes each beforeinput event's inputType and data.
+  function textIntents(inputType, data) {
+    if (inputType === 'deleteContentBackward') return [{ type: 'backspace' }];
+    if (inputType === 'deleteContentForward') return [{ type: 'delete' }];
+    if (inputType === 'insertLineBreak' || inputType === 'insertParagraph') return [{ type: 'next' }]; // the keyboard's Go / Enter key
+    if (!/^insert/.test(String(inputType)) || typeof data !== 'string') return [];
+    return [...fold(data.slice(0, 64))].filter((ch) => /^[A-Z]$/.test(ch)).map((ch) => ({ type: 'letter', ch }));
+  }
+  // Cells for Check / Reveal of the letter, word or grid at the cursor: apply(state, { type: 'check', cells: scope(...) }).
+  const scope = (m, v, what) => (what === 'grid' ? m.cells.slice() : what === 'word' ? m.entries[entryAt(m, v)].cells.slice() : [v.cur]);
   // Hint ladder for the word at the cursor: wrong letters first route to Check; then one letter (a crossing cell first),
   // then the whole word. -> { kind: 'check'|'fix'|'letter'|'word', k, cells } | null. hintAction(h) gives the history action.
   function hint(m, s, v) {
@@ -762,10 +773,10 @@ var Engine = (function () {
     const w = Math.floor((mon(d) - mon(f)) / 7), base = { week: Math.max(0, w) + 1, monday: D.fromNumber(Math.max(mon(d), mon(f))) };
     if (w < count) return Object.assign(base, { index: Math.max(0, w), repeat: false });
     const x = w - count, cyc = Math.floor(x / count), g = Math.floor(count / 2);
-    let prev = null, p = null;
+    let prev = [...Array(count).keys()], p = null; // the runway counts as the cycle before the first
     for (let c = 0; c <= cyc; c++) {
       p = mk(rng, 'cn:g1:week:' + c).shuffle([...Array(count).keys()]);
-      if (prev && g > 0) {
+      if (g > 0) {
         const tail = new Set(prev.slice(count - g));
         for (let i = 0; i < g; i++) if (tail.has(p[i])) for (let j = g; j < count; j++) if (!tail.has(p[j])) { const t = p[i]; p[i] = p[j]; p[j] = t; break; }
       }
@@ -973,13 +984,15 @@ var Engine = (function () {
     const fail = (reason, detail) => ({ ok: false, reason, detail: detail || '' });
     if (typeof text !== 'string' || !text.trim()) return fail('empty');
     if (text.length > CAPS.input) return fail('tooLong', text.length + ' characters');
-    const m = /CN(\d{1,3})-/i.exec(text);
+    text = text.normalize('NFKC'); // full-width letters from a phone keyboard read as plain ones
+    const m = /CN(\d{1,3})[-\u2010-\u2015]/i.exec(text);
     if (!m) return fail('notCode');
     if (m[1] !== '1') return fail(+m[1] > 1 ? 'newer' : 'notCode');
     const vals = [];
     for (const ch of text.slice(m.index + m[0].length)) {
-      if (/[\s\-]/.test(ch)) continue;
-      const v = B32.indexOf(ch.toUpperCase().replace('O', '0').replace(/[IL]/, '1'));
+      if (/[\s\-\u2010-\u2015]/.test(ch)) continue;
+      if (vals.length > CAPS.body + 9) break;
+      const v = /^[0-9a-z]$/i.test(ch) ? B32.indexOf(ch.toUpperCase().replace('O', '0').replace(/[IL]/, '1')) : -1;
       if (v < 0) break;
       vals.push(v);
     }
@@ -1124,7 +1137,7 @@ var Engine = (function () {
     } },
     puzzles: { type: 'array', required: true, min: 1, max: 60, unique: 'id', items: { type: 'object', props: {
       id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$', hint: 'lowercase letters, digits and hyphens, 1 to 30 long', example: 'morning-boat',
-        check: (v) => (RESERVED.has(v) || /^wk-\d+$/.test(v) ? 'is a name the page uses for something else; fix: choose another id.' : undefined) },
+        check: (v) => (RESERVED.has(v) || /^(wk-\d+|comment-.*)$/.test(v) ? 'is a name the page uses for something else; fix: choose another id.' : undefined) },
       title: ruleStr(40, { example: 'The Morning Boat' }),
       hook: { type: 'string', default: '', max: 70 },
       note: { type: 'string', default: '', max: 400, check: (v) => (words(v) > 60 ? 'is ' + words(v) + ' words; the limit is 60; fix: cut ' + (words(v) - 60) + ' words.' : undefined) },
@@ -1155,10 +1168,10 @@ var Engine = (function () {
 
   // ---------------------------------------------------------------- selfTest (engine-test.mjs runs it in node:vm)
   const GOLDENS = [ // [answers, layoutSeed, digest] made with PZ.rng.create; test/goldens.json holds the full set
-    ['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL', 1, 'GOLD1'],
-    ['CAT CATS SCAT TACO COAST', 1, 'GOLD2'],
-    ['CAFE CREMEBRULEE JALAPENO SMORGASBORD PINATA NAIVE', 1, 'GOLD3'],
-    ['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL', 3, 'GOLD4'],
+    ['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL', 1, 'fb1f1233'],
+    ['CAT CATS SCAT TACO COAST', 1, 'f29b2ad0'],
+    ['CAFE CREMEBRULEE JALAPENO SMORGASBORD PINATA NAIVE', 1, 'afa5a6a3'],
+    ['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL', 3, 'c7c149f8'],
   ];
   function selfTest(cfg, PZ) {
     const R = PZ.rng, out = [], ok = (ref, name, pass, detail) => out.push(detail == null ? { ref, name, ok: !!pass } : { ref, name, ok: !!pass, detail: String(detail) });
@@ -1213,7 +1226,7 @@ var Engine = (function () {
     fold, normAnswer, hash32, seedFor, checkEntries, counter, lanesFor,
     layout, layoutSteps, build, buildSteps, validateLayout, friendliness, numberGrid, render, digest, packLayout, unpackLayout, prepare,
     model, start, apply, isSolved, progress, outcome, units, events, solution: (m) => m.sol,
-    entryAt, startView, input, keyIntent, softKey, hint, hintAction,
+    entryAt, startView, input, keyIntent, softKey, textIntents, scope, hint, hintAction,
     weekly, clean, lint, sanitizeGift, encodeGift, decodeGift, encodeRaw, say, selfTest,
   });
 })();

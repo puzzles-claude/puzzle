@@ -5,31 +5,31 @@ module.exports = {
   "seed-tray": {
     "dawn-1": {
       text: "The last page of the logbook opens. Ticket E is filled in, in the same hand: For whoever comes next.\n\nThat's you. The seedlings have lived on that sill through forty years of night shifts. Water them on Thursdays. Leave something for the next one. — O. Marsh, night clerk, last shift.",
-      log: "Ticket E was for whoever comes next: you. The seed tray is yours now."
+      log: "Ticket E is for whoever comes next: you. The seed tray is yours now."
     },
     "helped-1": {
-      text: "Every item is back on its hook. Ticket E is for whoever comes next. Tonight, that's you.",
-      log: "Ticket E was for whoever comes next: you."
+      text: "With help, every item is back on its hook. Ticket E is for whoever comes next. Tonight, that's you.",
+      log: "Ticket E is for whoever comes next: you."
     }
   },
   "sun-hat": {
     "dawn-2": {
       text: "Dawn. Tomasz plays in the booking hall, as promised, for anyone awake. Even the pigeons stay to listen.\n\nOn the back of Ticket E, in Marsh's hand: Spring, perhaps. Or the one after. Or… Down the platform, the cottage light is on.",
-      log: "Tomasz played at dawn. On the back of Ticket E: Spring, perhaps. Or…"
+      log: "Tomasz plays at dawn. On the back of Ticket E: Spring, perhaps. Or…"
     },
     "helped-2": {
-      text: "Every item is home, with help. The sun hat stays on its hook. On the back of Ticket E, in Marsh's hand: Spring, perhaps.",
+      text: "With help, everything is home. The sun hat stays on its hook. On the back of Ticket E, in Marsh's hand: Spring, perhaps.",
       log: "On the back of Ticket E, in Marsh's hand: Spring, perhaps."
     }
   },
   "suitcase": {
     "dawn-3": {
-      text: "A tap on the glass: Marsh, in the sun hat. 'Forty years I've watched the 06:12 leave,' she says, 'and never once got on it.' She takes the suitcase.\n\nShe turns the logbook round and taps the last line: Don't let anyone talk you out of it. 'That was for me.' Below it: O. Marsh, passenger, first train.",
-      log: "Ticket E was Marsh's. She caught the 06:12 at last."
+      text: "A tap on the glass: Marsh, in the sun hat. 'Forty years I've watched the 06:12 leave,' she says, 'and never once got on it.' She takes the suitcase.\n\nShe turns the logbook round and taps the last line: Don't let anyone talk you out of it. 'That was for me.' She signs below: — O. Marsh, passenger, first train.",
+      log: "Ticket E is Marsh's. She catches the 06:12 at last."
     },
     "helped-3": {
-      text: "Every item is home, with help. At 06:12 the train pulls out with Marsh aboard, in the sun hat. Ticket E was hers.",
-      log: "Ticket E was Marsh's. She caught the 06:12."
+      text: "With help, everything is home. At 06:12 the train pulls out with Marsh aboard, in the sun hat. Ticket E was hers.",
+      log: "Ticket E is Marsh's. She catches the 06:12."
     }
   }
 };

@@ -8,7 +8,7 @@
    "generated": true,
    "sets": {
     "item": [
-     "thermos",
+     "flask",
      "plant pot",
      "chess set",
      "jigsaw",
@@ -32,7 +32,7 @@
    "lines": [
     {
      "id": "l1",
-     "says": "Pilar's was found first.",
+     "says": "Pilar's came first.",
      "facts": [
       [
        "hook",
@@ -43,7 +43,7 @@
     },
     {
      "id": "l2",
-     "says": "Whatever came from the lamp post was found fourth.",
+     "says": "The lamp post find came fourth.",
      "facts": [
       [
        "hook",
@@ -54,11 +54,11 @@
     },
     {
      "id": "l3",
-     "says": "The thermos came from carriage 3.",
+     "says": "The flask came from carriage 3.",
      "facts": [
       [
        "same",
-       "thermos",
+       "flask",
        "carriage 3"
       ]
      ]
@@ -87,7 +87,7 @@
     },
     {
      "id": "l6",
-     "says": "Whatever came from platform 2 was not found fifth.",
+     "says": "The platform 2 find did not come fifth.",
      "facts": [
       [
        "notHook",
@@ -98,29 +98,29 @@
     },
     {
      "id": "l7",
-     "says": "The thermos turned up straight after the chess set.",
+     "says": "The flask turned up straight after the chess set.",
      "facts": [
       [
        "rightBefore",
        "chess set",
-       "thermos"
+       "flask"
       ]
      ]
     },
     {
      "id": "l8",
-     "says": "Hana's and the thermos hang on hooks side by side.",
+     "says": "Hana's and the flask hung side by side.",
      "facts": [
       [
        "nextTo",
        "Hana",
-       "thermos"
+       "flask"
       ]
      ]
     },
     {
      "id": "l9",
-     "says": "Olu's and Pilar's hang on hooks side by side.",
+     "says": "Olu's and Pilar's hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -131,7 +131,7 @@
     },
     {
      "id": "l10",
-     "says": "Whatever came from carriage 3 and the jigsaw have one hook between them.",
+     "says": "The carriage 3 find and the jigsaw had one hook between them.",
      "facts": [
       [
        "oneBetween",
@@ -172,7 +172,7 @@
    "lines": [
     {
      "id": "l1",
-     "says": "Vikram's was found fourth.",
+     "says": "Vikram's came fourth.",
      "facts": [
       [
        "hook",
@@ -249,7 +249,7 @@
     },
     {
      "id": "l8",
-     "says": "Whatever came from platform 2 turned up before Idris's.",
+     "says": "The platform 2 find turned up before Idris's.",
      "facts": [
       [
        "before",
@@ -260,7 +260,7 @@
     },
     {
      "id": "l9",
-     "says": "Whatever came from the luggage rack and the fishing net hang on hooks side by side.",
+     "says": "The luggage rack find and the fishing net hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -271,7 +271,7 @@
     },
     {
      "id": "l10",
-     "says": "Whatever came from platform 2 and the tent pegs hang on hooks side by side.",
+     "says": "The platform 2 find and the tent pegs hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -282,7 +282,7 @@
     },
     {
      "id": "l11",
-     "says": "The tent pegs and the road atlas have one hook between them.",
+     "says": "The tent pegs and the road atlas had one hook between them.",
      "facts": [
       [
        "oneBetween",
@@ -323,7 +323,7 @@
    "lines": [
     {
      "id": "l1",
-     "says": "Whatever came from the level crossing was found first.",
+     "says": "The level crossing find came first.",
      "facts": [
       [
        "hook",
@@ -356,7 +356,7 @@
     },
     {
      "id": "l4",
-     "says": "Whatever came from the waiting room was not found fifth.",
+     "says": "The waiting room find did not come fifth.",
      "facts": [
       [
        "notHook",
@@ -389,7 +389,7 @@
     },
     {
      "id": "l7",
-     "says": "Whatever came from the waiting room turned up straight after Gus's.",
+     "says": "The waiting room find turned up straight after Gus's.",
      "facts": [
       [
        "rightBefore",
@@ -400,7 +400,7 @@
     },
     {
      "id": "l8",
-     "says": "The scarf turned up straight after whatever came from the bus stop.",
+     "says": "The scarf turned up straight after the bus stop find.",
      "facts": [
       [
        "rightBefore",
@@ -411,7 +411,7 @@
     },
     {
      "id": "l9",
-     "says": "Bilal's and whatever came from the signal box hang on hooks side by side.",
+     "says": "Bilal's and the signal box find hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -422,7 +422,7 @@
     },
     {
      "id": "l10",
-     "says": "Ada's and the scarf hang on hooks side by side.",
+     "says": "Ada's and the scarf hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -433,7 +433,7 @@
     },
     {
      "id": "l11",
-     "says": "Gus's and the plant pot hang on hooks side by side.",
+     "says": "Gus's and the plant pot hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -444,7 +444,7 @@
     },
     {
      "id": "l12",
-     "says": "The pillow and whatever came from the waiting room have one hook between them.",
+     "says": "The pillow and the waiting room find had one hook between them.",
      "facts": [
       [
        "oneBetween",
@@ -464,13 +464,13 @@
      "wellies",
      "bike pump",
      "woolly hat",
-     "thermos",
+     "flask",
      "football"
     ],
     "owner": [
      "Pilar",
      "Hana",
-     "Mr Achebe",
+     "Mr Adeyemi",
      "Keziah",
      "Olu"
     ],
@@ -485,18 +485,18 @@
    "lines": [
     {
      "id": "l1",
-     "says": "The thermos was found first.",
+     "says": "The flask came first.",
      "facts": [
       [
        "hook",
-       "thermos",
+       "flask",
        1
       ]
      ]
     },
     {
      "id": "l2",
-     "says": "Whatever came from the bike shed was found first.",
+     "says": "The bike shed find came first.",
      "facts": [
       [
        "hook",
@@ -529,12 +529,12 @@
     },
     {
      "id": "l5",
-     "says": "The thermos is Olu's.",
+     "says": "The flask is Olu's.",
      "facts": [
       [
        "same",
        "Olu",
-       "thermos"
+       "flask"
       ]
      ]
     },
@@ -562,7 +562,7 @@
     },
     {
      "id": "l8",
-     "says": "Whatever came from the flower bed turned up before Hana's.",
+     "says": "The flower bed find turned up before Hana's.",
      "facts": [
       [
        "before",
@@ -573,7 +573,7 @@
     },
     {
      "id": "l9",
-     "says": "The wellies and Olu's hang on hooks side by side.",
+     "says": "The wellies and Olu's hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -584,23 +584,23 @@
     },
     {
      "id": "l10",
-     "says": "Olu's and Mr Achebe's have one hook between them.",
+     "says": "Olu's and Mr Adeyemi's had one hook between them.",
      "facts": [
       [
        "oneBetween",
        "Olu",
-       "Mr Achebe"
+       "Mr Adeyemi"
       ]
      ]
     },
     {
      "id": "l11",
-     "says": "Whatever came from the footbridge and the thermos have one hook between them.",
+     "says": "The footbridge find and the flask had one hook between them.",
      "facts": [
       [
        "oneBetween",
        "footbridge",
-       "thermos"
+       "flask"
       ]
      ]
     }
@@ -622,7 +622,7 @@
      "Saoirse",
      "Nadia",
      "Farah",
-     "Mr Achebe",
+     "Mr Adeyemi",
      "Jonah"
     ],
     "place": [
@@ -636,7 +636,7 @@
    "lines": [
     {
      "id": "l1",
-     "says": "Whatever came from the café was found first.",
+     "says": "The café find came first.",
      "facts": [
       [
        "hook",
@@ -647,12 +647,12 @@
     },
     {
      "id": "l2",
-     "says": "The plant pot is Mr Achebe's.",
+     "says": "The plant pot is Mr Adeyemi's.",
      "facts": [
       [
        "same",
        "plant pot",
-       "Mr Achebe"
+       "Mr Adeyemi"
       ]
      ]
     },
@@ -702,7 +702,7 @@
     },
     {
      "id": "l7",
-     "says": "Whatever came from the level crossing turned up straight after whatever came from the café.",
+     "says": "The level crossing find turned up straight after the café find.",
      "facts": [
       [
        "rightBefore",
@@ -713,7 +713,7 @@
     },
     {
      "id": "l8",
-     "says": "The plant pot turned up straight after whatever came from the signal box.",
+     "says": "The plant pot turned up straight after the signal box find.",
      "facts": [
       [
        "rightBefore",
@@ -724,7 +724,7 @@
     },
     {
      "id": "l9",
-     "says": "Whatever came from the signal box and the scarf hang on hooks side by side.",
+     "says": "The signal box find and the scarf hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -735,7 +735,7 @@
     },
     {
      "id": "l10",
-     "says": "Whatever came from the flower bed and the plant pot have one hook between them.",
+     "says": "The flower bed find and the plant pot had one hook between them.",
      "facts": [
       [
        "oneBetween",
@@ -776,7 +776,7 @@
    "lines": [
     {
      "id": "l1",
-     "says": "The jigsaw was found first.",
+     "says": "The jigsaw came first.",
      "facts": [
       [
        "hook",
@@ -787,7 +787,7 @@
     },
     {
      "id": "l2",
-     "says": "Dmitri's was found third.",
+     "says": "Dmitri's came third.",
      "facts": [
       [
        "hook",
@@ -820,7 +820,7 @@
     },
     {
      "id": "l5",
-     "says": "Moss's turned up straight after whatever came from the café.",
+     "says": "Moss's turned up straight after the café find.",
      "facts": [
       [
        "rightBefore",
@@ -831,7 +831,7 @@
     },
     {
      "id": "l6",
-     "says": "Whatever came from the flower bed turned up straight after whatever came from the café.",
+     "says": "The flower bed find turned up straight after the café find.",
      "facts": [
       [
        "rightBefore",
@@ -842,7 +842,7 @@
     },
     {
      "id": "l7",
-     "says": "Whatever came from the car park turned up before whatever came from the café.",
+     "says": "The car park find turned up before the café find.",
      "facts": [
       [
        "before",
@@ -853,7 +853,7 @@
     },
     {
      "id": "l8",
-     "says": "Saoirse's and the harmonica hang on hooks side by side.",
+     "says": "Saoirse's and the harmonica hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -864,7 +864,7 @@
     },
     {
      "id": "l9",
-     "says": "Whatever came from the café and whatever came from platform 2 hang on hooks side by side.",
+     "says": "The café find and the platform 2 find hung side by side.",
      "facts": [
       [
        "nextTo",
@@ -875,7 +875,7 @@
     },
     {
      "id": "l10",
-     "says": "Leilani's and whatever came from the flower bed have one hook between them.",
+     "says": "Leilani's and the flower bed find had one hook between them.",
      "facts": [
       [
        "oneBetween",
@@ -888,13 +888,13 @@
   }
  },
  "hints": {
-  "three-hooks": 1013445521,
-  "seed-tray": 3706336791,
-  "sun-hat": 1456514307,
-  "suitcase": 1826611972
+  "three-hooks": 1654763496,
+  "seed-tray": 1182763330,
+  "sun-hat": 3286317635,
+  "suitcase": 59716956
  },
  "keys": {
-  "three-hooks": 1584579316,
+  "three-hooks": 446931648,
   "seed-tray": 2100154164,
   "sun-hat": 2656923575,
   "suitcase": 3808826569
