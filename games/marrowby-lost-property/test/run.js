@@ -365,6 +365,7 @@ const stored = JSON.stringify(JSON.parse(fs.readFileSync(GOLDEN_FILE, 'utf8')));
 ok(stored === nodeGold, 'node output matches test/goldens.json byte for byte', nodeGold.length + ' bytes, generator hash ' + JSON.parse(nodeGold).generatorHash);
 
 async function browser() {
+  sec('Goldens in headless Chromium');
   if (args.includes('--no-browser')) { info('Chromium skipped (--no-browser)'); return; }
   let chromium;
   try { ({ chromium } = require('playwright')); } catch (e) { ok(false, 'playwright is available', e.message); return; }

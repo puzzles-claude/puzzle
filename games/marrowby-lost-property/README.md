@@ -154,9 +154,9 @@ Change with care:
 
 | File | Raw | gzip -9 | Comments and indentation stripped (TypeScript transpile, not shipped) |
 |---|---|---|---|
-| engine.js | 64,746 B | 22.3 KiB | about 54.2 KB |
+| engine.js | 64,740 B | 21.8 KiB | about 54.2 KB |
 | story.js | 23,955 B | 9.1 KiB | about 22.3 KB |
-| **engine + story** | **86.6 KiB** | **30.3 KiB** | **about 74.7 KiB** |
+| **engine + story** | **88,695 B = 86.6 KiB** | **30.3 KiB** | **about 74.7 KiB** |
 | pz-core.js (for context) | 181,563 B | 61.4 KiB | |
 
 **The 50 KiB target is missed (H).** Measured raw, engine plus story is 86.6 KiB. Most of the engine is required behaviour:
@@ -176,7 +176,7 @@ H = measured by tests here; M = reasoned and partly tested; L = judgement or not
 | Every house shift has exactly one solution and grades T2. Each is two-sided (no T1 solve), and every line is essential (dropping any one breaks uniqueness). | H |
 | A player who only presses "Do it for me" solves every shift from empty. Wrong marks are routed to the mistake rung first (20 seeded mistake players per shift). | H |
 | Every constraint maps to its logbook line and fact, and line 1 of each shift holds two facts that hint as "Read line 1 again." | H |
-| 200 of 200 generated casebook weeks are unique, T2, two-sided and hint-solvable. Each is generated in under 6 ms. | H |
+| 200 of 200 generated casebook weeks are unique, T2, two-sided and hint-solvable. Generation takes 1.5 ms at the median and at most about 5 ms. | H |
 | The output is byte-identical in Node and headless Chromium (`test/goldens.json`). The generator hash is 751894542. | H |
 | There is no `Math.random`, no mulberry32 and no clock in the engine, and all randomness comes from `PZ.rng`. The skill's `engine-test.mjs` passes with 0 failures and 0 warnings, including its Math.random tripwire and 9 fault fixtures. | H |
 | No ending text is in the shipped files (a 5-word leak test). The QA answer, hints and Check never contain ending text, a seal or a key. | H |
