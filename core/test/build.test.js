@@ -102,7 +102,7 @@ test('CLI: --check passes and writes nothing; --only adds input to shell; --date
   assert.equal(run('--date', 'today').code, 2);
   const st = run('--only', 'story');
   assert.equal(st.code, 2);
-  assert.match(st.out, /unknown module story .*the story is its own block, dist\/pz-story\.\*/);
+  assert.match(st.out, /unknown module story .*story is its own optional block, dist\/pz-story\.\*/);
   assert.match(run('--check').out, /^story +[\w.-]+ +\d+ +\d+ +optional story block [\d.]+ KiB \(warn > 20\.0 KiB, fail > 24\.0 KiB;/m, 'the story block has its own line and gate');
   // a subset build goes to its own file and pulls in input for shell
   const sub = run('--only', 'shell', '--date', '2026-12-10');
