@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyboard and layout probe</title>
+<!--
+  probes/keyboard: in-page keyboard + phone layout budget probe for Crossing Notes (research/synthesis/gap-3.md).
+  Hash (plain #name only; "#k=v" does not reach the frame): tokens joined by "-", e.g. #r10c8, #r11c10-f32-abc-compact.
+    r<N>c<M>  rows x cols        f<N>  cell floor = cell pitch incl. its 1 px line (28/32/36)
+    qwerty|abc  key layout       auto|full|compact|min  page chrome (auto = richest that keeps cells >= floor)      g<N>  side gutter px (default 16)
+    kg<N> key gap px (default 4) kh<N> key row pitch px (default 48)  kb<N> keyboard side bleed: 0 = inside gutter,
+    N = keyboard extends N px into each gutter (default 0)            ta  negative control: touch-action:auto on keys
+  window.__qa holds state for the harness; window.__kb holds functions (configure, reset, measure, search, snapshot).
+  No input, textarea or contenteditable anywhere: the native virtual keyboard has nothing to open for.
+-->
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f4ee,#16181d);--ink:light-dark(#1b1b1f,#ecebe6);--muted:light-dark(#55575e,#a9abb2);
+  --surf:light-dark(#ffffff,#23262d);--edge:light-dark(#b9b6ad,#4a4e57);--cellbg:light-dark(#ffffff,#2b2f37);
+  --block:light-dark(#2a2c31,#08090b);--line:light-dark(#2a2c31,#5b606b);--accent:light-dark(#1f5fbf,#8ab4f8);
+  --entry:light-dark(#dbe7fb,#26364f);--cur:light-dark(#ffe08a,#6b5a1e);--key:light-dark(#e4e2dc,#3a3e47);
+  --keyfn:light-dark(#cdc9bf,#4b505b);--keydown:light-dark(#b8c9e6,#5d6f91);
+  --gut:16px;--vgap:8px;--cell:32px;--kh:48px;--kg:4px;--kb:0px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;container-type:inline-size}
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app{box-sizing:border-box;height:100%;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:var(--vgap);
+  padding:8px max(var(--gut),env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(var(--gut),env(safe-area-inset-left))}
+button{font:inherit;color:inherit}
+.ib{box-sizing:border-box;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:0 10px;border:1px solid var(--edge);border-radius:8px;background:var(--surf);touch-action:manipulation}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* header */
+#hdr{display:flex;align-items:center;gap:8px;min-width:0}
+#hdr .tt{flex:1;min-width:0}
+#hdr h1{margin:0;font-size:20px;line-height:26px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hdr .sub{margin:0;font-size:14px;line-height:19px;color:var(--muted)}
+#hdr .hb{display:none}
+#tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#foot{margin:0;font-size:14px;line-height:20px;color:var(--muted);min-height:20px}
+/* stage + board */
+#stage{flex:1 1 0;min-height:0;min-width:0;display:flex;align-items:flex-start;justify-content:center;overflow-x:auto}
+#board{box-sizing:border-box;display:flex;flex-direction:column;gap:1px;padding:0;border:2px solid var(--line);background:var(--line);
+  border-radius:3px;outline:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;flex:none}
+#board .row{display:flex;gap:1px}
+.cell{box-sizing:border-box;position:relative;width:calc(var(--cell) - 1px);height:calc(var(--cell) - 1px);background:var(--cellbg);
+  display:flex;align-items:center;justify-content:center;font-weight:600;font-size:calc(var(--cell) * .56);line-height:1;text-transform:uppercase}
+.cell.blk{background:var(--block)}
+.cell[data-n]::before{content:attr(data-n);position:absolute;left:2px;top:1px;font-size:max(10px,calc(var(--cell) * .3));line-height:1;font-weight:500;color:var(--muted)} /* number as generated content: the visible text of a square is only its letter (axe label-content-name-mismatch) */
+.cell.in{background:var(--entry)}
+.cell.on{background:var(--cur)}
+#board:focus-within .cell.on{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
+/* clue bar */
+#cluebar{display:flex;align-items:stretch;gap:6px;min-height:44px}
+#clue{flex:1;min-width:0;box-sizing:border-box;padding:4px 10px;border-radius:8px;background:var(--entry);display:flex;align-items:center;
+  font-size:15px;line-height:19px}
+#clue span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+#clue b{font-weight:700;margin-right:6px}
+#cmenu{display:none}
+/* clue list: only where there is room */
+#list{display:none;min-height:0;overflow:auto;border:1px solid var(--edge);border-radius:8px;background:var(--surf);padding:4px 0}
+#list h2{font-size:14px;margin:6px 12px 2px;color:var(--muted)}
+#list ol{list-style:none;margin:0;padding:0}
+#list button{display:block;width:100%;min-height:44px;text-align:left;border:0;background:none;padding:4px 12px;font-size:15px;line-height:19px}
+#list button[aria-current=true]{background:var(--entry)}
+/* keyboard */
+#kbd{display:flex;flex-direction:column;margin:0 calc(-1 * var(--kb));touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#kbd .kr{display:flex;gap:var(--kg);height:var(--kh);box-sizing:border-box;padding:calc(var(--kg) / 2) 0}
+#kbd .k{box-sizing:border-box;flex:1 1 0;min-width:0;height:100%;margin:0;padding:0;border:0;border-radius:6px;background:var(--key);
+  font-size:19px;font-weight:600;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 1px 0 var(--edge)}
+#kbd .k.u15{flex-grow:1.5}#kbd .k.fn{background:var(--keyfn);font-size:15px}
+#kbd .k svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#kbd .k.dn{background:var(--keydown)}
+#kbd.ta,#kbd.ta .k{touch-action:auto}
+/* chrome variants */
+#app.L-compact #hdr .sub,#app.L-compact #tools,#app.L-compact #foot{display:none}
+#app.L-compact #hdr h1{font-size:18px}
+#app.L-compact #hdr .hb{display:inline-flex}
+#app.L-compact{--vgap:6px}
+#app.L-min #tools,#app.L-min #foot{display:none}
+#app.L-min #hdr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* h1 stays for screen readers */
+#app.L-min #cmenu{display:inline-flex}
+#app.L-min #prev{display:none}
+#app.L-min{--vgap:6px}
+/* wide: board left, clues and keyboard right */
+@container (min-width:900px){
+  #app{display:grid;column-gap:24px;row-gap:var(--vgap);grid-template-columns:minmax(0,1fr) 22rem;
+    grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"hdr hdr" "stage tools" "stage list" "stage cluebar" "stage kbd" "stage foot"}
+  #hdr{grid-area:hdr}#tools{grid-area:tools;justify-content:flex-start}#stage{grid-area:stage;min-height:0}
+  #list{grid-area:list;display:block}#cluebar{grid-area:cluebar}#kbd{grid-area:kbd;margin:0}#foot{grid-area:foot}
+}
+@media (prefers-reduced-motion:no-preference){#kbd .k{transition:background-color 60ms}}
+@media (forced-colors:active){#board:focus-within .cell.on{outline-color:Highlight}.cell.blk{background:CanvasText}}
+</style>
+</head>
+<body>
+<main id="app" class="L-full">
+  <header id="hdr">
+    <div class="tt"><h1 id="title">Crossing Notes probe</h1><p class="sub">a crossword from your own words</p></div>
+    <button type="button" class="ib hb" id="hhelp" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3m0 4h.01"/></svg></button>
+    <button type="button" class="ib hb" id="hmenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+  <div id="tools" role="toolbar" aria-label="Game controls">
+    <button type="button" class="ib" id="t-undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+    <button type="button" class="ib" id="t-hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m1-7c.2-1 .7-1.7 1.5-2.5a6 6 0 1 0-9 0c.8.8 1.3 1.5 1.5 2.5"/></svg></button>
+    <button type="button" class="ib" id="t-check" aria-label="Check"><svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg></button>
+    <button type="button" class="ib" id="t-help" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3m0 4h.01"/></svg></button>
+    <button type="button" class="ib" id="t-set" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-8 2v4"/></svg></button>
+  </div>
+  <div id="stage"><div id="board" role="grid" aria-label="Crossword"></div></div>
+  <nav id="list" aria-label="Clues"></nav>
+  <div id="cluebar">
+    <button type="button" class="ib" id="cmenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button type="button" class="ib" id="prev" aria-label="Previous clue"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div id="clue"><span id="cluetext"></span></div>
+    <button type="button" class="ib" id="next" aria-label="Next clue"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+  </div>
+  <div id="kbd" role="group" aria-label="On-screen keyboard"></div>
+  <p id="foot">Tap a square, then type.</p>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+(function () {
+  'use strict';
+  var LAYOUTS = {
+    qwerty: [['Q','W','E','R','T','Y','U','I','O','P'], ['A','S','D','F','G','H','J','K','L','@next'], ['@dir','Z','X','C','V','B','N','M','@back']],
+    abc:    [['A','B','C','D','E','F','G','H','I','J'], ['K','L','M','N','O','P','Q','R','S','@next'], ['@dir','T','U','V','W','X','Y','Z','@back']]
+  };
+  var ICON = { '@next': 'M5 12h11m-4-5 5 5-5 5M19 6v12', '@dir': 'M7 4v16m0 0-3-3m3 3 3-3M14 7h6m0 0-3-3m3 3-3 3', '@back': 'M9 6h11v12H9l-6-6zm3 3 6 6m0-6-6 6' };
+  var LONG_CLUE = 'Something you might find in a kitchen garden in early summer, picked young, washed twice, then eaten raw with flaky salt'; // 120 chars = the SYNTHESIS clue limit
+  var app = document.getElementById('app'), board = document.getElementById('board'), kbd = document.getElementById('kbd');
+  var stage = document.getElementById('stage'), clueText = document.getElementById('cluetext'), live = document.getElementById('live');
+  var listEl = document.getElementById('list');
+  var DEF = { rows: 12, cols: 10, floor: 32, layout: 'auto', keys: 'qwerty', gut: 16, kg: 4, kh: 48, kb: 0, ta: false, po: false, maxCell: 44, hardFloor: 24, forceCell: 0 };
+  var cfg = Object.assign({}, DEF);
+  var S = null;           // puzzle state
+  var cellEls = [];       // [r][c]
+  var qa = window.__qa = { ready: false, version: 'kb-probe-1', hash: '', cfg: null, frame: null, cell: 0, fit: null, keyGeom: null,
+    typed: [], counts: { pointerdown: 0, pointercancel: 0, keyPointer: 0, keyClickFallback: 0, physHandled: 0, physIgnored: 0 },
+    state: null, errors: [], inputs: 0, resizes: [] };
+
+  function parseHash(h) {
+    var o = {}; h = String(h || '').replace(/^#/, '');
+    h.split(/[-.]/).forEach(function (t) {
+      var m;
+      if ((m = /^r(\d+)c(\d+)$/.exec(t))) { o.rows = +m[1]; o.cols = +m[2]; }
+      else if ((m = /^f(\d+)$/.exec(t))) o.floor = +m[1];
+      else if ((m = /^g(\d+)$/.exec(t))) o.gut = +m[1];
+      else if ((m = /^kg(\d+)$/.exec(t))) o.kg = +m[1];
+      else if ((m = /^kh(\d+)$/.exec(t))) o.kh = +m[1];
+      else if ((m = /^kb(\d+)$/.exec(t))) o.kb = +m[1];
+      else if (t === 'qwerty' || t === 'abc') o.keys = t;
+      else if (t === 'auto' || t === 'full' || t === 'compact' || t === 'min') o.layout = t;
+      else if (t === 'ta') o.ta = true;
+      else if (t === 'po') o.po = true;
+    });
+    return o;
+  }
+
+  // ---------- puzzle model: a lattice crossword (blocks at odd row AND odd column) so every white square is in an entry
+  function makePuzzle(R, C) {
+    var g = [], r, c;
+    for (r = 0; r < R; r++) { g.push([]); for (c = 0; c < C; c++) g[r].push(r % 2 === 1 && c % 2 === 1 ? '#' : ''); }
+    var open = function (r, c) { return r >= 0 && c >= 0 && r < R && c < C && g[r][c] !== '#'; };
+    var entries = [], num = [], n = 0;
+    for (r = 0; r < R; r++) { num.push([]); for (c = 0; c < C; c++) {
+      num[r].push(0); if (!open(r, c)) continue;
+      var a = !open(r, c - 1) && open(r, c + 1), d = !open(r - 1, c) && open(r + 1, c);
+      if (a || d) { num[r][c] = ++n; }
+      if (a) { var cells = []; for (var cc = c; open(r, cc); cc++) cells.push([r, cc]); entries.push({ n: n, dir: 'A', cells: cells }); }
+      if (d) { var cells2 = []; for (var rr = r; open(rr, c); rr++) cells2.push([rr, c]); entries.push({ n: n, dir: 'D', cells: cells2 }); }
+    } }
+    entries.sort(function (x, y) { return (x.dir === y.dir ? 0 : x.dir === 'A' ? -1 : 1) || x.n - y.n; });
+    entries.forEach(function (e, i) { e.id = i; e.clue = i === 0 ? LONG_CLUE : 'Probe clue for ' + e.n + (e.dir === 'A' ? ' Across' : ' Down'); });
+    var at = g.map(function (row) { return row.map(function () { return { A: -1, D: -1 }; }); });
+    entries.forEach(function (e) { e.cells.forEach(function (p) { at[p[0]][p[1]][e.dir] = e.id; }); });
+    return { R: R, C: C, g: g, num: num, entries: entries, at: at, cur: [0, 0], dir: 'A' };
+  }
+  function entryOf(r, c, dir) { var id = S.at[r][c][dir]; return id < 0 ? null : S.entries[id]; }
+  function curEntry() { return entryOf(S.cur[0], S.cur[1], S.dir) || entryOf(S.cur[0], S.cur[1], S.dir === 'A' ? 'D' : 'A'); }
+  function cellLabel(r, c) {
+    if (S.g[r][c] === '#') return 'block, row ' + (r + 1) + ', column ' + (c + 1);
+    var v = S.g[r][c] || 'blank', parts = [v, 'row ' + (r + 1) + ', column ' + (c + 1)];
+    var a = entryOf(r, c, 'A'), d = entryOf(r, c, 'D');
+    if (a) parts.push(a.n + ' Across, ' + a.cells.length + ' letters');
+    if (d) parts.push((a ? 'and ' : '') + d.n + ' Down, ' + d.cells.length + ' letters');
+    return parts.join(', ');
+  }
+
+  // ---------- render
+  function buildBoard() {
+    board.textContent = ''; cellEls = [];
+    board.setAttribute('aria-label', 'Crossword, ' + S.R + ' rows by ' + S.C + ' columns');
+    for (var r = 0; r < S.R; r++) {
+      var row = document.createElement('div'); row.className = 'row'; row.setAttribute('role', 'row'); cellEls.push([]);
+      for (var c = 0; c < S.C; c++) {
+        var el = document.createElement('div'); el.className = 'cell' + (S.g[r][c] === '#' ? ' blk' : '');
+        el.setAttribute('role', 'gridcell'); el.tabIndex = -1; el.dataset.r = r; el.dataset.c = c;
+        if (S.num[r][c]) el.dataset.n = S.num[r][c];
+        var v = document.createElement('span'); v.className = 'v'; v.setAttribute('aria-hidden', 'true'); el.appendChild(v);
+        row.appendChild(el); cellEls[r].push(el);
+      }
+      board.appendChild(row);
+    }
+    buildList();
+  }
+  function buildList() {
+    listEl.textContent = '';
+    ['A', 'D'].forEach(function (dir) {
+      var h = document.createElement('h2'); h.textContent = dir === 'A' ? 'Across' : 'Down'; listEl.appendChild(h);
+      var ol = document.createElement('ol');
+      S.entries.filter(function (e) { return e.dir === dir; }).forEach(function (e) {
+        var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.dataset.e = e.id;
+        b.textContent = e.n + '. ' + e.clue + ' (' + e.cells.length + ')'; li.appendChild(b); ol.appendChild(li);
+      });
+      listEl.appendChild(ol);
+    });
+  }
+  function paint() {
+    var e = curEntry(), inE = {};
+    if (e) e.cells.forEach(function (p) { inE[p[0] + ',' + p[1]] = 1; });
+    for (var r = 0; r < S.R; r++) for (var c = 0; c < S.C; c++) {
+      var el = cellEls[r][c], on = r === S.cur[0] && c === S.cur[1];
+      el.classList.toggle('in', !!inE[r + ',' + c] && !on); el.classList.toggle('on', on);
+      el.lastChild.textContent = S.g[r][c] === '#' ? '' : S.g[r][c];
+      var want = on ? 0 : -1; if (el.tabIndex !== want) el.tabIndex = want;
+      var lab = cellLabel(r, c); if (el.getAttribute('aria-label') !== lab) el.setAttribute('aria-label', lab);
+      el.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    if (e) { clueText.innerHTML = ''; var b = document.createElement('b'); b.textContent = e.n + (e.dir === 'A' ? 'A' : 'D');
+      clueText.appendChild(b); clueText.appendChild(document.createTextNode(e.clue + ' (' + e.cells.length + ')')); }
+    var dk = kbd.querySelector('[data-k="@dir"]'); if (dk) dk.setAttribute('aria-label', 'Switch direction, now ' + (S.dir === 'A' ? 'Across' : 'Down'));
+    listEl.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-current', e && +b.dataset.e === e.id ? 'true' : 'false'); });
+    qa.state = snapshot();
+  }
+  function buildKeys() {
+    kbd.textContent = ''; kbd.classList.toggle('ta', !!cfg.ta);
+    LAYOUTS[cfg.keys].forEach(function (row, i) {
+      var kr = document.createElement('div'); kr.className = 'kr'; kr.dataset.row = i;
+      row.forEach(function (k) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'k'; b.tabIndex = -1; b.dataset.k = k;
+        if (k.charAt(0) === '@') {
+          b.className += ' fn' + (k === '@next' ? '' : ' u15');
+          b.setAttribute('aria-label', k === '@next' ? 'Next clue' : k === '@back' ? 'Backspace' : 'Switch direction');
+          b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON[k] + '"/></svg>';
+        } else b.textContent = k;
+        kr.appendChild(b);
+      });
+      kbd.appendChild(kr);
+    });
+  }
+  function applyCssVars() {
+    var st = document.documentElement.style;
+    st.setProperty('--gut', cfg.gut + 'px'); st.setProperty('--kg', cfg.kg + 'px'); st.setProperty('--kh', cfg.kh + 'px'); st.setProperty('--kb', cfg.kb + 'px');
+    app.className = 'L-' + (cfg.layout === 'auto' ? 'full' : cfg.layout);
+  }
+  // cell = the largest pitch that fits the stage (capped at maxCell), never below the floor; forceCell pins it for searches
+  // layout 'auto' (default): the richest chrome whose stage still gives cells >= floor; collapse order full -> compact -> min.
+  // It re-runs on every resize, so the anon first-visit shrink (592 -> 551 at 360x640) can switch compact -> min live.
+  function stageSize() { board.style.display = 'none'; var r = [stage.clientWidth, stage.clientHeight]; board.style.display = ''; return r; }
+  function cellFor(sz) { return Math.floor(Math.min((sz[0] - 3) / S.C, (sz[1] - 3) / S.R, cfg.maxCell)); } // 3 = 2 px frame each side - 1 px last line
+  function fitBoard() {
+    var w, h, cell, sz;
+    var floorUsed = cfg.floor;
+    if (cfg.layout === 'auto') {  // pass 1 at the preferred floor, pass 2 at the hard floor (24 px, WCAG 2.5.8), else min chrome + page scroll
+      var order = ['full', 'compact', 'min'], chosen = null, floors = [cfg.floor, Math.min(cfg.floor, cfg.hardFloor)];
+      for (var f = 0; f < floors.length && !chosen; f++) for (var i = 0; i < order.length; i++) {
+        app.className = 'L-' + order[i]; if (cellFor(stageSize()) >= floors[f]) { chosen = order[i]; floorUsed = floors[f]; break; } }
+      if (!chosen) { chosen = 'min'; floorUsed = Math.min(cfg.floor, cfg.hardFloor); }
+      app.className = 'L-' + chosen; qa.chrome = chosen;
+    } else qa.chrome = cfg.layout;
+    qa.floorUsed = floorUsed;
+    sz = stageSize(); w = sz[0]; h = sz[1];
+    if (cfg.forceCell) cell = cfg.forceCell;
+    else { cell = cellFor(sz); if (cell < floorUsed) cell = floorUsed; }
+    document.documentElement.style.setProperty('--cell', cell + 'px');
+    qa.cell = cell; qa.stage = [w, h];
+    var de = document.documentElement, br = board.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    qa.fit = { vScroll: de.scrollHeight > de.clientHeight + 1, hScroll: de.scrollWidth > de.clientWidth + 1,
+      boardInStage: br.bottom <= sr.bottom + 0.5 && br.right <= sr.right + 0.5 && br.left >= sr.left - 0.5,
+      board: [Math.round(br.width * 10) / 10, Math.round(br.height * 10) / 10], docH: de.scrollHeight, frameH: innerHeight };
+    qa.frame = [innerWidth, innerHeight];
+    return qa.fit;
+  }
+  function keyGeom() {
+    var rows = [].map.call(kbd.querySelectorAll('.kr'), function (kr) {
+      var ks = [].map.call(kr.children, function (k) { var r = k.getBoundingClientRect(); return { k: k.dataset.k, x: r.left, w: r.width, h: r.height }; });
+      var letters = ks.filter(function (k) { return k.k.charAt(0) !== '@'; });
+      var gaps = []; for (var i = 1; i < ks.length; i++) gaps.push(ks[i].x - (ks[i - 1].x + ks[i - 1].w));
+      var rr = kr.getBoundingClientRect();
+      return { n: ks.length, letterW: +(letters[0].w).toFixed(2), keyH: +ks[0].h.toFixed(2), rowH: +rr.height.toFixed(2), gap: +(gaps[0] || 0).toFixed(2),
+        left: +ks[0].x.toFixed(2), right: +(ks[ks.length - 1].x + ks[ks.length - 1].w).toFixed(2), pitch: +(letters.length > 1 ? letters[1].x - letters[0].x : 0).toFixed(2) };
+    });
+    var kr = kbd.getBoundingClientRect();
+    return { kbdW: +kr.width.toFixed(2), kbdH: +kr.height.toFixed(2), kbdLeft: +kr.left.toFixed(2), rows: rows, layout: cfg.keys };
+  }
+  // lines the longest allowed clue (120 chars, SYNTHESIS §6.2) needs in the clue bar without the 2-line clamp,
+  // and the longest prefix of it (in characters) that still fits the 2 clamped lines, with the "12A " label and " (10)" length
+  function measureClue() {
+    var sp = clueText, old = sp.style.cssText; sp.style.display = 'block'; sp.style.webkitLineClamp = 'unset'; sp.style.overflow = 'visible';
+    var lh = parseFloat(getComputedStyle(sp).lineHeight), save = sp.innerHTML;
+    var linesOf = function (n) { sp.innerHTML = '<b>12A</b>' + LONG_CLUE.slice(0, n).replace(/&/g, '&amp;').replace(/</g, '&lt;') + ' (10)'; return Math.round(sp.getBoundingClientRect().height / lh); };
+    var lines = linesOf(LONG_CLUE.length), lo = 0, hi = LONG_CLUE.length;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (linesOf(mid) <= 2) lo = mid; else hi = mid - 1; }
+    sp.innerHTML = save; sp.style.cssText = old;
+    return { chars: LONG_CLUE.length, lines: lines, fits2Lines: lo, lineHeight: lh, clueW: Math.round(document.getElementById('clue').getBoundingClientRect().width) };
+  }
+  function snapshot() {
+    return { letters: S.g.map(function (r) { return r.map(function (v) { return v === '#' ? '#' : v || '.'; }).join(''); }).join('/'),
+      cur: S.cur.slice(), dir: S.dir, entry: curEntry() ? curEntry().n + curEntry().dir : null };
+  }
+
+  // ---------- actions (one dispatcher for on-screen and physical input, so both give identical state)
+  function move(e, idx) { var p = e.cells[Math.max(0, Math.min(e.cells.length - 1, idx))]; S.cur = [p[0], p[1]]; }
+  function idxIn(e) { for (var i = 0; i < e.cells.length; i++) if (e.cells[i][0] === S.cur[0] && e.cells[i][1] === S.cur[1]) return i; return 0; }
+  function nextClue(step) {
+    var e = curEntry(), n = S.entries.length, id = ((e ? e.id : -1) + step + n) % n, ne = S.entries[id];
+    S.dir = ne.dir; var first = ne.cells.findIndex(function (p) { return !S.g[p[0]][p[1]]; }); move(ne, first < 0 ? 0 : first);
+  }
+  function act(a, src) {
+    var e = curEntry(); if (!e) return;
+    if (S.dir !== e.dir) S.dir = e.dir;
+    if (a.t === 'L') {
+      var i = idxIn(e); S.g[S.cur[0]][S.cur[1]] = a.ch; qa.typed.push(a.ch + (src === 'phys' ? 'p' : 's'));
+      if (i < e.cells.length - 1) move(e, i + 1); else nextClue(1);
+    } else if (a.t === 'back') {
+      var j = idxIn(e);
+      if (S.g[S.cur[0]][S.cur[1]]) S.g[S.cur[0]][S.cur[1]] = '';
+      else if (j > 0) { move(e, j - 1); S.g[S.cur[0]][S.cur[1]] = ''; }
+    } else if (a.t === 'dir') {
+      var other = S.dir === 'A' ? 'D' : 'A'; if (entryOf(S.cur[0], S.cur[1], other)) S.dir = other;
+    } else if (a.t === 'next') nextClue(a.step || 1);
+    else if (a.t === 'arrow') {
+      var dr = a.dr, dc = a.dc, axis = dr ? 'D' : 'A';
+      if (S.dir !== axis && entryOf(S.cur[0], S.cur[1], axis)) { S.dir = axis; }
+      else { var r = S.cur[0] + dr, c = S.cur[1] + dc;
+        while (r >= 0 && c >= 0 && r < S.R && c < S.C && S.g[r][c] === '#') { r += dr; c += dc; }
+        if (r >= 0 && c >= 0 && r < S.R && c < S.C) { S.cur = [r, c]; if (!entryOf(r, c, S.dir)) S.dir = S.dir === 'A' ? 'D' : 'A'; } }
+    } else if (a.t === 'cell') {
+      if (S.cur[0] === a.r && S.cur[1] === a.c) { var o = S.dir === 'A' ? 'D' : 'A'; if (entryOf(a.r, a.c, o)) S.dir = o; }
+      else { S.cur = [a.r, a.c]; if (!entryOf(a.r, a.c, S.dir)) S.dir = S.dir === 'A' ? 'D' : 'A'; }
+    }
+    qa.inputs++;
+    paint();
+    if (board.contains(document.activeElement)) cellEls[S.cur[0]][S.cur[1]].focus({ preventScroll: true });
+    if (a.t === 'next' || a.t === 'dir') { var ce = curEntry(); live.textContent = ce.n + (ce.dir === 'A' ? ' Across' : ' Down') + ': ' + ce.clue; }
+  }
+  function keyAction(k) { return k === '@back' ? { t: 'back' } : k === '@dir' ? { t: 'dir' } : k === '@next' ? { t: 'next', step: 1 } : { t: 'L', ch: k }; }
+
+  // ---------- on-screen keyboard: ONE pointerdown listener (capture phase) on the container; nearest-key hit test so gaps never swallow a tap
+  function keyAt(x, y) { // rows are contiguous bands (each row's padding holds half a gap above and below), so pick the band, then the nearest key
+    var rows = kbd.querySelectorAll('.kr'), i = 0, best = null, bd = 1e9;
+    while (i < rows.length - 1 && y > rows[i].getBoundingClientRect().bottom) i++;
+    var ks = rows[i].children;
+    for (var j = 0; j < ks.length; j++) { var r = ks[j].getBoundingClientRect(), d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0; if (d < bd) { bd = d; best = ks[j]; } }
+    return best;
+  }
+  kbd.addEventListener('pointerdown', function (ev) {
+    if (ev.button > 0) return;                       // left button / touch / pen
+    if (cfg.po && !ev.isPrimary) return;             // NEGATIVE CONTROL only (#po): the board-drag rule "isPrimary only" drops the second thumb
+    var k = ev.target.closest && ev.target.closest('.k'); if (!k || !kbd.contains(k)) k = keyAt(ev.clientX, ev.clientY);
+    if (!k) return;
+    ev.preventDefault();                             // no compat mouse events, no text selection; focus stays where it is
+    pendClicks++; pendT = performance.now(); qa.counts.keyPointer++;
+    k.classList.add('dn'); setTimeout(function () { k.classList.remove('dn'); }, 90);
+    act(keyAction(k.dataset.k), 'screen');           // commit on press: WCAG 2.5.2 treats keyboard emulation as essential
+  }, { capture: true });
+  // Screen readers, switch access and element.click() activate with a click that has no pointerdown before it.
+  // Each handled pointerdown may be followed by one click (a tap); that click is consumed here, so a tap never counts twice.
+  var pendClicks = 0, pendT = 0;
+  kbd.addEventListener('click', function (ev) {
+    if (pendClicks > 0 && performance.now() - pendT < 1000) { pendClicks--; return; }
+    pendClicks = 0;
+    var k = ev.target.closest && ev.target.closest('.k'); if (!k) return;
+    qa.counts.keyClickFallback++; act(keyAction(k.dataset.k), 'screen');
+  });
+  // ---------- board: tap selects (math hit-test), physical keys only while the board has focus
+  board.addEventListener('pointerdown', function (ev) {
+    if (ev.button > 0) return;
+    var rect = board.getBoundingClientRect(), x = ev.clientX - rect.left - 2, y = ev.clientY - rect.top - 2;
+    var r = Math.floor(y / qa.cell), c = Math.floor(x / qa.cell);
+    if (r < 0 || c < 0 || r >= S.R || c >= S.C || S.g[r][c] === '#') return;
+    ev.preventDefault(); act({ t: 'cell', r: r, c: c }, 'screen');
+    cellEls[S.cur[0]][S.cur[1]].focus({ preventScroll: true });
+  });
+  board.addEventListener('keydown', function (ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var k = ev.key, a = null;
+    if (/^[a-zA-Z]$/.test(k)) a = { t: 'L', ch: k.toUpperCase() };
+    else if (k === 'Backspace') a = { t: 'back' };
+    else if (k === ' ') a = { t: 'dir' };
+    else if (k === 'Enter') a = { t: 'next', step: ev.shiftKey ? -1 : 1 };
+    else if (k === 'ArrowUp') a = { t: 'arrow', dr: -1, dc: 0 }; else if (k === 'ArrowDown') a = { t: 'arrow', dr: 1, dc: 0 };
+    else if (k === 'ArrowLeft') a = { t: 'arrow', dr: 0, dc: -1 }; else if (k === 'ArrowRight') a = { t: 'arrow', dr: 0, dc: 1 };
+    if (!a) return;
+    ev.preventDefault(); qa.counts.physHandled++; act(a, 'phys');
+  });
+  document.addEventListener('keydown', function (ev) { if (!board.contains(document.activeElement) && /^[a-zA-Z]$/.test(ev.key)) qa.counts.physIgnored++; });
+  document.getElementById('prev').addEventListener('click', function () { act({ t: 'next', step: -1 }, 'screen'); });
+  document.getElementById('next').addEventListener('click', function () { act({ t: 'next', step: 1 }, 'screen'); });
+  listEl.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var e = S.entries[+b.dataset.e]; S.dir = e.dir; move(e, 0); paint(); });
+  // QA counters only (passive; not part of the input path)
+  document.addEventListener('pointerdown', function () { qa.counts.pointerdown++; }, { capture: true, passive: true });
+  document.addEventListener('pointercancel', function () { qa.counts.pointercancel++; }, { capture: true, passive: true });
+
+  // ---------- harness API
+  function configure(o) {
+    cfg = Object.assign({}, DEF, o || {}); qa.cfg = cfg;
+    applyCssVars(); S = makePuzzle(cfg.rows, cfg.cols); buildBoard(); buildKeys(); paint(); return fitBoard();
+  }
+  function reset() { S = makePuzzle(cfg.rows, cfg.cols); qa.typed = []; qa.inputs = 0; for (var k in qa.counts) qa.counts[k] = 0; buildBoard(); paint(); fitBoard(); return snapshot(); }
+  // largest rows / cols whose board fits with the cell pinned at the floor, verified by rendering N (fits) and N+1 (overflows)
+  function search(layout, floor, extra) {
+    var base = Object.assign({}, extra || {}, { layout: layout, floor: floor, forceCell: floor });
+    var fitsR = function (r) { configure(Object.assign({}, base, { rows: r, cols: 3 })); return !qa.fit.vScroll && qa.fit.boardInStage; };
+    var fitsC = function (c) { configure(Object.assign({}, base, { rows: 3, cols: c })); return !qa.fit.hScroll && qa.fit.boardInStage; };
+    var r = 2; while (r < 60 && fitsR(r + 1)) r++;
+    var c = 2; while (c < 60 && fitsC(c + 1)) c++;
+    if (!fitsR(r)) r = 0; if (!fitsC(c)) c = 0;
+    configure(Object.assign({}, base, { rows: r || 3, cols: c || 3 })); var both = { vScroll: qa.fit.vScroll, hScroll: qa.fit.hScroll, inStage: qa.fit.boardInStage };
+    var parts = {}; ['hdr', 'tools', 'cluebar', 'kbd', 'foot', 'list'].forEach(function (id) { var el = document.getElementById(id), cs = getComputedStyle(el); parts[id] = cs.display === 'none' ? 0 : Math.round(el.getBoundingClientRect().height * 10) / 10; });
+    var cl = measureClue(); // clue width depends on the chrome (min swaps the previous-clue button for the menu)
+    return { layout: layout, floor: floor, maxRows: r, maxCols: c, bothFit: !both.vScroll && !both.hScroll && both.inStage, stage: qa.stage.slice(), parts: parts, clueLines120: cl.lines, clueFits2Lines: cl.fits2Lines, clueW: cl.clueW };
+  }
+  function measure(opts) {
+    opts = opts || {}; var keep = Object.assign({}, cfg), out = { frame: [innerWidth, innerHeight], dpr: devicePixelRatio, search: [] };
+    (opts.layouts || ['full', 'compact', 'min']).forEach(function (L) { (opts.floors || [28, 32, 36]).forEach(function (f) { out.search.push(search(L, f, opts.extra)); }); });
+    out.keys = {};
+    (opts.keyCases || [{ gut: 16, kb: 0, kg: 4 }, { gut: 16, kb: 0, kg: 2 }, { gut: 16, kb: 0, kg: 0 }, { gut: 16, kb: 12, kg: 4 }, { gut: 16, kb: 13, kg: 6 }, { gut: 16, kb: 16, kg: 4 }]).forEach(function (kc) {
+      configure(Object.assign({}, keep, kc, { forceCell: 0 })); out.keys['g' + kc.gut + '-kb' + kc.kb + '-kg' + kc.kg] = keyGeom();
+    });
+    configure(keep); out.clue = measureClue(); out.keyGeom = keyGeom(); out.fit = Object.assign({}, qa.fit); out.cell = qa.cell;
+    return out;
+  }
+  window.__kb = { configure: configure, reset: reset, search: search, measure: measure, snapshot: snapshot, keyGeom: keyGeom, parseHash: parseHash,
+    focusBoard: function () { cellEls[S.cur[0]][S.cur[1]].focus({ preventScroll: true }); return document.activeElement === cellEls[S.cur[0]][S.cur[1]]; },
+    fit: fitBoard };
+  function boot() {
+    try {
+      qa.hash = location.hash;
+      configure(parseHash(location.hash)); keyGeom(); qa.keyGeom = keyGeom();
+      qa.nativeEditable = document.querySelectorAll('input,textarea,select,[contenteditable]:not([contenteditable=false])').length;
+      document.documentElement.dataset.ready = '1'; qa.ready = true;
+    } catch (e) { qa.errors.push(String(e && e.stack || e)); console.error(e); }
+  }
+  addEventListener('hashchange', function () { qa.hash = location.hash; configure(parseHash(location.hash)); });
+  // the frame changes height after boot (anon first visit: 592 -> 551 at 360x640 when the viewer's banner appears), so re-fit on every resize
+  qa.resizes = [[Math.round(performance.now()), innerWidth, innerHeight, 'boot']];
+  var rz = 0; addEventListener('resize', function () {
+    if (qa.resizes.length < 20) qa.resizes.push([Math.round(performance.now()), innerWidth, innerHeight]);
+    cancelAnimationFrame(rz); rz = requestAnimationFrame(function () { if (S) { fitBoard(); qa.keyGeom = keyGeom(); } });
+  });
+  boot();
+})();
+</script>
+</body>
+</html>
