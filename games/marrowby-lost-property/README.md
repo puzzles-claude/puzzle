@@ -51,7 +51,7 @@ The puzzle model:
 | `apply(state, action)` | A new state. It returns the same object for a no-op and `null` for an invalid action. Two actions exist: `{type:'cycle', a, v, h}` (blank → ruled out → chosen → blank) and `{type:'set', a, v, h, mark}`, where `mark` is 0/1/2 or `'blank'`/`'no'`/`'yes'`. A choice clears any other choice in the same value row and in the same row-hook column. |
 | `isSolved(puz, s)` / `hookState(puz, s, h)` | `hookState` returns `'open'`, `'right'` or `'wrong'`. A hook is `'wrong'` only when all of its rows hold a choice. |
 | `events(puz, before, after)` | `[{on:'unit', key:'hook-3'}, {on:'mistake', key:'hook-2'}, {on:'progress', key:'0.5'}, {on:'solved'}]` |
-| `hint(puz, s, text)` | One step of the ladder: `{kind, tier, rule, line, lineId, withHelp, where, why, which:{cells, text}, what:{actions, text}}`. `kind` is `step`, `mistake`, `choose`, `stuck` or `solved`. A wrong mark always comes first. |
+| `hint(puz, s, text)` | One step of the ladder: `{kind, tier, rule, line, lineId, withHelp, where, why, which:{cells, text}, what:{actions, text}}`. `kind` is `step`, `mistake`, `stuck` or `solved`, and `rule` names the deduction (`clue`, `only`, `placed`, `choose`, `whatIf`). A wrong mark always comes first. |
 | `check(puz, s, text)` | `{count, cells, text}`, where `text` is, for example, "1 of your marks disagrees with the logbook." |
 | `reveal(puz, s)` | The `set` actions that finish the board. These are moves only. |
 | `chipLabel(puz, s, a, v, h, text)` | The accessible name of a cell, for example "umbrella, hook 1, chosen". |
