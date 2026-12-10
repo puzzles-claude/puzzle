@@ -1,9 +1,9 @@
-/*! Marrowby Lost Property engine 1.0.0 (GEN 1). @puzzle, MIT licence.
+/*! Marrowby Lost Property engine 2.0.0 (GEN 1). @puzzle, MIT licence.
  * Solver, counter, generator and deduction ladder adapted from research/algorithms/deduction-and-ai-native.code.js
- * (@puzzle, MIT); every random draw comes from PZ.rng.create, never mulberry32 or Math.random. MARKS from the
- * puzzle-artifact name-lint (@puzzle, MIT). */
+ * (@puzzle, MIT); every random draw comes from PZ.rng.create, never mulberry32 or Math.random. */
 /* == ENGINE == Pure: no DOM, no clock, no Math.random; the page, a Worker and node run this same file. Words a player
- * reads come from CONFIG.text. The solver never reads story or beats. API and wiring: README.md. */
+ * reads come from CONFIG.text. The solver never reads story or beats; core's PZ.story (the pz-story block) checks, runs
+ * and opens the story, and storyOpts answers its questions about a shift. API and wiring: README.md. */
 var Engine = (function () {
   'use strict';
   const GEN = 1;
@@ -353,6 +353,9 @@ var Engine = (function () {
   const label = (puz, x) => puz.values[Math.floor(x / puz.N)][x % puz.N];
   const rowKey = (puz, x) => puz.keys[Math.floor(x / puz.N)];
   const chipLabel = (puz, s, a, v, h, text) => fmt(text.chip, { value: puz.values[a][v], hook: h + 1, state: text.marks[['blank', 'no', 'yes'][s.marks[(a * puz.N + v) * puz.N + h]]] });
+  // The value ids that logbook line i (0-based) names in its facts, in board order: the rows the page opens under it.
+  // From the facts only, never the solution.
+  const lineValues = (puz, i) => [...new Set(puz.lines[i].clues.flatMap((k) => [puz.clues[k].x, puz.clues[k].y]).filter((x) => x !== undefined))].sort((p, r) => p - r);
 
   // ---- 7. Text: facts, hints, share (every word from CONFIG.text)
   const fmt = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o[k] === undefined ? m : o[k]));
@@ -415,6 +418,8 @@ var Engine = (function () {
   }
   // The hint ladder: 1 Where, 2 Why, 3 Which (chips to pulse), 4 What (moves to apply, "with help"). One value per hint,
   // so every hint has one reason. Wrong marks route to the mistake rung first; a hint never builds on a wrong mark.
+  // Where and Why name a line, a value or a relation, never a hook (HOOK; selfTest); Which and What name the cells.
+  // {X} and {Y} in Where and Why are the logbook's noun phrases ("Priya's", "the windowsill find"), as in factText.
   function hint(puz, s, text) {
     const H = text.hints, N = puz.N, full = (1 << N) - 1, X = (x) => np(puz, x, text, 'subject');
     const pack = (r, cells, acts, what) => Object.assign(r, { where: cap(r.where), why: cap(r.why), which: { cells, text: fmt(H.which, { cells: cellText(puz, cells, text) }) }, what: { actions: acts, text: fmt(what, { moves: cellText(puz, acts, text, true) }) } });
@@ -443,32 +448,22 @@ var Engine = (function () {
       else for (const h of bitsOf(dom[x] & ~m)) if (!s.marks[x * N + h]) acts.push({ type: 'set', a, v, h, mark: 1 });
     });
     const r = { kind: 'step', tier: step.tier, rule: step.rule, line: null, lineId: null, withHelp: true };
-    // what the board says about a value, in the shorter form: "is on hook 4", "is on hook 3 or 5", "is not on hook 1"
-    const state = (x, m) => (pc(m) < N - pc(m) ? fmt(H.then.on, { X: X(x), hook: list(bitsOf(m), H.list, H.list.or) }) : fmt(H.then.off, { X: X(x), hooks: list(bitsOf(full & ~m), H.list, H.list.or) }));
-    // the conclusion: direct when the other value is pinned, else what is ruled out and what that leaves
-    const then = (x, direct) => {
-      const m = step.dom[x], lost = list(bitsOf(dom[x] & ~m), H.list, H.list.or);
-      return !one(m) ? fmt(H.then.off, { X: X(x), hooks: lost }) : fmt(direct ? H.then.on : H.then.leaves, { X: X(x), hooks: lost, hook: loBit(m) + 1 });
-    };
-    if (step.rule === 'clue') {
-      const c = puz.clues[step.clue], L = puz.lines[c.line], fact = factText(puz, c, text), main = step.item;
-      const other = c.y === undefined ? undefined : main === c.x ? c.y : c.x;
-      Object.assign(r, { line: L.n, lineId: L.id, where: fmt(H.where.clue, { line: L.n }) });
-      // does the reason need the other value, or only the edge of the hooks? ("…straight after…, so not on hook 5")
-      const edge = other === undefined || dom[other] === full || (() => { const d = dom.slice(); d[other] = full; revise(c, d, full); return (d[main] & dom[main]) === step.dom[main]; })();
-      if (c.t === 'at') r.why = fmt(H.why.at, { line: L.n, fact, hook: c.p + 1 });
-      else if (edge) r.why = fmt(H.why.clue, { line: L.n, fact, then: then(main, false) });
-      else {
-        const pinned = one(dom[other]);
-        r.why = fmt(H.why.known, { line: L.n, fact, known: cap(state(other, dom[other])), then: c.t === 'same' && pinned ? fmt(H.then.too, { X: X(main), hook: loBit(dom[other]) + 1 }) : then(main, pinned) });
-      }
+    if (step.rule === 'clue') { // the line's own fact, then the relation it sets up ({rel}), never the hooks it rules out
+      const c = puz.clues[step.clue], L = puz.lines[c.line], main = step.item, other = c.y === undefined ? undefined : main === c.x ? c.y : c.x;
+      const o = { line: L.n, fact: factText(puz, c, text), rel: fmt(H.rel[c.t] || '', { X: X(c.x), Y: c.y === undefined ? '' : X(c.y) }) };
+      // does the reason also need what the player's marks already say about the other value ({known})?
+      const alone = other === undefined || dom[other] === full || (() => { const d = dom.slice(); d[other] = full; revise(c, d, full); return (d[main] & dom[main]) === step.dom[main]; })();
+      if (!alone) o.known = fmt(one(dom[other]) ? H.known.placed : H.known.narrowed, { X: X(other) });
+      Object.assign(r, { line: L.n, lineId: L.id, where: fmt(H.where.clue, o), why: fmt(c.t === 'at' ? H.why.at : alone ? H.why.clue : H.why.known, o) });
     } else {
-      const x = step.item, o = { X: name(puz, x, text), hook: step.house + 1, row: text.rows[rowKey(puz, x)].toLowerCase() };
+      const x = step.item, o = { X: X(x), row: text.rows[rowKey(puz, x)].toLowerCase() };
       Object.assign(r, { where: fmt(H.where[step.rule], o), why: fmt(H.why[step.rule], o) });
       if (step.rule === 'whatIf') return pack(r, [{ a: Math.floor(x / N), v: x % N, h: step.house, mark: 1 }], acts, H.what.step);
     }
     return pack(r, acts.map((q) => ({ a: q.a, v: q.v, h: q.h, mark: q.mark })), acts, H.what.step);
   }
+  const HOOK = /\bhooks? \d/i; // Where and Why never match this
+  const RUNGS = Object.freeze(['where', 'why', 'which', 'what', 'check', 'reveal']);
   // Share line, opt-in and spoiler-free: "Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home"
   function shareLine(text, o) {
     const S = text.share, t = Math.max(0, Math.round((o.ms || 0) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p2 = (n) => String(n).padStart(2, '0');
@@ -513,180 +508,69 @@ var Engine = (function () {
     return y + '-W' + String(Math.floor((thu - dayNum(y + '-01-01')) / 7) + 1).padStart(2, '0');
   }
   const serialDate = (serial, i) => keyOf(dayNum(serial.start) + i * serial.every);
-  // The newest shift open on a local day (-1 before the start); every earlier one stays playable (catch-up).
-  const serialIndex = (serial, day, count) => Math.max(-1, Math.min(count - 1, Math.floor((dayNum(day) - dayNum(serial.start)) / serial.every)));
-  const formatDate = (key, text) => { const z = dayNum(key), D = text.dates; return fmt(D.format, { day: D.days[weekday(z)], d: civil(z)[2], month: D.months[civil(z)[1] - 1] }); };
+  // The newest shift whose date has come on a local day; 0 before the start, because shift 1 is open on every date.
+  const serialIndex = (serial, day, count) => Math.max(0, Math.min(count - 1, Math.floor((dayNum(day) - dayNum(serial.start)) / serial.every)));
+  // "Wednesday 10 February"; short: "Wed 10 Feb" (text.dates.daysShort, monthsShort)
+  const formatDate = (key, text, short) => { const z = dayNum(key), D = text.dates, c = civil(z); return fmt(D.format, { day: D[short ? 'daysShort' : 'days'][weekday(z)], d: c[2], month: D[short ? 'monthsShort' : 'months'][c[1] - 1] }); };
+  // shifts(cfg, day, done) -> one {id, n, practice, state: 'open'|'waiting'|'done', date, note} per episode, in order.
+  // done: {[episode id]: true} once solved or revealed. Practice and shift 1 are open on every date; shift n >= 2 opens on
+  // serialDate(serial, n - 1) and only once shift n - 1 is done, because its intro and ending assume the earlier ones.
+  // note: ui.shiftNew, ui.shiftSigned (practice: ui.shiftDone), the short date while it is ahead, then ui.shiftLocked.
+  function shifts(cfg, day, done = {}) {
+    const S = cfg.story && cfg.story.serial, T = cfg.text, U = T.ui;
+    let k = 0, prev = true;
+    return cfg.episodes.map((ep) => {
+      const n = ep.practice ? 0 : ++k, date = S && n > 1 ? serialDate(S, n - 1) : null, dated = !date || dayNum(day) >= dayNum(date);
+      const state = done[ep.id] ? 'done' : ep.practice || (dated && prev) ? 'open' : 'waiting';
+      if (n) prev = !!done[ep.id];
+      return { id: ep.id, n, practice: !n, state, date, note: state === 'done' ? (n ? U.shiftSigned : U.shiftDone) : state === 'open' ? U.shiftNew : dated ? fmt(U.shiftLocked, { n: n - 1 }) : formatDate(date, T, true) };
+    });
+  }
 
-  // ---- 10. Sealed endings: spoiler protection, not security. Key = the solved board, normalised
-  // ("1:UMBRELLA:MRABARA:WAITINGROOM|2:…"); PBKDF2-SHA-256 (100k) -> AES-GCM-256. sealKey is null until solved.
-  const ITER = 100000;
+  // ---- 10. The key of a sealed ending: the solved board, normalised ("1:UMBRELLA:MRABARA:WAITINGROOM|2:…"), null until
+  // solved. PZ.story.seal and PZ.story.open do the PBKDF2 -> AES-GCM part: spoiler protection, not security.
   const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const solutionKey = (puz, pos) => [...Array(puz.N).keys()].map((h) => [h + 1].concat(pos.map((p, x) => (p === h ? norm(label(puz, x)) : null)).filter(Boolean)).join(':')).join('|');
   const sealKey = (puz, s) => (isSolved(puz, s) ? solutionKey(puz, puz.solution) : null);
-  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-  function b64(u8) {
-    let o = '';
-    for (let i = 0; i < u8.length; i += 3) {
-      const n = (u8[i] << 16) | ((u8[i + 1] || 0) << 8) | (u8[i + 2] || 0);
-      for (let k = 0; k < 4 && i + k - 1 < u8.length; k++) o += B64[(n >> (18 - 6 * k)) & 63];
-    }
-    return o;
-  }
-  function unb64(s) {
-    const out = [];
-    for (let i = 0; i < s.length; i += 4) {
-      let n = 0;
-      for (let k = 0; k < 4; k++) { const v = i + k < s.length ? B64.indexOf(s[i + k]) : 0; if (v < 0) throw new Error('bad sealed text'); n = (n << 6) | v; }
-      for (let k = 0; k < 3 && i + k + 1 < s.length; k++) out.push((n >> (16 - 8 * k)) & 255);
-    }
-    return Uint8Array.from(out);
-  }
-  async function aesKey(subtle, key, salt) {
-    const base = await subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
-    return subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  }
-  // seal({text, log}, key, crypto.subtle, (n) => crypto.getRandomValues(new Uint8Array(n))) -> 'v1:salt:iv:ciphertext'
-  async function seal(payload, key, subtle, bytes) {
-    const salt = bytes(16), iv = bytes(12), ct = await subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(subtle, key, salt), new TextEncoder().encode(JSON.stringify(payload)));
-    return ['v1', b64(salt), b64(iv), b64(new Uint8Array(ct))].join(':');
-  }
-  // open(sealed, sealKey(puz, state), crypto.subtle) -> {text, log}; rejects on a wrong board (the GCM tag fails).
-  async function open(sealed, key, subtle) {
-    const p = String(sealed).split(':');
-    if (p.length !== 4 || p[0] !== 'v1' || !key) throw new Error('Engine.open: not a v1 sealed text, or no key');
-    return JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: unb64(p[2]) }, await aesKey(subtle, key, unb64(p[1])), unb64(p[3]))));
-  }
 
-  // ---- 11. Story check, PZ.story.check style (core C12 will take it over): {errors, warnings, mode}. Errors turn the
-  // story off for viewers (the puzzle still plays) and show editors the box. Each message: "CONFIG.path … Fix: …".
-  const TRIGGERS = Object.freeze({ start: 'card', unit: 'card', progress: 'inline', mistake: 'inline', hint: 'inline', idle: 'inline', solved: 'ending', revealed: 'ending', return: 'inline' });
-  const RUNGS = Object.freeze(['where', 'why', 'which', 'what', 'check', 'reveal']);
-  const CAPS = { hook: [12, 70], card: [60, 320], intro: [40, 240], inline: [0, 90], ending: [80, 640], recap: [25, 160], log: [0, 90], alt: [0, 120], line: 92, episode: 450 };
-  const BEAT_KEYS = ['id', 'on', 'key', 'who', 'text', 'sealed', 'alt', 'log', 'once'];
-  // Marks from the name-lint that are not also everyday words (those, like "Memory" or "Keen", are left to its review).
-  const MARKS = ('Wordle|Worldle|Spelling Bee|Letter Boxed|Crossplay|Scrabble|Boggle|Bananagrams|Words With Friends|Tetris|Tetrimino|Candy Crush|' +
-    'Bejeweled|Flow Free|Rush Hour|Unblock Me|Mastermind|Rubik|KenKen|KenDoku|Kakuro|Slitherlink|Masyu|Nikoli|Picross|Griddlers|Hidato|Numbrix|' +
-    'Binairo|Takuzu|Sokoban|Connect Four|Connect 4|Othello|Murdle|Quordle|Nerdle|Akinator|Loopy|Unruly|Calcudoku|Word Wheel|Color Link|Colour Link|' +
-    'Codebreaker|Lights Out|Sudoku|Minesweeper|Numberlink|Hashiwokakero|Nurikabe|Hitori|LinkedIn|New York Times|NYT|Cluedo').split('|');
-  const plain = (s) => String(s).replace(/~~/g, '');
-  const words = (s) => plain(s).trim().split(/\s+/).filter(Boolean).length;
-  const chars = (s) => [...plain(s)].length;
-  const markHits = (s) => MARKS.filter((m) => new RegExp('(^|[^A-Za-z0-9])' + m.replace(/ /g, '[\\s_-]*') + '(?![A-Za-z0-9])', 'i').test(s));
+  // ---- 11. Story: core's PZ.story (the pz-story block) checks it, runs it, keeps the journal and opens sealed endings
+  // (PZ.story.open(beat.sealed, sealKey(puz, state))). The engine only answers PZ.story.check's questions about a shift:
+  // PZ.config.load(CONFIG, Engine.SPEC, {app: 'marrowby', story: Engine.storyOpts}). Sealing lives in authoring/seal.js.
+  const solved = new WeakMap(); // episode -> {puz, pos} of its one solution, or null
+  function solutionOf(ep) {
+    if (!solved.has(ep)) { const { puz } = compile(ep), c = puz && countSolutions(puz, 2); solved.set(ep, c && c.count === 1 ? { puz, pos: c.sols[0] } : null); }
+    return solved.get(ep);
+  }
+  const labelsOf = (ep) => KEYS.flatMap((k) => (ep && ep.sets && ep.sets[k]) || []);
+  const storyOpts = Object.freeze({
+    content: 'episodes',
+    triggers: Object.freeze(['start', 'unit', 'progress', 'mistake', 'hint', 'idle', 'solved', 'revealed', 'return']),
+    keys: (ep, on) => (on === 'unit' ? ((ep.sets && ep.sets.item) || []).map((_, h) => 'hook-' + (h + 1)) : []), // unit keys
+    labels: labelsOf, // every item, owner and place: the spoiler lint's words
+    reveals: (ep, key) => { // what a unit beat may name: the values on its own hook (everything if the shift is not unique)
+      const s = typeof ep === 'object' && ep && solutionOf(ep), h = +String(key).slice(5) - 1;
+      return s ? s.pos.map((p, x) => (p === h ? label(s.puz, x) : '')).filter(Boolean) : labelsOf(ep);
+    },
+  });
+
+  // lint(cfg) -> editor warnings, each "CONFIG.path … Fix: …": a line a shift does not need, a shift easier than its band,
+  // a logbook line that leaves a ~~ open or omits a value its facts name, a next line with a placeholder other than {date}.
   const has = (t, l) => new RegExp('(^|[^a-z0-9])' + String(l).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])').test(String(t).toLowerCase());
   const q = JSON.stringify;
-  function storyCheck(cfg) {
-    const errors = [], warnings = [], E = (p, m) => errors.push('CONFIG.' + p + ' ' + m), W = (p, m) => warnings.push('CONFIG.' + p + ' ' + m);
-    const st = cfg && cfg.story, eps = (cfg && cfg.episodes) || [], res = (mode) => ({ errors, warnings, mode: errors.length ? 'off' : mode });
-    if (st == null) return res('off');
-    if (typeof st !== 'object' || Array.isArray(st)) { E('story', 'must be an object such as { mode: "full", cast: [] }. Fix: remove it to play without a story.'); return res('off'); }
-    const known = ['mode', 'cast', 'setting', 'serial', 'after'], mode = st.mode === undefined ? 'full' : st.mode;
-    for (const k of Object.keys(st)) if (!known.includes(k)) W('story.' + k, 'is not a story setting this game reads.' + mean(k, known));
-    if (!['full', 'short', 'off'].includes(mode)) E('story.mode', 'is ' + q(mode) + '. Fix: use "full", "short" or "off".');
-    if (st.cast !== undefined && !Array.isArray(st.cast)) E('story.cast', 'must be a list like [{ id: "marsh", name: "O. Marsh" }].');
-    const cast = Array.isArray(st.cast) ? st.cast : [], ids = cast.map((c) => c && c.id), names = cast.map((c) => c && String(c.name).toLowerCase());
-    cast.forEach((c, i) => {
-      const p = 'story.cast[' + i + ']';
-      if (!c || !ID.test(c.id)) return E(p + '.id', 'must be lowercase letters, digits and hyphens, 1 to 30 long. Fix: use an id such as "marsh".');
-      if (ids.indexOf(c.id) !== i) E(p + '.id', 'repeats "' + c.id + '". Fix: give each person their own id.');
-      if (typeof c.name !== 'string' || !c.name.trim() || chars(c.name) > 40) E(p + '.name', 'must be a name of 1 to 40 characters.');
-      else if (names.indexOf(names[i]) !== i) E(p + '.name', 'repeats ' + q(c.name) + ', the name of story.cast[' + names.indexOf(names[i]) + ']. Fix: give each person a different name.');
-    });
-    const s = st.serial, a = st.after;
-    if (s !== undefined) {
-      if (!s || !ID.test(s.id || '')) E('story.serial.id', 'must be lowercase letters, digits and hyphens. Fix: use an id such as "marrowby".');
-      if (dayNum(s && s.start) === null) E('story.serial.start', 'is ' + q(s && s.start) + ', which is not a real date. Fix: write it as "2027-01-27".');
-      if (!s || !Number.isInteger(s.every) || s.every < 1 || s.every > 60) E('story.serial.every', 'must be a whole number of days from 1 to 60.');
-    }
-    if (a !== undefined) {
-      if (!a || typeof a.prompt !== 'string' || !a.prompt || chars(a.prompt) > 90) E('story.after.prompt', 'must be text of 1 to 90 characters.');
-      else if (a.keep !== undefined && a.keep !== 'device') E('story.after.keep', 'is ' + q(a.keep) + '. Fix: use "device"; lines stay on the player\'s device.');
-      else if (a.max !== undefined && (!Number.isInteger(a.max) || a.max < 1 || a.max > 140)) E('story.after.max', 'must be a whole number from 1 to 140.');
-    }
-    const text = (p, t, [mw, mc], card) => { // caps, links, marks, crossed-out markup -> word count
-      if (typeof t !== 'string' || !t.trim()) { E(p, 'must be text.'); return 0; }
-      const w = words(t), c = chars(t);
-      if (mw && w > mw) E(p, 'is ' + w + ' words; the limit is ' + mw + '. Fix: cut ' + (w - mw) + ' words' + (card ? ' or split it into two beats.' : '.'));
-      else if (c > mc) E(p, 'is ' + c + ' characters; the limit is ' + mc + '. Fix: cut ' + (c - mc) + ' characters.');
-      if (/https?:\/\/|www\./i.test(t)) E(p, 'contains a web address. Fix: story text holds no links.');
-      if ((t.match(/~~/g) || []).length % 2) E(p, 'has an unclosed ~~. Fix: write a crossed-out word as ~~word~~.');
-      for (const m of markHits(t)) W(p, 'mentions "' + m + '", another game\'s name. Fix: use a plain word instead.');
-      return w;
-    };
-    // people an episode may not name yet: owners who first appear later and are not in story.cast
-    const later = new Map(), met = new Set(cast.map((c) => c && c.name));
-    eps.forEach((ep, i) => { for (const o of (ep.sets && ep.sets.owner) || []) if (/^[A-Z]/.test(o) && !met.has(o)) { met.add(o); for (let k = 0; k < i; k++) later.set(k, (later.get(k) || []).concat(o)); } });
-    eps.forEach((ep, i) => {
-      const P = 'episodes[' + i + ']', N = ep.sets && Array.isArray(ep.sets.item) ? ep.sets.item.length : 0;
-      let total = 0;
-      if (ep.hook !== undefined) total += text(P + '.hook', ep.hook, CAPS.hook);
-      else if (!ep.practice) E(P + '.hook', 'is missing. Fix: add a hook line of at most 12 words, such as "Five lost things hang at the station tonight. One has no name."');
-      if (ep.short !== undefined) text(P + '.short', ep.short, CAPS.inline);
-      else if (mode === 'short') W(P + '.short', 'is missing, so short mode shows the default solve line. Fix: add one sentence of at most 90 characters.');
-      if (ep.recap !== undefined) text(P + '.recap', ep.recap, CAPS.recap);
-      if (ep.next !== undefined) {
-        text(P + '.next', ep.next, CAPS.inline);
-        for (const m of String(ep.next).match(/\{\w+\}/g) || []) if (m !== '{date}') E(P + '.next', 'uses ' + m + '. Fix: the only placeholder here is {date}.');
-      }
-      (ep.lines || []).forEach((ln, li) => {
-        const lp = P + '.lines[' + li + '].says', t = ln && ln.says;
-        if (typeof t !== 'string') return;
-        if (chars(t) > CAPS.line) E(lp, 'is ' + chars(t) + ' characters; a logbook line holds at most 92. Fix: cut ' + (chars(t) - 92) + ' characters.');
-        if ((t.match(/~~/g) || []).length % 2) E(lp, 'has an unclosed ~~. Fix: write a crossed-out word as ~~word~~.');
-        for (const f of ln.facts || []) for (const v of [f[1], f[2]]) {
-          const said = typeof v === 'number' ? has(t, v) || has(t, ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][v]) || (v === N && has(t, 'last')) : typeof v !== 'string' || has(t, v) || has(t, v.split(' ').pop());
-          if (!said) W(lp, 'does not mention ' + (typeof v === 'number' ? 'hook ' + v : q(v)) + ', which its facts name. Fix: name it in the line, or check the fact.');
-        }
-      });
-      const beats = ep.beats === undefined ? [] : ep.beats;
-      if (!Array.isArray(beats)) return E(P + '.beats', 'must be a list of beats.');
-      const bid = beats.map((b) => b && b.id), labels = KEYS.flatMap((k) => (ep.sets && ep.sets[k]) || []);
-      const r = beats.some((b) => b && b.on === 'unit') ? load(ep, [1, 4]) : null;
-      beats.forEach((b, j) => {
-        const p = P + '.beats[' + j + ']';
-        if (!b || typeof b !== 'object') return E(p, 'must be an object like { id: "open", on: "start", text: "…" }.');
-        for (const k of Object.keys(b)) if (!BEAT_KEYS.includes(k)) W(p + '.' + k, 'is not a beat setting this game reads.' + mean(k, BEAT_KEYS));
-        if (!ID.test(b.id || '')) E(p + '.id', 'must be lowercase letters, digits and hyphens, 1 to 30 long. Fix: use an id such as "dawn".');
-        else if (bid.indexOf(b.id) !== j) E(p + '.id', 'repeats "' + b.id + '". Fix: give each beat its own id.');
-        const kind = TRIGGERS[b.on], on = Object.keys(TRIGGERS);
-        if (!kind) return E(p + '.on', 'is ' + q(b.on) + ', which this game never fires. Fix: use one of ' + on.join(', ') + '.' + mean(b.on, on, ' Did you mean '));
-        if (b.on === 'unit') { if (!/^hook-\d+$/.test(b.key || '') || +b.key.slice(5) < 1 || +b.key.slice(5) > N) E(p + '.key', q(b.key) + ' is not a unit of this puzzle. Fix: use hook-1 to hook-' + N + '.'); }
-        else if (b.on === 'progress') { if (!['0.25', '0.5', '0.75'].includes(String(b.key))) E(p + '.key', q(b.key) + ' is not a progress mark. Fix: use "0.25", "0.5" or "0.75".'); }
-        else if (b.key !== undefined) W(p + '.key', 'is ignored: only unit and progress beats have a key.');
-        if (b.who !== undefined && !ids.includes(b.who)) E(p + '.who', q(b.who) + ' is not in story.cast.' + (mean(b.who, ids) || ' Fix: add them to story.cast or remove who.'));
-        if ((b.text === undefined) === (b.sealed === undefined)) E(p, 'needs either text or sealed (not both). Fix: add text: "…".');
-        if (b.sealed !== undefined) {
-          if (!/^v1:[\w-]+:[\w-]+:[\w-]+$/.test(String(b.sealed))) E(p + '.sealed', 'is not a sealed text ("v1:salt:iv:text"). Fix: seal the ending again, or write it as plain text: "…".');
-          else if (kind !== 'ending') W(p + '.sealed', 'is sealed, but only solved and revealed beats open from the solved board. Fix: use text.');
-          else if (unb64(String(b.sealed).split(':')[3]).length > 1400) E(p + '.sealed', 'holds a very long ending. Fix: keep an ending to 80 words over at most 2 cards, then seal it again.');
-        }
-        if (typeof b.text === 'string') {
-          if (kind === 'ending') {
-            const cards = b.text.split(/\n\s*\n/);
-            if (cards.length > 2) E(p + '.text', 'has ' + cards.length + ' cards; an ending has at most 2. Fix: join or cut a card.');
-            for (const cd of cards) if (words(cd) > 60) E(p + '.text', 'has a card of ' + words(cd) + ' words; a card holds at most 60. Fix: cut ' + (words(cd) - 60) + ' words.');
-          }
-          total += text(p + '.text', b.text, CAPS[kind === 'ending' ? 'ending' : b.on === 'start' ? 'intro' : kind], kind === 'card');
-          // spoilers: a unit beat names only its own hook's values; mid-shift notes name none
-          const own = b.on === 'unit' && r && r.ok ? r.puz.solution.map((h, x) => (h === +b.key.slice(5) - 1 ? label(r.puz, x) : '')) : null;
-          for (const l of labels) if (has(b.text, l)) {
-            if (own && !own.includes(l)) W(p + '.text', 'mentions ' + q(l) + ', which ' + b.key + ' does not reveal. Fix: move the line to that hook\'s beat or remove the word.');
-            if (kind === 'inline' && b.on !== 'return') W(p + '.text', 'mentions ' + q(l) + ' before the shift is solved. Fix: keep mid-shift notes free of items, owners and places.');
-          }
-          for (const o of later.get(i) || []) if (has(b.text, o)) W(p + '.text', 'mentions ' + o + ', who first appears in a later episode. Fix: add them to story.cast or leave them out here.');
-        }
-        if (b.alt !== undefined) text(p + '.alt', b.alt, CAPS.alt);
-        if (b.log !== undefined) text(p + '.log', b.log, CAPS.log);
-      });
-      if (!ep.practice && !beats.some((b) => b && b.on === 'solved')) W(P + '.beats', 'has no "solved" beat, so the default win line shows. Fix: add { id: "dawn", on: "solved", text: "…" }.');
-      if (total > CAPS.episode) E(P, 'has ' + total + ' story words; an episode holds at most 450 (logbook lines not counted). Fix: cut ' + (total - CAPS.episode) + ' words.');
-    });
-    return res(mode);
-  }
-  // lint(cfg) -> content warnings: lines a shift does not need, shifts easier than their band.
   function lint(cfg) {
-    const out = [];
+    const out = [], O = (cfg.text && cfg.text.ordinals) || [];
     (cfg.episodes || []).forEach((ep, i) => {
-      const b = band(cfg.episodes, i), r = load(ep, b), P = 'CONFIG.episodes[' + i + ']';
+      const P = 'CONFIG.episodes[' + i + ']', N = ep.sets && Array.isArray(ep.sets.item) ? ep.sets.item.length : 0;
+      (ep.lines || []).forEach((ln, li) => {
+        const t = String(ln.says), lp = P + '.lines[' + li + '].says';
+        if (t.split('~~').length % 2 === 0) out.push(lp + ' has an unclosed ~~. Fix: write a crossed-out word as ~~word~~.');
+        for (const f of ln.facts || []) for (const v of [f[1], f[2]]) {
+          const said = typeof v === 'number' ? has(t, v) || (O[v - 1] && has(t, O[v - 1])) || (v === N && has(t, 'last')) : typeof v !== 'string' || has(t, v) || has(t, v.split(' ').pop());
+          if (!said) out.push(lp + ' does not mention ' + (typeof v === 'number' ? 'hook ' + v : q(v)) + ', which its facts name. Fix: name it in the line, or check the fact.');
+        }
+      });
+      for (const m of String(ep.next || '').match(/\{\w+\}/g) || []) if (m !== '{date}') out.push(P + '.next uses ' + m + '. Fix: the only placeholder here is {date}.');
+      const b = band(cfg.episodes, i), r = load(ep, b);
       if (!r.ok) return;
       if (r.proof.tier < b[0]) out.push(P + ' is graded T' + r.proof.tier + '; this shift expects T' + b[0] + '. Fix: remove a line it does not need, or accept an easy shift.');
       r.proof.needed.forEach((nd, li) => { if (nd === false && !ep.lines[li].colour) out.push(P + '.lines[' + li + '] is not needed: without it the shift still has one solution in its band. Fix: remove it, or add colour: true to keep it as colour.'); });
@@ -694,43 +578,30 @@ var Engine = (function () {
     return out;
   }
 
-  // ---- 12. Story runner helpers (pure; the page draws them with textContent)
-  const LEVEL = { off: 0, short: 1, full: 2 };
-  // The viewer's Story setting can only lower the CONFIG mode; a story with errors plays off.
-  const storyMode = (cfgMode, pref, ok = true) => (ok ? ['off', 'short', 'full'][Math.min(LEVEL[cfgMode] ?? 2, LEVEL[pref] ?? 2)] : 'off');
-  // beatsFor(ep, {on, key}, seenIds, mode) -> unseen beats [{id, kind: card|inline|ending, text|sealed, who, alt, log}]
-  function beatsFor(ep, ev, seen = [], mode = 'full') {
-    if (mode === 'short') {
-      const t = ev.on === 'start' ? ['short-hook', ep.hook] : ev.on === 'solved' || ev.on === 'revealed' ? ['short-end', ep.short] : [];
-      return t[1] && !seen.includes(t[0]) ? [{ id: t[0], kind: 'inline', text: t[1] }] : [];
-    }
-    return mode === 'off' ? [] : (ep.beats || []).filter((b) => b.on === ev.on && (b.key === undefined || String(b.key) === String(ev.key)) && !seen.includes(b.id)).map((b) => Object.assign({ kind: TRIGGERS[b.on] }, b));
-  }
-  // "Story so far": seen beats in order; a sealed ending appears once opened ({[id]: {text, log}}).
-  const journal = (ep, seen, opened = {}) => seen.map((id) => (ep.beats || []).find((b) => b.id === id)).filter(Boolean)
-    .map((b) => (b.sealed ? opened[b.id] && Object.assign({ id: b.id }, opened[b.id]) : { id: b.id, text: b.text, log: b.log || b.text })).filter(Boolean);
-  // "my ~~last~~ shift" -> parts; the page renders struck parts as <s> with a hidden "crossed out:" prefix.
-  const markup = (s) => String(s).split('~~').map((t, i) => ({ text: t, struck: i % 2 === 1 })).filter((p) => p.text);
-
-  // ---- 13. SPEC for PZ.config.check. Text is a table: 40 = string up to 40; '?80' = may be empty; '60 value hook' =
-  // must keep {value} and {hook}; '#7x12' = exactly 7 strings of up to 12 (#0 = 1 to 40 strings).
+  // ---- 12. SPEC for PZ.config.check. Text is a table: 40 = string up to 40; '?80' = may be empty; '60 value hook' =
+  // must keep {value} and {hook}; '#7x12' = exactly 7 strings of up to 12 (#0 = 1 to 40 strings). In ui, buttons and
+  // short labels hold 18, sentences 90.
   const TEXT = {
     title: 40, subtitle: '?80', rule: 600, start: 30, rungs: { where: 18, why: 18, which: 18, what: 18, check: 18, reveal: 18 },
     rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', hook: '20 n', line: '20 n',
     skipStory: 18, continue: 18, journal: 30, storyMenu: 18, storyModes: { full: 18, short: 18, off: 18 },
-    sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, window: '120 name', empty: 120 },
+    sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120 },
+    ui: { logbook: 18, hooks: 18, teach: 90, practise: 30, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
+      receivedBy: 18, sign: 18, notYet: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
+      shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, noted: 90, carried: '120 yourLine line noted',
+      lineLeft: 90, endKicker: '60 label', crossings: 18, revealAsk: 90, reveal: 18, keepGoing: 18 },
     ordinals: '#6x40', numbers: '#7x12', np: { article: '30 label', owner: '30 label', placeSubject: 40, labels: null },
     facts: { at: '80 X o', notAt: '80 X o', same: { 'item-owner': '80 A B', 'item-place': '80 A B', 'owner-place': '80 A B' },
       notSame: { 'item-owner': '80 A B', 'item-place': '80 A B', 'owner-place': '80 A B' }, directLeft: '80 X Y', leftOf: '80 X Y', nextTo: '80 X Y', oneBetween: '80 X Y' },
     hints: {
-      where: { clue: '60 line', only: '60 hook', choose: '60 X', placed: '60 hook', whatIf: '60 X', mistake: 90, stuck: 90 },
-      why: { clue: '140 line fact then', at: '140 line fact hook', known: '140 line fact known then', only: '140 hook row', choose: '140 X', placed: '140 X hook', whatIf: '140 X hook', mistake: 140, stuck: 140 },
-      then: { on: '60 X hook', off: '60 X hooks', too: '60 X', leaves: '80 X hooks hook' },
+      where: { clue: '60 line', only: '60 row', choose: '60 X', placed: '60 X', whatIf: '60 X', mistake: 90, stuck: 90 },
+      why: { clue: '140 line fact rel', at: '140 line fact', known: '140 line fact known rel', only: '140 row', choose: '140 X', placed: '140 X row', whatIf: '140 X', mistake: 140, stuck: 140 },
+      rel: { same: 60, notSame: 60, directLeft: '60 X Y', leftOf: '60 X Y', nextTo: 60, oneBetween: 60, notAt: '60 X' }, known: { placed: '60 X', narrowed: '60 X' },
       which: '200 cells', cell: '60 X hook', cells: '60 X hooks', move: { yes: '60 X hook', no: '60 X hook', blank: '60 X hook', noMany: '60 X hooks', blankMany: '60 X hooks' },
-      what: { step: '200 moves', mistake: '200 moves' }, check: { none: 90, one: 90, some: '90 n' }, reveal: 90, solved: 90, list: { sep: 5, or: 8, and: 8, cells: 5 },
+      what: { step: '200 moves', mistake: '200 moves' }, check: { none: 90, one: 90, some: '90 n' }, reveal: 90, solved: 90, list: { sep: 5, and: 8, cells: 5 },
     },
     share: { line: '120 title label time help home', shift: '30 n', casebook: '30 week', help: { none: 30, one: 30, some: '30 n', revealed: 30 }, home: { all: '40 count', some: '40 n count' } },
-    dates: { format: '40 day d month', days: '#7x20', months: '#12x20' },
+    dates: { format: '40 day d month', days: '#7x20', months: '#12x20', daysShort: '#7x12', monthsShort: '#12x12' },
     casebook: { title: '40 week', subtitle: 90, items: '#0x30', owners: '#0x30', places: '#0x30' },
   };
   function specOf(t) {
@@ -747,11 +618,18 @@ var Engine = (function () {
     return null;
   };
   const strings = (min, max, n) => ({ type: 'array', required: true, min, max, unique: true, items: { type: 'string', min: 1, max: n } });
+  const TEXT_SPEC = specOf(TEXT), C = { type: 'color' };
+  TEXT_SPEC.props.hints.check = (H) => { // Where and Why name a line, a value or a relation, never a hook
+    for (const g of ['where', 'why', 'rel', 'known']) for (const k in H[g]) if (/\{hooks?\}/.test(H[g][k]) || HOOK.test(H[g][k])) return g + '.' + k + ' names a hook (' + q(H[g][k]) + '). Fix: point to the line or the value; Show which names the cells.';
+    return undefined;
+  };
   const SPEC = Object.freeze({
     lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
-    text: specOf(TEXT),
-    // The visual design is chosen later (core's PZ.theme reads it); here every colour must at least be a colour.
-    theme: { type: 'object', default: {}, check(t) {
+    text: TEXT_SPEC,
+    // core's PZ.theme: the five world inputs (dark derives from them), per-mode overrides, hue, ground, radius and font
+    theme: { type: 'object', default: {}, props: { band: C, tile: C, ink: C, fill: C, glow: C, light: { type: 'object' }, dark: { type: 'object' },
+      hue: { type: 'number', min: 0, max: 360 }, ground: { type: 'string', enum: ['tint', 'white', 'field'] }, radius: { type: 'int', min: 0, max: 30 }, font: { type: 'string', max: 40 } },
+    check(t) {
       for (const md of ['light', 'dark']) for (const [k, v] of Object.entries((t && t[md]) || {})) {
         if (typeof v === 'string' && !/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) && !/^(rgb|hsl|oklch)a?\(/i.test(v)) return md + '.' + k + ' is ' + q(v) + ', which is not a colour. Fix: use a hex colour such as "#2f6f6a".';
       }
@@ -763,7 +641,7 @@ var Engine = (function () {
       casebook: { type: 'object', default: {}, props: { size: { type: 'int', default: 5, min: 4, max: 6 }, tier: { type: 'int', default: 2, min: 2, max: 3 } } },
       teamFeatures: { type: 'bool', default: false },
     } },
-    story: { type: 'object' }, // Engine.storyCheck checks it, so a story fault turns the story off instead of stopping play
+    story: { type: 'object' }, // PZ.story.check checks it (storyOpts), so a story fault turns the story off, never play
     episodes: { type: 'array', required: true, min: 1, max: 60, unique: 'id', items: { type: 'object', props: {
       id: { type: 'string', required: true, pattern: ID.source, hint: 'lowercase letters, digits and hyphens, 1 to 30 long', example: 'seed-tray' },
       title: { type: 'string', required: true, min: 1, max: 40, example: 'The seed tray' },
@@ -787,7 +665,7 @@ var Engine = (function () {
     } } },
   });
 
-  // ---- 14. selfTest(cfg, PZ) -> [{ref, name, ok, detail}] in well under 1 s; test/run.js runs the long version
+  // ---- 13. selfTest(cfg, PZ) -> [{ref, name, ok, detail}] in well under 1 s; test/run.js runs the long version
   const GOLDEN = { weeks: ['2027-W05', '2027-W06', '2027-W07', '2027-W30', '2028-W01'], hash: 751894542 };
   // Goldens cover the generator (solution + constraint structure), so new word pools never break them.
   const goldenHash = (PZ) => PZ.rng.hash(q(GOLDEN.weeks.map((w) => {
@@ -795,13 +673,20 @@ var Engine = (function () {
     return [z.solution, z.clues.map((c) => [c.t, c.x, c.y === undefined ? -1 : c.y, c.p === undefined ? -1 : c.p])];
   })));
   const casebookFor = (PZ, cfg, week) => casebook(PZ.rng.create(PZ.rng.seed('marrowby', cfg.rules.gen, 'casebook', week)), cfg.text, { week, size: cfg.rules.casebook.size, tier: cfg.rules.casebook.tier });
-  function solveByHints(puz, text, limit = 400) { // a player who only presses rung 4 ("What"), from an empty board
-    let s = newState(puz), n = 0;
-    for (; n < limit && !isSolved(puz, s); n++) for (const a of hint(puz, s, text).what.actions) s = apply(s, a) || s;
-    return { solved: isSolved(puz, s), hints: n };
+  // a player who only presses rung 4 ("What"), from an empty board; named: the first Where/Why that names a hook
+  function solveByHints(puz, text, limit = 400) {
+    let s = newState(puz), n = 0, named = '';
+    for (; n < limit && !isSolved(puz, s); n++) {
+      const h = hint(puz, s, text);
+      if (!named && HOOK.test(h.where + ' ' + h.why)) named = h.where + ' ' + h.why;
+      for (const a of h.what.actions) s = apply(s, a) || s;
+    }
+    return { solved: isSolved(puz, s), hints: n, named };
   }
   function selfTest(cfg, PZ) {
     const out = [], ok = (ref, name, pass, detail) => out.push({ ref, name, ok: !!pass, detail: detail === undefined ? undefined : String(detail) }), eps = cfg.episodes;
+    let lines = 0, wide = ''; // lineValues: every logbook line names 1 to 3 values
+    const span = (puz, tag) => puz.lines.forEach((L, i) => { const k = lineValues(puz, i).length; lines++; if ((k < 1 || k > 3) && !wide) wide = tag + ' line ' + L.n + ': ' + k; });
     eps.forEach((ep, i) => {
       const b = band(eps, i), r = load(ep, b, cfg.text), p = r.proof, P = 'episode "' + ep.id + '"';
       ok(17, P + ' has exactly one solution', p && p.count === 1, r.message || 'count 1');
@@ -811,35 +696,46 @@ var Engine = (function () {
       ok(24, P + ' maps every fact to its logbook line', r.puz.clues.every((c, k) => r.puz.lines[c.line].clues.includes(k)) && r.puz.clues.length === ep.lines.reduce((s, l) => s + l.facts.length, 0), r.puz.clues.length + ' facts on ' + ep.lines.length + ' lines');
       const sh = solveByHints(r.puz, cfg.text), s0 = newState(r.puz), w = apply(s0, { type: 'set', a: 0, v: 0, h: (r.puz.solution[0] + 1) % r.puz.N, mark: 2 });
       ok(24, P + ': a hint-following player solves it from empty', sh.solved, sh.hints + ' hints');
+      ok(24, P + ': Where and Why never name a hook', !sh.named, sh.named || 'none of ' + sh.hints);
       ok(9, P + ': a wrong mark routes the hint to the mistake rung', hint(r.puz, w, cfg.text).kind === 'mistake');
       ok(9, P + ': the sealed key needs the solved board', sealKey(r.puz, s0) === null && sealKey(r.puz, w) === null);
+      span(r.puz, ep.id);
     });
-    const sc = storyCheck(cfg), ln = lint(cfg);
-    ok(54, 'story check: no errors', !sc.errors.length, sc.errors.slice(0, 3).join(' | ') || 'mode ' + sc.mode);
-    ok(54, 'story check: no warnings', !sc.warnings.length, sc.warnings.slice(0, 3).join(' | ') || '0');
+    const ln = lint(cfg);
     ok(54, 'content lint: no warnings', !ln.length, ln.slice(0, 2).join(' | ') || '0');
     const sig = (c) => q(c.episodes.map((ep, i) => { const r = load(ep, band(c.episodes, i)); return r.ok && [r.puz.clues, r.puz.solution]; }));
     ok(19, 'story never reaches the solver: identical puzzles in full, short and off', ['full', 'short', 'off'].every((m) => sig(Object.assign({}, cfg, { story: Object.assign({}, cfg.story, { mode: m }), episodes: eps.map((e) => Object.assign({}, e, { beats: [] })) })) === sig(cfg)));
-    const ep0 = eps.findIndex((e) => !e.practice), bad = (f) => { const c = JSON.parse(q({ story: cfg.story, episodes: eps.slice(0, ep0 + 1) })); f(c.episodes[ep0].beats); return storyCheck(c); };
-    ok(20, 'story check names a bad unit key, story off', bad((bs) => bs.push({ id: 'zz', on: 'unit', key: 'hook-9', text: 'x' })).errors.some((m) => /hook-9" is not a unit/.test(m)));
-    ok(20, 'story check names an over-long card', bad((bs) => bs.push({ id: 'zz', on: 'unit', key: 'hook-1', text: 'word '.repeat(70) })).errors.some((m) => /is 70 words; the limit is 60/.test(m)));
+    if (PZ.story && cfg.story) { // with the pz-story block on the page (engine-test.mjs runs without it)
+      const sc = PZ.story.check(cfg, storyOpts), ep0 = eps.findIndex((e) => !e.practice);
+      ok(54, 'story: PZ.story.check(CONFIG, Engine.storyOpts) finds no errors or warnings', !sc.errors.length && !sc.warnings.length, sc.errors.concat(sc.warnings).slice(0, 3).join(' | ') || 'mode ' + sc.mode);
+      const c = JSON.parse(q({ story: cfg.story, episodes: eps.slice(0, ep0 + 1) }));
+      c.episodes[ep0].beats.push({ id: 'zz', on: 'unit', key: 'hook-9', text: 'x' });
+      ok(20, 'story: a unit key past the last hook is named, and the story plays off', PZ.story.check(c, storyOpts).errors.some((m) => /"hook-9" is not a unit of this puzzle/.test(m)));
+    }
     const h = goldenHash(PZ), T = cfg.rules.casebook.tier, n = 24;
     ok(9, 'generator goldens (PZ.rng.create, GEN ' + GEN + ')', h === GOLDEN.hash, 'hash ' + h);
     ok(9, 'casebook: the same week gives the same case', q(casebookFor(PZ, cfg, '2027-W05')) === q(casebookFor(PZ, cfg, '2027-W05')));
-    let good = 0;
-    for (let k = 0; k < n; k++) { const r = load(casebookFor(PZ, cfg, 'self-' + k), [T, T], cfg.text); good += !!(r.ok && r.proof.twoSided && solveByHints(r.puz, cfg.text).solved); }
-    ok(17, n + ' generated casebook weeks: unique, T' + T + ', two-sided, hint-solvable', good === n, good + '/' + n);
+    let good = 0, named = '';
+    for (let k = 0; k < n; k++) {
+      const r = load(casebookFor(PZ, cfg, 'self-' + k), [T, T], cfg.text), sh = r.ok && solveByHints(r.puz, cfg.text);
+      good += !!(r.ok && r.proof.twoSided && sh.solved && !sh.named);
+      named = named || (sh && sh.named);
+      if (r.ok) span(r.puz, 'week self-' + k);
+    }
+    ok(17, n + ' generated casebook weeks: unique, T' + T + ', two-sided, hint-solvable, no hook named in Where or Why', good === n, good + '/' + n + (named ? '; ' + named : ''));
+    ok(24, 'lineValues: every logbook line of the shifts and ' + n + ' weeks names 1 to 3 values', !wide, wide || lines + ' lines');
     ok(20, 'calendar: ISO weeks and serial dates', weekKey('2027-01-27') === '2027-W04' && weekKey('2026-12-31') === '2026-W53' && weekKey('2027-01-04') === '2027-W01' && serialDate({ start: '2027-01-27', every: 14 }, 1) === '2027-02-10' && dayNum('2027-02-29') === null);
+    const S = eps.filter((e) => !e.practice), at = (day, k) => shifts(cfg, day, Object.fromEntries(S.slice(0, k).map((e) => [e.id, true]))).filter((e) => !e.practice).map((e) => e.state).join();
+    ok(20, 'shifts: shift 1 is open on every date; a later shift opens on its date once the one before is done', at('1970-01-02', 0).startsWith('open') && (S.length < 2 || (at('2999-01-01', 0).startsWith('open,waiting') && at('2999-01-01', 1).startsWith('done,open') && (!cfg.story || !cfg.story.serial || at('1970-01-02', 1).startsWith('done,waiting')))), at('1970-01-02', 0));
     return out;
   }
 
   return Object.freeze({
-    GEN, KEYS, VERB, MARK, TRIGGERS, RUNGS, CAPS, SPEC, ITER, GOLDEN,
+    GEN, KEYS, VERB, MARK, RUNGS, HOOK, SPEC, GOLDEN, storyOpts,
     countSolutions, propagate, nextDeduction, trace, grade, gradePuzzle, generateZebra, holds, initial,
-    compile, prove, load, band, lint, newState, apply, isSolved, hookState, events, chipLabel, knownDom, mistakes,
+    compile, prove, load, band, lint, newState, apply, isSolved, hookState, events, chipLabel, knownDom, mistakes, lineValues,
     hint, check, reveal, factText, shareLine, casebook, generate: casebook, casebookFor, solveByHints,
-    weekKey, dayNum, serialDate, serialIndex, formatDate, solutionKey, sealKey, seal, open,
-    storyCheck, storyMode, beatsFor, journal, markup, markHits, selfTest, goldenHash,
+    weekKey, dayNum, serialDate, serialIndex, shifts, formatDate, solutionKey, sealKey, selfTest, goldenHash,
   });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;

@@ -11,6 +11,7 @@ This folder holds the **rules and content only**. There is no UI, and nothing he
 | `test/run.js` | The test suite: `timeout 600 node games/crossing-notes/test/run.js`. Add `--quick` to skip Chromium, the time-zone sweep and timings. |
 | `test/goldens.json` | 26 golden layouts and the demo gift code, made with `PZ.rng.create`. |
 | `test/make-goldens.js` | Regenerates the goldens and prints any digest that changed. |
+| `test/old-codes.json` | Four gift codes frozen from engine 1.0.0. Never regenerate it: the tests open each one to prove old `CN1-` codes still work. |
 | `test/chromium.js` | Headless Chromium check: goldens byte-identical, `selfTest`, and timings at 1× and 4× CPU throttle. |
 
 Confidence tags used below: **H** means measured here by a test that would fail otherwise. **M** means measured on a proxy, or follows from a design argument. **L** means an estimate.
@@ -149,17 +150,21 @@ s = Engine.apply(s, { type: 'letter', i: 24, ch: 'B' });
 
 **Reading the state:**
 
-- `isSolved(s)` and `progress(m, s)`, which is 0..1.
+- `letters(m, s)` returns `{ filled, total }`: squares with a letter, right or wrong alike, and all letter squares. Use it for every visible count: the meter, the "28 of 42 letters" read-out, the screen-reader text and the share curve.
+- `progress(m, s)` is `filled / total`, 0..1.
+- `isSolved(s)` (also `s.done`) is the solve.
 - `outcome(s)` is `playing`, `clean`, `hinted` or `revealed`. A reveal always reads as solved with help.
 - `units(m)` lists the answers.
 - `solution(m)` returns `m.sol`.
 
+**No leak (H).** Nothing the engine exports counts right letters. Right and wrong show only in the marks that Check, Hint and Reveal write (`x`, `c`, `r`) and at the solve. A test types a right and a wrong letter into the same square from 1,050 seeded states (7 grids × 3 assist levels × 50): `progress`, `letters`, `events`, `outcome` and the cursor come out the same every time, except for the solve itself. A negative control patches the 1.0.0 leak back in and checks that both this test and `selfTest` catch it.
+
 **Story hooks.** `events(m, before, after)` returns trigger records, for example `[{ on: 'unit', key: 'TIDE' }]`. The triggers are:
 
-- `unit`: a word completed.
-- `progress`: key `'0.25'`, `'0.5'` or `'0.75'`.
+- `unit`: a word confirmed by Check, Hint or Reveal (every square marked `c`, `r` or `g`). Typing alone never fires it, even when the word is right.
+- `progress`: letters filled, key `'0.25'`, `'0.5'` or `'0.75'`.
 - `mistake`, `hint`.
-- `solved` or `revealed`.
+- `solved` or `revealed`. Typing the last letter gives exactly `[{ on: 'solved' }]`.
 
 `start` and `idle` come from the page clock. `Engine.TRIGGERS` lists all eight.
 
@@ -215,7 +220,7 @@ const a = Engine.hintAction(h);     // { type: 'check', cells } | { type: 'hint'
 
 The ladder works in this order:
 
-1. **Wrong letters first.** If any filled letter is wrong and unmarked, the hint is `check` for one word that contains a wrong letter, preferring the current word. A hint never fills a letter on top of a wrong one.
+1. **Wrong letters first.** If any filled letter is wrong and unmarked, the hint is `check` for one word that contains a wrong letter, preferring the current word. Its action *is* the Check of that word, and `text.hints.check` says so ("… They are marked."). `n` is the number of marks that Check adds in that word; it never counts wrong letters elsewhere in the grid. A hint never fills a letter on top of a wrong one.
 2. **Marked but not fixed.** If every wrong letter is already marked, the hint is `fix`, with no action. The page says "{n} marked letters are still wrong".
 3. **One letter.** Otherwise the hint gives one letter of the current word, preferring a cell that also helps the crossing word. If the current word is full, it moves on to the next unfinished word.
 4. **Whole word.** The next hint on a word that already has a revealed letter gives the whole word.
@@ -277,18 +282,22 @@ Gift codes are covered in section 4.
   ```
 
   The shipped CONFIG checks with **0 errors and 0 warnings** (**H**).
+
+  - `text.page` holds the page's own lines (see §3). Its placeholders are checked: `wrap` {from} {title}, `wrapUrl` {from} {title} {url}, `copied` {to}, `checkBad` {n}, `journalCount` {n} {total}. `make` and `open` are button labels of 18 characters at most.
+  - `theme` takes core 0.2's five world inputs `band tile ink fill glow`, each as `'#rrggbb'`, `'oklch(L C h)'` (L from 0 to 1, or a percentage) or `[L, C, h]`, the forms `PZ.theme` reads. `theme.light` and `theme.dark` take an input or a `PZ.theme.TOKENS` name per mode, for example `dark: { tile: 'oklch(.34 .014 80)' }`.
 - **`Engine.prepare(rng, checkedConfig, i)`** returns the layout for puzzle *i*, plus `.model`. It is cached per puzzle object. A stored `layout` string is used if it still validates; otherwise the layout is built from the entries.
-- **`Engine.selfTest(CONFIG, PZ)`** returns 20 checks `[{ ref, name, ok, detail? }]`:
+- **`Engine.selfTest(CONFIG, PZ)`** returns 21 checks `[{ ref, name, ok, detail? }]`:
   - house builds, validation, friendliness and lint;
   - determinism and the 4 built-in goldens;
   - 8 fault lists, each with its named error;
   - the demo gift round trip, with a flipped character reading as `typo` and a cut code as `incomplete`;
   - the hint route to Check;
   - typing to solve, and reveal reading as `revealed`;
+  - **no leak** (ref 45): from 50 seeded part-filled states of puzzle 0, a right and a wrong letter in the same square give the same `progress`, `letters` and `events`;
   - the 2027 weekly sweep.
 
-  **H**: it takes 14–18 ms in Node, 17–18 ms in Chromium and 71–73 ms at 4× throttle. The output is identical across runs.
-- **Constants:** `VERSION`, `GEN`, `LANES`, `CAPS`, `DEFAULTS`, `TRIGGERS`.
+  **H**: it takes 12–13 ms in Node, 18 ms in Chromium and 62 ms at 4× throttle. The output is identical across runs.
+- **Constants:** `VERSION` (`'1.1.0'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`, `TRIGGERS`.
 - **Utilities:** `fold`, `hash32` (xmur3, the same as `PZ.rng.hash`), `seedFor`, `numberGrid`, `entryAt`, `say`.
 - **Test-only:** `encodeRaw` is an unchecked packer. Pages must not use it.
 
@@ -315,15 +324,19 @@ function step(intent) {
   const before = h.state;
   if (r.action) h.dispatch(r.action);
   view = r.view;
-  for (const ev of Engine.events(m, before, h.state)) showBeat(ev); // match puzzle.beats by on + key
+  for (const ev of Engine.events(m, before, h.state)) keep(ev);   // match puzzle.beats by on + key; unit beats go to the journal
+  const L = Engine.letters(m, h.state);                            // filled letters only: never a count of right ones
+  meter(L.filled / L.total); readout(Engine.say(C.text.counter, { letters: L.filled, max: L.total }));
   draw();                                                          // cells from h.state.fill / mark, cursor from view
 }
 document.addEventListener('keydown', (e) => { const it = Engine.keyIntent(e); if (it) { e.preventDefault(); step(it); } });
 keyboardButton.onclick = () => step(Engine.softKey(button.dataset.key));
 cell.onclick = () => step({ type: 'tap', i });  clueRow.onclick = () => step({ type: 'clue', k });
-checkWord.onclick = () => h.dispatch({ type: 'check', cells: Engine.scope(m, view, 'word') });
+checkWord.onclick = () => h.dispatch({ type: 'check', cells: Engine.scope(m, view, 'word') }); // then text.page.checkBad / checkBad1 / checkGood
 hintBtn.onclick = () => { const x = Engine.hint(m, h.state, view); say(C.text.hints[x ? x.kind : 'none'], ...); const a = Engine.hintAction(x); if (a) h.dispatch(a); };
 ```
+
+- **No story during play.** Draw right and wrong letters alike until Check, Hint or Reveal marks them. A full grid that is not solved shows `text.page.full`. The note and the solved beat show at the solve; `unit` beats ("Also that week") wait for the journal, `text.page.journal`.
 
 - **Permalinks.** Use only plain hash names: `#<puzzle id>` and `#wk-<n>`. The SPEC refuses puzzle ids that clash with these or with claude.ai's reserved names (settings, sidebar, customize, upgrade, downloads, comment and comment-*).
 - **Rendering text.** Use `textContent` for every clue, note, beat and gift field, and never `innerHTML`. The engine already turns `<` and `>` into ‹ and ›, but treat that as a second line of defence, not the first.
@@ -344,7 +357,7 @@ const out = Engine.encodeGift(PZ.rng, Object.assign({}, gift, { layout: lay }));
 const band = Engine.friendliness(out.layout);                                       // text.bands[band.band] with {word}
 ```
 
-- **Sharing.** The giver copies `out.code` with a button. Clipboard writes need a click. The solver pastes the code into an "Open a gift" box, and the page runs `Engine.decodeGift(PZ.rng, pasted)`. On `ok: false`, show `C.text.gift[reason]`.
+- **Sharing.** The giver copies `Engine.say(C.text.page.wrap, { from, title })` (or `wrapUrl` with `{ url: C.shareUrl }` when it is set), a blank line, then `out.code`. Build the code before the click, so `clipboard.writeText` runs inside it; then show `text.page.copied`, or `copyFailed` with the text selected. The solver pastes the whole message into an "Open a gift" box, and the page runs `Engine.decodeGift(PZ.rng, pasted)`. On `ok: false`, show `C.text.gift[reason]`.
 - **Building in a page script.** `buildSteps` yields often, so `offThread` can also use its main-thread fallback. One search restart can still block for up to about 50 ms at 1× speed (see Open issues).
 
 ---
@@ -353,9 +366,9 @@ const band = Engine.friendliness(out.layout);                                   
 
 | Field | Safe to change? | Notes |
 |---|---|---|
-| `text.*` | Yes | Keep each `{placeholder}`. The SPEC names any that go missing. `text.shell`, `text.input` and `text.save` are passed through to the core. |
-| `theme.*` | Yes | `hue`, `ground`, `light` / `dark` colour tokens (checked against `PZ.theme.TOKENS`), `radius` and `font`. |
-| `story.*`, `puzzles[i].hook`, `.note`, `.beats` | Yes | The puzzle never reads them. `story.mode: "off"` removes the story and leaves the puzzles unchanged. A note is at most 60 words. A card beat is at most 60 words; an inline beat is at most 90 characters. |
+| `text.*` | Yes | Keep each `{placeholder}`. The SPEC names any that go missing. `text.shell`, `text.input` and `text.save` are passed through to the core. `text.page` holds the page's own lines: the gift wrap sentence, copy results, Check results, the solve status, "How it works", the two gift buttons (18 characters at most) and the journal label. |
+| `theme.*` | Yes | The five world inputs `band`, `tile`, `ink`, `fill`, `glow` (`#rrggbb`, `oklch(L C h)` or `[L, C, h]`), `hue`, `ground`, `light` / `dark` (an input or a `PZ.theme.TOKENS` name per mode), `radius` and `font`. |
+| `story.*`, `puzzles[i].hook`, `.note`, `.beats` | Yes | The puzzle never reads them. `story.mode: "off"` removes the story and leaves the puzzles unchanged. A note is at most 60 words, and a note plus its solved (or revealed) beat at most 80. A card beat is at most 60 words; an inline beat is at most 90 characters. A `unit` beat fires only when Check, Hint or Reveal confirms its word. |
 | `puzzles[i].entries[j].clue` | Yes | The lint runs: a giveaway is an error, and anything over `rules.clueBar` is a warning. |
 | `puzzles[i].entries[j].answer` | Yes | The grid is rebuilt, and any problem is a named error at that path. Changing answers changes the grid. |
 | `rules.assist`, `rules.clueBar` | Yes | |
@@ -396,8 +409,11 @@ A gift holds personal clues and a message, and the measured codes are 96 to 2,12
 - Case does not matter.
 - O reads as 0, and I/L read as 1.
 - Spaces, hyphens, en/em dashes and line breaks are ignored.
+- Email quote marks (`>` and `> >` at the start of each line), soft hyphens and zero-width characters (U+200B–U+200D, U+2060, U+FEFF) are ignored too. None of them is in the alphabet. Before 1.1 a quoted code stopped at the first `>` and read as "incomplete, 52 of 600".
 - Full-width characters are read after NFKC normalisation.
 - Text around the code is ignored. Only plain ASCII letters and digits count as symbols, so a ligature like `ﬆ` cannot become two symbols.
+
+**Backward compatible (H).** The format is unchanged in 1.1. `test/old-codes.json` freezes four codes made by engine 1.0.0: the demo (604 characters), a minimal gift (96), a Unicode gift with emoji, CJK, Arabic and astral letters (706) and a 20-word 15×15 gift (2,123). Each one opens as sent, in lower case and email-quoted, with the same fields and the same grid, and re-encodes to the same code byte for byte.
 
 **Integrity (H).**
 
@@ -458,9 +474,11 @@ All names, places and events are invented.
 **Each puzzle has:**
 
 - 9 entries, with clues of at most 46 characters;
-- a hook of at most 70 characters;
+- a hook of at most 12 words and 70 characters;
 - a note of 38–44 words;
-- three beats: one keyed to an answer, one for solved and one for revealed, where the revealed beat reads "Solved with help".
+- three beats: one keyed to an answer, one for solved and one for revealed, where the revealed beat reads "Solved with help". A note plus its solved or revealed beat is at most 80 words (the longest is week 6 at 76).
+
+**The arc (the judge's C2–C3).** Week 1 opens on "The first boat leaves at six. The bell is missing." The far-lamp code is planted twice: Nkem flashes twice from the hatch in week 2 ("the kettle is on"), and in week 4 "three flashes would mean come across". The sealed letter on the hut shelf (week 3, unchanged) pays off in week 6: a lamp on the far bank flashes three times, and the letter Teodor carries "was always addressed to the tea hatch".
 
 **Friendliness (H)**, measured in both the 10×12 and 11×11 phone boxes:
 
@@ -485,26 +503,29 @@ All names, places and events are invented.
 
 The target was ≤ 45 KiB raw for engine and content together. **This pack is over it.**
 
-| File | Raw | gzip |
-|---|---|---|
-| engine.js | 88,609 B (86.5 KiB) | 29,095 B |
-| content.js | 17,547 B (17.1 KiB) | 6,251 B |
-| **Total** | **106,156 B (103.7 KiB)** | **35,346 B (34.5 KiB)** |
-| engine.js minified (terser `-c -m`, `/*!` notice kept; selfTest passes) | 52,844 B | 20,599 B (gzip -9) |
+Measured for 1.1.0 (gzip -9; "stripped" is `core/build.js` `stripInline`, comments removed, the size the page budget counts):
 
-- The total is about 104 KiB. It sits inside the skill's ≤ 140 KiB budget for the game part, but above its 100 KiB warning line.
-- The engine sections are, in bytes:
+| File | Raw | gzip | Stripped | Stripped gzip |
+|---|---|---|---|---|
+| engine.js | 91,846 B (89.7 KiB) | 30,389 B | 80,777 B (78.9 KiB) | 25,598 B |
+| content.js | 19,083 B (18.6 KiB) | 6,728 B | 17,291 B (16.9 KiB) | 6,090 B |
+| **Total** | **110,929 B (108.3 KiB)** | **37,117 B (36.2 KiB)** | **98,068 B (95.8 KiB)** | **31,688 B (30.9 KiB)** |
+| engine.js 1.0.0 minified (terser `-c -m`, `/*!` notice kept; selfTest passes; not re-measured for 1.1, no terser here) | 52,844 B | 20,599 B | | |
+
+- 1.0.0 was 88,609 / 17,547 B raw and 78,770 / 16,004 B stripped. 1.1 adds 2,007 B stripped to the engine (the colour reader for the five theme inputs, `text.page`, the no-leak self-check) and 1,287 B to content (`text.page`). The judge's estimate was ≈ 77.4 KiB for the engine and ≈ 18.0 KiB for content: the engine is 1.5 KiB over, content 1.1 KiB under, so together they are 0.4 KiB over (95.8 against 95.4 KiB).
+- The total sits inside the skill's ≤ 140 KiB budget for the game part, but above its 100 KiB raw warning line (95.8 KiB stripped).
+- The engine sections are, in raw bytes (1.0.0 → 1.1.0):
 
   | Section | Bytes |
   |---|---|
   | generator | 18.5k |
-  | model and cursor | 14.4k |
-  | CONFIG SPEC | 10.7k |
-  | gift codes | 10.2k |
+  | model and cursor | 14.6k → 15.3k |
+  | CONFIG SPEC | 10.7k → 11.8k |
+  | gift codes | 10.2k → 10.4k |
   | numbering and validator | 9.3k |
   | text and lint | 9.0k |
   | answers | 7.1k |
-  | selfTest | 5.7k |
+  | selfTest | 5.7k → 6.9k |
 
 ### 6.2 Builder timings
 
@@ -526,31 +547,35 @@ Headless Chromium, median of 5 runs after a warm-up, at 1× and with **4× CPU t
 | gap-1 n9 (10×12, needs search) | 25.7 ms | 122.1 ms |
 | gap-1 n10 (impossible, search runs to its cap, then named error) | 47.9 ms | 215.7 ms |
 | gap-1 n14 (13×13) | 31.7 ms | 141.6 ms |
-| selfTest | 17.8 ms | 70.8 ms |
+| selfTest (21 checks, 1.1.0) | 17.9 ms | 62.3 ms |
 
-Confidence: **H** for these machines. **M** that 4× throttle stands in for a mid-range phone; no real device was measured.
+Confidence: **H** for these machines. **M** that 4× throttle stands in for a mid-range phone; no real device was measured. The builder rows are from 1.0.0; 1.1 does not touch the builder, and the 1.1 run gave the same figures within noise (n9 25.8 / 118.7 ms, n10 49.1 / 225.8 ms).
 
 ---
 
 ## 7. Tests
 
-`timeout 600 node games/crossing-notes/test/run.js` runs **152 tests in 13 suites, with 0 failures**, in about 7 s. `--quick` runs 149.
+`timeout 900 node games/crossing-notes/test/run.js` runs **167 tests in 13 suites, with 0 failures** (1.0.0: 152), in about 10 s. `--quick` runs 164 (1.0.0: 149).
 
-| # | Suite | Tests |
-|---|---|---|
-| 1 | answers | 5 |
-| 2 | adversarial lists ported from gap-1 | 16 |
-| 3 | lanes and counter | 7 |
-| 4 | validator negative controls | 16 |
-| 5 | friendliness | 2 |
-| 6 | determinism, goldens and port fidelity | 7 |
-| 7 | house crossings and story caps | 21 |
-| 8 | CONFIG/SPEC with 20 fault fixtures | 23 |
-| 9 | solving model, cursor, keys, hints and events | 23 |
-| 10 | gifts | 20 |
-| 11 | weekly and DST | 4 |
-| 12 | offThread, selfTest, and the skill's `engine-test.mjs` on an assembled page (PASS, 9/9 faults) | 5 |
-| 13 | Chromium goldens, timings and sizes | 3 |
+| # | Suite | Tests | New in 1.1 |
+|---|---|---|---|
+| 1 | answers | 5 | |
+| 2 | adversarial lists ported from gap-1 | 16 | |
+| 3 | lanes and counter | 7 | |
+| 4 | validator negative controls | 16 | |
+| 5 | friendliness | 2 | |
+| 6 | determinism, goldens and port fidelity | 7 | |
+| 7 | house crossings and story caps | 22 | the C2/C3 lines word for word; ending with help ≤ 80 |
+| 8 | CONFIG/SPEC with 26 fault fixtures | 31 | `text.page` placeholders, labels and absence; theme inputs; the §3.2 world through `PZ.theme.palette`; C4/C7/C8 text |
+| 9 | solving model, cursor, keys, hints and events | 27 | E2 events rewritten; `letters`; no leak over 1,050 states; the negative control; the word-scoped Check hint |
+| 10 | gifts | 22 | E5 quoted and invisible-character pastes; the frozen 1.0.0 codes |
+| 11 | weekly and DST | 4 | |
+| 12 | offThread, selfTest (21/21), and the skill's `engine-test.mjs` on an assembled page (PASS, 9/9 faults) | 5 | |
+| 13 | Chromium goldens, timings and sizes | 3 | |
+
+### 7.1 Goldens in 1.1.0
+
+`make-goldens.js` reports **no golden changed**: all 26 layouts, both named failures and the demo gift code (604 characters) are byte-identical. E1–E7 change play state, story events, the gift reader and the SPEC, and none of them touches the builder, the encoder or the seeds. The house goldens are built from the answers only, so the new hook, note and beats cannot move them. The one line that changed in `goldens.json` is its label `"engine": "1.0.0"` → `"1.1.0"`, because `VERSION` went up with the new meaning of `progress` and `unit`. `GEN` stays `cn:g1`.
 
 ---
 

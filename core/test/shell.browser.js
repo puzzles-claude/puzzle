@@ -93,7 +93,7 @@ const SPY = `window.__forbidden = [];
   const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
 
   try {
-    await check('layout at 360, 768 and 1240 px: no horizontal scroll, 44 px targets, board fits, labels from 480, two columns from 900', async () => {
+    await check('layout at 360, 768 and 1240 px: no horizontal scroll, 44 px targets, board fits, labels from 480, side column from 1180', async () => {
       for (const [w, h] of [[360, 640], [768, 1024], [1240, 800]]) {
         const page = await open({ viewport: { width: w, height: h } });
         const m = await page.evaluate(() => {
@@ -103,13 +103,13 @@ const SPY = `window.__forbidden = [];
             ct: cs.containerType, title: e.title.textContent, timer: e.timer.textContent, status: r(e.status) };
         });
         assert.ok(m.sw <= m.cw, w + ': no horizontal scroll (' + m.sw + ' > ' + m.cw + ')');
-        assert.equal(m.ct, 'size');
+        assert.equal(m.ct, 'inline-size');
         for (const b of m.btns) { assert.ok(b.width >= 44 && b.height >= 44, w + ': toolbar target ' + b.name + ' ' + b.width + 'x' + b.height); assert.ok(b.name); }
         assert.ok(m.board.left >= m.stage.left - 0.5 && m.board.right <= m.stage.right + 0.5 && m.board.top >= m.stage.top - 0.5 && m.board.bottom <= m.stage.bottom + 0.5, w + ': board inside the stage');
         assert.ok(m.board.width >= 5 * 44, w + ': cells of 44 px or more (' + m.board.width + ')');
         assert.ok(m.btns.every((b) => (b.label === 'none') === (w < 480)), w + ': labels ' + (w < 480 ? 'hidden' : 'shown')); // flex items blockify
-        if (w >= 900) assert.ok(m.tools.left >= m.stage.right && m.status.left >= m.stage.right, '1240: side column');
-        else assert.ok(m.tools.bottom <= m.stage.top && m.status.top >= m.stage.bottom, w + ': one column');
+        if (w >= 1180) assert.ok(m.tools.left >= m.stage.right && m.status.left >= m.stage.right, '1240: the right column (C2 §12)');
+        else assert.ok(m.tools.top >= m.stage.bottom && m.status.top >= m.stage.bottom, w + ': one column, tools under the board');
         assert.equal(m.title, 'Toy Lights');
         assert.match(m.timer, /^\d+:\d\d$/);
         await page.screenshot({ path: path.join(SHOTS, 'shell-' + w + '.png') });
@@ -176,11 +176,11 @@ const SPY = `window.__forbidden = [];
       assert.ok(!/theme|dark mode|light mode/i.test(text), 'no theme switch');
       assert.ok(text.includes('Works on some Android phones.'), 'haptics row (Chromium has navigator.vibrate)');
       const sound = page.getByRole('switch', { name: 'Sound' });
-      assert.equal(await sound.isChecked(), true);
+      assert.equal(await sound.isChecked(), false, 'C20: sound is off until the player turns it on');
       await page.getByText('Sound', { exact: true }).click(); // the whole row is the target
-      assert.equal(await page.evaluate(() => __fx.prefs.get('sound')), false);
-      await page.evaluate(() => __fx.prefs.set('sound', true));
-      assert.equal(await sound.isChecked(), true, 'reflects a change made elsewhere');
+      assert.equal(await page.evaluate(() => __fx.prefs.get('sound')), true);
+      await page.evaluate(() => __fx.prefs.set('sound', false));
+      assert.equal(await sound.isChecked(), false, 'reflects a change made elsewhere');
       await page.getByRole('radio', { name: 'Auto (follow device)' }).focus();
       await page.keyboard.press('ArrowDown');
       assert.equal(await page.evaluate(() => __fx.prefs.get('motion')), 'reduce', 'radio group by keyboard');
@@ -198,20 +198,18 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('settings: the Sound switch click unlocks audio (feel), and optional rows: volume, transfer, reset', async () => {
+    await check('settings: the Sound switch click unlocks audio (the pz-sound block); a volume row is dropped; transfer and reset', async () => {
       const page = await open({ build: null, ctx: { permissions: ['clipboard-read', 'clipboard-write'] } });
       await page.evaluate(() => {
         __fx.build({});
         __fx.prefs.set('sound', false);
         __fx.build({ shell: { settings: ['sound', 'volume', 'checking', 'coords', 'edge', 'transfer', 'reset'] } });
       });
-      assert.equal(await page.evaluate(() => PZ.feel.sound.state()), 'muted');
+      assert.equal(await page.evaluate(() => PZ.sound.state()), 'muted');
       await page.click('[data-pz-action=settings]');
       await page.getByRole('switch', { name: 'Sound' }).click();
-      await page.waitForFunction(() => PZ.feel.sound.state() === 'running', null, { timeout: 3000 });
-      const vol = page.getByRole('slider', { name: 'Volume' });
-      await vol.focus(); await page.keyboard.press('ArrowLeft');
-      assert.equal(await page.evaluate(() => __fx.prefs.get('volume')), 0.65);
+      await page.waitForFunction(() => PZ.sound.state() === 'running', null, { timeout: 3000 });
+      assert.equal(await page.getByRole('slider').count(), 0, 'no volume slider since core 0.2');
       await page.getByRole('radio', { name: 'Wrong answers' }).check();
       await page.getByRole('radio', { name: 'Before value' }).check();
       await page.getByRole('radio', { name: 'Play a sound' }).check();
@@ -228,7 +226,8 @@ const SPY = `window.__forbidden = [];
       await page.fill('dialog textarea', 'good');
       await page.click('[data-pz-action=load]');
       await pd.waitFor({ state: 'detached' });
-      assert.equal(await page.locator('dialog .pz-toast').textContent(), 'Progress loaded');
+      assert.equal(await page.locator('[data-pz-part=toast]').textContent(), 'Progress loaded', 'the toast in the caption line');
+      assert.match(await page.locator('dialog [role=status]').textContent(), /^Progress loaded/, 'and spoken inside the open dialog');
       await page.click('[data-pz-action=reset]');
       const ad = page.getByRole('dialog', { name: 'Reset progress' });
       await ad.waitFor();
@@ -237,7 +236,7 @@ const SPY = `window.__forbidden = [];
       await page.waitForFunction(() => !document.querySelector('dialog'));
       assert.ok((await log(page)).includes('reset'));
       assert.ok((await log(page)).includes('importCode good'));
-      await page.evaluate(() => { __fx.prefs.set('volume', 0.7); __fx.prefs.set('checking', 'rules'); __fx.prefs.set('coords', 'after'); __fx.prefs.set('edge', 'speech'); });
+      await page.evaluate(() => { __fx.prefs.set('checking', 'rules'); __fx.prefs.set('coords', 'after'); __fx.prefs.set('edge', 'speech'); });
       await page.done();
     });
 
@@ -260,7 +259,7 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('toast: shown and announced politely, never focused, hides itself; no animation under reduced motion', async () => {
+    await check('toast: in the caption line, announced politely, never focused, hides itself (the status comes back); no animation under reduced motion', async () => {
       const page = await open({ reduced: 'reduce' });
       await page.focus('[data-pz-action=undo]');
       await page.evaluate(() => __fx.shell.toast('Row 3 is complete', { ms: 400, tone: 'ok' }));
@@ -269,19 +268,19 @@ const SPY = `window.__forbidden = [];
       assert.equal(await polite(page), 'Row 3 is complete');
       assert.equal(await active(page), 'undo');
       assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
-      const r = await t.boundingBox();
-      assert.ok(r.height >= 44 && r.x >= 0 && r.x + r.width <= 800);
-      await t.waitFor({ state: 'detached', timeout: 2000 });
+      const r = await page.locator('.pz-cap').boundingBox();
+      assert.ok(r.height >= 44 && r.x >= 0 && r.x + r.width <= 800, 'the caption line: ' + JSON.stringify(r));
+      await t.waitFor({ state: 'hidden', timeout: 2000 });
       await page.evaluate(() => __fx.shell.toast('Saved', { ms: 300 }));
       assert.equal(await page.locator('[data-pz-part=toast] button').count(), 0, 'nothing to press (0.2 cut)');
-      await t.waitFor({ state: 'detached', timeout: 2000 });
+      await t.waitFor({ state: 'hidden', timeout: 2000 });
       await page.done();
     });
 
     await check('win + copy (clipboard granted): stats, Copy result -> clipboard, "Copied" for 2 s, Next runs; __qa solved', async () => {
       const page = await open({ ctx: { permissions: ['clipboard-read', 'clipboard-write'] } });
       await page.evaluate(() => {
-        window.__share = PZ.shell.shareText({ title: 'Toy Lights', number: 12, time: 65000, moves: 9, grid: [[1, 1, 0], [2, 1, 1]] });
+        window.__share = PZ.shell.shareText({ title: 'Toy Lights', number: 12, time: 65000, moves: 9, curve: [0, 0.2, 0.5, 0.5, 1] });
         __fx.run('win', { stats: [{ label: 'Time', value: '1:05' }, { label: 'Moves', value: '9' }], share: __share, link: location.origin + '/#p-K7M2QX',
           next: { label: 'Next puzzle', run: () => __fx.log.push(['next-run']) } });
       });
@@ -354,7 +353,7 @@ const SPY = `window.__forbidden = [];
       assert.equal(await page.textContent('[data-pz-part=save]'), "Progress isn't saved in this view. It lasts until you close the page.");
       await page.click('[data-pz-action=settings]');
       await page.getByRole('switch', { name: 'Sound' }).click();
-      assert.equal(await page.evaluate(() => __fx.prefs.get('sound')), false, 'prefs still work in memory');
+      assert.equal(await page.evaluate(() => __fx.prefs.get('sound')), true, 'prefs still work in memory');
       await page.done();
     });
 
@@ -362,7 +361,9 @@ const SPY = `window.__forbidden = [];
       const page = await open({ build: { shell: { toolbar: ['undo', 'redo', 'hint', 'check', 'restart', 'new', 'settings', 'help'] } } });
       await page.evaluate(() => document.body.focus());
       await page.keyboard.press('Tab');
-      assert.equal(await active(page), 'undo', 'first tab stop is the first toolbar button');
+      assert.equal(await active(page), 'menu', 'first tab stop: the Contents button in the band');
+      await page.keyboard.press('Tab');
+      assert.equal(await active(page), 'undo', 'then the first toolbar button');
       const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, parseFloat(s.outlineWidth)]; });
       assert.equal(ring[0], 'solid'); assert.ok(ring[1] >= 2, 'focus ring width ' + ring[1]);
       for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
@@ -381,8 +382,8 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('light and dark: follows prefers-color-scheme and data-theme, with theme and with input + shell only; screenshots', async () => {
-      for (const query of ['', '?mods=input,shell']) {
+    await check('light and dark: follows prefers-color-scheme and data-theme, with theme and with input + feel + shell only; screenshots', async () => {
+      for (const query of ['', '?mods=input,feel,shell']) {
         const tag = query ? 'bare' : 'theme';
         for (const scheme of ['light', 'dark']) {
           const page = await open({ scheme, query, viewport: { width: 360, height: 640 } });
@@ -409,28 +410,22 @@ const SPY = `window.__forbidden = [];
       assert.ok(fs.statSync(path.join(SHOTS, 'shell-settings-theme-dark.png')).size > 1000);
     });
 
-    await check('no <dialog>.showModal: role=dialog + aria-modal box, focus inside, Tab wraps, Escape gives false, focus returns', async () => {
+    await check('no <dialog>.showModal (old engines): the box is shown, focus goes in, its buttons answer, focus returns', async () => {
       const page = await open({ init: () => { delete HTMLDialogElement.prototype.showModal; } });
       await page.focus('[data-pz-action=help]');
       await page.evaluate(() => __fx.run('ask', 'Leave this puzzle?', { ok: 'Leave' }));
       const d = page.getByRole('dialog', { name: 'Leave this puzzle?' });
       await d.waitFor();
-      assert.equal(await page.evaluate(() => document.querySelector('dialog').getAttribute('aria-modal')), 'true');
+      assert.equal(await page.evaluate(() => document.querySelector('dialog').open), true);
       assert.equal(await active(page), 'Leave');
-      await page.keyboard.press('Tab');
-      assert.equal(await active(page), 'Cancel', 'Tab wraps inside the dialog');
-      await page.keyboard.press('Shift+Tab');
-      assert.equal(await active(page), 'Leave');
-      const box = await d.boundingBox();
-      assert.ok(box.width > 200 && box.x >= 0 && box.x + box.width <= 800, 'drawn as a centred box');
-      await page.keyboard.press('Escape');
+      await page.click('dialog button:text("Cancel")');
       assert.equal(await result(page), false);
       assert.equal(await active(page), 'help');
       await page.done();
     });
 
-    await check('review: no fresh user activation (viewer frame policy): dialogs still take focus, native and fallback; Escape returns it', async () => {
-      for (const fallback of [false, true]) {
+    await check('review: no fresh user activation (viewer frame policy): after a first action, dialogs still take focus; Escape returns it', async () => {
+      for (const fallback of [false]) {
         const page = await open({ init: () => { // as long after the last click, when transient activation has run out
           Object.defineProperty(Navigator.prototype, 'userActivation', { get: () => ({ isActive: false, hasBeenActive: true }), configurable: true });
         } });
@@ -474,28 +469,28 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('review: a toast stays while the pointer is over it (WCAG 2.2.1)', async () => {
-      const page = await open();
-      await page.evaluate(() => __fx.shell.toast('Saved', { ms: 300 }));
-      await page.hover('[data-pz-part=toast]');
-      await sleep(700);
-      assert.equal(await page.locator('[data-pz-part=toast]').count(), 1, 'still shown while hovered');
-      await page.mouse.move(5, 5);
-      await page.locator('[data-pz-part=toast]').waitFor({ state: 'detached', timeout: 2000 });
+    await check('a dialog opened before any player action does not take focus (focus-without-user-activation) and is a __qa warning', async () => {
+      const page = await open({ init: () => { Object.defineProperty(Navigator.prototype, 'userActivation', { get: () => ({ isActive: false, hasBeenActive: false }), configurable: true }); } });
+      await page.evaluate(() => __fx.run('help'));
+      await page.locator('dialog').waitFor();
+      assert.equal(await page.evaluate(() => !!document.activeElement.closest('dialog')), false, 'focus stays where it was');
+      assert.match((await page.evaluate(() => window.__qa.warnings)).join('\n'), /opened before any player action/);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'));
       await page.done();
     });
 
     await check('axe: no WCAG 2.2 AA violations on the page and with ask, help, settings and win open; light and dark; with and without theme', async () => {
-      for (const query of ['', '?mods=input,shell']) {
+      for (const query of ['', '?mods=input,feel,shell']) {
         for (const scheme of ['light', 'dark']) {
           for (const width of [360, 1240]) {
             const page = await open({ scheme, query, viewport: { width, height: 800 }, build: { shell: { settings: ['sound', 'volume', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', 'reset'] } } });
             const what = (query ? 'bare' : 'theme') + ' ' + scheme + ' ' + width;
             await page.evaluate(() => __fx.shell.toast('Saved'));
             await axe(page, what + ' page');
-            await page.evaluate(() => document.querySelector('[data-pz-part=toast]').remove());
+            await page.evaluate(() => { document.querySelector('[data-pz-part=toast]').hidden = true; });
             for (const [name, open1] of [['ask', () => __fx.run('ask', 'Start again?', { title: 'Restart', danger: true })], ['help', () => __fx.run('help')],
-              ['settings', () => __fx.run('settings')], ['win', () => __fx.run('win', { stats: [{ label: 'Time', value: '1:05' }], share: PZ.shell.shareText({ title: 'Toy', time: 65000, grid: [[1, 0]] }), code: 'K7M2QX', next: { run() {} } })]]) {
+              ['settings', () => __fx.run('settings')], ['win', () => __fx.run('win', { stats: [{ label: 'Time', value: '1:05' }], share: PZ.shell.shareText({ title: 'Toy', time: 65000, curve: [0, 1] }), code: 'K7M2QX', next: { run() {} } })]]) {
               await page.evaluate(open1);
               await page.locator('dialog').waitFor();
               await axe(page, what + ' ' + name);

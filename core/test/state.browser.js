@@ -120,7 +120,7 @@ async function check(name, fn) {
       await page.click('#board button[data-i="3"]');
       assert.equal(await pressed(page), '0001000000000000');
       await page.click('#sound');
-      assert.equal(await fx(page, () => __fx.prefs.get('sound')), false, 'prefs still work for this page');
+      assert.equal(await fx(page, () => __fx.prefs.get('sound')), true, 'prefs still work for this page (sound is off by default, C20)');
       await page.reload(); await page.waitForSelector('html[data-ready="1"]');
       assert.equal(await pressed(page), '0000000000000000', 'memory lasts until the page closes');
       noErrors(page);
@@ -139,7 +139,7 @@ async function check(name, fn) {
       assert.equal(await pressed(a), '0010000000000000');
       // prefs: a setting changed in one tab reaches the other
       await a.click('#sound');
-      await b.waitForFunction(() => document.getElementById('sound').checked === false);
+      await b.waitForFunction(() => document.getElementById('sound').checked === true);
       await a.selectOption('#motion', 'reduce');
       await b.waitForFunction(() => document.getElementById('motion').value === 'reduce');
       noErrors(a); noErrors(b);

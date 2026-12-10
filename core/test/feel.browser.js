@@ -79,8 +79,8 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
   try {
     await check('before any gesture: play() is false, state is locked; nothing is scheduled', async () => {
       const page = await open();
-      const r = await page.evaluate(() => ({ state: PZ.feel.sound.state(), play: PZ.feel.play('tap'), solve: PZ.feel.play('solve'), version: PZ.feel.version }));
-      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.3.0-pre' });
+      const r = await page.evaluate(() => ({ state: PZ.sound.state(), play: PZ.feel.play('tap'), solve: PZ.feel.play('solve'), version: PZ.feel.version }));
+      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.4.0' });
       await page.done();
     });
 
@@ -88,9 +88,9 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       const page = await open();
       await page.click('#place');
       assert.equal(await page.evaluate(() => __fx.firstPlay), true, 'first tap is not silent (scheduled during the pending resume)');
-      await until(page, () => PZ.feel.sound.state() === 'running', 500);
+      await until(page, () => PZ.sound.state() === 'running', 500);
       assert.equal(await page.evaluate(() => PZ.feel.play('tap')), true);
-      assert.equal(await page.evaluate(() => PZ.feel.sound.unlock()), 'running');
+      assert.equal(await page.evaluate(() => PZ.sound.unlock()), 'running');
       assert.equal(await page.evaluate(() => document.getElementById('status').textContent), 'Placed 1');
       await page.done();
     });
@@ -101,28 +101,28 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       const ring = await page.evaluate(() => { const a = document.activeElement; const s = getComputedStyle(a); return { id: a.id, style: s.outlineStyle, w: s.outlineWidth }; });
       assert.deepEqual(ring, { id: 'place', style: 'solid', w: '3px' });
       await page.keyboard.press('Enter');
-      await until(page, () => PZ.feel.sound.state() === 'running', 500);
+      await until(page, () => PZ.sound.state() === 'running', 500);
       assert.equal(await page.evaluate(() => __fx.firstPlay), true);
       assert.equal(await page.evaluate(() => document.activeElement.id), 'place', 'pop() does not move focus');
       // a plain key press on body is an activation too
       const p2 = await open();
       await p2.keyboard.press('KeyA');
-      await until(p2, () => PZ.feel.sound.state() === 'running', 500);
+      await until(p2, () => PZ.sound.state() === 'running', 500);
       await page.done(); await p2.done();
     });
 
-    await check('touch at 360 px: a tap unlocks audio; targets >= 44 px; no horizontal scroll, even with confetti up', async () => {
+    await check('touch at 360 px: a tap unlocks audio; targets >= 44 px; no horizontal scroll, even with the light layer up', async () => {
       const page = await open({ ctx: { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true } });
       await page.tap('#place');
-      await until(page, () => PZ.feel.sound.state() === 'running', 500);
+      await until(page, () => PZ.sound.state() === 'running', 500);
       assert.equal(await page.evaluate(() => __fx.firstPlay), true);
       const sizes = await page.evaluate(() => Array.from(document.querySelectorAll('button')).map((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }));
       assert.ok(sizes.every((s) => s >= 44), 'buttons >= 44 px: ' + sizes);
       await page.tap('#win');
-      await until(page, () => !!document.querySelector('canvas'), 600);
-      const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, cv: document.querySelector('canvas').getBoundingClientRect().width }));
+      await until(page, () => !!document.querySelector('.pz-fx'), 600);
+      const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, fx: document.querySelector('.pz-fx').getAttribute('aria-hidden') }));
       assert.ok(o.sw <= o.cw, 'no horizontal scroll: ' + JSON.stringify(o));
-      assert.equal(o.cv, 360, 'canvas covers the viewport exactly');
+      assert.equal(o.fx, 'true', 'the light layer is hidden from screen readers');
       await until(page, () => __fx.winMs !== null, 1500);
       await page.done();
     });
@@ -130,17 +130,17 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
     await check('real Web Audio: every recipe schedules; 35 ms same-sound gap; 12-voice cap; voices free up', async () => {
       const page = await open();
       await page.click('#error'); // unlock with a real click
-      await until(page, () => PZ.feel.sound.state() === 'running', 500);
+      await until(page, () => PZ.sound.state() === 'running', 500);
       const r = await page.evaluate(async () => {
         const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
         await wait(60);
         const each = {};
-        for (const n of PZ.feel.sound.names()) { each[n] = PZ.feel.play(n, { step: 2 }); await wait(5); }
+        for (const n of PZ.sound.names()) { each[n] = PZ.feel.play(n, { step: 2 }); await wait(5); }
         await wait(2500); // everything has ended
         const gap = [PZ.feel.play('tap'), PZ.feel.play('tap')];
         await wait(45);
         gap.push(PZ.feel.play('tap'));
-        for (let i = 0; i < 20; i++) PZ.feel.sound.define('long' + i, (a) => a.tone(200 + 20 * i, 600, { gain: 0.02 }));
+        for (let i = 0; i < 20; i++) PZ.sound.define('long' + i, (a) => a.tone(200 + 20 * i, 600, { gain: 0.02 }));
         await wait(100);
         let cap = 0;
         for (let i = 0; i < 20; i++) if (PZ.feel.play('long' + i)) cap++;
@@ -157,14 +157,14 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
     await check('sound off: play() false and state muted; the Sound toggle click turns it on and unlocks in that click', async () => {
       const page = await open({ query: '?sound=0' });
       await page.click('#place');
-      assert.deepEqual(await page.evaluate(() => [__fx.firstPlay, PZ.feel.sound.state()]), [false, 'muted']);
+      assert.deepEqual(await page.evaluate(() => [__fx.firstPlay, PZ.sound.state()]), [false, 'muted']);
       assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
       await page.click('#sound');
       assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'true');
-      await until(page, () => PZ.feel.sound.state() === 'running', 500);
+      await until(page, () => PZ.sound.state() === 'running', 500);
       assert.equal(await page.evaluate(() => PZ.feel.play('remove')), true);
       await page.click('#sound');
-      assert.deepEqual(await page.evaluate(() => [PZ.feel.sound.state(), PZ.feel.play('hint')]), ['muted', false]);
+      assert.deepEqual(await page.evaluate(() => [PZ.sound.state(), PZ.feel.play('hint')]), ['muted', false]);
       await page.done();
     });
 
@@ -182,56 +182,55 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await page.done();
     });
 
-    await check('reduced motion (emulated): shake returns null and flashes; no animations; celebrate skipped; win holds ~300 ms, not 0', async () => {
+    await check('reduced motion (emulated): shake returns null and flashes; no animations; win holds ~300 ms, lit but still', async () => {
       const page = await open({ motion: 'reduce' });
       assert.equal(await page.evaluate(() => PZ.feel.reduced()), true);
       await page.click('#error');
       const r = await page.evaluate(() => {
         const cell = __fx.cellEl(2, 2);
         return { shake: __fx.shake, flash: cell.classList.contains('is-flash'), shadow: getComputedStyle(cell).boxShadow,
-          css: !!document.querySelector('style[data-pz-css="feel"]'), anims: document.getAnimations().length,
-          motion: PZ.feel.motion('error'), pop: PZ.feel.pop(cell), pulse: PZ.feel.pulse(cell) };
+          css: !!document.querySelector('style[data-pz-css="feel"]'), anims: document.getAnimations().length, pop: PZ.feel.pop(cell) };
       });
       assert.equal(r.shake, null); assert.equal(r.flash, true); assert.equal(r.css, true);
       assert.match(r.shadow, /inset/, 'the flash is visible: ' + r.shadow);
-      assert.deepEqual(r.motion, { ms: 0, easing: 'linear', kind: 'flash' });
-      assert.equal(r.anims, 0); assert.equal(r.pop, null); assert.equal(r.pulse, null);
+      assert.equal(r.anims, 0); assert.equal(r.pop, null);
       await sleep(350);
       assert.equal(await page.evaluate(() => __fx.cellEl(2, 2).classList.contains('is-flash')), false, 'flash removed after 300 ms');
-      assert.equal(await page.evaluate(() => PZ.feel.celebrate()), false, 'celebrate skipped');
       await page.click('#win');
       const ms = await until(page, () => __fx.winMs, 1000);
       assert.ok(ms >= 280 && ms <= 420, 'win holds the solved board, then resolves in ' + Math.round(ms) + ' ms (card <= 350 ms target + timer slack)');
-      assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length + document.getAnimations().length), 0, 'no ripple, no confetti');
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'nothing moves');
+      assert.equal(await page.evaluate(() => document.querySelectorAll('.pz-fx>i.is-on').length), 25, 'the board ends lit (the end state, set at once)');
       // prefs override the OS: motion 'full' animates even with the OS set to reduce
       assert.equal(await page.evaluate(() => { __fx.prefs.set('motion', 'full'); return !!PZ.feel.pop(__fx.cellEl(0, 0)); }), true);
       await page.done();
     });
 
-    await check('full motion: win resolves at 650-800 ms; ripple on every cell; confetti canvas is aria-hidden, click-through, removed', async () => {
+    await check('full motion: a 120 ms breath, the card at 650-800 ms; light on every cell, click-through; a tap or key skips and is swallowed', async () => {
       const page = await open();
       await page.focus('#place');
       await page.click('#win');
       const full = await until(page, () => __fx.winMs, 1500);
       assert.ok(full >= 650 && full <= 800, 'untouched, win resolves in ' + Math.round(full) + ' ms');
-      await until(page, () => document.querySelectorAll('canvas').length === 0 && document.getAnimations().length === 0, 2000);
+      await until(page, () => document.getAnimations().length === 0, 2000);
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'stillness after the win (C2 §10)');
       await page.click('#win');
+      const early = await page.evaluate(() => document.querySelectorAll('.pz-fx>i').length && document.getAnimations().length);
+      assert.equal(early, 0, 'the held breath: nothing lights in the first 120 ms');
       await sleep(250);
       const mid = await page.evaluate(() => {
-        const cv = document.querySelector('canvas'), b = document.getElementById('move').getBoundingClientRect();
-        const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-        const cells = Array.from(document.querySelectorAll('.cell')).filter((c) => c.getAnimations().length > 0).length;
-        return { canvas: !!cv, hidden: cv && cv.getAttribute('aria-hidden'), pe: cv && getComputedStyle(cv).pointerEvents, pos: cv && getComputedStyle(cv).position,
-          hit: hit && hit.id, cells, state: PZ.feel.sound.state() };
+        const fx = document.querySelector('.pz-fx'), b = document.getElementById('move').getBoundingClientRect(), c = __fx.cellEl(2, 2).getBoundingClientRect();
+        const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2), onCell = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
+        const lit = Array.from(document.querySelectorAll('.pz-fx>i')).filter((i) => i.getAnimations().length > 0 || i.classList.contains('is-on')).length;
+        return { hidden: fx.getAttribute('aria-hidden'), pe: getComputedStyle(fx).pointerEvents, hit: hit && hit.id, cell: onCell === __fx.cellEl(2, 2), lit, state: PZ.sound.state() };
       });
-      assert.deepEqual(mid, { canvas: true, hidden: 'true', pe: 'none', pos: 'fixed', hit: 'move', cells: 25, state: 'running' });
+      assert.deepEqual(mid, { hidden: 'true', pe: 'none', hit: 'move', cell: true, lit: 25, state: 'running' });
       // v0.2: a tap skips the sequence at once and is swallowed: it never lands on the control underneath (Undo, a cell)
       await page.click('#move');
       const ms = await until(page, () => __fx.winMs, 1500);
       assert.ok(ms >= 240 && ms <= 400, 'the tap at ~250 ms skips to the card: ' + Math.round(ms) + ' ms');
       assert.equal(await page.evaluate(() => __fx.clicks.move), undefined, 'the skipping tap never reaches the button underneath');
-      assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length), 0, 'confetti gone at once');
-      assert.equal(await page.evaluate(() => document.querySelectorAll('.cell').length && [...document.querySelectorAll('.cell')].filter((c) => c.getAnimations().length).length), 0, 'ripple finished');
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'every light event finished at once');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'win', 'the skipping tap does not move focus to the button underneath');
       await page.click('#move'); // after the skip, taps work again
       assert.equal(await page.evaluate(() => __fx.clicks.move), 1);
@@ -243,24 +242,36 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       assert.ok(ms2 < 450, 'Enter skips: ' + Math.round(ms2) + ' ms');
       assert.equal(await page.evaluate(() => __fx.clicks.place || 0), before, 'the skipping key is swallowed');
       assert.equal(await page.evaluate(() => document.getElementById('status').textContent), 'Solved');
-      // celebrate() on its own: resolves true and cleans up; an {x, y} origin and custom colours work
-      assert.equal(await page.evaluate(() => PZ.feel.celebrate({ at: { x: 10, y: 10 }, colors: ['#ff0000'], count: 20, ms: 200 })), true);
-      assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length), 0);
       await page.done();
     });
 
-    await check('animations: pop, shake and pulse return running Animations; FLIP animates a reordered tile from its old place', async () => {
+    await check('animations: pop and shake return running Animations; the light events set their end class at once and leave nothing running', async () => {
       const page = await open();
       const r = await page.evaluate(() => {
         const el = __fx.cellEl(1, 1);
-        const a = [PZ.feel.pop(el), PZ.feel.shake(el), PZ.feel.pulse(el)];
+        const a = [PZ.feel.pop(el), PZ.feel.shake(el)];
         return { types: a.map((x) => x && x.constructor.name), durations: a.map((x) => x.effect.getTiming().duration), flash: el.classList.contains('is-flash') };
       });
-      assert.deepEqual(r, { types: ['Animation', 'Animation', 'Animation'], durations: [140, 300, 350], flash: false });
-      await page.click('#move');
-      assert.equal(await page.evaluate(() => __fx.flipAnims), 3, 'all three tiles moved, so all three animate');
-      await until(page, () => __fx.flipDone === true, 1000);
-      assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('#list li')).map((l) => l.textContent)), ['B', 'C', 'A']);
+      assert.deepEqual(r, { types: ['Animation', 'Animation'], durations: [140, 300], flash: false });
+      const L = await page.evaluate(async () => {
+        const out = {};
+        const skipped = await PZ.feel.solve((L) => {
+          const f = PZ.feel.fx(document.getElementById('board'), 5, 5);
+          out.ms = { ignite: L.ignite(f.cells.slice(0, 5)), expose: L.expose(f.cells.slice(5, 10)), douse: L.douse(f.cells.slice(10, 12)), sweep: L.sweep(f.layer),
+            stars: L.stars(f.layer, [[10, 10, 3], [50, 40, 4], [80, 20, 2]], [[0, 1], [1, 2]]) };
+          out.classes = [f.cells[0].className, f.cells[5].className, f.cells[10].className];
+          out.running = document.getAnimations().length;
+          out.filter = document.getAnimations().some((a) => a.effect.getKeyframes().some((k) => 'filter' in k));
+        }, { cardAt: 700 });
+        await new Promise((ok) => setTimeout(ok, 900));
+        out.after = document.getAnimations().length; out.skipped = skipped;
+        return out;
+      });
+      assert.deepEqual(L.classes, ['is-on', 'is-on', 'is-out'], 'end states set at once');
+      assert.ok(L.running > 10, 'they animate into them: ' + L.running);
+      assert.equal(L.filter, false, 'never filter');
+      assert.ok(Object.values(L.ms).every((x) => x > 0 && x <= 1200), JSON.stringify(L.ms));
+      assert.deepEqual([L.after, L.skipped], [0, false], 'zero running animations afterwards');
       await page.done();
     });
 
@@ -299,11 +310,11 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await page.done();
     });
 
-    await check('Chromium matches node: rippleDelays, burst and formatTime are identical (determinism)', async () => {
+    await check('Chromium matches node: rippleDelays and formatTime are identical (determinism)', async () => {
       require(path.join(CORE, 'src', 'feel.js'));
       const N = globalThis.PZ.feel;
       const page = await open();
-      const run = (F) => ({ r: F.rippleDelays(7, 9, { r: 1, c: 6 }, { metric: 'manhattan' }), b: F.burst(120, 20261210), t: [0, 61000, 3725000].map((x) => F.formatTime(x, { long: true })) });
+      const run = (F) => ({ r: F.rippleDelays(7, 9, { r: 1, c: 6 }), t: [0, 61000, 3725000].map((x) => F.formatTime(x, { long: true })) });
       const inPage = await page.evaluate('(' + run.toString() + ')(PZ.feel)');
       assert.deepEqual(inPage, JSON.parse(JSON.stringify(run(N))));
       await page.done();
@@ -321,14 +332,14 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await page.click('#move');
       await page.click('#win');
       const ms = await until(page, () => __fx.winMs, 1500);
-      const r = await page.evaluate(async () => ({ state: PZ.feel.sound.state(), plays: __fx.plays, pop: __fx.pop, shake: __fx.shake, unlock: await PZ.feel.sound.unlock() }));
+      const r = await page.evaluate(async () => ({ state: PZ.sound.state(), plays: __fx.plays, pop: __fx.pop, shake: __fx.shake, unlock: await PZ.sound.unlock() }));
       assert.deepEqual(r, { state: 'unavailable', plays: [false], pop: false, shake: null, unlock: 'unavailable' });
       assert.ok(ms >= 650 && ms <= 800);
       await page.done();
       // an AudioContext constructor that throws (a locked-down frame)
       const p2 = await open({ init: () => { window.AudioContext = function () { throw new DOMException('blocked', 'NotAllowedError'); }; } });
       await p2.click('#place');
-      assert.deepEqual(await p2.evaluate(() => [PZ.feel.sound.state(), __fx.firstPlay]), ['unavailable', false]);
+      assert.deepEqual(await p2.evaluate(() => [PZ.sound.state(), __fx.firstPlay]), ['unavailable', false]);
       await p2.done();
     });
 
@@ -343,7 +354,7 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await page.mouse.move(box.x + 10, box.y + 10);
       await page.mouse.down();
       await page.mouse.move(box.x + 60, box.y + 10, { steps: 2 });
-      const during = await page.evaluate(() => ({ plays: __fx.strokePlays.slice(), state: PZ.feel.sound.state() }));
+      const during = await page.evaluate(() => ({ plays: __fx.strokePlays.slice(), state: PZ.sound.state() }));
       await page.mouse.up();
       assert.ok(during.plays.length >= 1 && during.plays[0] === true, 'the first stroke cell plays: ' + JSON.stringify(during));
       // touch: pointerdown is not an activation, so no AudioContext exists until the finger lifts
@@ -351,9 +362,9 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       const cdp = await p2.context().newCDPSession(p2);
       const b2 = await p2.locator('#board').boundingBox();
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b2.x + 10, y: b2.y + 10 }] });
-      assert.equal(await p2.evaluate(() => PZ.feel.sound.state()), 'locked', 'no context on touch down');
+      assert.equal(await p2.evaluate(() => PZ.sound.state()), 'locked', 'no context on touch down');
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await until(p2, () => PZ.feel.sound.state() === 'running', 500);
+      await until(p2, () => PZ.sound.state() === 'running', 500);
       await page.done(); await p2.done();
     });
 
@@ -399,57 +410,64 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await page.done();
     });
 
-    await check('review: FLIP animates a tile that also runs an infinite CSS animation (finish() throws on those)', async () => {
+    await check('idle demo (C18): shown at most twice; any input cancels it within one frame; zero animations afterwards', async () => {
       const page = await open();
-      const n = await page.evaluate(async () => {
-        const st = document.createElement('style');
-        st.textContent = '@keyframes glow{from{opacity:1}to{opacity:.8}} #list li:first-child{animation:glow 1s infinite alternate}';
-        document.head.appendChild(st);
-        const items = Array.from(document.querySelectorAll('#list li'));
-        const f = PZ.feel.flip(items);
-        document.getElementById('list').appendChild(items[0]); // A moves to the end; it is the one with the infinite glow
-        const p = f.play(200);
-        const moving = items[0].getAnimations().filter((a) => a.effect && a.effect.getKeyframes().some((k) => k.transform && k.transform !== 'none')).length;
-        await p;
-        return moving;
+      const r = await page.evaluate(async () => {
+        const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+        let cleaned = 0;
+        const d = PZ.feel.demo((L) => { const f = PZ.feel.fx(document.getElementById('board'), 5, 5); L.ignite(f.cells.slice(0, 9), { dur: 600 }); return () => { cleaned++; f.layer.remove(); }; }, { after: 100, again: 150, times: 2 });
+        await wait(160);
+        const during = document.getAnimations().length;
+        document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        await frame();
+        const next = document.getAnimations().length;
+        await wait(1500);
+        return { during, next, after: document.getAnimations().length, shown: d.shown, cleaned, layer: !!document.querySelector('.pz-fx') };
       });
-      assert.equal(n, 1, 'the glowing tile gets its FLIP animation');
-      await page.done();
+      assert.ok(r.during > 0, 'the demo plays: ' + r.during);
+      assert.deepEqual([r.next, r.after, r.shown, r.cleaned, r.layer], [0, 0, 1, 1, false], 'cancelled within one frame, never back');
+      const p2 = await open();
+      const shown = await p2.evaluate(async () => {
+        const d = PZ.feel.demo((L) => { L.sweep(document.getElementById('board'), { dur: 60 }); }, { after: 20, again: 30, times: 2 });
+        await new Promise((ok) => setTimeout(ok, 800));
+        return [d.shown, document.getAnimations().length];
+      });
+      assert.deepEqual(shown, [2, 0], 'at most twice, then still');
+      await page.done(); await p2.done();
     });
 
-    await check('review: 30x30 board: ripple schedules 900 cells in under 50 ms and win() still resolves at ~700 ms', async () => {
+    await check('review: 30x30 board: the win lights 900 cells, scheduled in under 50 ms, and still resolves at ~760 ms', async () => {
       const page = await open();
       const r = await page.evaluate(async () => {
         const host = document.createElement('div');
-        host.style.cssText = 'display:grid;grid-template-columns:repeat(30,10px);gap:1px';
+        host.className = 'pz-grid';
+        host.style.cssText = '--pz-cols:30;position:relative;display:grid;grid-template-columns:repeat(30,10px);gap:1px';
         for (let i = 0; i < 900; i++) host.appendChild(document.createElement('span')).style.cssText = 'width:10px;height:10px;background:GrayText';
         document.body.appendChild(host);
         const cellEl = (r, c) => host.children[r * 30 + c];
-        let t0 = performance.now();
-        const done = PZ.feel.ripple(cellEl, { rows: 30, cols: 30, from: { r: 0, c: 0 } });
-        const sync = performance.now() - t0;
-        const anims = document.getAnimations().length;
-        await done;
-        const total = performance.now() - t0;
-        t0 = performance.now();
-        await PZ.feel.win({ cellEl, rows: 30, cols: 30, from: { r: 29, c: 29 } });
-        return { sync, anims, total, win: performance.now() - t0 };
+        let sync = 0, anims = 0;
+        const t0 = performance.now();
+        await PZ.feel.win({ cellEl, rows: 30, cols: 30, from: { r: 29, c: 29 }, compose: (L) => {
+          const a = performance.now(), f = PZ.feel.fx(host, 30, 30), d = PZ.feel.rippleDelays(30, 30, { r: 29, c: 29 });
+          f.cells.forEach((e, i) => L.ignite(e, { delay: d[Math.floor(i / 30)][i % 30] }));
+          sync = performance.now() - a; anims = document.getAnimations().length;
+        } });
+        return { sync, anims, win: performance.now() - t0 };
       });
-      assert.ok(r.sync < 50, '900 animations scheduled in ' + r.sync.toFixed(1) + ' ms');
+      assert.ok(r.sync < 50, '900 light events scheduled in ' + r.sync.toFixed(1) + ' ms');
       assert.equal(r.anims, 900);
-      assert.ok(r.total < 1600, 'ripple finished in ' + Math.round(r.total) + ' ms (900 ms spread + 320 ms pop)');
       assert.ok(r.win >= 650 && r.win <= 850, 'win resolved in ' + Math.round(r.win) + ' ms');
       await page.done();
     });
 
-    await check('axe: no WCAG 2.2 AA violations in light and dark, with the flash and the confetti canvas present', async () => {
+    await check('axe: no WCAG 2.2 AA violations in light and dark, with the flash and the light layer present', async () => {
       if (!fs.existsSync(AXE)) throw new Error('axe-core not found at ' + AXE);
       const axeSrc = fs.readFileSync(AXE, 'utf8');
       for (const scheme of ['light', 'dark']) {
         const page = await open({ scheme });
         await page.click('#win');
         await page.evaluate(() => { __fx.cellEl(0, 0).classList.add('is-flash'); });
-        await until(page, () => !!document.querySelector('canvas'), 600);
+        await until(page, () => !!document.querySelector('.pz-fx'), 600);
         assert.equal(await page.evaluate(() => window.__random), 0);
         await page.evaluate(() => { Math.random = window.__realRandom; }); // axe itself uses Math.random; feel is done by now
         await page.addScriptTag({ content: axeSrc });

@@ -310,6 +310,7 @@ for (const [i, p] of CONFIG.puzzles.entries()) {
     const solved = p.beats.find((b) => b.on === 'solved'), helped = p.beats.find((b) => b.on === 'revealed');
     assert.ok(solved && helped, 'needs solved and revealed beats');
     assert.ok(words(solved.text) + words(p.note) <= 80, 'ending ' + (words(solved.text) + words(p.note)) + ' words');
+    assert.ok(words(helped.text) + words(p.note) <= 80, 'ending with help ' + (words(helped.text) + words(p.note)) + ' words');
     assert.match(helped.text, /with help/);
     for (const b of p.beats) if (!['start', 'solved', 'revealed'].includes(b.on)) assert.ok(b.text.length <= 90, b.id + ' ' + b.text.length);
     for (const b of p.beats) if (b.on === 'unit') assert.ok(p.entries.some((e) => e.answer === b.key), b.key);
@@ -325,6 +326,18 @@ t('house voice: no exclamation marks, questions only in clues, no emoji, British
   assert.ok(!/\b(color|favorite|center|gray|organize|theater|traveled|mom|neighbor|flavor)\b/i.test(all), 'American spelling');
   assert.ok(!/\b(AI|genius|fail|failed|hurry|last chance|brain|IQ)\b/i.test(all), 'banned word');
   for (const p of CONFIG.puzzles) for (const b of p.beats) if (b.who) assert.ok(CONFIG.story.cast.some((c) => c.id === b.who), b.who);
+});
+t('C2, C3: the week-1 hook and the far-lamp arc are the judge\'s text; the week-6 beat is <= 37 words and its ending <= 80', () => {
+  const P = CONFIG.puzzles, beat = (i, id) => P[i].beats.find((b) => b.id === id).text;
+  assert.equal(P[0].hook, 'The first boat leaves at six. The bell is missing.');
+  assert.equal(P[1].note, 'SCONE stays because of a long argument on the 7:40. I have not taken a side in print. The goose in the SUGAR clue is real. At six Nkem flashed twice from the hatch: the kettle is on. Tide: low and turning.');
+  assert.equal(beat(3, 'in'), 'From the far bank the green lamp looks like a star somebody kept. Three flashes would mean come across. Nobody has sent three in years. The last boat comes in.');
+  assert.equal(beat(5, 'step'), 'The boat goes anyway. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat, the one nobody claimed. It was always addressed to the tea hatch.');
+  assert.equal(beat(5, 'helped'), 'Solved with help. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat. It was addressed to the tea hatch.');
+  assert.match(P[2].note, /The real one is on the shelf in the hut, sealed and stamped/, 'the week-3 plant is unchanged');
+  assert.ok(words(beat(5, 'step')) <= 37, words(beat(5, 'step')) + ' words');
+  assert.deepEqual([words(P[1].note), words(beat(3, 'in')), words(beat(5, 'step'))], [42, 30, 37]);
+  assert.deepEqual([[1, 'open'], [3, 'in'], [5, 'step'], [5, 'helped']].map(([i, id]) => words(beat(i, id)) + words(P[i].note)), [57, 74, 76, 70], 'endings (note + beat) under the 80-word cap');
 });
 t('story never feeds the layout: puzzles with beats, note and hook removed build the same grid', () => {
   for (const p of CONFIG.puzzles) {
@@ -370,6 +383,12 @@ const FAULTS = [
   ['a demo gift with a web address', (c) => { c.demoGift.message += ' See www.example.com'; }, /^CONFIG\.demoGift has a problem: CONFIG\.demoGift\.message: has a web address/],
   ['a maker text that lost its placeholder', (c) => { c.text.maker.island = 'No shared letters.'; }, /^CONFIG\.text\.maker\.island must keep \{word\}/],
   ['an inline beat over 90 characters', (c) => { c.puzzles[3].beats[0].text = 'x'.repeat(91); }, /^CONFIG\.puzzles\[3\]\.beats\[0\] text is 91 characters; an inline note holds 90/],
+  ['a page line that lost its placeholders', (c) => { c.text.page.wrap = 'Open a gift and paste this.'; }, /^CONFIG\.text\.page\.wrap must keep \{from\} and \{title\}/],
+  ['no text.page group', (c) => { delete c.text.page; }, /^CONFIG\.text\.page is missing/],
+  ['a button label over 18 characters', (c) => { c.text.page.make = 'Write a crossing for someone'; }, /^CONFIG\.text\.page\.make must be text of 1 to 18 characters/],
+  ['a theme input that is not a colour', (c) => { c.theme.band = 'charcoal'; }, /^CONFIG\.theme\.band must be a colour like "#3a7bd5", "oklch\(0\.6 0\.15 250\)" or \[0\.6, 0\.15, 250\]\. It is "charcoal"/],
+  ['an oklch lightness written as 34 instead of 0.34', (c) => { c.theme.dark = { tile: 'oklch(34 0.014 80)' }; }, /^CONFIG\.theme\.dark has tile: "oklch\(34 0\.014 80\)"\. Each colour must be a colour like/],
+  ['a mode colour with a name the theme does not know', (c) => { c.theme.light = { paper: '#ffffff' }; }, /^CONFIG\.theme\.light has "paper", which is not a colour name this page uses \(band, tile, ink, fill, glow or PZ\.theme\.TOKENS\)/],
 ];
 for (const [name, mutate, re] of FAULTS) {
   t('fault: ' + name, () => {
@@ -380,6 +399,32 @@ for (const [name, mutate, re] of FAULTS) {
     return r.errors.find((m) => re.test(m)).slice(0, 110);
   });
 }
+t('E6: theme takes core 0.2\'s five world inputs (the Onion Skin §3.2 values) as oklch(), #hex or [L, C, h], and core reads them all', () => {
+  const c = fresh();
+  Object.assign(c.theme, { band: 'oklch(.25 .008 62)', tile: 'oklch(.97 .022 86)', ink: 'oklch(.24 .045 258)', fill: [0.30, 0.07, 258], glow: 'oklch(88% 0.11 232)',
+    dark: { tile: 'oklch(.34 .014 80)', ink: 'oklch(.95 .012 86)', fill: 'oklch(.82 .08 232)', cell: '#4a463f' }, light: { peer: '#dfe9f6' } });
+  const r = check(c); assert.deepEqual(r.errors, []); assert.deepEqual(r.warnings, []);
+  const T = r.value.theme, ins = {};
+  for (const k of PZ.theme.INPUTS) ins[k] = T[k];
+  assert.deepEqual(PZ.theme.INPUTS, ['band', 'tile', 'ink', 'fill', 'glow'], 'core inputs unchanged');
+  const p = PZ.theme.palette({ seed: 'cn', inputs: ins, world: { light: T.light, dark: T.dark } });
+  assert.deepEqual(p.notes.filter((x) => /is not a colour|Fix: write a colour/.test(x)), [], 'every accepted value is one PZ.theme reads');
+  return p.notes.length + ' palette note(s) about contrast moves (the UI re-runs PZ.theme.audit)';
+});
+t('C4, C7, C8: text.page and the hint wording are the judge\'s exact text', () => {
+  const P = CONFIG.text.page;
+  assert.deepEqual(P, {
+    wrap: '{from} made you a crossword, “{title}”. Open Crossing Notes, tap Open a gift, and paste this whole message.',
+    wrapUrl: '{from} made you a crossword, “{title}”. Open {url}, tap Open a gift, and paste this whole message.',
+    copied: 'Copied. Paste it into any message to {to}.', copyFailed: "Copy didn't work here. The text is selected: copy it from the box.",
+    held: 'Solved. Hold it to the light.', full: 'Every square has a letter. Check can show which need another look.',
+    checkBad: '{n} letters need another look.', checkBad1: '1 letter needs another look.', checkGood: 'Those letters are right.',
+    howItWorks: 'Your words go on the front. Your note goes on the back. They hold it to the light when the grid is done.',
+    inline: "Hold it to the light when you're done. Teodor writes on the back.", make: 'Make a gift', open: 'Open a gift',
+    journal: 'The backs so far', journalCount: '{n} of {total}' });
+  assert.equal(CONFIG.text.hints.check, 'Some letters in {clue} are wrong. They are marked.');
+  assert.equal(E.say(P.journalCount, { n: 2, total: 6 }), '2 of 6');
+});
 t('a valid stored layout is used as is (no rebuild) and a deleted one rebuilds the same grid', () => {
   const c = fresh(), L = E.build(R, c.puzzles[0].entries, { maxLane: 'phone' });
   c.puzzles[0].layout = E.packLayout(L);
@@ -544,10 +589,18 @@ t('hint ladder: a crossing letter first, then the word, then the next word', () 
 t('hint routes to Check when letters are wrong, then to "fix" once they are marked (QB24)', () => {
   let s = E.apply(s0, { type: 'letter', i: 13, ch: 'X' });
   let h = E.hint(m, s, { cur: 0, dir: 'across' });
-  assert.equal(h.kind, 'check'); assert.equal(h.k, 1); assert.deepEqual(E.hintAction(h), { type: 'check', cells: [12, 13, 14] });
+  assert.equal(h.kind, 'check'); assert.equal(h.k, 1); assert.deepEqual(E.hintAction(h), { type: 'check', cells: [12, 13, 14] }); assert.equal(h.n, 1);
   s = E.apply(s, E.hintAction(h)); assert.equal(s.mark[13], 'x');
   h = E.hint(m, s, { cur: 0, dir: 'across' }); assert.equal(h.kind, 'fix'); assert.equal(E.hintAction(h), null);
   assert.equal(h.cells.length, 1);
+});
+t('a Check hint counts only the marks it adds in its own word, never wrong letters elsewhere in the grid', () => {
+  const s = [[0, 'Q'], [1, 'Q'], [12, 'Q'], [13, 'Q'], [14, 'Q']].reduce((x, [i, ch]) => E.apply(x, { type: 'letter', i, ch }), s0);
+  const h = E.hint(m, s, { cur: 0, dir: 'across' });
+  assert.deepEqual([h.kind, h.k, h.n], ['check', 0, 2], '2 wrong in CAT; the 3 wrong in EGG are not counted');
+  const after = E.apply(s, E.hintAction(h));
+  assert.equal([...after.mark].filter((x) => x === 'x').length, h.n, 'n equals the marks the check adds');
+  assert.equal(E.say(CONFIG.text.hints.check, { clue: '1 Across' }), 'Some letters in 1 Across are wrong. They are marked.');
 });
 t('assist lanes: relaxed gives first letters; expert allows no hint or reveal, and Check only on a full grid', () => {
   const rx = E.start(m, { assist: 'relaxed' });
@@ -559,17 +612,79 @@ t('assist lanes: relaxed gives first letters; expert allows no hint or reveal, a
   const full = m.cells.reduce((x, i) => E.apply(x, { type: 'letter', i, ch: i === 14 ? 'X' : m.sol[i] }), ex);
   assert.equal(E.apply(full, { type: 'check' }).mark[14], 'x');
 });
-t('story events: unit (answer key), progress, mistake, hint, solved vs revealed', () => {
+t('story events (E2): unit only when Check, Hint or Reveal confirms a word; progress follows letters filled; mistake, hint, solved vs revealed', () => {
   const a = ['C', 'A'].reduce((x, ch, i) => E.apply(x, { type: 'letter', i, ch }), s0), b = E.apply(a, { type: 'letter', i: 2, ch: 'T' });
-  assert.deepEqual(E.events(m, a, b), [{ on: 'unit', key: 'CAT' }, { on: 'progress', key: '0.25' }]);
+  assert.deepEqual(E.events(m, a, b), [{ on: 'progress', key: '0.25' }], 'typing the last letter of CAT fires no unit');
+  const c = E.apply(b, { type: 'check', cells: m.entries[0].cells });
+  assert.deepEqual(E.events(m, b, c), [{ on: 'unit', key: 'CAT' }], 'Check on CAT confirms CAT');
+  assert.deepEqual(E.events(m, c, E.apply(c, { type: 'check', cells: m.entries[0].cells })), [], 'nothing new on a second Check');
+  const wa = ['X', 'Y'].reduce((x, ch, i) => E.apply(x, { type: 'letter', i, ch }), s0);
+  assert.deepEqual(E.events(m, wa, E.apply(wa, { type: 'letter', i: 2, ch: 'Z' })), [{ on: 'progress', key: '0.25' }], "'0.25' follows letters filled, right or wrong");
+  assert.deepEqual(E.events(m, E.apply(wa, { type: 'letter', i: 2, ch: 'Z' }), E.apply(E.apply(wa, { type: 'letter', i: 2, ch: 'Z' }), { type: 'check', cells: m.entries[0].cells })), [{ on: 'mistake' }]);
   const w = E.apply(b, { type: 'letter', i: 12, ch: 'X' });
-  assert.deepEqual(E.events(m, w, E.apply(w, { type: 'check' })), [{ on: 'mistake' }]);
-  const h = E.apply(b, { type: 'hint', cells: [12] });
-  assert.ok(E.events(m, b, h).some((x) => x.on === 'hint'));
+  assert.deepEqual(E.events(m, w, E.apply(w, { type: 'check' })), [{ on: 'unit', key: 'CAT' }, { on: 'mistake' }], 'Check the grid: CAT confirmed, X wrong');
+  assert.deepEqual(E.events(m, b, E.apply(b, { type: 'hint', cells: [12] })), [{ on: 'hint' }]);
+  assert.deepEqual(E.events(m, b, E.apply(b, { type: 'hint', cells: m.entries[0].cells })), [{ on: 'unit', key: 'CAT' }, { on: 'hint' }], 'a hint over a right word confirms it');
+  assert.deepEqual(E.events(m, s0, E.apply(s0, { type: 'reveal', cells: E.scope(m, { cur: 2, dir: 'down' }, 'word') })), [{ on: 'unit', key: 'TOE' }, { on: 'progress', key: '0.25' }]);
   const nearly = m.cells.slice(0, -1).reduce((x, i) => E.apply(x, { type: 'letter', i, ch: m.sol[i] }), s0);
-  assert.deepEqual(E.events(m, nearly, E.apply(nearly, { type: 'letter', i: 14, ch: 'G' })), [{ on: 'unit', key: 'EGG' }, { on: 'solved' }]);
-  assert.deepEqual(E.events(m, nearly, E.apply(nearly, { type: 'reveal' })).pop(), { on: 'revealed' });
+  assert.deepEqual(E.events(m, nearly, E.apply(nearly, { type: 'letter', i: 14, ch: 'G' })), [{ on: 'solved' }], 'typing the last letter gives only solved');
+  assert.deepEqual(E.events(m, nearly, E.apply(nearly, { type: 'letter', i: 14, ch: 'Q' })), [], 'a wrong last letter: nothing');
+  assert.deepEqual(E.events(m, nearly, E.apply(nearly, { type: 'reveal' })), ['CAT', 'EGG', 'CAB', 'TOE'].map((key) => ({ on: 'unit', key })).concat([{ on: 'revealed' }]));
+  const rx = E.start(m, { assist: 'relaxed' });
+  assert.deepEqual(E.events(m, rx, E.apply(rx, { type: 'letter', i: 1, ch: 'A' })), [], 'relaxed: given letters alone confirm nothing');
   assert.deepEqual(E.TRIGGERS, ['start', 'unit', 'progress', 'mistake', 'hint', 'idle', 'solved', 'revealed']);
+});
+t('letters (E1): filled and total, right or wrong alike; progress is filled / total', () => {
+  assert.deepEqual(E.letters(m, s0), { filled: 0, total: 9 });
+  const r = ['C', 'A', 'T'].reduce((x, ch, i) => E.apply(x, { type: 'letter', i, ch }), s0), w = ['Q', 'Q', 'Q'].reduce((x, ch, i) => E.apply(x, { type: 'letter', i, ch }), s0);
+  assert.deepEqual(E.letters(m, r), { filled: 3, total: 9 }); assert.deepEqual(E.letters(m, w), E.letters(m, r));
+  assert.equal(E.progress(m, w), 3 / 9); assert.equal(E.progress(m, r), E.progress(m, w));
+  assert.deepEqual(E.letters(m, E.start(m, { assist: 'relaxed' })), { filled: 3, total: 9 }, 'given first letters count as filled');
+  const full = m.cells.reduce((x, i) => E.apply(x, { type: 'letter', i, ch: i === 14 ? 'X' : m.sol[i] }), s0);
+  assert.deepEqual([E.letters(m, full), E.progress(m, full), E.isSolved(full)], [{ filled: 9, total: 9 }, 1, false], 'full but wrong: every letter counts, nothing solved');
+});
+// E4 no-leak: a right and a wrong letter typed into the same cell must give equal progress, letters, events, outcome and
+// cursor. Only Check, Hint, Reveal (marks) and the solve (state.done) may show correctness. `leakDiffs` returns the states
+// that differ, so a leak that comes back fails here; the negative control below proves the probe catches the old engine.
+function leakDiffs(X, mm, seed, assist, n = 50) {
+  const r = R.create(seed), J = JSON.stringify, bad = [];
+  for (let t = 0; t < n; t++) {
+    let s = X.start(mm, { assist });
+    for (const c of mm.cells) { const u = r.next(); if (u < 0.65) s = X.apply(s, { type: 'letter', i: c, ch: u < 0.4 ? mm.sol[c] : String.fromCharCode(65 + ((mm.sol.charCodeAt(c) - 64 + r.int(25)) % 26)) }) || s; }
+    const k = r.int(mm.entries.length), act = ['check', 'hint', 'reveal', 'none'][r.int(4)];
+    if (act !== 'none') s = X.apply(s, { type: act, cells: mm.entries[k].cells }) || s;
+    const open = mm.cells.filter((c) => !/[crg]/.test(s.mark[c]));
+    if (!open.length || s.done) continue;
+    const c = open[r.int(open.length)], good = mm.sol[c], wrong = good === 'E' ? 'S' : 'E';
+    const a = X.apply(s, { type: 'letter', i: c, ch: good }) || s, b = X.apply(s, { type: 'letter', i: c, ch: wrong }) || s, v = { cur: c, dir: mm.acr[c] >= 0 ? 'across' : 'down' };
+    // at the solve (a.done) only the last event (solved, or revealed after help) and what follows (outcome, a locked grid) may differ
+    const seen = (y) => J([X.progress(mm, y), X.letters ? X.letters(mm, y) : null, X.events(mm, s, y).slice(0, y.done ? -1 : undefined),
+      ...(a.done ? [] : [X.outcome(y), X.startView(mm, y), X.input(mm, y, v, { type: 'next' }).view, X.input(mm, y, v, { type: 'letter', ch: 'K' }).view])]);
+    if (seen(a) !== seen(b)) bad.push(t + ': ' + seen(a) + ' vs ' + seen(b));
+  }
+  return bad;
+}
+t('no leak (E4): from 50 seeded states per grid and assist level, a right and a wrong letter look the same until Check, Hint, Reveal or the solve', () => {
+  const grids = [['mini', m]].concat(CONFIG.puzzles.map((p, i) => [p.id, E.prepare(R, check(CONFIG).value, i).model]));
+  let n = 0;
+  for (const [id, mm] of grids) for (const assist of ['relaxed', 'standard', 'expert']) {
+    const bad = leakDiffs(E, mm, 'cn:noleak:' + id + ':' + assist, assist);
+    assert.deepEqual(bad.slice(0, 2), [], id + ' ' + assist); n += 50;
+  }
+  return n + ' states, 0 differ';
+});
+t('no leak: the probe and selfTest catch the old leak (negative control: progress counting right letters, unit on typing)', () => {
+  const vm = require('node:vm'), src = fs.readFileSync(path.join(GAME, 'engine.js'), 'utf8');
+  const oldP = "const progress = (m, s) => m.cells.reduce((t, i) => t + (s.fill[i] === m.sol[i] ? 1 : 0), 0) / m.cells.length;";
+  const oldU = 'const sure = (s, E) => E.cells.every((i) => s.fill[i] === s.sol[i]);';
+  const leaky = src.replace(/const progress = \(m, s\) => .*;/, oldP).replace(/const sure = \(s, E\) => .*;/, oldU);
+  assert.ok(leaky.includes(oldP) && leaky.includes(oldU), 'patch points moved: update this control');
+  const ctx = { PZ }; vm.createContext(ctx); vm.runInContext(leaky, ctx);
+  const X = ctx.Engine;
+  assert.ok(leakDiffs(X, m, 'cn:noleak:control', 'standard').length > 0, 'the probe misses a leak');
+  const st = X.selfTest(check(CONFIG).value, PZ).find((c) => c.ref === 45);
+  assert.equal(st && st.ok, false, 'selfTest no-leak check misses a leak');
+  return st.detail;
 });
 t('with PZ.state.history: cursor moves add no undo steps; undo restores letters', () => {
   const h = PZ.state.history(E.apply, s0);
@@ -653,6 +768,37 @@ t('codes are read forgivingly: lower case, O/I/L, spaces, hyphens, line breaks, 
   const wide = c.replace(/[0-9A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0xfee0));
   assert.equal(E.decodeGift(R, wide).ok, true, 'full-width characters');
   assert.equal(E.decodeGift(R, 'CN1\u2013' + body.match(/.{1,5}/g).join('\u2013')).ok, true, 'dashes a phone autocorrected');
+});
+t('E5: email-quoted pastes (> and >> on every line) and invisible characters inside the code still read', () => {
+  const c = E.encodeGift(R, DEMO).code, wrap = E.say(CONFIG.text.page.wrap, { from: 'Kit', title: DEMO.title }) + '\n\n' + c;
+  const quote = (text, q, w) => text.split('\n').flatMap((l) => (l.match(new RegExp('.{1,' + w + '}', 'g')) || [''])).map((l) => q + l).join('\n');
+  const variants = {
+    'quoted at 56': 'On Tuesday, Kit wrote:\n' + quote(wrap, '> ', 56),
+    'quoted twice at 40': 'Forwarded:\n' + quote(quote(wrap, '> ', 40), '> ', 76),
+    'quoted, no space': quote(wrap, '>', 72),
+    'invisible characters': c.replace(/(.{7})/g, (x, g, k) => g + ['­', '​', '‌', '‍', '⁠', '﻿'][(k / 7) % 6]),
+    'wrapped at 40, grouped in fives, lower case, bold, emoji': '*' + c.toLowerCase().match(/.{1,5}/g).join(' ').match(/.{1,40}/g).join('\n') + '* \u{1F381}❤️',
+  };
+  for (const [name, v] of Object.entries(variants)) { const d = E.decodeGift(R, v); assert.equal(d.ok, true, name + ': ' + d.reason + ' ' + d.detail); assert.equal(d.gift.message, E.sanitizeGift(DEMO).gift.message, name); }
+  assert.equal(E.decodeGift(R, E.say(CONFIG.text.page.wrapUrl, { from: 'Kit', title: DEMO.title, url: 'https://example.org/crossing-notes' }) + '\n\n' + c).ok, true, 'wrapUrl text');
+  const cut = quote('CN1-' + c.slice(4, 300), '> ', 56);
+  assert.equal(E.decodeGift(R, cut).reason, 'incomplete', 'a quoted code that is cut short is still named as cut');
+  return Object.keys(variants).length + 2 + ' pastes';
+});
+const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'old-codes.json'), 'utf8'));
+t('backward compatible: ' + OLD.codes.length + ' frozen CN1- codes from engine 1.0.0 open with the same gift and grid, and re-encode byte for byte', () => {
+  for (const o of OLD.codes) {
+    for (const [how, text] of [['as sent', o.code], ['lower case', o.code.toLowerCase()], ['email-quoted', '> ' + o.code.match(/.{1,60}/g).join('\n> ')]]) {
+      const d = E.decodeGift(R, text);
+      assert.equal(d.ok, true, o.name + ' ' + how + ': ' + d.reason + ' ' + d.detail);
+      assert.deepEqual(d.gift, o.gift, o.name + ' ' + how); assert.equal(d.rebuilt, false, o.name);
+      assert.deepEqual([d.layout.cols, d.layout.rows, E.digest(d.layout)], [o.cols, o.rows, o.digest], o.name + ' ' + how);
+    }
+    const d = E.decodeGift(R, o.code), again = E.encodeGift(R, Object.assign({}, d.gift, { layout: d.layout }));
+    assert.equal(again.ok && again.code, o.code, o.name + ': the encoder still writes the same CN1- code');
+  }
+  assert.equal(OLD.codes.find((o) => o.name === 'demo').code, G.demoGiftCode, 'the demo golden is the frozen 1.0.0 code');
+  return OLD.codes.map((o) => o.name + ' ' + o.code.length).join(', ');
 });
 t('only plain letters and digits count as code symbols (no case-mapping tricks)', () => {
   const c = E.encodeGift(R, DEMO).code;
@@ -793,7 +939,8 @@ const after = offThreadTest.then(() => {
   t('selfTest: all checks pass, output identical on a second run, under 1 s', () => {
     const v = check(CONFIG).value, t0 = performance.now(), a = E.selfTest(v, PZ), ms = performance.now() - t0, b = E.selfTest(v, PZ);
     assert.deepEqual(a.filter((c) => !c.ok), []); assert.equal(JSON.stringify(a), JSON.stringify(b)); assert.ok(ms < 1000, ms + ' ms');
-    return a.length + ' checks, ' + ms.toFixed(0) + ' ms';
+    assert.equal(a.length, 21, '21 checks (E7 added the no-leak check)'); assert.ok(a.some((c) => c.ref === 45 && /no leak/.test(c.name)));
+    return a.length + '/' + a.length + ' checks, ' + ms.toFixed(0) + ' ms';
   });
   t('skill harness engine-test.mjs passes on a page assembled from the shipped bytes', () => {
     const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Crossing Notes</title></head><body>\n<script id="config">\n' + fs.readFileSync(path.join(GAME, 'content.js'), 'utf8') +

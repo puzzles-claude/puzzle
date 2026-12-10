@@ -6,7 +6,8 @@
 <title>PZ.shell fixture</title>
 <!-- Test fixture for core/src/shell.js (core/test/shell.browser.js). Loads core modules from ../../src in load order,
      then __fx.build(opts) makes a shell with a 5x5 toggle board in its stage, wired as in API.md §2.4. Every game
-     callback is logged in __fx.log. Query: ?mods=input,shell loads only those (default: all seven modules). -->
+     callback is logged in __fx.log. Query: ?mods=input,feel,shell loads only those (default: the seven core modules, then the
+     sound and codes blocks, which bring the Sound and Transfer settings rows). -->
 </head>
 <body>
 <div id="pz-app"></div>
@@ -14,7 +15,7 @@
 <div class="pz-sr" data-pz-live="assertive" aria-live="assertive" aria-atomic="true"></div>
 <script>
   'use strict';
-  const ORDER = ['config', 'rng', 'state', 'theme', 'input', 'feel', 'shell'];
+  const ORDER = ['config', 'rng', 'state', 'theme', 'input', 'feel', 'shell', 'sound', 'codes'];
   const want = (new URLSearchParams(location.search).get('mods') || ORDER.join(',')).split(',');
   for (const id of ORDER.filter((m) => want.includes(m))) { // async = false keeps the load order; 'load' waits for them
     const s = document.createElement('script'); s.src = '../../src/' + id + '.js'; s.async = false; document.head.append(s);
@@ -24,7 +25,7 @@
 
   // A stand-in for PZ.state.prefs when state is not loaded (same shape).
   function stubPrefs() {
-    const v = { sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true, checking: 'rules', coords: 'after', edge: 'speech' };
+    const v = { sound: false, haptics: false, motion: 'auto', colors: 'standard', timer: true, checking: 'rules', coords: 'after', edge: 'speech' };
     const subs = new Set();
     return {
       get(k) { if (!(k in v)) throw new TypeError('unknown pref ' + k); return v[k]; },

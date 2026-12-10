@@ -1,6 +1,6 @@
 {
  "gen": "cn:g1",
- "engine": "1.0.0",
+ "engine": "1.1.0",
  "rng": "PZ.rng.create (core/src/rng.js: xmur3 + sfc32, 15 warm-up draws)",
  "digest": "hash32(JSON.stringify([cols, rows, placements.map(p => [entry, row, col, dir[0], number])])) as 8 hex digits",
  "cases": [

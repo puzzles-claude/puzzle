@@ -1,0 +1,241 @@
+{
+ "note": "Gift codes made by Crossing Notes engine 1.0.0 (cn:g1) on 2026-12-10, before the E1-E7 changes. Never regenerate: test/run.js decodes each one and expects these exact fields, so a reader change that breaks old codes fails.",
+ "codes": [
+  {
+   "name": "demo",
+   "engine": "1.0.0",
+   "code": "CN1-0JF14YK60N49J49AY0T40M942CCS3CR220KK826MDYGCDCGGBNM33SKQA92605720GT0MKT03BH00EPBCV8V7C74NP1W11W26SNNWWN5K9BJMY3MSA8F0H7AQ304NF3H4DXKD8DKP3JAVF4A9DN498Z30DAZ0HN4C5SY58AG4N4DNK8W1NDN62F4A4NB3R3JV66XNG9A8Y3M7T15930NY744620P5R7Q6VJ6TSME09CNWF4AAKC8F44C2AJ43YGG8F0Z759PNAGDH31MM130JMHV7W0SFG381592NY66AJEE5TY8XNHBWDTS875PC5RV5WS3FGZNT6W4CR2PV3KJMR5FGDRD08FRN8387YY6RHGQ7RN6W4FHG2DKCN6TMV26RHQDKHE2AJ7CVX06VGV2WENB4D759SDK3WZ7NX3E3R1T0Y0WPSV10XGXK69759P4D63XFCDR7Q6VJ4M7M2RQ38V711Q1PD0RDKQSADBSJDREKT1CBHQDKHE2AJ7CCM38QFZR1W98AVWN3CT0VE2CW23R1592NE67M7B1F4VGP77CQKJMVAN86RHAAVBGFEDQ48FRN82M15938S25W3J4ZZMJ",
+   "gift": {
+    "title": "Our year in nine words",
+    "to": "Rosa",
+    "from": "Kit",
+    "message": "Nine small things from our year. Some still make me laugh at the wrong moment. Thank you for the kite, the leaky tent and every wrong train. Here is to the next nine.",
+    "entries": [
+     {
+      "answer": "KITE",
+      "clue": "What we lost to the big oak on the hill"
+     },
+     {
+      "answer": "PANCAKES",
+      "clue": "Sunday breakfast you always flipped too early"
+     },
+     {
+      "answer": "TENT",
+      "clue": "Leaked on night one; we laughed till two"
+     },
+     {
+      "answer": "ATTIC",
+      "clue": "Where we found the box of old photos"
+     },
+     {
+      "answer": "PUDDLE",
+      "clue": "You jumped in it in your new boots"
+     },
+     {
+      "answer": "LIGHTHOUSE",
+      "clue": "We climbed every step and counted out loud"
+     },
+     {
+      "answer": "TRAIN",
+      "clue": "Missed it, and found the best café instead"
+     },
+     {
+      "answer": "PIANO",
+      "clue": "Out of tune in the hall, played anyway"
+     },
+     {
+      "answer": "OWL",
+      "clue": "What we heard every night at the cottage"
+     }
+    ]
+   },
+   "cols": 10,
+   "rows": 9,
+   "digest": "48825c70"
+  },
+  {
+   "name": "minimal",
+   "engine": "1.0.0",
+   "code": "CN1-02K54GAD0109J700560C4R0H1020100042D0N2ANHW1SDKYEAH8TCCSSA539HK758MD66CWN2HMRSKJMA6K36E80B4SH",
+   "gift": {
+    "title": "",
+    "to": "",
+    "from": "",
+    "message": "Thank you.",
+    "entries": [
+     {
+      "answer": "CAT",
+      "clue": "A clue"
+     },
+     {
+      "answer": "ACT",
+      "clue": "A clue"
+     },
+     {
+      "answer": "TAC",
+      "clue": "A clue"
+     },
+     {
+      "answer": "CAB",
+      "clue": "A clue"
+     },
+     {
+      "answer": "BAT",
+      "clue": "A clue"
+     }
+    ]
+   },
+   "cols": 4,
+   "rows": 5,
+   "digest": "7d943a52"
+  },
+  {
+   "name": "unicode",
+   "engine": "1.0.0",
+   "code": "CN1-0NN84YK60N49J49AY0T40M942CCS3CR220KK826MDYGCDCGGBNM33SKQA92605720GT0MKT03BH00EPBCV9ZXRZ603QX7ZSFZR2KZXMZZ57ZP7SG0VZ5YD0NHZ6BD8CN7GX0YR3XG0SADVB1SDK3V0FMKFV0FMD3WRG0VXG7T6KYC80DYR3X373WSKQ3YCKNCZ661KZK4Y6QSHG8KWRR7XYCC2QZ6623ZK30HGZ60RTFK0CGZSG667WR32E7SG5XBWR2XBYC1EKZ60QAFFZSAE9KXFWRWPSH5BVHYY2DKX1ZTHXG7A01XG7A027RZJZDZGZ1X1Z1ZQZH3ZC7WQRFK009FJ56TGH9F8YJWA7M9WWN6TNA1P4C6JG4C2AJ7CZG35Y0D04N4AQRRSA9SRQBS3PP5FHQB50WPSGQ3CQK4DY3YQ8VGHK0AVCEEAK0NY1Q1M11Z2N0D0ZVRV262WZ2MVGHY609PDJMVAKC8V26XPE5R9A8XKFM0VE3CBHTNCHMWN75PCFKWYQMDRF0783R3JV7C43P3PCS4WN6RHMRFNXHQ0YWVE8JGYGB2WD3CW46W6SM31PEZ59NF69Q1TF85HE6XPE5R9A8XHJGD2XZZ07H51BFJMDK83DR9KG8F04N4ANRRYGXC5WKE2RWXJYEAKDAN0V259BDE1XSPWH1Z2N0AG4N4D348QGE8BR7MV",
+   "gift": {
+    "title": "Ünïcödé ÄÖÜ ß",
+    "to": "花子",
+    "from": "Kit 😀",
+    "message": "For you 💛👨‍👩‍👧 東京で会いましょう شكرا תודה\n“Yes,” you said — twice… 𝐀𝐁 12:30, 3/4 & 50%. WE DID IT.",
+    "entries": [
+     {
+      "answer": "KITE",
+      "clue": "What we lost to the big oak on the hill"
+     },
+     {
+      "answer": "PANCAKES",
+      "clue": "Sunday breakfast you always flipped too early"
+     },
+     {
+      "answer": "TENT",
+      "clue": "Leaked on night one; we laughed till two"
+     },
+     {
+      "answer": "ATTIC",
+      "clue": "Where we found the box of old photos"
+     },
+     {
+      "answer": "PUDDLE",
+      "clue": "You jumped in it in your new boots"
+     },
+     {
+      "answer": "LIGHTHOUSE",
+      "clue": "We climbed every step and counted out loud"
+     },
+     {
+      "answer": "TRAIN",
+      "clue": "Missed it, and found the best café instead"
+     },
+     {
+      "answer": "PIANO",
+      "clue": "Out of tune in the hall, played anyway"
+     },
+     {
+      "answer": "OWL",
+      "clue": "What we heard every night at the cottage"
+     }
+    ]
+   },
+   "cols": 10,
+   "rows": 9,
+   "digest": "48825c70"
+  },
+  {
+   "name": "max-large",
+   "engine": "1.0.0",
+   "code": "CN1-21YV4Z9VHSJ07Q9MH544WT8CRHVK962DJB4CEDP4A9XSSND19Q099SF55680SM0GMD3091KJ0M24HBAAAGR24SSPG7N46PB3721HNR351JH22H40CE8141GB1N29SNJ9A058YEW4S05SJFB0K4M64818G3X2A4M98JH52A4M98JH52A4M98JH52A4M98JH52A4M98JH52A4M98JH52A4M98JH52A4M98JH6AHD2T5MB8PHD2T5MB8PHD2T5MB8PHD2T5MB8PHD2T5MB8PHD2T5MB8Q59VAETKPMXN7D9VAETKPMXN7D9VAETKPMXN7D9VAETKPMXN7D9VAETKPMXN7D9VAETKPMXN7DJM7Q6VJ6SNNRN6RGY8A4XAWC0JNWE0VV6TGV7C74NP13E19ADGB2WA72NQ8HSDK3EY5R9AEM5RRY8M7Q6VJ6SNNRN6RGY8A4XAWC0JNWE0VV6TGV7C74NP13E19ADGB2WA72NQ8HSDK3EY5R9AEM5RRY8M7Q6VJ6SNNRN6RGY8A4XAWC0JNWE0VV6TGV7C74NP13E19ADGB2WA72NQ8HSDK3EY5R9AEM5RRY8M7Q6VJ6SNNRN6RGY8A4WN4PTJJNWE0V24TNP6W6G2AJ638W1PBHW1AVA8Z02RQ31EFHADRBV6SM3ETRDH7RJ2XT3DPBDF7595PMMNF3G6RH6NDHQ1M0JMHGT70DJWF0APTJ7RGP5RRBKWAKE2YSPD0VPP3C9Y4GQEGVDJVBSSA9DN55BRW1P49NBCDRD04N4C6HR3CQ3R2NPMHY85HE62WZ2MVGQPDK86XNGV2FH45VM6VCPTYEAJBD99AY70DH2DAV3E3815931ME0V5RY0NDN4FR0P5RRBKWAKE2YSPD0VPP3C9Y4GQEGVDJVBSSA9DN55BRW1P49NBCDRD04N4C6HR3CQ3R2NPMHZ22RQ31EFHADRBV6SM3ETRDH7RJ2XT3DPBDF7595PMMNF3G6RH6NDHQ1M0JMHGT70DJWF0APTJ7WGB2WC5SY59Q1FCV6GDVB1P4Z28BQ8DPSDNWWN4PTJJNWE0V24TNP6W6G2AJ638W1PBHW1AVA8ZK1CBHGQ7RN6W5XKCT1QDC6RKW91EX1PV5PQKJMJVAAAQHR3C8KAPRVGT09A8RD3G6SE7G5BD93YG5HE62WZ2MVGQPDK86XNGV2FH45VM6VCPTYEAJBD99AY70DH2DAV3E3815931ME0V5RY0NDN4FTGP5RRBKWAKE2YSPD0VPP3C9Y4GQEGVDJVBSSA9DN55BRW1P49NBCDRD04N4C6HR3CQ3R2NPMHZC2RQ31EFHADRBV6SM3ETRDH7RJ2XT3DPBDF7595PMMNF3G6RH6NDHQ1M0JMHGT70DJWF0APTJ7RZG1CBHGQ7RN6W5XKCT1QDC6RKW91EX1PV5PQKJMJVAAAQHR3C8KAPRVGT09A8RD3G6SE7G5BD93WFRGP5RRBKWAKE2YSPD0VPP3C9Y4GQEGVDJVBSSA9DN55BRW1P49NBCDRD04N4C6HR3CQ3R2NPMHY7WGB2WC5SY59Q1FCV6GDVB1P4Z28BQ8DPSDNWWN4PTJJNWE0V24TNP6W6G2AJ638W1PBHW1AVA8Z3Z02RQ31EFHADRBV6SM3ETRDH7RJ2XT3DPBDF7595PMMNF3G6RH6NDHQ1M0JMHGT70DJWF0APTJ7RZRGP5RRBKWAKE2YSPD0VPP3C9Y4GQEGVDJVBSSA9DN55BRW1P49NBCDRD04N4C6HR3CQ3R2NPMHY7Y85HE62WZ2MVGQPDK86XNGV2FH45VM6VCPTYEAJBD99AY70DH2DAV3E3815931ME0V5RY0NDN4FHZK1CBHGQ7RN6W5XKCT1QDC6RKW91EX1PV5PQKJMJVAAAQHR3C8KAPRVGT09A8RD3G6SE7G5BD93WFX0B2WC5SY59Q1FCV6GDVB1P4Z28BQ8DPSDNWWN4PTJJNWE0V24TNP6W6G2AJ638W1PBHW1AVA8Z3ZA2RQ31EFHADRBV6SM3ETRDH7RJ2XT3DPBDF7595PMMNF3G6RH6NDHQ1M0JMHGT70DJWF0APTJ7RZV0P5RRBKWAKE2YSPD0VPP3C9Y4GQEGVDJVBSS00CPH5",
+   "gift": {
+    "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "to": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "from": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "message": "Every word here is a small thing from our year together and I hope you find them all. Every word here is a small thing from our year together and I hope you find them all. Every word here is a small thing from our year together and I hope you find them all. Every word here is a s",
+    "entries": [
+     {
+      "answer": "TEAPOT",
+      "clue": "Something we shared on the long walk home 0 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "SCONE",
+      "clue": "Something we shared on the long walk home 1 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "HONEY",
+      "clue": "Something we shared on the long walk home 2 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "LEMON",
+      "clue": "Something we shared on the long walk home 3 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "SPOON",
+      "clue": "Something we shared on the long walk home 4 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "TOAST",
+      "clue": "Something we shared on the long walk home 5 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "STEAM",
+      "clue": "Something we shared on the long walk home 6 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "CRUMB",
+      "clue": "Something we shared on the long walk home 7 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "SAUCER",
+      "clue": "Something we shared on the long walk home 8 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "SUGAR",
+      "clue": "Something we shared on the long walk home 9 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "NAPKIN",
+      "clue": "Something we shared on the long walk home 10 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "TRAY",
+      "clue": "Something we shared on the long walk home 11 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "MUG",
+      "clue": "Something we shared on the long walk home 12 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "CREAM",
+      "clue": "Something we shared on the long walk home 13 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "JAM",
+      "clue": "Something we shared on the long walk home 14 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "KETTLE",
+      "clue": "Something we shared on the long walk home 15 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "CUP",
+      "clue": "Something we shared on the long walk home 16 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "TEA",
+      "clue": "Something we shared on the long walk home 17 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "PLATE",
+      "clue": "Something we shared on the long walk home 18 and laughed about for weeks afterwards"
+     },
+     {
+      "answer": "CAKE",
+      "clue": "Something we shared on the long walk home 19 and laughed about for weeks afterwards"
+     }
+    ]
+   },
+   "cols": 15,
+   "rows": 15,
+   "digest": "c83d48a9"
+  }
+ ]
+}

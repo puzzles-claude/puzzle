@@ -55,6 +55,7 @@
 </main>
 <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
 <script id="pz-core" src="../../src/state.js"></script>
+<script id="pz-codes" src="../../src/codes.js"></script>
 <script id="engine">
   /* pure rules: toggle flips one lamp; paint sets one lamp to a value (a drag paints many) */
   var Engine = {
@@ -156,11 +157,11 @@
     $('restart').addEventListener('click', function () { hist.restart(); });
     $('fresh').addEventListener('click', function () { store.clear().then(function () { start(null, 'reset'); }); });
     $('export').addEventListener('click', function () {
-      $('code').value = PZ.state.exportCode(snapshot(), { app: 'state-fixture', version: 2 });
+      $('code').value = PZ.codes.exportCode(snapshot(), { app: 'state-fixture', version: 2 });
       $('code').select(); say('Transfer code ready');
     });
     $('import').addEventListener('click', function () {
-      var r = PZ.state.importCode($('code').value, { app: 'state-fixture', version: 2 });
+      var r = PZ.codes.importCode($('code').value, { app: 'state-fixture', version: 2 });
       if (!r.ok) return say("That code didn't work (" + r.reason + ')');
       start(r.data, 'code'); store.save(snapshot()); say('Progress loaded');
     });

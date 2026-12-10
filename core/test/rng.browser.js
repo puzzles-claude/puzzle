@@ -13,7 +13,8 @@ const { chromium } = require('playwright');
 const CORE = path.join(__dirname, '..');
 const RNG_SRC = fs.readFileSync(path.join(CORE, 'src', 'rng.js'), 'utf8');
 require(path.join(CORE, 'src', 'rng.js'));
-const R = globalThis.PZ.rng;
+require(path.join(CORE, 'src', 'codes.js')); // codes, routes and links: the pz-codes block since core 0.2
+const R = globalThis.PZ.rng, C = globalThis.PZ.codes;
 const AXE = path.join(CORE, '..', 'probes', 'qa-harness', 'node_modules', 'axe-core', 'axe.min.js');
 // The frame CSP (research/platform/probe-runtime.md §4), minus the CDN hosts the core never uses.
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; " +
@@ -80,10 +81,10 @@ async function check(name, fn) {
       const fromPage = await page.evaluate(([src, seeds]) => {
         const run = new Function('return ' + src)();
         return { golden: seeds.map((s) => run(PZ.rng, s)), day: PZ.rng.daily.number('2026-12-10'), from: PZ.rng.daily.fromNumber(400),
-          code: PZ.rng.code.fromInt(99999, 7), toInt: PZ.rng.code.toInt('K7M-2QX'), parse: PZ.rng.code.parse('ooo-ooo') };
+          code: PZ.codes.fromInt(99999, 7), toInt: PZ.codes.toInt('K7M-2QX'), parse: PZ.codes.parse('ooo-ooo') };
       }, [goldenRun.toString(), SEEDS]);
       assert.deepEqual(fromPage.golden, SEEDS.map((s) => goldenRun(R, s)));
-      assert.deepEqual(fromPage, { ...fromPage, day: 343, from: R.daily.fromNumber(400), code: R.code.fromInt(99999, 7), toInt: R.code.toInt('K7M-2QX'), parse: R.code.parse('ooo-ooo') });
+      assert.deepEqual(fromPage, { ...fromPage, day: 343, from: R.daily.fromNumber(400), code: C.fromInt(99999, 7), toInt: C.toInt('K7M-2QX'), parse: C.parse('ooo-ooo') });
       noErrors(page);
       // the same over file:// with the plain <script src>
       const file = await open({ url: 'file://' + path.join(CORE, 'test', 'fixtures', 'rng.html') });
@@ -95,7 +96,7 @@ async function check(name, fn) {
       const page = await open({ init: () => { window.__random = 0; Math.random = () => { window.__random++; throw new Error('Math.random called'); }; } });
       await page.click('#new');
       const n = await page.evaluate(async () => {
-        const r = PZ.rng.create('x'); r.shuffle([1, 2, 3]); r.weighted([1, 1]); PZ.rng.code.make(); PZ.rng.daily.key();
+        const r = PZ.rng.create('x'); r.shuffle([1, 2, 3]); r.weighted([1, 1]); PZ.codes.make(); PZ.rng.daily.key();
         await PZ.rng.offThread(function* () { yield 1; return 2; }, null, { worker: false });
         return window.__random;
       });
@@ -110,9 +111,9 @@ async function check(name, fn) {
       const s = await page.evaluate(() => ({ hash: location.hash, code: window.__shown[window.__shown.length - 1], out: document.getElementById('code').textContent,
         live: document.getElementById('live').textContent, order: [...document.querySelectorAll('#order li')].map((li) => Number(li.textContent)), shown: window.__shown.length }));
       assert.equal(s.hash, '#p-' + s.code);
-      assert.ok(R.code.parse(s.code).ok);
-      assert.equal(s.out, R.code.format(s.code));
-      assert.equal(s.live, 'Puzzle ' + R.code.format(s.code) + ' is ready');
+      assert.ok(C.parse(s.code).ok);
+      assert.equal(s.out, C.format(s.code));
+      assert.equal(s.live, 'Puzzle ' + C.format(s.code) + ' is ready');
       assert.deepEqual(s.order, expectedOrder(s.code));
       assert.equal(s.shown, 1); // the hashchange echo of route.set did not re-render
       noErrors(page);
@@ -174,21 +175,21 @@ async function check(name, fn) {
 
     await check('route.set, get and subscribe with echo suppression; the viewer hash at load and on navigation', async () => {
       const page = await open();
-      const code = R.code.fromInt(4242, 6);
+      const code = C.fromInt(4242, 6);
       const r = await page.evaluate(async (code) => {
         const wait = () => new Promise((ok) => setTimeout(ok, 80)), seen = [];
-        const un = PZ.rng.route.subscribe((r) => seen.push(r && r.raw));
-        const out = { set: PZ.rng.route.set('p', code) };
-        await wait(); out.afterSet = seen.slice(); out.hash = location.hash; out.get = PZ.rng.route.get();
-        out.same = PZ.rng.route.set('p', code); out.histLen0 = history.length;
+        const un = PZ.codes.route.subscribe((r) => seen.push(r && r.raw));
+        const out = { set: PZ.codes.route.set('p', code) };
+        await wait(); out.afterSet = seen.slice(); out.hash = location.hash; out.get = PZ.codes.route.get();
+        out.same = PZ.codes.route.set('p', code); out.histLen0 = history.length;
         location.hash = 'level-3'; await wait();                 // someone else changes the hash
         location.hash = 'n=4'; await wait();                     // an invalid hash reaches subscribers as null
         history.back(); await wait(); history.back(); await wait(); // back to #p-CODE: navigation, not an echo
         out.seen = seen.slice();
-        out.bad = [PZ.rng.route.set('n=4'), PZ.rng.route.set('settings'), PZ.rng.route.set('comment', '1'), PZ.rng.route.set('a_b')];
+        out.bad = [PZ.codes.route.set('n=4'), PZ.codes.route.set('settings'), PZ.codes.route.set('comment', '1'), PZ.codes.route.set('a_b')];
         out.hashAfterBad = location.hash;
-        PZ.rng.route.clear(); await wait();
-        out.cleared = location.hash; out.seenAfterClear = seen.slice(); out.getCleared = PZ.rng.route.get();
+        PZ.codes.route.clear(); await wait();
+        out.cleared = location.hash; out.seenAfterClear = seen.slice(); out.getCleared = PZ.codes.route.get();
         un(); un();
         location.hash = 'x-1'; await wait(); out.afterUnsub = seen.length;
         out.shown = window.__shown.slice();
@@ -212,8 +213,8 @@ async function check(name, fn) {
       // a later Back to one of those hashes is a real navigation and reaches subscribers
       const quick = await page.evaluate(async () => {
         const wait = () => new Promise((ok) => setTimeout(ok, 80)), seen = [];
-        const un = PZ.rng.route.subscribe((r) => seen.push(r && r.raw));
-        PZ.rng.route.set('p', 'AAAA'); PZ.rng.route.set('p', 'BBBB'); await wait();
+        const un = PZ.codes.route.subscribe((r) => seen.push(r && r.raw));
+        PZ.codes.route.set('p', 'AAAA'); PZ.codes.route.set('p', 'BBBB'); await wait();
         const afterSets = seen.slice();
         history.back(); await wait();
         un();
@@ -222,11 +223,11 @@ async function check(name, fn) {
       assert.deepEqual(quick, { afterSets: [], seen: ['p-AAAA'], hash: '#p-AAAA' });
       noErrors(page);
       // a hash present at load (the viewer passes #p-CODE in) picks the puzzle; it survives a reload
-      const other = R.code.fromInt(777, 6);
+      const other = C.fromInt(777, 6);
       const p2 = await open({ url: URL_FIXTURE + '#p-' + other });
-      assert.equal(await p2.textContent('#code'), R.code.format(other));
+      assert.equal(await p2.textContent('#code'), C.format(other));
       await p2.reload(); await p2.waitForSelector('html[data-ready="1"]');
-      assert.equal(await p2.textContent('#code'), R.code.format(other));
+      assert.equal(await p2.textContent('#code'), C.format(other));
       assert.deepEqual(await p2.evaluate(() => [...document.querySelectorAll('#order li')].map((li) => Number(li.textContent))), expectedOrder(other));
       noErrors(p2);
     });

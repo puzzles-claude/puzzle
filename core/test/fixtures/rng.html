@@ -29,6 +29,7 @@
 </main>
 <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
 <script id="pz-core" src="../../src/rng.js"></script>
+<script id="pz-codes" src="../../src/codes.js"></script>
 <script id="engine">
   /* pure: makes a puzzle from a seed; offThread also loads this script into the worker */
   var Engine = {
@@ -44,22 +45,22 @@
     window.__shown = [];
     function show(code) {
       var order = Engine.generate(PZ.rng.seed('fixture', 1, 'p', code), 6);
-      out.textContent = PZ.rng.code.format(code);
+      out.textContent = PZ.codes.format(code);
       list.replaceChildren.apply(list, order.map(function (n) { var li = document.createElement('li'); li.textContent = String(n); return li; }));
-      live.textContent = 'Puzzle ' + PZ.rng.code.format(code) + ' is ready';
+      live.textContent = 'Puzzle ' + PZ.codes.format(code) + ' is ready';
       window.__shown.push(code);
     }
     function fromRoute(r) {
-      var p = r && r.name === 'p' ? PZ.rng.code.parse(r.arg) : null;
+      var p = r && r.name === 'p' ? PZ.codes.parse(r.arg) : null;
       if (p && p.ok) show(p.code);
     }
     document.getElementById('new').addEventListener('click', function () {
-      var c = PZ.rng.code.make(6);
-      PZ.rng.route.set('p', c);
+      var c = PZ.codes.make(6);
+      PZ.codes.route.set('p', c);
       show(c);
     });
-    PZ.rng.route.subscribe(fromRoute);
-    fromRoute(PZ.rng.route.get());
+    PZ.codes.route.subscribe(fromRoute);
+    fromRoute(PZ.codes.route.get());
     document.documentElement.setAttribute('data-ready', '1');
   })();
 </script>

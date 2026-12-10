@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PZ.feel fixture</title>
-<!-- Test fixture for core/src/feel.js (core/test/feel.browser.js). A 5x5 board, buttons that play sounds and run the
-     micro-animations and the win sequence, sound and haptics toggles, and a status line. Query: ?sound=0&haptics=1&motion=reduce -->
+<!-- Test fixture for core/src/feel.js and the pz-sound block (core/test/feel.browser.js). A 5x5 board (a .pz-grid, so the
+     win lights it), buttons that play sounds and run the micro-animations and the win sequence, sound and haptics
+     toggles, and a status line. Query: ?sound=0&haptics=1&motion=reduce -->
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; background: Canvas; color: CanvasText; font: 16px/1.4 system-ui, sans-serif; }
@@ -16,7 +17,7 @@
     background: ButtonFace; color: ButtonText; touch-action: manipulation; }
   button[aria-pressed="true"] { background: Highlight; color: HighlightText; }
   button:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
-  #board { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 4px; max-width: 20rem; }
+  #board { --pz-cols: 5; position: relative; display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 4px; max-width: 20rem; }
   .cell { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid GrayText; border-radius: 6px; font-variant-numeric: tabular-nums; }
   #list { display: flex; gap: 6px; padding: 0; list-style: none; }
   #list li { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid GrayText; border-radius: 6px; }
@@ -29,21 +30,23 @@
     <button type="button" id="place">Place</button>
     <button type="button" id="error">Wrong move</button>
     <button type="button" id="win">Win</button>
-    <button type="button" id="move">Move tile</button>
+    <button type="button" id="move">Note</button>
   </div>
   <div class="row" role="group" aria-label="Settings">
     <button type="button" id="sound" aria-pressed="true">Sound</button>
     <button type="button" id="haptics" aria-pressed="false">Haptics</button>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
-  <div id="board" role="group" aria-label="Demo board"></div>
-  <ul id="list" aria-label="Tiles"><li>A</li><li>B</li><li>C</li></ul>
+  <div id="board" class="pz-grid" role="group" aria-label="Demo board"></div>
 </main>
+<script src="../../src/input.js"></script> <!-- PZ.input.style puts feel's CSS in @layer pz -->
 <script src="../../src/feel.js"></script>
+<script src="../../src/sound.js"></script>
 <script>
-  // A small stand-in for PZ.state.prefs (same shape: get, set, subscribe), so this fixture needs only feel.js.
+  // A small stand-in for PZ.state.prefs (same shape: get, set, subscribe), so this fixture needs only input.js, feel.js and sound.js.
+  // Sound starts on here so the audio checks need no toggle; a real page starts with it off (PZ.state.PREFS, C20).
   const q = new URLSearchParams(location.search);
-  const values = { sound: q.get('sound') !== '0', volume: 0.7, haptics: q.get('haptics') === '1', motion: q.get('motion') || 'auto' };
+  const values = { sound: q.get('sound') !== '0', haptics: q.get('haptics') === '1', motion: q.get('motion') || 'auto' };
   const subs = new Set();
   const prefs = {
     get(k) { if (!(k in values)) throw new TypeError('unknown pref ' + k); return values[k]; },
@@ -77,14 +80,7 @@
     fx.winMs = null;
     PZ.feel.win({ cellEl, rows: 5, cols: 5, from: { r: 2, c: 2 } }).then(() => { fx.winMs = performance.now() - t0; status.textContent = 'Solved'; });
   });
-  on('move', () => {
-    const items = Array.from(document.querySelectorAll('#list li'));
-    const f = PZ.feel.flip(items);
-    document.getElementById('list').appendChild(items[0]);   // the game changes the DOM
-    fx.flipAnims = 0;
-    f.play(200).then(() => { fx.flipDone = true; });
-    fx.flipAnims = items.reduce((n, el) => n + el.getAnimations().length, 0);
-  });
+  on('move', () => { status.textContent = 'Noted'; });
   const toggle = (id, key) => on(id, (e) => { prefs.set(key, !values[key]); e.currentTarget.setAttribute('aria-pressed', String(values[key])); });
   toggle('sound', 'sound');
   toggle('haptics', 'haptics');

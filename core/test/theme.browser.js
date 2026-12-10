@@ -213,7 +213,7 @@ const rgbHex = (s) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(s); return m
         status: document.getElementById('status').textContent, piece: getComputedStyle(document.documentElement).getPropertyValue('--pz-piece-1').trim(), events: window.__fx.events.length }));
       assert.deepEqual(r, { attr: 'contrast', pressed: 'true', status: 'High contrast colours on', piece: '#e69f00', events: before.events + 1 });
       assert.equal(await pixel(page, 90, 30), '#e69f00');
-      assert.equal(await pixel(page, 5, 5), fixturePalette.dark.board, 'the board colour is not a contrast-mode token');
+      assert.equal(await pixel(page, 5, 5), fixturePalette.contrast.dark.board || fixturePalette.dark.board, 'the canvas redraws with the contrast-mode board (a pole in C2 high contrast)');
       await page.click('#contrast');
       await sleep(50);
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-pz-colors')), 'standard');
@@ -284,7 +284,7 @@ const rgbHex = (s) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(s); return m
         return { n: styles.length, layer: rule.constructor.name, name: rule.name, rules: rule.cssRules.length, bg: getComputedStyle(document.documentElement).getPropertyValue('--pz-bg').trim(),
           ink: getComputedStyle(document.documentElement).getPropertyValue('--pz-ink').trim(), events: window.__fx.events.length };
       });
-      assert.deepEqual(r, { n: 1, layer: 'CSSLayerBlockRule', name: 'pz', rules: 5, bg: '#ffffff', ink: '#123456', events: 2 });
+      assert.deepEqual(r, { n: 1, layer: 'CSSLayerBlockRule', name: 'pz', rules: 5, bg: T.palette({ seed: 'again', ground: 'white' }).light.bg, ink: '#123456', events: 2 });
       noErrors(page);
     });
 

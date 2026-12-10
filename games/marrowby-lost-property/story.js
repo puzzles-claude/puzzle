@@ -1,4 +1,4 @@
-/* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and Engine.storyCheck check every
+/* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and PZ.story.check check every
  * field on load and name the fix. Endings are sealed: write them in authoring/endings.js and run authoring/seal.js.
  * Words a player reads live here, never in engine.js. */
 var CONFIG = {
@@ -24,7 +24,19 @@ var CONFIG = {
     winTitle: "All home",
     winLine: "Every hook is right. The logbook agrees.",
     helpedLine: "Every item is home, with help.",
-    sceneAlt: { dawn: "Dawn comes up over the platform.", window: "{name} comes to the window.", empty: "The window stays empty." },
+    sceneAlt: { dawn: "Morning. The lamps go out in the order the owners came.", keep: "One stays on.",
+                window: "{name} comes to the window.", empty: "The window stays empty." },
+    ui: { logbook: "Logbook", hooks: "Hooks", teach: "One tap strikes a hook out. Two taps ring it.",
+      practise: "Practise on three hooks", backToShift: "Back to the shift", sealed: "Last page · sealed",
+      lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
+      receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
+      skipToast: "Story skipped. It stays in Story so far.", turnBackOn: "Turn back on",
+      lastPageKept: "The last page is in Story so far.", shiftNew: "New", shiftLocked: "Opens after shift {n}",
+      shiftDone: "Done", shiftSigned: "Signed for", openNow: "open now", yourLine: "Your line from last shift",
+      noted: "Noted.", carried: "{yourLine}: {line}. Underneath, in pencil, in Marsh's hand: {noted}",
+      lineLeft: "Left on the next shift's first page.", endKicker: "End of the night shift · {label}",
+      crossings: "Crossings-out", revealAsk: "Reveal every hook? This ends the shift, with help.",
+      reveal: "Reveal", keepGoing: "Keep going" },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
     np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
@@ -39,27 +51,18 @@ var CONFIG = {
       oneBetween: "{X} and {Y} had one hook between them"
     },
     hints: {
-      where: {
-        clue: "Read line {line} again.",
-        only: "Look at hook {hook}.",
-        choose: "Look at {X}.",
-        placed: "Look at hook {hook}.",
-        whatIf: "Try {X} on hook {hook}, just to see.",
-        mistake: "Something on the board disagrees with the logbook.",
-        stuck: "Here's one to get you going."
-      },
-      why: {
-        clue: "Line {line} says {fact}, so {then}.",
-        at: "Line {line} says {fact}. That's hook {hook}.",
-        known: "Line {line} says {fact}. {known}, so {then}.",
-        only: "{X} is the only {row} left that fits hook {hook}.",
-        choose: "Every other hook is ruled out for {X}.",
-        placed: "{X} is on hook {hook}, so no other {row} can be.",
-        whatIf: "If {X} were on hook {hook}, two lines would disagree. So it isn't.",
-        mistake: "Fix that first: every hint after it would be built on it.",
-        stuck: "Nothing follows from your marks yet, so this one is free."
-      },
-      then: { on: "{X} is on hook {hook}", off: "{X} is not on hook {hooks}", too: "{X} is on hook {hook} too", leaves: "{X} is not on hook {hooks}, which leaves hook {hook}" },
+      where: { clue: "Read line {line} again.", only: "Look along the {row} rows.", choose: "Look at {X}.",
+        placed: "Look at {X}.", whatIf: "Try {X} on each hook it could still take.",
+        mistake: "Something on the board disagrees with the logbook.", stuck: "Here's one to get you going." },
+      why: { clue: "Line {line} says {fact}. {rel}", at: "Line {line} says {fact}.", known: "Line {line} says {fact}. {known}. {rel}",
+        only: "One hook has only one {row} left that fits.", choose: "Every other hook is ruled out for {X}.",
+        placed: "{X} already has its hook, so no other {row} can share it.",
+        whatIf: "On one of its hooks, {X} would make two lines disagree.",
+        mistake: "Fix that first: every hint after it would be built on it.", stuck: "Nothing follows from your marks yet, so this one is free." },
+      rel: { same: "Whatever hook one is on, so is the other.", notSame: "They never share a hook.",
+        directLeft: "So {Y} always hangs one hook on from {X}.", leftOf: "So {X} always hangs on an earlier hook than {Y}.",
+        nextTo: "So they always hang side by side.", oneBetween: "So one hook always sits between them.", notAt: "So {X} can't hang there." },
+      known: { placed: "Your marks already place {X}", narrowed: "Your marks already narrow down {X}" },
       which: "Look at {cells}.",
       cell: "{X}, hook {hook}",
       cells: "{X}, hooks {hooks}",
@@ -69,7 +72,7 @@ var CONFIG = {
       check: { none: "Everything you've marked agrees with the logbook.", one: "1 of your marks disagrees with the logbook.", some: "{n} of your marks disagree with the logbook." },
       reveal: "Every item is on its hook.",
       solved: "Everything is home.",
-      list: { sep: ", ", or: " or ", and: " and ", cells: "; " }
+      list: { sep: ", ", and: " and ", cells: "; " }
     },
     share: {
       line: "{title} · {label} · {time} · {help} · {home}",
@@ -81,7 +84,9 @@ var CONFIG = {
     dates: {
       format: "{day} {d} {month}",
       days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-      months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+      months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      daysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     },
     casebook: {
       title: "Casebook {week}",
@@ -94,7 +99,7 @@ var CONFIG = {
         "signal box", "level crossing", "luggage rack", "booking hall", "flower bed", "bus stop", "lamp post"]
     }
   },
-  theme: {},
+  theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)" },
   rules: { gen: 1, confirm: "row", hints: true, checking: "opt-in", timer: "hidden", casebook: { size: 5, tier: 2 }, teamFeatures: false },
   story: {
     mode: "full",

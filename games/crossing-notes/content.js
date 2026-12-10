@@ -1,6 +1,8 @@
 /* == CONFIG == Crossing Notes. Edit freely: the page checks every value when it opens and names anything it cannot use.
  * House crossings: each puzzle is 5 to 20 { answer, clue } pairs; the grid is laid out from them (rules.gen 1, cn:g1).
  * Story lives in `story` and in each puzzle's `hook`, `note` and `beats`. The puzzle never reads them, so rewrite freely.
+ * No story shows during play: the note and the solved beat show at the solve; a `unit` beat (key = an answer) fires only
+ * when Check, Hint or Reveal confirms that word, and the page keeps it for the journal. Note + solved beat: <= 80 words.
  * To turn the story off, set story.mode to "off"; the puzzles stay the same. */
 var CONFIG = {
   lang: "en",
@@ -27,7 +29,7 @@ var CONFIG = {
     solvedHelp: "Solved with help",
     counter: "{letters} of {max} letters",
     hints: {
-      check: "Some letters in {clue} are wrong. Check it?",
+      check: "Some letters in {clue} are wrong. They are marked.", // this hint runs Check on that word
       fix: "{n} marked letters are still wrong.",
       letter: "One letter of {clue} is in.",
       word: "{clue} is filled in.",
@@ -90,6 +92,23 @@ var CONFIG = {
       layout: "The grid in that code can’t be built.",
       from: "A crossing from {name}",
     },
+    page: {                                     // the page's own lines; {from} {to} {title} come from the gift
+      wrap: "{from} made you a crossword, “{title}”. Open Crossing Notes, tap Open a gift, and paste this whole message.",
+      wrapUrl: "{from} made you a crossword, “{title}”. Open {url}, tap Open a gift, and paste this whole message.",
+      copied: "Copied. Paste it into any message to {to}.",
+      copyFailed: "Copy didn't work here. The text is selected: copy it from the box.",
+      held: "Solved. Hold it to the light.",
+      full: "Every square has a letter. Check can show which need another look.",
+      checkBad: "{n} letters need another look.",
+      checkBad1: "1 letter needs another look.",
+      checkGood: "Those letters are right.",
+      howItWorks: "Your words go on the front. Your note goes on the back. They hold it to the light when the grid is done.",
+      inline: "Hold it to the light when you're done. Teodor writes on the back.",
+      make: "Make a gift",                       // button labels: 18 characters at most
+      open: "Open a gift",
+      journal: "The backs so far",                // the house notes of solved weeks
+      journalCount: "{n} of {total}",
+    },
     shell: {},
     input: {},
     save: {},
@@ -113,7 +132,7 @@ var CONFIG = {
   puzzles: /*PUZZLES*/[
     {
       id: "morning-boat", title: "The Morning Boat",
-      hook: "The first boat leaves Merrin Reach at six. The bell is missing.",
+      hook: "The first boat leaves at six. The bell is missing.",
       entries: [
         { answer: "BELL", clue: "Rung once before the boat pushes off" },
         { answer: "ROPE", clue: "Thrown ashore and looped round a post" },
@@ -146,7 +165,7 @@ var CONFIG = {
         { answer: "NAPKIN", clue: "Paper square for jammy fingers" },
         { answer: "SUGAR", clue: "Two lumps for the boatman, none for the goose" },
       ],
-      note: "SCONE stays because of a long argument on the 7:40 about how to say it. I have not taken a side in print, and I never will. The goose in the SUGAR clue is real. You will meet her. Tide: low and turning.",
+      note: "SCONE stays because of a long argument on the 7:40. I have not taken a side in print. The goose in the SUGAR clue is real. At six Nkem flashed twice from the hatch: the kettle is on. Tide: low and turning.",
       beats: [
         { id: "spoons", on: "unit", key: "SPOON", who: "nkem", text: "The spoons turn up in the bread bin. Nobody owns up." },
         { id: "open", on: "solved", who: "nkem", text: "Nkem counts the spoons twice, hangs them back on their hooks, and the hatch opens." },
@@ -191,7 +210,7 @@ var CONFIG = {
       note: "OWL is the shortest word I have set here, and the only one a passenger wrote in about. She wanted NIGHTJAR. She was right that it is lovelier. It is also eight letters, and the owl was sitting on the roof. Tide: ebbing, quietly.",
       beats: [
         { id: "green", on: "unit", key: "LAMP", who: "hamid", text: "Hamid ran out of clear glass, so the lamp is green. It will hold." },
-        { id: "in", on: "solved", text: "From the far bank the green lamp looks like a star somebody kept. The last boat comes in." },
+        { id: "in", on: "solved", text: "From the far bank the green lamp looks like a star somebody kept. Three flashes would mean come across. Nobody has sent three in years. The last boat comes in." },
         { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in under its green lamp." },
       ],
     },
@@ -233,8 +252,8 @@ var CONFIG = {
       note: "DRIZZLE is here because of Tuesday, when every passenger said it was not really raining and every passenger got off soaked. Their coats are drying by the stove. Collect them when you like. Tide: higher than I would like.",
       beats: [
         { id: "pump", on: "unit", key: "PUMP", who: "hamid", text: "Hamid’s pump coughs twice and starts. It will hold." },
-        { id: "step", on: "solved", text: "By evening the water drops below the step. Someone chalks a line on the post at its highest." },
-        { id: "helped", on: "revealed", text: "Solved with help. The water drops back below the step by evening." },
+        { id: "step", on: "solved", text: "The boat goes anyway. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat, the one nobody claimed. It was always addressed to the tea hatch." },
+        { id: "helped", on: "revealed", text: "Solved with help. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat. It was addressed to the tea hatch." },
       ],
     },
   ]/*PUZZLES*/,

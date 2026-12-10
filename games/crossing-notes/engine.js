@@ -1,10 +1,12 @@
-/*! Crossing Notes engine 1.0.0, layout generator cn:g1 | MIT License | @puzzle 2026
+/*! Crossing Notes engine 1.1.0, layout generator cn:g1 | MIT License | @puzzle 2026
  *  Includes the xmur3 string hash by bryc (public domain) and the murmur3 fmix32 mixer by Austin Appleby (public domain). */
 /* == ENGINE == Pure rules: no DOM, no Math.random, no Date. Runs as <script id="engine">, in a Worker and in node.
  * Seeded functions take `rng` first: the PZ.rng module (its .create is used) or a function seed -> generator.
  *   build(rng, entries, opts) / buildSteps(...)   lanes 10x12 -> 13x13 (-> 15x15 opt-in); named errors
  *   layout(rng, entries, opts) / layoutSteps(...) one box; validateLayout, friendliness, counter, normAnswer
  *   model(layout, entries) -> grid; start(model, opts) -> state; apply(state, action); isSolved(state)
+ *   letters(model, state) -> {filled, total}; progress(model, state) -> filled share. No count of right letters is exported:
+ *   right and wrong show only after Check, Hint or Reveal, and at the solve.
  *   input(model, state, view, intent, opts) -> {action, view}; keyIntent(event); softKey(name); textIntents(type, data)
  *   scope(model, view, 'letter'|'word'|'grid'); hint(model, state, view) -> hintAction(h)
  *   events(model, before, after) -> story triggers; weekly(rng, count, dayKey, firstWeek)
@@ -13,7 +15,7 @@
  * Layout format: { gen:'cn:g1', seed, cols, rows, placements:[{ entry, answer, row, col, dir:'across'|'down', number }] }. */
 var Engine = (function () {
   'use strict';
-  const VERSION = '1.0.0', GEN = 'cn:g1';
+  const VERSION = '1.1.0', GEN = 'cn:g1';
   const isInt = Number.isInteger, isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const put = (s, i, ch) => s.slice(0, i) + ch + s.slice(i + 1);
   const mk = (rng, seed) => (typeof rng === 'function' ? rng(seed) : rng.create(seed));
@@ -618,17 +620,21 @@ var Engine = (function () {
     else o.hints = s.hints + 1;
     return settle(s, o);
   }
-  const progress = (m, s) => m.cells.reduce((t, i) => t + (s.fill[i] === m.sol[i] ? 1 : 0), 0) / m.cells.length;
+  // No leak: visible progress counts letters FILLED, right or wrong alike. Nothing here counts right letters; right and
+  // wrong show only after Check, Hint or Reveal (the marks) and at the solve (state.done).
+  const progress = (m, s) => m.cells.reduce((t, i) => t + (s.fill[i] !== '.' ? 1 : 0), 0) / m.cells.length;
+  const letters = (m, s) => ({ filled: m.cells.filter((i) => s.fill[i] !== '.').length, total: m.cells.length });
   const outcome = (s) => (!s.done ? 'playing' : s.reveals ? 'revealed' : s.hints ? 'hinted' : 'clean');
-  // Story triggers this engine declares: start, unit (key = an answer), progress (0.25/0.5/0.75), mistake, hint, idle,
-  // solved, revealed. start and idle come from the page; events() reports the rest between two states.
+  // Story triggers this engine declares: start, unit (key = an answer; a word confirmed by Check, Hint or Reveal),
+  // progress (letters filled: 0.25/0.5/0.75), mistake, hint, idle, solved, revealed. start and idle come from the page;
+  // events() reports the rest between two states. Typing alone never fires unit, so a beat cannot leak a right word.
   const TRIGGERS = Object.freeze(['start', 'unit', 'progress', 'mistake', 'hint', 'idle', 'solved', 'revealed']);
   const units = (m) => m.entries.map((E) => E.answer);
   function events(m, a, b) {
     const out = [];
     if (!a || !b || a === b) return out;
-    const ok = (s, E) => E.cells.every((i) => s.fill[i] === s.sol[i]);
-    for (const E of m.entries) if (!ok(a, E) && ok(b, E)) out.push({ on: 'unit', key: E.answer });
+    const sure = (s, E) => E.cells.every((i) => s.mark[i] === 'c' || s.mark[i] === 'r' || s.mark[i] === 'g');
+    for (const E of m.entries) if (!sure(a, E) && sure(b, E)) out.push({ on: 'unit', key: E.answer });
     const pa = progress(m, a), pb = progress(m, b);
     for (const t of [0.25, 0.5, 0.75]) if (pa < t && pb >= t) out.push({ on: 'progress', key: String(t) });
     if (b.mistakes > a.mistakes) out.push({ on: 'mistake' });
@@ -743,15 +749,16 @@ var Engine = (function () {
   // Cells for Check / Reveal of the letter, word or grid at the cursor: apply(state, { type: 'check', cells: scope(...) }).
   const scope = (m, v, what) => (what === 'grid' ? m.cells.slice() : what === 'word' ? m.entries[entryAt(m, v)].cells.slice() : [v.cur]);
   // Hint ladder for the word at the cursor: wrong letters first route to Check; then one letter (a crossing cell first),
-  // then the whole word. -> { kind: 'check'|'fix'|'letter'|'word', k, cells } | null. hintAction(h) gives the history action.
+  // then the whole word. -> { kind: 'check'|'fix'|'letter'|'word', k, cells, n? } | null. hintAction(h) gives the history
+  // action; a 'check' hint's action IS the check of that word (text.hints.check says the letters are marked).
   function hint(m, s, v) {
     if (!s || s.done || s.assist === 'expert') return null;
     const cur = v && m.sol[v.cur] >= 'A' ? entryAt(m, v) : 0, wrong = m.cells.filter((i) => s.fill[i] !== '.' && s.fill[i] !== s.sol[i]);
     if (wrong.length) {
       const fresh = wrong.filter((i) => s.mark[i] !== 'x'), mine = fresh.find((i) => m.entries[cur].cells.includes(i));
       if (!fresh.length) return { kind: 'fix', k: m.acr[wrong[0]] >= 0 ? m.acr[wrong[0]] : m.dwn[wrong[0]], cells: wrong };
-      const i = mine == null ? fresh[0] : mine, k = mine != null ? cur : m.acr[i] >= 0 ? m.acr[i] : m.dwn[i];
-      return { kind: 'check', k, cells: m.entries[k].cells.slice(), n: fresh.length };
+      const i = mine == null ? fresh[0] : mine, k = mine != null ? cur : m.acr[i] >= 0 ? m.acr[i] : m.dwn[i], cells = m.entries[k].cells.slice();
+      return { kind: 'check', k, cells, n: cells.filter((c) => fresh.includes(c)).length }; // n: the marks this check adds, never a grid count
     }
     let k = cur;
     if (m.entries[k].cells.every((i) => s.fill[i] !== '.')) k = nextEntry(m, s, k, 1, true);
@@ -989,8 +996,8 @@ var Engine = (function () {
     if (!m) return fail('notCode');
     if (m[1] !== '1') return fail(+m[1] > 1 ? 'newer' : 'notCode');
     const vals = [];
-    for (const ch of text.slice(m.index + m[0].length)) {
-      if (/[\s\-\u2010-\u2015]/.test(ch)) continue;
+    for (const ch of text.slice(m.index + m[0].length)) { // skip spaces, line breaks, dashes, email quote marks (> ), soft
+      if (/[\s\-\u2010-\u2015>\u00ad\u200b-\u200d\u2060\ufeff]/.test(ch)) continue; // hyphens and zero-width characters
       if (vals.length > CAPS.body + 9) break;
       const v = /^[0-9a-z]$/i.test(ch) ? B32.indexOf(ch.toUpperCase().replace('O', '0').replace(/[IL]/, '1')) : -1;
       if (v < 0) break;
@@ -1099,11 +1106,16 @@ var Engine = (function () {
     }
     return props;
   }
-  const colours = { type: 'object', default: {}, check(v) {
+  // Colours as PZ.theme reads them (core 0.2): '#rgb', '#rrggbb', 'oklch(L C h)' (L 0-1 or a percentage) or [L, C, h].
+  const INPUTS = ['band', 'tile', 'ink', 'fill', 'glow'], LIKE = 'a colour like "#3a7bd5", "oklch(0.6 0.15 250)" or [0.6, 0.15, 250]';
+  const COL = /^(#([\da-f]{3}){1,2}|oklch\(\s*([01]|0?\.\d+|1\.0+|\d{1,3}(\.\d+)?%)\s+[\d.]+\s+[\d.]+(deg)?\s*\))$/i;
+  const colourBad = (x) => !(Array.isArray(x) ? x.length === 3 && x.every(Number.isFinite) : COL.test(x));
+  const colour = { type: 'any', check: (x) => (colourBad(x) ? 'must be ' + LIKE + '. It is ' + JSON.stringify(x) + '.' : undefined) };
+  const colours = { type: 'object', default: {}, check(v) { // one mode: the five inputs or PZ.theme.TOKENS names
     for (const [k, x] of Object.entries(v)) {
       const name = k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/(\D)(\d)/, '$1-$2'), T = typeof globalThis === 'object' && globalThis.PZ && globalThis.PZ.theme;
-      if (T && T.TOKENS && !T.TOKENS.includes(name)) return 'has "' + k + '", which is not a colour name this page uses (see PZ.theme.TOKENS).';
-      if (typeof x !== 'string' || !/^#([\da-f]{3}){1,2}$/i.test(x)) return 'has ' + k + ': ' + JSON.stringify(x) + '. Each colour must look like "#3a7bd5".';
+      if (!INPUTS.includes(k) && T && T.TOKENS && !T.TOKENS.includes(name)) return 'has "' + k + '", which is not a colour name this page uses (' + INPUTS.join(', ') + ' or PZ.theme.TOKENS).';
+      if (colourBad(x)) return 'has ' + k + ': ' + JSON.stringify(x) + '. Each colour must be ' + LIKE + '.';
     }
   } };
   const TEXT = textGroup('title board across down clueTag:num:dir weekly:n repeat status:done:total solved solvedHelp counter:letters:max');
@@ -1117,12 +1129,15 @@ var Engine = (function () {
       'island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word ' +
       'other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout') },
     gift: { type: 'object', required: true, props: textGroup('empty notCode tooLong incomplete typo newer invalid blocked layout from:name') },
+    page: { type: 'object', required: true, props: textGroup('wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 ' +
+      'checkGood howItWorks inline make open journal journalCount:n:total') },
   });
+  TEXT.page.props.make.max = TEXT.page.props.open.max = 18; // button labels
   for (const k of ['shell', 'input', 'save']) TEXT[k] = { type: 'object', default: {} };
   const SPEC = {
     lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
     text: { type: 'object', required: true, props: TEXT },
-    theme: { type: 'object', default: {}, props: {
+    theme: { type: 'object', default: {}, props: { band: colour, tile: colour, ink: colour, fill: colour, glow: colour,
       hue: { type: 'number', min: 0, max: 360 }, ground: { type: 'string', default: 'tint', enum: ['tint', 'white', 'field'] }, light: colours, dark: colours,
       radius: { type: 'int', default: 14, min: 0, max: 24 },
       font: { type: 'string', default: '', max: 120, pattern: '^[A-Za-z0-9 ,"\'-]*$', hint: 'font names separated by commas, such as "Georgia, serif"' } } },
@@ -1208,6 +1223,18 @@ var Engine = (function () {
       ok(24, 'Hint routes to Check when a letter is wrong', h && h.kind === 'check' && hintAction(h).type === 'check');
       const solved = m.cells.reduce((s, c) => apply(s, { type: 'letter', i: c, ch: m.sol[c] }) || s, s0);
       ok(17, 'typing the answer solves puzzle 0; Reveal is marked as help', isSolved(solved) && outcome(apply(s0, { type: 'reveal' })) === 'revealed');
+      // No leak: in 50 seeded part-filled states with one word checked, a right and a wrong letter typed into the same cell
+      // give the same progress, letters and events; only the solve itself (the last event) may differ.
+      const r = mk(R, 'cn:g1:noleak'), w = (c) => (m.sol[c] === 'Q' ? 'X' : 'Q'), put = (s, c, ch) => apply(s, { type: 'letter', i: c, ch }) || s;
+      const see = (s, x) => JSON.stringify([progress(m, x), letters(m, x), events(m, s, x).slice(0, x.done ? -1 : undefined)]);
+      let leaks = 0;
+      for (let t = 0; t < 50; t++) {
+        let s = m.cells.reduce((x, c) => { const u = r.next(); return u < 0.6 ? put(x, c, u < 0.35 ? m.sol[c] : w(c)) : x; }, s0);
+        s = apply(s, { type: 'check', cells: m.entries[r.int(m.entries.length)].cells }) || s;
+        const open = m.cells.filter((c) => !locked(s, c)), c = open[r.int(open.length || 1)];
+        if (c != null && see(s, put(s, c, m.sol[c])) !== see(s, put(s, c, w(c)))) leaks++;
+      }
+      ok(45, 'no leak: right and wrong letters give the same progress, letters and events until Check, Hint, Reveal or the solve', !leaks, leaks + '/50 differ');
     }
     let wk = 0, bad = '';
     const n = cfg.puzzles.length, first = rules.firstWeek || '2026-12-14';
@@ -1225,7 +1252,7 @@ var Engine = (function () {
     VERSION, GEN, LANES, CAPS, DEFAULTS, TRIGGERS, SPEC,
     fold, normAnswer, hash32, seedFor, checkEntries, counter, lanesFor,
     layout, layoutSteps, build, buildSteps, validateLayout, friendliness, numberGrid, render, digest, packLayout, unpackLayout, prepare,
-    model, start, apply, isSolved, progress, outcome, units, events, solution: (m) => m.sol,
+    model, start, apply, isSolved, progress, letters, outcome, units, events, solution: (m) => m.sol,
     entryAt, startView, input, keyIntent, softKey, textIntents, scope, hint, hintAction,
     weekly, clean, lint, sanitizeGift, encodeGift, decodeGift, encodeRaw, say, selfTest,
   });
