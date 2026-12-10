@@ -23,7 +23,7 @@ Studied 2026-12-10. Source: the user's private "Make your own" copy of "Deep Tim
 - **The picture is the whole screen; the chrome floats over it.**
   - Pills with radius 999 px, translucent dark surfaces (`rgba(14,16,19,.78)`) and 1 px hairlines at 13% of the ink colour.
   - Exactly one saturated element, the orange "Watch a canyon being cut" button (`#d9772b` with a 28 px orange glow) [obs: `shots/01-chrome-firstrun-1240.png`].
-- **Hierarchy comes from luminance, not size.** About 8 warm greys of one hue, from `#f6efdf` to `#8f8b80`, carry title, value, label and hint. Gold `#e9c98a` is kept for focus, live numbers and Undo.
+- **Hierarchy comes from luminance, not size.** Nine warm greys of one hue, from `#f6efdf` to `#8f8b80`, carry title, value, label and hint. Gold `#e9c98a` is kept for focus, live numbers and Undo.
 - **The time readout works like an instrument.**
   - A 40 px serif tabular "0" with the unit word "years" under it, then a rate line ("250,000 years a second").
   - When the device lags, the readout says so: "held at 3.2×" [code; layout obs].
@@ -109,7 +109,7 @@ Studied 2026-12-10. Source: the user's private "Make your own" copy of "Deep Tim
   - Side "curtains" showing the strata, and a cut plane that opens a cross-section.
   - Rain streaks as `LINES`, layered cloud sheets, lightning, a lava plume ray-march and bomb trails.
 - **Post-processing:**
-  - 4× MSAA.
+  - 4× MSAA through multisample renderbuffers on tiers 1–3, none at tier 0. The context itself is created with `antialias:false`.
   - Bloom: a 1/4-resolution bright pass, then a separable 9-tap blur.
   - A vignette `1-.32*pow(len*1.3,2.6)` and ±1% film grain.
   - An ACES-style tone curve (`(c*(2.51c+.03))/(c*(2.43c+.59)+.14)`), distance fog, and a radial sky gradient behind the land.
