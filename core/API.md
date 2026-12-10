@@ -289,7 +289,7 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 | `--pz-target` / `--pz-target-min` | `44px` / `24px` |
 | `--pz-gutter` | `16px` |
 
-**Board tokens** (input sets these on the board element): `--pz-cols` and `--pz-rows` (integers), and `--pz-cell`, the current cell size in px, kept up to date by a `ResizeObserver`.
+**Board tokens** (input sets these on the board element): `--pz-cols` and `--pz-rows` (integers), and `--pz-cell-size`, the current cell size in px, kept up to date by a `ResizeObserver`. (It was named `--pz-cell` in v0.1 of this file, which clashed with the `cell` colour token: inside the board the size would have replaced the cell fill.) Games may also set `--pz-gap` (default `2px`; `0px` in overlay mode) and `--pz-cell-max` (default `64px`, the largest cell).
 
 ### 2.8 Data attributes
 
@@ -905,17 +905,17 @@ PZ.input.grid(host: Element, opts) -> Grid
 | `drag` | `false` | `'paint'`: every entered cell, in order, gap-filled. `'path'`: 4-connected path with backtracking. |
 | `shiftPaint` | `true` when `drag` | Shift+Arrow paints, the keyboard equivalent of dragging |
 | `coords`, `coordStyle` | prefs or `'after'`, `'rc'` | `'before'`\|`'after'`\|`'none'`; `'rc'` ("row 3, column 2") or `'a1'` ("B3") |
-| `edge` | prefs or `'speech'` | at the edge: say "Edge", call `onCue('edge')`, or nothing |
+| `edge` | prefs or `'speech'` | `'speech'` \| `'sound'` \| `'none'`. At the edge: say "Edge", call `onCue('edge')`, or nothing. Only arrows and PageUp/PageDown cue; Home/End/Ctrl+Home/End at their target are silent |
 | `keys` | `DEFAULT_KEYS` | readout keys `{ readRow:'r', readCol:'c', readRegion:'g', status:'s', nextEmpty:'n', help:'?' }`. They work only while the grid has focus. A readout key that collides with `values` moves to Alt+key automatically. |
 | `pageRows` | `5` | rows moved by PageUp/PageDown |
-| `globalKeys` | `true` | arrows, Enter or Space pressed while focus is on `<body>` move focus into the grid and act; the frame doesn't scroll |
+| `globalKeys` | `true` | arrows, Home/End, PageUp/PageDown, Enter or Space (with or without Shift) pressed while focus is on `<body>` move focus into the grid and act; the frame doesn't scroll. Value keys are not taken. A board that is not rendered (hidden) takes nothing |
 | `onAction(r, c, name, value)` | — | returns an optional string to announce; otherwise the updated cell label is announced |
 | `onStrokeStart(r, c, name)` | — | return `false` to refuse the stroke |
-| `onStrokeCell(r, c)` / `onStrokeEnd(cells)` / `onStrokeCancel()` | — | `onStrokeEnd` returns an optional message |
+| `onStrokeCell(r, c, path?)` / `onStrokeEnd(cells)` / `onStrokeCancel()` | — | `'paint'`: each cell once per stroke, in order, the first cell included. `'path'`: called whenever the path changes (an extension or a step back), with a copy of the path as `path`; `onStrokeEnd` gets the final path. `onStrokeEnd` returns an optional message. Escape or `pointercancel` gives `onStrokeCancel` and "Stroke cancelled" |
 | `onCursor(r, c)` | — | cursor moved |
 | `onLayout({ width, height, cell, dpr })` | — | after each resize; in overlay mode the canvas is already resized when this runs |
 | `onCue(name)` | `PZ.feel.play` if present | `'edge'`, `'invalid'` |
-| `commands` | `{}` | `{ undo, redo, check, hint, status: () => string, region: (r, c) => string, help: () => string }` |
+| `commands` | `{}` | `{ undo, redo, check, hint, status: () => string, region: (r, c) => string, help: () => string }`. A string result is announced. For `undo`/`redo` any other result except `false` announces "Undone"/"Redone". Without `status`/`region` the readout says "Not available here"; without `help` it reads `helpText` |
 | `text` | — | overrides `PZ.input.TEXT` |
 
 | Grid member | meaning |
@@ -928,7 +928,7 @@ PZ.input.grid(host: Element, opts) -> Grid
 | `cellEl(r, c) -> Element` | |
 | `canvas`, `ctx()` | overlay mode only: the canvas, and a 2D context scaled to CSS px |
 | `act(name, value?)` | act at the cursor, for on-screen controls such as a number pad |
-| `command(name)` | run a command, as if its key was pressed |
+| `command(name)` | run a command, as if its key was pressed: `'undo'`, `'redo'`, `'check'`, `'hint'`, any other own key of `commands`, or a readout: `'row'`, `'col'`, `'region'`, `'status'`, `'next'`, `'prev'`, `'help'`. Anything else throws `RangeError` |
 | `setOption(name, value)` | `coords`, `coordStyle`, `edge`, `tap`, `drag`, `values`, `label` |
 | `resize(rows, cols)` | rebuild for a new size, keeping the cursor clamped |
 | `destroy()` | |
@@ -945,17 +945,19 @@ PZ.input.grid(host: Element, opts) -> Grid
 - Enter or Space is primary. Shift+Enter or Shift+Space is secondary.
 - Value keys enter values. Backspace and Delete clear.
 - Ctrl/Cmd+Z undoes. Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo.
-- Readout keys (`keys`) read a row, column, region or status, jump to the next empty cell, or open help.
-- Escape cancels a stroke.
+- Readout keys (`keys`) read a row, column, region or status, jump to the next empty cell (Shift: the previous one), or open help. The Alt+key form matches `ev.code` (`KeyR`, `Digit1`), so macOS Option characters still work.
+- Escape cancels a stroke and says "Stroke cancelled".
+- A Shift+Arrow stroke ends when Shift is released, focus leaves the grid, or another key is pressed.
 
 **Pointer:**
 - One `pointerdown` listener on the grid, with `setPointerCapture`.
 - Maths hit-testing: the board rect is cached per stroke, and a point in a gap counts as no cell.
 - `getCoalescedEvents` is used when present. Bresenham gap-fill between successive cells is always on.
 - Tap or drag: staying within 8 px and the same cell is a tap on `pointerup`. Leaving the cell starts a drag, when drag is enabled.
-- Long-press: 450 ms within the slop gives secondary, and the click that follows is swallowed.
-- Right-click: `contextmenu` is prevented, and the action is secondary.
-- `pointercancel` gives `onStrokeCancel`.
+- Taps act on `pointerup`, so the `click` that follows is swallowed: a `click` within 1 s of a pointer event on the grid is ignored.
+- Long-press: touch and pen only, 450 ms within the slop gives secondary.
+- Right-click (and macOS Ctrl+click): `contextmenu` is prevented, and the action is secondary. A `contextmenu` that a touch or pen press raises is ignored, judged by the pointer type of the last press rather than by time, so a right-click right after a tap still works.
+- `pointercancel` and `lostpointercapture` give `onStrokeCancel`.
 - A `click` with no pointer sequence before it is treated as a tap on that cell. That is how screen-reader double-taps and switch access arrive.
 - The cell from `pointerdown` is remembered, because capture retargets `click` to the grid.
 - The first `pointerdown` moves the roving focus there with `focus({ preventScroll: true })`.
@@ -971,14 +973,19 @@ PZ.input.pointer(el, opts) -> { destroy() }
         onTap(cell, ev), onLongPress(cell, ev), onDragStart(cell, ev), onDrag(cell, ev) /* per new cell */,
         onDragEnd(cells, ev), onCancel()
         longPressMs = 450, slopPx = 8, touchAction = 'pinch-zoom', rightClick = true
+  longPressMs 0 turns long-press off; touchAction null leaves el.style alone.
+  A right-click calls onLongPress(cell, ev) with ev.type 'contextmenu'. Callbacks that throw are logged, not rethrown.
 
 PZ.input.announce(text, priority = 'polite') -> void    uses the [data-pz-live] regions (creates them if missing);
-                                                         a repeat gets a trailing NBSP; a polite message clears after 5 s
-PZ.input.mirror(el | null) -> void                       also writes every announcement into el (a visible status line)
+                                                         a repeat gets a trailing NBSP; a polite message clears after 5 s;
+                                                         priority other than 'polite'|'assertive' throws RangeError
+PZ.input.mirror(el | null) -> void                       also writes every announcement into el (a visible status line);
+                                                         sets aria-hidden="true" on el so it is not read twice
 
 PZ.input.keyIntent(ev: {key, ctrlKey, metaKey, shiftKey, altKey}, { values, keys }) ->
     { type: 'move', to: 'up'|'down'|'left'|'right'|'home'|'end'|'first'|'last'|'pageUp'|'pageDown', paint: bool }
-  | { type: 'act', name: 'primary'|'secondary'|'value'|'clear', value } | { type: 'command', name } | { type: 'read', what } | null
+  | { type: 'act', name: 'primary'|'secondary'|'value'|'clear', value } | { type: 'command', name: 'undo'|'redo' }
+  | { type: 'read', what: 'row'|'col'|'region'|'status'|'next'|'prev'|'help' } | null
 PZ.input.moveCursor({r, c}, to, { rows, cols, pageRows }) -> { r, c, edge: bool }
 PZ.input.coordText(r, c, style = 'rc') -> 'row 3, column 2' | 'B3'
 PZ.input.cellLabel(view, r, c, { coords = 'after', coordStyle = 'rc', text }?) -> string
@@ -992,9 +999,11 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 **Injected CSS** (`@layer pz`):
 - `.pz-sr` (visually hidden)
 - `.pz-grid`: CSS grid of `repeat(var(--pz-cols), 1fr)` with `aspect-ratio: var(--pz-cols) / var(--pz-rows)`
-- cell states, as in §2.12
-- the focus ring
-- overlay mode: transparent cells; the outline stays visible
+- cell states, as in §2.12. `is-bad` is not colour alone: dashed border, underline and a corner mark. `is-marked` falls back to `CanvasText`.
+- the focus ring (`:focus-visible`, solid) and the cursor (`is-current`, dashed)
+- sizing tokens from §2.7: `--pz-cell-size` (set by layout), `--pz-gap`, `--pz-cell-max`; every `var(--pz-*)` has a system-colour fallback
+- overlay mode: transparent cells and gap 0, so cell (r, c) is at (c × cell, r × cell) on the canvas; the outline stays visible
+- `forced-colors` and `prefers-reduced-motion` rules
 
 **Events.** The callbacks above.
 
@@ -1005,6 +1014,8 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 - No pointer events at all: click and keyboard only.
 
 **Cut first if over budget:** `coordStyle: 'a1'`, `scan`-style `nextEmpty` readout, `PageUp`/`PageDown`.
+
+**Measured size (2026-12-10):** about 35 KB unminified, against the 14 KB budget and the 16.1 KB hard limit in §4. Rough split: header comment 1.5 KB; setup and `TEXT` 2.4; `keyIntent` and `moveCursor` 2.9; labels and `lineSummary` 1.8; `cellsOnLine` and `extendPath` 1.4; `helpText` 1.1; announcer 1.3; CSS 3.2; `pointer()` 4.0; `grid()` about 15. The three cuts above save about 1.5 KB. Reaching 16 KB would also mean dropping overlay mode, path drag, Shift+Arrow painting and the readout keys, each of which a test covers. That is a budget decision, not an implementation one, so the module ships whole for now.
 
 ---
 
@@ -1034,23 +1045,32 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 PZ.feel.init({ prefs, sounds }?) -> void
 ```
 
-Connects the prefs (`sound`, `volume`, `haptics`, `motion`). Installs one-time unlock listeners on `pointerup`, `keydown` and `click` (capture, passive), which create and resume the `AudioContext`. Touch `pointerdown` is not a user activation, so it is not used. `sounds` adds or overrides recipes.
+Connects the prefs (`sound`, `volume`, `haptics`, `motion`). Installs unlock listeners once, on `pointerup`, `keydown` and `click` (capture, passive), which create and resume the `AudioContext`. They stay installed, so an `interrupted` context (iOS, after a call) resumes on the next gesture; they do nothing while it runs or while `prefs.sound` is off. Turning `sound` on through the prefs (a settings click) creates the context inside that click. Touch `pointerdown` is not a user activation, so it is not used. `sounds` adds or overrides recipes. Calling `init` again replaces the prefs (and their subscription) and adds sounds.
 
 ```
 PZ.feel.play(name, opts?) -> bool        true if scheduled. Built-ins:
   'tap' | 'place' {step} (pentatonic, rises with step) | 'remove' | 'undo' {redo} | 'error' | 'hint'
-  | 'line' (row/region done) | 'solve' (win arpeggio) | 'edge'
+  | 'line' {step} (row/region done) | 'solve' (win arpeggio) | 'edge'
+  opts.delay (ms, default 0) schedules the sound that much later on the audio clock; other opts reach the recipe.
+  An unknown name throws RangeError (a programmer error, §2.5), even while muted or locked.
 PZ.feel.sound -> {
-  unlock() -> Promise<state>, state() -> 'locked'|'running'|'suspended'|'unavailable'|'muted',
-  define(name, recipe), names() -> string[]
+  unlock() -> Promise<state>     call from a click; settles within 300 ms even if the browser never resumes
+  state() -> 'unavailable' (no AudioContext, or its constructor threw) | 'muted' (prefs.sound off)
+           | 'locked' (no gesture yet) | 'running' | 'suspended' (also 'interrupted'), checked in that order
+  define(name, recipe)           name matches /^[a-z][\w-]*$/i; may override a built-in; TypeError otherwise
+  names() -> string[]            built-ins first, then defined sounds
 }
-  recipe(a, opts): a = { t, tone(freqHz, ms, { type, gain, attack, glide }), noise(ms, { gain, filter }) }
+  recipe(a, opts): a = { t, tone(freqHz, ms, o), noise(ms, o) }      all times in ms; a.t is the start (audio clock, s)
+    tone  o: { type = 'sine', gain = 0.15 (voice peak), attack = 4, glide (target Hz, reached at ms/2), delay = 0 }
+    noise o: { gain = 0.15, filter = 'bandpass', freq = 3000, q = 1, attack = 1, delay = 0 }   (deterministic noise buffer)
+    ms is the decay after the attack. A recipe that throws makes play() return false and logs a warning.
 ```
 
 **Rules:**
-- No sound is queued before unlock. The exception is a gesture-started resume that is still pending (the Safari first tap): sounds are scheduled at the resume time.
-- Same-sound gap of 35 ms, at most 12 voices, all through a compressor master.
-- Gain is `prefs.volume × 0.9` at most.
+- No sound is queued before unlock. The exception is a gesture-started resume that is still pending (the Safari first tap): sounds are scheduled at the resume time. "Gesture-started" means `navigator.userActivation.isActive` (where the browser has it), and the window lasts 1 s, so a resume that never lands can't pile sounds up.
+- Same-sound gap of 35 ms, at most 12 voices, all through a compressor master (threshold −18 dB, ratio 4).
+- Master gain is `volume² × 0.9` (a perceptual taper), so at most 0.9; volume 0, a muted pref or a hidden page make `play` return `false`.
+- Non-melodic built-ins (`tap`, `place`, `remove`, `error`, `edge`) get ±12 cents of variation from an internal LCG, never `Math.random`.
 - Ramps never reach 0; the floor is 1e-4.
 - Every node is stopped and disconnected after use.
 
@@ -1058,31 +1078,42 @@ PZ.feel.sound -> {
 PZ.feel.haptic(pattern = 10) -> bool     only when prefs.haptics and navigator.vibrate exist; try/catch; the result is not proof
 PZ.feel.MOTION = { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winPanel: 700 }
 PZ.feel.EASE   = { out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' }
-PZ.feel.reduced() -> bool                PZ.theme.reducedMotion() if present, else prefs.motion + matchMedia
-PZ.feel.motion(kind) -> { ms, easing, kind }      reduced: ms 0, and kind 'flash' instead of 'shake'
+PZ.feel.reduced() -> bool                prefs.motion 'reduce'/'full' wins; on 'auto', PZ.theme.reducedMotion() if present, else matchMedia
+PZ.feel.motion(kind) -> { ms, easing, kind }      kind: a MOTION key, or 'shake' (= 'error', which reports kind 'shake');
+                                         reduced: ms 0, easing 'linear', and kind 'flash' instead of 'shake'; unknown kind: RangeError
 PZ.feel.pop(el) -> Animation|null        place: scale 1 → 1.08 → 1, back ease
-PZ.feel.shake(el, { px = 6, ms = 300 }?) -> Animation|null     reduced: a colour flash via class is-flash, returns null
+PZ.feel.shake(el, { px = 6, ms = 300 }?) -> Animation|null     reduced: a colour flash via class is-flash for ms, returns null;
+                                         injects once: @layer pz { .is-flash { box-shadow: inset 0 0 0 3px var(--pz-bad, CanvasText) } }
 PZ.feel.pulse(el, { ms = 350 }?) -> Animation|null             line or region done
 PZ.feel.flip(elements) -> { play(ms = 180) -> Promise }        FLIP: measure, let the game move the DOM, animate from old positions
 PZ.feel.rippleDelays(rows, cols, from: {r, c}, { metric = 'chebyshev'|'manhattan'|'euclid', stepMs = 45, maxTotalMs = 900 }?) -> number[][]   pure
-PZ.feel.ripple(getEl(r, c), { rows, cols, from, keyframes? }) -> Promise     resolves at once when reduced
-PZ.feel.celebrate({ at: Element|{x, y}, colors, count = 80, ms = 1200, seed = 1 }?) -> Promise
-    confetti on its own fixed <canvas aria-hidden="true" style="pointer-events:none">, removed afterwards;
-    skipped when reduced; Park–Miller LCG, no Math.random; colours default to theme pieces
+    from defaults to the centre cell and may lie off the board; bad rows/cols/from: TypeError; unknown metric: RangeError
+PZ.feel.ripple(getEl(r, c), { rows, cols, from, keyframes? }) -> Promise     each cell: 320 ms pop at its delay;
+    resolves when all finish, or at once when reduced; a getEl that throws or returns null skips that cell
+PZ.feel.burst(count = 80, seed = 1) -> [{ vx, vy, spin, w, h, c }]     pure confetti particles (px/s, rad/s, px, colour index);
+    Park–Miller LCG with + − × only, so identical in node and every browser; at most 500
+PZ.feel.celebrate({ at: Element|{x, y}, colors, count = 80, ms = 1200, seed = 1 }?) -> Promise<bool>
+    confetti from burst() on its own fixed <canvas aria-hidden="true" style="pointer-events:none">, removed afterwards
+    (a timeout cleans up even when rAF stops in a hidden frame); resolves true, or false when skipped (reduced motion,
+    no document or canvas); colours default to theme pieces, else Okabe–Ito; at defaults to the upper middle of the viewport
 PZ.feel.win({ cellEl, rows, cols, from, colors }?) -> Promise
-    the standard sequence: settle 150 ms, then ripple (≤ 900 ms) + 'solve' + haptic(…);
-    resolves at ~700 ms (call shell.win then); celebrate() finishes behind the dialog.
-    Reduced: no ripple or confetti; sound still plays if on; resolves at 150 ms.
+    the standard sequence: 'solve' scheduled at once to sound after the 150 ms settle; at the settle, haptic([15, 60, 15, 60, 30]),
+    ripple from `from` (≤ 900 ms) and celebrate() from that cell; resolves at ~700 ms (call shell.win then);
+    the ripple and confetti finish behind the dialog. cellEl is optional; with it, rows and cols are required (TypeError now).
+    Reduced: no ripple or confetti; sound and haptic still run if on; resolves at 150 ms.
 ```
 
 Games must not call `win` after Solve or Reveal. In that case they call `shell.win({ revealed: true })`, which shows a plain summary.
 
 ```
 PZ.feel.timer({ now = () => performance.now(), idleMs = 60000 }?) -> Timer
-  start(), pause(), resume(), input() (activity; resumes an idle pause), complete() -> ms, elapsed() -> ms,
+  start(), pause(), resume(), input() (activity; starts or resumes any pause), complete() -> ms, elapsed() -> ms,
   running, completed, toJSON() -> { ms, completed }, restore(json | null)
-  pauses on visibilitychange to hidden and after idleMs without input(), so time away isn't counted
-PZ.feel.formatTime(ms, { long = false }?) -> '4:07' | '4 minutes 7 seconds'     long form is for screen readers
+  pauses on visibilitychange to hidden (and resumes on visible if it was running) and after idleMs without input(),
+  so time away isn't counted: time more than idleMs after the last input is never counted (worked out lazily, no
+  timers). complete() freezes the time for good; restore() leaves it paused until start() or input(); bad JSON gives 0.
+PZ.feel.formatTime(ms, { long = false }?) -> '4:07' | '1:02:05' | '4 minutes 7 seconds'     long form is for screen readers;
+  zero units are left out ('1 hour 5 seconds', '0 seconds'); negative or non-finite ms count as 0
 ```
 
 **Degrades.**

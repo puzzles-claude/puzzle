@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PZ.input fixture</title>
+<!-- Test fixture for core/src/input.js (core/test/input.browser.js). The test calls __fx.build(opts) to make a board in
+     #host; every callback the board makes is logged in __fx.log. A tall spacer below the board lets the test see whether
+     arrow keys or Space scroll the page. A game that toggles a cell value stands in for a real engine. -->
+<style>
+  html, body { margin: 0; }
+  body { font: 16px/1.4 system-ui, sans-serif; background: var(--pz-bg, Canvas); color: var(--pz-ink, CanvasText); color-scheme: light dark; }
+  [data-theme=light] body { color-scheme: light; }
+  [data-theme=dark] body { color-scheme: dark; }
+  main { padding: 16px; max-width: 40rem; margin: 0 auto; box-sizing: border-box; }
+  h1 { font-size: 1.25rem; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  .spacer { height: 3000px; }
+  #outside { min-height: 44px; min-width: 44px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Input fixture</h1>
+  <p id="rules">Tap a cell to toggle it. Long-press or right-click marks it.</p>
+  <button type="button" id="outside">Outside</button>
+  <div id="host"></div>
+  <p id="status"></p>
+  <div class="spacer" aria-hidden="true"></div>
+</main>
+<div class="pz-sr" data-pz-live="polite" aria-live="polite" aria-atomic="true"></div>
+<div class="pz-sr" data-pz-live="assertive" aria-live="assertive" aria-atomic="true"></div>
+<script src="../../src/input.js"></script>
+<script>
+  'use strict';
+  // Board state: 0 empty, 1 filled, 2 marked; values typed with keys go into vals.
+  const fx = window.__fx = { log: [], grid: null, state: null, vals: null, givens: {} };
+  const push = (e) => { fx.log.push(e); };
+  fx.build = function (opts) {
+    opts = opts || {};
+    if (fx.grid) fx.grid.destroy();
+    const rows = opts.rows || 6, cols = opts.cols || 6;
+    fx.state = Array.from({ length: rows }, () => new Array(cols).fill(0));
+    fx.vals = Array.from({ length: rows }, () => new Array(cols).fill(''));
+    fx.givens = opts.givens || {};
+    const view = (r, c) => {
+      const g = fx.givens[r + ',' + c], s = fx.state[r] && fx.state[r][c];
+      const text = g || (fx.vals[r] && fx.vals[r][c]) || (s === 2 ? '×' : '');
+      return { text, spoken: g || (fx.vals[r] && fx.vals[r][c]) || (s === 2 ? 'marked' : undefined), given: !!g, filled: s === 1, marked: s === 2,
+        bad: !!(opts.bad && opts.bad[r + ',' + c]), short: s === 1 ? 'filled' : undefined, region: (r < rows / 2 ? 1 : 2) };
+    };
+    const o = Object.assign({
+      rows, cols, label: 'Test board', describedBy: 'rules', values: ['1', '2', '3', '4'],
+      cell: view,
+      onAction: (r, c, name, value) => {
+        push(['action', r, c, name, value === undefined ? null : value]);
+        fx.activation = !!(navigator.userActivation && navigator.userActivation.isActive); // can feel.play() start audio here?
+        if (fx.givens[r + ',' + c]) return 'That cell is given';
+        if (name === 'primary') fx.state[r][c] = fx.state[r][c] === 1 ? 0 : 1;
+        else if (name === 'secondary') fx.state[r][c] = fx.state[r][c] === 2 ? 0 : 2;
+        else if (name === 'value') fx.vals[r][c] = value;
+        else if (name === 'clear') { fx.vals[r][c] = ''; fx.state[r][c] = 0; }
+      },
+      onStrokeStart: (r, c, name) => { push(['start', r, c, name]); fx.snapshot = fx.state.map((x) => x.slice()); },
+      onStrokeCell: (r, c, path) => { push(['cell', r, c, path ? path.length : null]); fx.state[r][c] = 1; },
+      onStrokeEnd: (cells) => { push(['end', cells.map((p) => p.r + ',' + p.c).join(' ')]); return 'Painted ' + cells.length; },
+      onStrokeCancel: () => { push(['cancel']); fx.state = fx.snapshot; },
+      onCursor: (r, c) => push(['cursor', r, c]),
+      onLayout: (l) => { fx.layout = l; push(['layout', Math.round(l.cell)]); },
+      onCue: (name) => push(['cue', name]),
+      commands: {
+        undo: () => { push(['undo']); },
+        status: () => 'Status: ' + fx.state.flat().filter((v) => v === 1).length + ' filled',
+        region: (r, c) => 'Region ' + (r < rows / 2 ? 1 : 2),
+      },
+    }, opts.grid || {});
+    if (opts.drag) o.drag = opts.drag;
+    fx.grid = PZ.input.grid(document.getElementById('host'), o);
+    PZ.input.mirror(document.getElementById('status'));
+    return true;
+  };
+  fx.events = [];
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'contextmenu']) {
+    document.addEventListener(t, (e) => fx.events.push(t + ':' + (e.pointerType || '')), true);
+  }
+  fx.ready = true;
+</script>
+</body>
+</html>
