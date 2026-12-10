@@ -133,8 +133,8 @@ const NBSP = ' ';
       await page.keyboard.press('End'); assert.deepEqual(await active(page), [0, 5]);
       await page.keyboard.press('Control+End'); assert.deepEqual(await active(page), [5, 5]);
       await page.keyboard.press('Control+Home'); assert.deepEqual(await active(page), [0, 0]);
-      await page.keyboard.press('PageDown'); assert.deepEqual(await active(page), [5, 0]);
-      await page.keyboard.press('PageUp'); assert.deepEqual(await active(page), [0, 0]);
+      await page.keyboard.press('PageDown'); assert.deepEqual(await active(page), [0, 0], 'PageUp/PageDown were cut in 0.2: the cursor stays');
+      await page.evaluate(() => window.scrollTo(0, 0));
       const stops = await page.evaluate(() => [...document.querySelectorAll('[role=gridcell]')].filter((c) => c.tabIndex === 0).length);
       assert.equal(stops, 1);
       const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, s.outlineWidth, document.activeElement.matches(':focus-visible')]; });
@@ -425,13 +425,14 @@ const NBSP = ' ';
         const out = { same: g.cellEl(2, 2) === el, focus: document.activeElement === el, label: el.getAttribute('aria-label'),
           untouched: other.getAttribute('aria-label') };
         g.refresh(); out.all = other.getAttribute('aria-label');
-        g.setOption('coordStyle', 'a1'); g.setOption('coords', 'before'); out.a1 = el.getAttribute('aria-label');
+        try { g.setOption('coordStyle', 'a1'); } catch (e) { out.style = e.name; } // cut in 0.2
+        g.setOption('coords', 'before'); out.before = el.getAttribute('aria-label');
         g.setOption('label', 'Renamed'); out.name = g.el.getAttribute('aria-label');
         try { g.setOption('rows', 3); } catch (e) { out.bad = e.name; }
         return out;
       });
       assert.deepEqual(r, { same: true, focus: true, label: 'filled, row 3, column 3', untouched: 'blank, row 1, column 1', all: 'filled, row 1, column 1',
-        a1: 'C3, filled', name: 'Renamed', bad: 'RangeError' });
+        style: 'RangeError', before: 'row 3, column 3, filled', name: 'Renamed', bad: 'RangeError' });
       // prefs bus: coords read from prefs, re-labelled when the pref changes; a throwing prefs.get falls back to defaults
       const p = await page.evaluate(() => {
         const subs = []; let coords = 'none';

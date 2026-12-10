@@ -1,8 +1,9 @@
 // timeout 60 node --test core/test/build.test.js
 // core/build.js: the comment scanner (edge cases, and acorn as an oracle when it is installed), the inline build
 // (headers and /*! kept, in-body comments gone, same exports), the size gates and the pre-release ratchet, the static
-// checks (each must fire on a planted fault: negative controls), the bundle (banner, hash, load order, first copy wins)
-// and the CLI (--check, --only, --date, the .js, .inline.js and .inline.html outputs).
+// checks (each must fire on a planted fault: negative controls), the bundle (banner, hash, load order, first copy wins),
+// the optional story block (its own banner, hash, gate and outputs; loads alone or after the core) and the CLI
+// (--check, --only, --date, the .js, .inline.js and .inline.html outputs).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,6 +15,7 @@ const { execFileSync } = require('node:child_process');
 const B = require('../build.js');
 
 const CORE = path.join(__dirname, '..'), BUILD = path.join(CORE, 'build.js');
+const ALL = B.MODULES.map((m) => ({ id: m.id })).concat({ id: B.STORY.id }); // every source module: the core's and the story block's
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pz-build-test-'));
 const run = (...args) => {
   try { return { code: 0, out: execFileSync(process.execPath, [BUILD, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }) }; }
@@ -38,14 +40,14 @@ test('stripComments blanks comments only, keeps length and newlines', () => {
 });
 
 test('stripComments output of every core module still parses', () => {
-  for (const m of B.MODULES) {
+  for (const m of ALL) {
     const src = fs.readFileSync(path.join(CORE, 'src', m.id + '.js'), 'utf8');
     assert.doesNotThrow(() => new vm.Script(B.stripComments(src)), m.id);
   }
 });
 
 test('every real module passes checkModule', () => {
-  for (const m of B.MODULES) {
+  for (const m of ALL) {
     const r = B.checkModule(m.id, path.join(CORE, 'src', m.id + '.js'));
     assert.deepEqual(r.fails, [], m.id);
   }
@@ -98,6 +100,10 @@ test('CLI: --check passes and writes nothing; --only adds input to shell; --date
   assert.equal(bad.code, 2);
   assert.match(bad.out, /unknown module nope/);
   assert.equal(run('--date', 'today').code, 2);
+  const st = run('--only', 'story');
+  assert.equal(st.code, 2);
+  assert.match(st.out, /unknown module story .*the story is its own block, dist\/pz-story\.\*/);
+  assert.match(run('--check').out, /^story +[\w.-]+ +\d+ +\d+ +optional story block [\d.]+ KiB \(warn > 20\.0 KiB, fail > 24\.0 KiB;/m, 'the story block has its own line and gate');
   // a subset build goes to its own file and pulls in input for shell
   const sub = run('--only', 'shell', '--date', '2026-12-10');
   assert.equal(sub.code, 0, sub.out);
@@ -140,7 +146,7 @@ test('scanComments: regex or division after ++, ), ], keywords and blocks; templ
 test('acorn as an oracle: the same comments, tokens and line breaks in every module (skipped without acorn)', (t) => {
   let acorn;
   try { acorn = require('/opt/node-tools/node_modules/acorn'); } catch (e) { try { acorn = require('acorn'); } catch (e2) { return t.skip('acorn not installed'); } }
-  for (const m of B.MODULES) {
+  for (const m of ALL) {
     const src = fs.readFileSync(path.join(CORE, 'src', m.id + '.js'), 'utf8'), want = [];
     acorn.parse(src, { ecmaVersion: 'latest', onComment: (block, text, start, end) => want.push([start, end]) });
     assert.deepEqual(B.scanComments(src), want, m.id + ': comment ranges');
@@ -149,7 +155,7 @@ test('acorn as an oracle: the same comments, tokens and line breaks in every mod
   }
 });
 test('stripInline: header and /*! kept, every other comment gone, no comment-only lines, still loads', () => {
-  for (const m of B.MODULES) {
+  for (const m of ALL) {
     const src = fs.readFileSync(path.join(CORE, 'src', m.id + '.js'), 'utf8'), out = B.stripInline(src);
     const head = src.slice(0, src.indexOf('*/') + 2);
     assert.ok(out.startsWith(head), m.id + ': header kept byte for byte');
@@ -175,4 +181,55 @@ test('inline and full builds: identical export shape; sizes measured like check 
   assert.equal(B.isPre('0.2.0-pre'), true);
   assert.equal(B.isPre('0.2.0'), false);
   assert.ok(sz.total <= B.GATE.preCeiling, 'never past the ratchet');
+  assert.ok(B.GATE.preCeiling <= 172 * 1024, 'the ratchet only goes down (191 KiB, then 172 KiB after options A and C)');
+  assert.ok(!sz.modules.some((m) => m.id === 'story'), 'PZ.story is not in the core block');
+});
+
+test('the optional story block: own banner and hash, no coreVersion, same exports inline, its own gate, loads alone or after the core', () => {
+  const r = B.checkModule(B.STORY.id, path.join(CORE, 'src', B.STORY.id + '.js'));
+  assert.deepEqual(r.fails, []);
+  const full = B.bundle([B.STORY.id], [r], 'dev', { story: true }), inl = B.bundle([B.STORY.id], [r], 'dev', { story: true, inline: true });
+  const dated = B.bundle([B.STORY.id], [r], '2026-12-10', { story: true });
+  assert.match(full.text, /^\/\*! == STORY pz-story [\w.-]+ sha256:[0-9a-f]{16} == Shared @puzzle story code\. Do not edit; to upgrade, replace this whole block\./);
+  assert.match(inl.text, /^\/\*! == STORY pz-story [\w.-]+ inline sha256:[0-9a-f]{16} == /);
+  assert.match(full.text, /right after <script id="pz-core">/);
+  assert.match(full.text, /\/\* == END STORY == \*\/\n$/);
+  assert.ok(!full.text.includes('END CORE') && !full.body.includes('coreVersion ='), 'no core end mark and no coreVersion line');
+  assert.equal(full.sha, dated.sha, 'the date does not change the hash');
+  assert.equal(full.sha, require('node:crypto').createHash('sha256').update(full.body).digest('hex').slice(0, 16), 'the hash covers the body');
+  assert.deepEqual(B.exportShape(inl.text), B.exportShape(full.text));
+  const sz = B.blockSizes(inl.text);
+  assert.deepEqual(sz.modules.map((m) => m.id), ['story']);
+  assert.deepEqual([B.STORY_GATE.warn, B.STORY_GATE.fail], [20 * 1024, 24 * 1024]);
+  assert.ok(sz.total <= B.STORY_GATE.fail, 'the story block is under its 24 KiB gate');
+  // alone: PZ.story and nothing else; after the core: the core is unchanged and config.check hands the story over
+  const quiet = { console: { log() {}, warn() {}, error() {} } };
+  const alone = vm.createContext({ ...quiet });
+  vm.runInContext(inl.text, alone);
+  assert.equal(vm.runInContext('Object.keys(PZ).join()', alone), 'story');
+  const ids = B.MODULES.map((m) => m.id), core = B.bundle(ids, ids.map((id) => ({ id, version: '9.9.9' })), 'dev', { inline: true });
+  const both = vm.createContext({ ...quiet });
+  vm.runInContext(core.text, both);
+  const v = vm.runInContext('PZ.coreVersion', both);
+  assert.equal(vm.runInContext('PZ.config.check({ story: { mode: "loud" } }, { story: {} }).story', both), undefined, 'core alone: the story is not checked');
+  vm.runInContext(inl.text, both);
+  vm.runInContext(inl.text, both); // pasted twice: the first copy wins
+  assert.equal(vm.runInContext('PZ.coreVersion', both), v);
+  assert.equal(vm.runInContext('Object.keys(PZ).filter((k) => k !== "coreVersion").join()', both), ids.concat('story').join());
+  assert.match(vm.runInContext('PZ.config.check({ story: { mode: "loud" } }, { story: {} }).story.errors[0]', both), /^CONFIG\.story\.mode is "loud"\. Fix: use "full", "short" or "off"\.$/);
+});
+
+test('dist holds both blocks as the CLI wrote them: pz-core.* and pz-story.*, banners verified', () => {
+  const sha = (t, re) => { const m = re.exec(t); return m && m[1]; };
+  const body = (t, end) => t.slice(t.indexOf('\n', t.indexOf('*/')) + 1, t.lastIndexOf(end));
+  const h = (s) => require('node:crypto').createHash('sha256').update(s).digest('hex').slice(0, 16);
+  for (const [name, re, end] of [['pz-core', /== CORE pz-core [\w.-]+ inline sha256:([0-9a-f]{16}) ==/, '/* == END CORE == */'], ['pz-story', /== STORY pz-story [\w.-]+ inline sha256:([0-9a-f]{16}) ==/, '/* == END STORY == */']]) {
+    const f = path.join(CORE, 'dist', name + '.inline.js');
+    if (!fs.existsSync(f)) continue; // a fresh checkout before the first build
+    const t = fs.readFileSync(f, 'utf8');
+    assert.equal(sha(t, re), h(body(t, end)), name + ': the banner hash is the body hash');
+    const html = fs.readFileSync(path.join(CORE, 'dist', name + '.inline.html'), 'utf8');
+    assert.ok(html.includes('<script id="' + name + '">\n' + t), name + '.inline.html holds the inline build in <script id="' + name + '">');
+    assert.ok(fs.existsSync(path.join(CORE, 'dist', name + '.js')), name + '.js (full comments) is there too');
+  }
 });

@@ -5,7 +5,9 @@
 // switch, a hint, a full solve by clicks, the win panel and Copy result, then a reload. It opens settings, help and
 // New puzzle (a random board made in a Worker must equal the main-thread board), checks the layout at 360, 768 and
 // 1240 px, light and dark, the CSS layer rule, axe (WCAG 2.2 AA), and the three failure paths: a bad CONFIG value,
-// a CONFIG syntax error, and a page whose core is missing. Any console error or page error fails the check.
+// a CONFIG syntax error, and a page whose core is missing. The story variant (core/demo/story.html: the same game plus
+// CONFIG.story and the optional pz-story block) plays its cards and notes, and its Story setting lowers the story to
+// short; index.html, with no story block, has no PZ.story and no Story row. Any console error or page error fails.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -14,6 +16,7 @@ const { chromium } = require('playwright');
 
 const CORE = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(CORE, 'demo', 'index.html'), 'utf8');
+const STORY_HTML = fs.readFileSync(path.join(CORE, 'demo', 'story.html'), 'utf8');
 const AXE = path.join(CORE, '..', 'probes', 'qa-harness', 'node_modules', 'axe-core', 'axe.min.js');
 const axeSrc = fs.existsSync(AXE) ? fs.readFileSync(AXE, 'utf8') : null;
 const URL = 'https://pz.test/';
@@ -278,6 +281,55 @@ async function solve(page) {
       assert.equal(m.state, 'error'); assert.equal(m.role, 'alert');
       assert.match(m.text, /^This puzzle couldn't start\. line \d+: (Uncaught )?ReferenceError: (PZ|Engine) is not defined/);
       await page.done();
+    });
+
+    await check('the optional story block: index.html has no PZ.story and no Story row; story.html plays a start card, a progress note and the ending before the win panel; Short lowers it', async () => {
+      const bare = await open();
+      assert.equal(await bare.evaluate(() => typeof PZ.story), 'undefined', 'no pz-story block, no PZ.story');
+      await bare.click('[data-pz-action=settings]');
+      await bare.waitForSelector('dialog[data-pz-dialog=settings][open]');
+      assert.equal(await bare.locator('dialog[data-pz-dialog=settings] legend:has-text("Story")').count(), 0, 'no Story row without the block');
+      await bare.keyboard.press('Escape');
+      await bare.done();
+
+      const context = await browser.newContext({ viewport: { width: 360, height: 760 } });
+      const page = await open({ html: STORY_HTML, ctx: context });
+      await page.waitForSelector('dialog[data-pz-dialog=custom][open]', { timeout: 5000 });
+      const card = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return { h: d.querySelector('h2').textContent, text: d.textContent, focus: document.activeElement.textContent }; });
+      assert.equal(card.h, 'Ada, the lamp keeper', 'the card is named by the cast');
+      assert.match(card.text, /Every evening one small boat answers my lamp/);
+      assert.equal(card.focus, 'Continue');
+      const q = await qa(page);
+      assert.match(q.puzzleId, /^shade-count:g1:5:l:sailboat$/, 'a story starts at its first level');
+      assert.deepEqual([q.errors, q.warnings], [[], []]);
+      assert.match(await page.evaluate(() => PZ.story.version), /^\d+\.\d+\.\d+/);
+      await axe(page, 'story card');
+      await page.click('dialog[data-pz-dialog=custom] button:has-text("Continue")');
+      await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+      await page.click('[data-pz-action=settings]');
+      await page.waitForSelector('dialog[data-pz-dialog=settings][open]');
+      assert.equal(await page.locator('dialog[data-pz-dialog=settings] legend:has-text("Story")').count(), 1, 'the Story row is back with the block');
+      await page.keyboard.press('Escape');
+      await solve(page);
+      await page.waitForSelector('dialog[data-pz-dialog=custom][open]', { timeout: 5000 });
+      assert.match(await page.$eval('dialog[data-pz-dialog=custom]', (d) => d.textContent), /A sail, leaning into the wind/, 'the ending card');
+      assert.equal(await page.locator('dialog[data-pz-dialog=win]').count(), 0, 'the win panel waits for the ending');
+      await page.click('dialog[data-pz-dialog=custom] button:has-text("Continue")');
+      await page.waitForSelector('dialog[data-pz-dialog=win][open]', { timeout: 5000 });
+      const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('pz.shade-count.story')).seen.sailboat);
+      assert.deepEqual(seen, ['late-boat', 'late-half', 'late-home'], 'start, the progress note and the ending were each shown once');
+      await page.keyboard.press('Escape');
+      // Settings, Story: Short. The next level opens with its hook as a note (no card) and a reload shows nothing twice
+      await page.click('[data-pz-action=settings]');
+      await page.click('dialog[data-pz-dialog=settings] label:has-text("Short")');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('pz.shade-count.prefs')).values.story), 'short');
+      await page.goto(URL + '#l-crescent');
+      await page.reload();
+      await page.waitForFunction(() => document.documentElement.dataset.ready === '1' && /:l:crescent$/.test(__qa.puzzleId));
+      await page.waitForFunction(() => (JSON.parse(localStorage.getItem('pz.shade-count.story')).seen.crescent || []).includes('short-hook'));
+      assert.equal(await page.locator('dialog[open]').count(), 0, 'short mode shows no cards');
+      await page.done(); await context.close();
     });
 
     await check('progress survives a reload mid-game, and Reset progress (settings, then the confirm dialog) clears it', async () => {

@@ -4,7 +4,7 @@ Date: 2026-12-10. Scope: the style-independent part of core v0.2, which is SYNTH
 
 The release is `0.2.0-pre`. Modules: config, rng, state, input, shell and story are 0.2.0-pre. theme and feel are 0.3.0-pre, because each already had a 0.2.0 review release inside core 0.1.0.
 
-**Read first: the size gate is not met.** The inline block is 190.6 KiB against a 160 KiB fail gate. See "Size": the way out is an owner's decision, and this pre-release does not make it.
+**Read first: the size gate is still not met.** The owner took options A and C of §4. `PZ.story` is now an optional second block (`pz-story`, 18.6 KiB) that only story pages carry, and the unblocked cut-first items landed. The core block went from 190.6 KiB to **171.1 KiB**, against a 160 KiB fail gate, and the pre-release ratchet went from 191 KiB to **172 KiB**. §4 has the decision, the projection with the restyled shell, and what is left.
 
 ---
 
@@ -14,7 +14,7 @@ The release is `0.2.0-pre`. Modules: config, rng, state, input, shell and story 
 |---|---|---|---|
 | C1 config checks the REMIX F3 shape + `story` | partial: a generic spec checker with path-first messages; no F3 shape, no story | **done**: `PZ.config.remix()` builds the F3 spec; `story` is checked by `PZ.story` through `check`/`load`, and its errors go to `__qa.errors` without stopping play. Message form kept as v0.1 (see §5). | config.js, API §3.1 |
 | C2 theme from a 5-colour world per mode, nudged, owner-only warnings | missing: seed or hue only; token overrides were audited but never fixed | **done**: `CONFIG.theme.light`/`dark` = `{bg, ink, board, accent, line, fill?}` in hex or OKLCH. Everything else is derived. Every §2.7 pair is solved by moving lightness only. Notes go to the console and `__qa.warnings`, never the page. `on-accent`, `on-primary` and `on-fill` are derived. Hostile inputs are tested. | theme.js, API §2.7, §3.4 |
-| C3 inline build, size gates | missing: only the full-comment build existed | **build done, gate not met**: `dist/pz-core.inline.js` exists, the whole suite runs on it, and the gates are wired. It measures **190.6 KiB > 160 KiB**. | build.js, API §4 |
+| C3 inline build, size gates | missing: only the full-comment build existed | **build done, gate not met**: `dist/pz-core.inline.js` exists, the whole suite runs on it, and the gates are wired. It measured 190.6 KiB; after options A and C it is **171.1 KiB > 160 KiB** (§4). | build.js, API §4 |
 | C4 route/link refuse > 120 chars with null | partial: routes were capped at 64 characters | **done**: `route.MAX = 120`; parse, format and link return `null` above it | rng.js |
 | C5 "days played in the last 30", no loss copy | missing: `streak` returned current/best only | **done**: `streak()` returns `played`; the record keeps `days`; v0.1 records upgrade. Core has no loss copy. | state.js |
 | C6 Mark-mode toggle in the shell toolbar | missing | **not done: style integration** (a toolbar control; the demo keeps its own) | — |
@@ -23,7 +23,7 @@ The release is `0.2.0-pre`. Modules: config, rng, state, input, shell and story 
 | C9 audit all region pairs | partial: neighbouring numbers only | **done**: every pair, by number, in any key order | theme.js |
 | C10 build.js: two outputs, sha, `</script` refusal, gates, identical exports | partial: full build + sha banner; no inline output, no export check | **done**: plus `--inline` test runs and an acorn oracle | build.js, test/run-all.js |
 | C11 budget text in API.md and README.md | old 60/66 KB and per-module budgets | **done**: the C3 budgets, the minify price and the ratchet | API §4, README |
-| C12 `PZ.story` (~6 KB) | — | **done at 18.1 KiB inline**: check, run, journal, seal, open, mode; the default card on `shell.dialog`; the shell's Story setting | story.js, API §3.8 |
+| C12 `PZ.story` (~6 KB) | — | **done at 18.1 KiB inline**: check, run, journal, seal, open, mode; the default card on `shell.dialog`; the shell's Story setting. Since option A it is its own block, `pz-story` (18.6 KiB with its banner), carried only by story pages | story.js, API §3.8 |
 | a11y (a) forced colours win | partial: a 1 px border rule that game CSS could override | **done**: `!important` inside `@layer pz` (beats unlayered game CSS); Playwright `forcedColors` test | input.js |
 | a11y (b) `.is-down` | missing | **done**: `PZ.input.press`, used by the board and the shell; no look of its own | input.js, shell.js |
 | a11y (c) skippable win, reduced-motion hold, card ≤ 900 ms | missing: the sequence could not be skipped; under reduced motion the hold was 0 ms | **done**: a tap or key skips and is swallowed; 300 ms hold; `cardMs` clamped to 150–900 | feel.js |
@@ -74,30 +74,58 @@ The release is `0.2.0-pre`. Modules: config, rng, state, input, shell and story 
   - API.md: status; §0 table; §2.1–2.3; §2.7 (world, forced colours, `.is-down`); §3.1–3.7 "0.2.0-pre" notes; new §3.8 `PZ.story`; §4 rewritten; §5.
   - README.md is rewritten.
 
+### 2.1 The size decision: options A and C (after the first 0.2.0-pre build)
+
+- **Option A: `PZ.story` is an optional second block.**
+  - `build.js` builds the core block from seven modules (config … shell) and the story as its own bundle: `dist/pz-story.js`, `dist/pz-story.inline.js` and `dist/pz-story.inline.html` (`<script id="pz-story">`). Banner `/*! == STORY pz-story 0.2.0-pre [inline ]sha256:<16 hex> == …`, end mark `/* == END STORY == */`, no `coreVersion` line; the hash covers the body, as for the core.
+  - The story bundles get every core check (header, shape, node-safe load, forbidden APIs, inline safety, the same exports in both builds, pasted twice) plus one more: loaded after the core, they add exactly `PZ.story`, leave `PZ.coreVersion` alone, and `PZ.config.check` hands them the story. Their gate: warn above 20 KiB, fail above 24 KiB.
+  - `--demo` and the demo check cover every `core/demo/*.html`: the core block always, the story block where a page has one. `--only story` explains that the story is its own block.
+  - The block keeps the full validator (`check`, warnings included), as the owner asked: in-page warnings are a remix-safety feature, and story pages can afford them.
+  - **Core without the block:** `PZ.story` is undefined; `shell.settings()` skips the `story` row; `PZ.config.check` leaves `CONFIG.story` alone (no `story` result, no warning, no error). A runtime warning for a story without its block was tried and dropped: all three game suites load `pz-core.js` alone and require a shipped CONFIG with no warnings, and the core has to run clean without the block. The missing block is caught where the page is assembled instead: check-page.mjs FAILs it (#52) and build-page.mjs adds the block when CONFIG has a story.
+  - **`core/demo/story.html`** ("Harbour lights") is new: the demo with `CONFIG.story`, a hook, a short line and beats on each level, and the block after the core. Its core, engine and game scripts are byte-identical to `index.html`'s (a test checks this). The shared game runs a story only when both `PZ.story` and `CONFIG.story` are there: a story starts at the first level, fires `start` on open, `progress` at 0.25/0.5/0.75 of the numbers done, and `solved` before the win panel. It lists the `story` settings row, which `index.html` hides. The engine's SPEC gained `story` and the level story keys, unchecked by the SPEC (`PZ.story` checks them).
+- **Option C: the unblocked cut-first items.** Every use was searched first in `games/*`, `core/demo` and `.claude/skills/puzzle-artifact` (core's own tests excluded).
+
+  | item | result | why |
+  |---|---|---|
+  | `PZ.state.cells.rle` / `unrle` | **removed** | no use outside core |
+  | `coordStyle: 'a1'` (and the private `colName`) | **removed** | no use outside core. `coordText(r, c)` always reads "row 3, column 2"; `setOption('coordStyle')` is a RangeError; `grid({coordStyle})` ignores it |
+  | PageUp/PageDown (and `pageRows`, `moveCursor` `'pageUp'`/`'pageDown'`) | **removed** | no use outside core. `keyIntent` returns `null` for them; the board and `globalKeys` leave them to the page; `moveCursor` throws RangeError for those names |
+  | the `euclid` ripple metric | **removed** | no use outside core. `metric: 'euclid'` is a RangeError ("metric must be chebyshev or manhattan") |
+  | the toast `action` button | **removed** | no use outside core. A toast is text only; passing `action` is a TypeError ("has no action button since core 0.2 (use ask or dialog)"); the button CSS and focus return went with it |
+  | `feel.flip` | **skipped** | `.claude/skills/puzzle-artifact/reference/engines.md` (row E4) tells piece and card games to use `feel.flip/pop` |
+  | the `volume` settings slider | **skipped** | `core/demo/index.html`, `.claude/skills/puzzle-artifact/assets/template.html` and `evals/files/broken-config.html` list `'volume'` in `settings`, and an unknown row makes `shell.init` throw |
+
+  The cuts saved 1,606 B inline: state −685, input −497, shell −372 (the toast action), feel −52. That is much less than the ~4–5 KB estimate: `flip` and the volume slider, the larger items, are the ones in use. The core side of option A added 136 B back (shell's Story-row check and its header line), so shell's net change is −236.
+- **The ratchet.** `GATE.preCeiling` went from 191 KiB to 172 KiB (176,128 B): the measured 175,191 B (171.1 KiB) plus about 1 KiB (937 B of headroom). `build.test.js` now fails if it is ever raised above 172 KiB.
+- **Tests added or changed:** `build.test.js` (story bundle: banner, hash, no `coreVersion`, same exports, gate, alone and after the core; dist holds both blocks; `--only story`; the ratchet only goes down); `config.test.js` (a story CONFIG without `PZ.story` gives no warning and no story result); `shell.test.js` (the Story row hidden without `PZ.story`); `demo.test.js` (story.html shares index.html's scripts; its block is the dist build; its CONFIG passes with no warnings, with the block and without it; story mistakes turn the story off, never the puzzle); `demo.browser.js` (no `PZ.story` and no Story row in index.html; story.html's start card, progress note, ending before the win panel, and Short); and the option C removals in `state`, `input`, `feel` and `shell` tests (node and browser).
+
 ## 3. Sizes, before and after
 
 All figures are bytes. 1 KiB = 1024 B. gzip is `gzip -9`.
 
-| | v0.1.0 | 0.2.0-pre |
-|---|---|---|
-| `src/*.js` (7 → 8 files) | 180,759 (gzip 62,998) | 221,506 (gzip 76,640) |
-| `dist/pz-core.js` (full build) | 181,563 (177.3 KiB; gzip 62,613) | 222,401 (217.2 KiB; gzip 76,607) |
-| inline build: the block a page carries | did not exist (v0.1 source through today's transform: 160,156 = 156.4 KiB, gzip 52,856) | **195,194 (190.6 KiB); gzip 64,253** |
-| `core/demo/index.html` | 215,441 (210.4 KiB; gzip 74,118) | 229,385 (224.0 KiB; gzip 75,965) |
-| demo game part (page − core) | 33.1 KiB | 33.4 KiB |
-
-Per module, inline, v0.1 → 0.2.0-pre:
-
-| module | v0.1 | 0.2.0-pre | delta |
+| | v0.1.0 | 0.2.0-pre, first build (story inside) | 0.2.0-pre after options A and C |
 |---|---|---|---|
-| config | 14,989 | 17,393 | +2,404 |
-| rng | 13,266 | 13,207 | −59 |
-| state | 25,245 | 25,563 | +318 |
-| theme | 16,935 | 22,158 | +5,223 |
-| input | 34,127 | 36,674 | +2,547 |
-| feel | 20,052 | 23,778 | +3,726 |
-| shell | 34,911 | 37,222 | +2,311 |
-| story | — | 18,516 | +18,516 |
+| `src/*.js` (7 → 8 files) | 180,759 (gzip 62,998) | 221,506 (gzip 76,640) | 219,985 (gzip 76,543); the seven core files 200,445 |
+| `dist/pz-core.js` (full build) | 181,563 (177.3 KiB; gzip 62,613) | 222,401 (217.2 KiB; gzip 76,607) | 201,289 (196.6 KiB; gzip 69,548) |
+| inline core block: what every page carries | did not exist (v0.1 source through today's transform: 160,156 = 156.4 KiB, gzip 52,856) | 195,194 (190.6 KiB); gzip 64,253 | **175,191 (171.1 KiB); gzip 57,674** |
+| inline story block (`pz-story`): story pages only | — | (inside the core block) | **19,059 (18.6 KiB); gzip 7,274**; full build 20,059 |
+| `core/demo/index.html` | 215,441 (210.4 KiB; gzip 74,118) | 229,385 (224.0 KiB; gzip 75,965) | 210,575 (205.6 KiB; gzip 69,876) |
+| demo game part (page − core) | 33.1 KiB | 33.4 KiB | 34.6 KiB (the shared story wiring) |
+| `core/demo/story.html` (new) | — | — | 232,211 (226.8 KiB; gzip 77,337); game part 55.7 KiB, story block included |
+
+Per module, inline:
+
+| module | v0.1 | 0.2.0-pre, first build | after A and C | A and C delta |
+|---|---|---|---|---|
+| config | 14,989 | 17,393 | 17,393 | 0 |
+| rng | 13,266 | 13,207 | 13,207 | 0 |
+| state | 25,245 | 25,563 | 24,878 | −685 |
+| theme | 16,935 | 22,158 | 22,158 | 0 |
+| input | 34,127 | 36,674 | 36,177 | −497 |
+| feel | 20,052 | 23,778 | 23,726 | −52 |
+| shell | 34,911 | 37,222 | 36,986 | −236 |
+| story | — | 18,516 | own block: 18,516 + banner = 19,059 | −18,516 from the core block |
+| **core block** | 160,156 | 195,194 | **175,191** | **−20,003** |
 
 `PZ.story` is about 3× the ~6 KB the brief expected. Its inline parts:
 
@@ -112,28 +140,31 @@ Per module, inline, v0.1 → 0.2.0-pre:
 
 The runtime alone is about 6.5 KB. The validator is what the brief asked to port "in the same message style", and it is most of the size.
 
-## 4. Size: the decision this pre-release leaves to the owner
+## 4. Size: the owner's decision, and what it left
 
-**Where it stands.** check-page.mjs check 58 FAILS the demo: "core block 190.6 KiB (fail > 160 KiB, warn > 150 KiB)". The v0.1 demo failed the same check at 177.3 KiB. Every other check-58 line passes:
-- the banner sha matches;
-- the block is byte-identical to `dist/pz-core.inline.js`;
-- the page is 224.0 KiB of 300 (gzip 74.5 KiB, recorded only);
-- the game part is 33.4 KiB of 140.
+**Decision (owner, after the first 0.2.0-pre build):** take options **A** and **C**; do not take B, D, E or F. Lower the ratchet to the new measured size plus about 1 KiB, and never raise it.
 
-**What build.js does about it.** `build.js` builds a pre-release (a version with "-") over 160 KiB, with an "OVER BUDGET" warning, but fails it above `GATE.preCeiling` = 191 KiB. That is a ratchet: lower it as cuts land, and never raise it without the owner. A release (no "-") over 160 KiB fails. So 0.2.0 cannot ship as-is. The build is still usable for games, the demo and QA meanwhile: all three game suites pass on it.
+**Where it stands now.** check-page.mjs check 58 still FAILS both demos on one line: "core block 171.1 KiB (fail > 160 KiB, warn > 150 KiB)". Every other check-58 line passes:
+- the core banner sha matches, and the block is byte-identical to `dist/pz-core.inline.js`;
+- on `story.html`, the story banner sha matches, the block is byte-identical to `dist/pz-story.inline.js`, and the story block line passes (18.6 KiB; warn > 20, fail > 24);
+- the pages are 205.6 KiB (`index.html`) and 226.8 KiB (`story.html`) of 300;
+- the game parts are 34.6 KiB and 55.7 KiB (story block included) of 140.
 
-**Why the cut-first items were not landed.** The brief said to land them "if they help get under 150 KiB". They cannot:
-- In all they come to about 9.5 KB (gap-4), and the block needs to lose 31,354 B just to reach 160 KiB.
-- Several are now in use:
-  - `sample` and `daily.fromNumber` by the games;
-  - `streak` by C5;
-  - `near` by `PZ.story`;
-  - `ground: 'field'` in the games' enums;
-  - the `hint` recipe and `redoLog` by the demo;
-  - `edge` as input's default cue.
-- The two-column layout is a style decision.
+**What the two options did** (§2.1, §3):
 
-**Options**, with what each saves on today's 195,194 B. They combine.
+| | core block | change |
+|---|---|---|
+| first 0.2.0-pre build, story inside | 195,194 B (190.6 KiB) | |
+| A: story moved to its own block | 176,797 B (172.7 KiB) | −18,533 for the module, its separator and its banner entry; +136 for the core side (shell's Story-row check) |
+| C: five cut-first items removed, two skipped | 175,191 B (171.1 KiB) | −1,606 (state −685, input −497, shell −372, feel −52) |
+
+Story pages carry 175,191 + 19,059 = 194,250 B of shared code, the story block counted in the game part. That is about what one block was before, by design: a story page pays for its story.
+
+**The ratchet.** `GATE.preCeiling` is now **172 KiB** (176,128 B): the measured 171.1 KiB plus about 1 KiB (937 B of headroom). It was 191 KiB. `build.test.js` fails if it is ever set above 172 KiB again. A release (no "-") over 160 KiB still fails, so 0.2.0 still cannot ship as it is; games, the demos and QA run on the pre-release meanwhile (all three game suites pass on it, §8).
+
+**Projection with the restyled shell.** The jury's shell is expected at most ~28 KiB (28,672 B) in place of today's 36,986 B of shell. Then: 175,191 − 36,986 + 28,672 = **166,877 B, about 163.0 KiB**. That is still about 3 KiB over 160, and 13 KiB over the 150 KiB warning line. Without B, D, E or F, the remaining gap must come from the restyle itself (a shell of about 25.0 KiB, 25,635 B, would reach 160 KiB exactly) or from more cuts the owner approves; the remaining "cut first" items are all in use (API.md §4).
+
+**The options as first offered** (savings on the first build's 195,194 B; they combine):
 
 | option | saves | result | cost |
 |---|---|---|---|
@@ -144,7 +175,7 @@ The runtime alone is about 6.5 KB. The validator is what the brief asked to port
 | E. a minified inline build (R-7) | roughly half the bytes | about 95–100 KiB (estimate: gap-4's minified v0.1 subset was 94.2 KiB) | the brief says no; one unreadable line; only 26–35% fewer tokens |
 | F. raise the gate, e.g. warn 190 / fail 200 KiB | — | passes | about 13k more tokens on every remix read (40 KiB at ~3.1 characters per token); gap-4 put the binding cost there |
 
-**The restyled shell.** The jury's shell is expected to replace about 37 KB of shell CSS and markup with one of at most ~28 KiB. Projection: 195.2 − 37.2 + 28.7 ≈ 186.7 KB, about 182 KiB. That is still over 160 without one of A–F. My recommendation: A and C first, which bring non-story pages to about 168 KiB, plus B for story pages. Then decide between D and F with the restyled shell measured. No single style-independent step gets under 160.
+**The first projection (for the record).** Before the decision: 195.2 − 37.2 + 28.7 ≈ 186.7 KB, about 182 KiB, with A and C estimated to bring non-story pages to about 168 KiB. A came in as estimated (172.5 KiB alone, 172.7 KiB with its core-side support); C saved 1.6 KB rather than 4–5 KB, because `flip` and the volume slider, the larger items, are in use.
 
 ## 5. Decisions taken here
 
@@ -158,38 +189,31 @@ The runtime alone is about 6.5 KB. The validator is what the brief asked to port
 - **Share safety.**
   - The default share holds no grid: `shareText` shares time, moves, hints and a progress curve.
   - A game that passes a grid with its `solution` gets the guard.
-  - A game that passes a grid without a solution is trusted; check-page/critic should flag that.
+  - A game that passes a grid without a solution is trusted; check-page.mjs now warns about it (#66).
   - `win({link})` still copies a link: it is the owner's opt-in through `CONFIG.shareUrl`.
 - **Theme names stay abstract.** Tokens are named by role (`bg`, `board`, `accent`, `on-accent`, `sel`, `region-n` …), never by colour, so any house style maps onto them.
 - **The story card has no designed look.** It is `shell.dialog` with Skip story and Continue. A game can draw every beat itself through `run({show})`.
+- **Which pages carry the story block: CONFIG decides.** `build-page.mjs` adds the block when the page's CONFIG has a top-level `story:` (or a `CONFIG.story = …` line), and takes it out when it does not; `--with-story` and `--no-story` override. This was simpler and more robust than a flag alone: nothing to remember, the block follows CONFIG, and check-page.mjs reads CONFIG the same way to FAIL a story without its block (#52) and warn about a block without a story (#58).
+- **A missing story block is silent at runtime.** The core runs the same with or without the block. A runtime warning for `CONFIG.story` without `PZ.story` was tried and dropped, because all three game suites check a story CONFIG against `pz-core.js` alone and require no warnings. Page assembly (build-page, check-page) catches it instead.
 
-## 6. Skill reference files that need updating (not edited here; `.claude/` is out of scope)
+## 6. Skill reference files
 
-1. **`reference/size-budgets.md`**
-   - §2: replace the "core 0.1.0" table with 0.2.0-pre: demo 224.0 KiB page, 190.6 KiB core block (inline build), 33.4 KiB game part, gzip 74.2 KiB.
-   - Replace "Known FAIL … until core ships the inline build" with: the inline build ships, but 0.2.0-pre is over the 160 KiB gate (pre-release ratchet 191 KiB, owner decision pending; CHANGES-0.2.md §4).
-   - "Budget for the game part as if the core were 155 KiB" becomes 191 KiB until the decision. A 300 KiB page then leaves ~109 KiB for the game part, so the 100 KiB warning matters more.
-2. **`reference/remix-guide.md` §3, Theme bullet**
-   - C2 has landed. The shape is `theme: { hue, ground, light: { bg, ink, board, accent, line, fill }, dark: { … }, radius: 0–30, font: "" }`, as hex or `oklch(L C h)`, passed with `PZ.theme.init({ theme: CONFIG.theme })`.
-   - Core moves colours that fail and tells the owner in `__qa.warnings`, never the page.
-   - Drop the instruction to set `--pz-radius` and `--pz-font` by hand. Note that per-token overrides still work through `init({tokens})`, but are not the remix path.
-   - Add the example note: REMIX F3's own light `line: "#d8ccb6"` is 1.4:1 on its board and is moved to `#938773`. Use a darker line in the example.
-   - The recipe "brand colours" becomes `accent` (and `fill`) in each world.
-3. **`reference/story.md`**
-   - §6 "TO FILL when C12 ships": replace with the `PZ.story` API from API.md §3.8: `check`, `run({story, item, app, prefs, shell, show})`, `fire(on, key, {unlock})`, `journal`, `seal`, `open`, `norm`, `mode`; the Story row (`settings: [..., 'story']`); `PZ.config.load(value, spec, {story: {content, triggers, keys, labels, reveals}})`. Delete the local-runner guidance.
-   - §5: note where core differs from the Marrowby runner:
-     - core's unit-key message lists the keys (`Fix: use one of hook-1, …, hook-5.`) where Marrowby says `Fix: use hook-1 to hook-5.`;
-     - a missing hook is a warning in core;
-     - the later-cast and mark (name) lint stay in `scripts/name-lint.mjs`, not core;
-     - two cards on one trigger and key draw a warning.
-   - "Seal this ending" editor flow: `PZ.story.seal(payload, PZ.story.norm(solutionWords))`.
-4. **`assets/template.html` REMIX GUIDE and CONFIG**
-   - The theme line says `radius (0-24 px)` and "colour overrides by token name". Change it to the world shape and 0–30, as in `core/demo/index.html`.
-   - Re-run `build-page.mjs` on it to carry the inline build.
-5. **`scripts/check-page.mjs`**
-   - The check-58 warning text "core/build.js does not write dist/pz-core.inline.js yet" is obsolete; it fires only for full-build pages now. Reword it to "rebuild with build-page.mjs".
-   - Consider a check that a page passing a share `grid` also passes its `solution`, so the leak guard runs (§5).
-6. **`scripts/build-page.mjs`**: already prefers `dist/pz-core.inline.js`. No change is needed.
+Updated in the follow-up (the owner allowed these files):
+
+1. **`reference/size-budgets.md`**: §1 gains the story-block row and the game part's note; §2 has today's numbers (both demos, the template still on 0.1.0), the new Known FAIL text (inline build shipped, 171.1 KiB over 160, ratchet 172 KiB), the game-part advice (budget as if the core were 172 KiB; a story page's 18.6 KiB block comes out of the game part), and a note on the optional story block and its budget.
+2. **`reference/remix-guide.md` §3, the Theme bullet**: the C2 world shape (`light`/`dark` = `{bg, ink, board, accent, line, fill}`, hex or OKLCH, `radius` 0–30, `font`), passed whole to `PZ.theme.init`; moved colours reported in `__qa.warnings`; F3's `line: "#d8ccb6"` (1.4:1) replaced by an example light world whose line is `#938773` (3.4:1 on its board; `PZ.theme.palette` gives no notes for it); brand colours in `accent`/`fill`; per-token overrides through `init({tokens})` only.
+3. **`reference/story.md`**: the status line; §5 gains where core differs from the Marrowby runner; §6 is now core's `PZ.story`: the block (pages without a story don't carry it), check through `PZ.config.load`, `run`/`fire`/modes/default look/`show`/`journal`, the Story row, the "Seal this ending" flow `PZ.story.seal(payload, PZ.story.norm(solutionWords))`. The local-runner guidance is gone.
+4. **`scripts/check-page.mjs`**:
+   - the obsolete check-58 text ("core/build.js does not write dist/pz-core.inline.js yet") now says the page carries the full-comment build and to rebuild with build-page.mjs;
+   - a share `grid` without its `solution` in `shareGrid(` or `shareText(` outside the core is a #66 warning;
+   - the story block: banner and hash verified like the core's, byte-identity with `core/dist/pz-story.inline.js` (`--story <file>` to point elsewhere), a version match with the core, its own size line (warn > 20 KiB, fail > 24 KiB), counted in the game part; `script#pz-story` allowed right after `script#pz-core` in the page order; excluded from the forbidden-API lint like the core; a story CONFIG without the block FAILs (#52); a block without a story warns (#58).
+5. **`scripts/build-page.mjs`**: adds, refreshes or removes the story block to match CONFIG (the rule in §5), verifies its hash after writing, and `--check` reports a stale or missing story block on the same OK/STALE line.
+
+Still to do (outside what this follow-up could edit):
+- **`assets/template.html`**: the theme line (`radius (0-24 px)`, "colour overrides by token name") and a rebuild with `build-page.mjs`. It waits for the style decision, as the owner said.
+- **`scripts/preflight.mjs`** (header comment) still says check 58 fails "until core/build.js ships the comments-stripped inline build"; it now fails because 0.2.0-pre is over 160 KiB.
+- **`SKILL.md`**'s file table still calls `PZ.story` "pending".
+- **`reference/engines.md`** row E4 recommends `feel.flip/pop`, which kept `flip` in core (§2.1).
 
 ## 7. Left for style integration
 

@@ -1,6 +1,6 @@
 # @puzzle core: API contract
 
-Status: **core 0.2.0-pre (2026-12-10).** v0.1 implemented this contract for seven modules; 0.2.0-pre adds `PZ.story` (§3.8), the inline build and its size gates (§4) and the style-independent SYNTHESIS §4.3 items (C1–C12; what changed is in `core/CHANGES-0.2.md`). This file is the contract that `core/src/*.js` must implement. Games and the puzzle-artifact skill code against it. If code and this file disagree, fix one of them in the same change.
+Status: **core 0.2.0-pre (2026-12-10).** v0.1 implemented this contract for seven modules; 0.2.0-pre adds `PZ.story` (§3.8) as an optional second block (`pz-story`) that only story pages carry, the inline build and its size gates (§4) and the style-independent SYNTHESIS §4.3 items (C1–C12; what changed is in `core/CHANGES-0.2.md`, with the size decision: options A and C, §4). This file is the contract that `core/src/*.js` must implement. Games and the puzzle-artifact skill code against it. If code and this file disagree, fix one of them in the same change.
 
 Reading order: §0 for the map, §2 for the rules every module shares, §3 for one module, §5 for tests.
 
@@ -12,13 +12,13 @@ Reading order: §0 for the map, §2 for the rules every module shares, §3 for o
 |---|---|---|---|---|---|
 | config | `core/src/config.js` | CONFIG/CONTENT validation with readable messages, the error overlay (never a blank page), empty states, the QA page contract (`window.__qa`, `data-ready`, `data-state`) | 17,393 | yes | 5871, 5872 |
 | rng | `core/src/rng.js` | seeded PRNG, seed strings, daily keys and numbers, share codes, `#hash` routes, share links, off-thread generation | 13,207 | yes | 5811, 5812 |
-| state | `core/src/state.js` | undo/redo history with strokes, save store (account, device, memory), never-throwing storage, migrations, boot order, prefs (settings bus), transfer codes, streaks, cell encodings | 25,563 | yes | 5821, 5822 |
+| state | `core/src/state.js` | undo/redo history with strokes, save store (account, device, memory), never-throwing storage, migrations, boot order, prefs (settings bus), transfer codes, streaks, cell encodings | 24,878 | yes | 5821, 5822 |
 | theme | `core/src/theme.js` | OKLCH palette generation judged on the final hex, contrast audit, `--pz-*` CSS tokens, light/dark resolution from the platform, contrast and motion modes, resolved colours for canvas | 22,158 | yes | 5841, 5842 |
-| input | `core/src/input.js` | the accessible board (APG grid) with pointer, touch, keyboard and screen-reader support; a lower-level pointer binder; the live-region announcer; pure key and geometry helpers | 36,674 | yes | 5831, 5832 |
-| feel | `core/src/feel.js` | synthesized sounds, haptics, motion tokens, micro-animations, ripple, confetti, the win sequence, the play timer | 23,778 | yes | 5851, 5852 |
-| shell | `core/src/shell.js` | page layout, toolbar, dialogs (`ask`, `dialog`), settings, help, toast, status and save lines, win panel, copy and share text | 37,222 | yes | 5861, 5862 |
-| story | `core/src/story.js` | optional story beats around a puzzle: `CONFIG.story` checks, full/short/off modes, seen beats and the journal on the device, sealed endings (deterrence, not security), a minimal accessible card | 18,516 | yes | 5891, 5892 |
-| | | **total** (inline block with banner and separators) | **195,194 (190.6 KiB): over the 160 KiB gate, see §4** | | |
+| input | `core/src/input.js` | the accessible board (APG grid) with pointer, touch, keyboard and screen-reader support; a lower-level pointer binder; the live-region announcer; pure key and geometry helpers | 36,177 | yes | 5831, 5832 |
+| feel | `core/src/feel.js` | synthesized sounds, haptics, motion tokens, micro-animations, ripple, confetti, the win sequence, the play timer | 23,726 | yes | 5851, 5852 |
+| shell | `core/src/shell.js` | page layout, toolbar, dialogs (`ask`, `dialog`), settings, help, toast, status and save lines, win panel, copy and share text | 36,986 | yes | 5861, 5862 |
+| story | `core/src/story.js` | optional story beats around a puzzle: `CONFIG.story` checks, full/short/off modes, seen beats and the journal on the device, sealed endings (deterrence, not security), a minimal accessible card. **Not in the core block:** the optional `pz-story` block (`dist/pz-story.inline.js`), only on story pages | 18,516 (block 19,059 = 18.6 KiB) | yes | 5891, 5892 |
+| | | **total, core block** (config … shell, with banner and separators) | **175,191 (171.1 KiB): over the 160 KiB gate, ratchet 172 KiB, see §4** | | |
 
 The integration demo, which is not a module, uses ports **5879, 5880**. See §5.4.
 
@@ -84,13 +84,13 @@ All of core lives under `globalThis.PZ`. Each file has this shape:
 ```
 
 - Public objects are frozen. Games can't monkey-patch core by accident. To change behaviour, pass options.
-- Every module exports `version` (semver). The built file `core/dist/pz-core.js` also sets `PZ.coreVersion`.
+- Every module exports `version` (semver). The built file `core/dist/pz-core.js` also sets `PZ.coreVersion`; the story block does not.
 - If a module loads twice, the first copy wins and the second does nothing. Pasting core twice is then harmless.
 - A module never reads another module while its file loads. Cross-module calls look up `PZ.<id>` at call time and check that it is there. See §2.2.
 
 ### 2.2 Load order and dependencies
 
-Load order inside `pz-core.js`: **config, rng, state, theme, input, feel, shell, story.**
+Load order inside `pz-core.js`: **config, rng, state, theme, input, feel, shell.** Then, on story pages only, the `pz-story` block: **story**.
 
 | module | hard dependency (must be loaded) | soft dependency (used if present, else fallback) |
 |---|---|---|
@@ -101,9 +101,11 @@ Load order inside `pz-core.js`: **config, rng, state, theme, input, feel, shell,
 | input | none | `PZ.feel.play` for edge cues; `prefs` passed in. Its CSS falls back to system colours when theme is absent. |
 | feel | none | `PZ.theme.reducedMotion` (fallback: `prefs.motion` plus `matchMedia`) |
 | shell | **input** (announcer, `.pz-sr`, `helpText`, `press`) | theme (tokens), feel (`formatTime`, `play`), config (`qa`), state (`prefs`, store objects passed in) |
-| story | none | state (`storage`, prefs `story`), shell (`dialog`, `announce`) for the default look, config (`qa`, `near`); without them it keeps seen beats in memory and needs a `show` callback |
+| story (own block) | none | state (`storage`, prefs `story`), shell (`dialog`, `announce`) for the default look, config (`qa`, `near`); without them it keeps seen beats in memory and needs a `show` callback |
 
-Subset builds: `node core/build.js --only config,rng,state` writes `core/dist/pz-core.<ids>.js` and its `.inline.js`. Asking for `shell` adds `input` automatically. Engine-only artifacts, such as a solver page or a test page, can ship config+rng+state.
+**The optional story block.** `PZ.story` is built on its own: `dist/pz-story.js` (full comments), `dist/pz-story.inline.js` and `dist/pz-story.inline.html`, with the banner `== STORY pz-story <version> [inline ]sha256:<16 hex> ==` and the end mark `== END STORY ==`. A page carries it only when its CONFIG has a story, right after `<script id="pz-core">`. The core works without it: there is no `PZ.story`, the shell hides the Story settings row, and a `CONFIG.story` is neither checked nor run, with no warning and no error (games test their CONFIG against `pz-core` alone). check-page FAILs a page whose CONFIG has a story but no block. `build-page.mjs` adds or removes the block from the page's CONFIG; check-page check 58 verifies its banner and hash like the core's and counts its bytes in the game part (warn above 20 KiB, fail above 24 KiB on a line of its own).
+
+Subset builds: `node core/build.js --only config,rng,state` writes `core/dist/pz-core.<ids>.js` and its `.inline.js`. Asking for `shell` adds `input` automatically. Engine-only artifacts, such as a solver page or a test page, can ship config+rng+state. The story is never part of a subset build.
 
 ### 2.3 How a game includes core (HTML skeleton)
 
@@ -129,6 +131,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 
 <script id="config">/* REMIX GUIDE ... */ const CONFIG = { ... }; const CONTENT = [ ... ];</script>
 <script id="pz-core">/* contents of core/dist/pz-core.inline.js, unchanged (0.2.0-pre; §4) */</script>
+<script id="pz-story">/* story pages only: contents of core/dist/pz-story.inline.js, unchanged */</script>
 <script id="engine">/* pure rules: no DOM, no Math.random, no Date.now; may use PZ.rng and PZ.state.history */</script>
 <script id="game">/* wiring: see §2.4 */</script>
 </body>
@@ -139,7 +142,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 - QA loads `pz-core` and then `engine` into one `node:vm` context, with the `Math.random` tripwire from `probes/qa-harness/engine-loader.js`. That works because §1.2 makes core node-safe. The skill's loader must run `extractScript(html, 'pz-core')` before `engine`.
 - The `claude:search` meta comes right after `<title>` (capabilities-and-rules.md §1.9), and the REMIX GUIDE comes next (remix-architecture.md F1).
 - The early trap records `line N:` with each error, so a CONFIG typo is reported with its line. `PZ.config.guard` copies these first into the overlay and adds "This is usually a missing comma, quote or bracket near that line." to a SyntaxError (remix-architecture.md F5). If core never runs (its block is missing or broken), the trap's `load` handler writes a plain message into `#pz-app` and sets `data-ready`, so a page is never blank and a harness never hangs.
-- Inside the scripts, the banners `/* == CONFIG == */`, `/* == ENGINE == */` and `/* == GAME == */` mark the three blocks a remixer may edit; the core block between `== CORE pz-core <version> sha256:<hash> ==` and `== END CORE ==` is replaced whole, never edited. `core/demo/index.html` is the reference page.
+- Inside the scripts, the banners `/* == CONFIG == */`, `/* == ENGINE == */` and `/* == GAME == */` mark the three blocks a remixer may edit; the core block between `== CORE pz-core <version> sha256:<hash> ==` and `== END CORE ==` is replaced whole, never edited, and so is a story page's block between `== STORY pz-story <version> sha256:<hash> ==` and `== END STORY ==`. `core/demo/index.html` is the reference page; `core/demo/story.html` is the same game with a story.
 
 ### 2.4 Wiring example (the shape every game follows)
 
@@ -654,7 +657,7 @@ PZ.rng.offThread(fn, input, { scripts = [], timeoutMs = 8000, onProgress, worker
 
 ---
 
-### 3.3 `PZ.state` (25.0 KiB inline; v0.1 goal 12 KB). History, saves, prefs, boot
+### 3.3 `PZ.state` (24.3 KiB inline; v0.1 goal 12 KB). History, saves, prefs, boot
 
 **Purpose.** Everything that remembers. That covers moves (undo and redo), progress across reloads, devices and viewer tiers, settings, and streaks. It never throws on environment problems.
 
@@ -797,7 +800,7 @@ PZ.state.streak(record, dayNo, { maxFreezes = 2, earnFreezeEvery = 7, repairDays
   cancels it
 
 PZ.state.cells.encode(values: int[] /* 0..35 */) -> string ; decode(str, length?) -> int[]    RangeError on bad input
-PZ.state.cells.rle(str) -> str ('aaab' -> 'a3.b1.'; no '.' in str) ; unrle(str) -> str (max 1e6 chars)   pure
+                                                               (cells.rle/unrle: removed in 0.2.0-pre, a cut-first item)
 PZ.state.freeze(obj) -> obj                                    deep freeze; cycle-safe; typed arrays are left as they are;
                                                                objects it froze before are not walked again
 PZ.state.TEXT, PZ.state.version
@@ -816,7 +819,7 @@ Transfer codes move progress between devices and between viewer tiers, because s
 
 **0.2.0-pre (SYNTHESIS C5, C12).** `streak(record, dayNo, opts)` also returns `played`, the number of days played in the last 30 (the day itself included); this is the headline a game shows ("12 of the last 30 days"). `current`, `best`, freezes and repair stay for games that opt in to a run count. `broken` is an event name only: no "streak lost" or other loss copy anywhere in core. `streak(r, d, {look: true})` counts without recording. The record keeps `days`, the day numbers played in the last 30; a v0.1 record without it is read as its current run. Prefs gain `story: 'full' | 'short' | 'off'` (default `'full'`), read by `PZ.story` and shown by the shell's `story` settings row.
 
-**Cut first if over budget:** `streak` (it can move to the game layer), `cells.rle`, `redoLog` restore in `replay`. **0.2.0-pre:** not landed; §4 says why and what each item saves.
+**Cut first if over budget:** `streak` (it can move to the game layer), `cells.rle`, `redoLog` restore in `replay`. **0.2.0-pre:** `cells.rle` and `unrle` are removed (option C, §4: nothing outside core used them). `streak` (C5) and `redoLog` (the demo) are in use and stay.
 
 **Measured size (2026-12-10, after the review fixes):** `state.js` is 28.2 KB raw (23.3 KB without comments), over the 12 KB budget and the 13.8 KB hard limit. By part: header and helpers 3.5, history 4.2, storage 1.5, migrate 1.0, store 10.0, boot 1.5, prefs 2.0, transfer codes 1.5, streak 1.4, cells 1.5 KB. The review added about 1.7 KB (ordered events with a loop stop, the frozen-data copy, the `.bad` copy of unreadable account saves, `clear` and boot fixes). The three cuts above save about 2.5 KB. Reaching the budget would also need prefs, transfer codes and cells moved to another module (about 5 KB), plus the store's account path (connect, retries, remote events) cut back; that is a budget decision, not done here.
 
@@ -937,7 +940,7 @@ Before `init` runs, `color-scheme: light dark` and the system-colour fallbacks k
 
 ---
 
-### 3.5 `PZ.input` (35.8 KiB inline; v0.1 goal 14 KB). The accessible board, pointer binder, announcer
+### 3.5 `PZ.input` (35.3 KiB inline; v0.1 goal 14 KB). The accessible board, pointer binder, announcer
 
 **Purpose.** One component that every grid game uses for input, so mouse, touch, keyboard and screen readers all work the same way and pass the same tests. For boards that are not grids (hex, free placement), the lower-level `pointer()` gives the same drag behaviour.
 
@@ -972,11 +975,10 @@ PZ.input.grid(host: Element, opts) -> Grid
 | `rightClick`, `longPress` | `true`, `true` | right-click, a 450 ms press, and Shift+Enter or Shift+Space give `'secondary'` (mark) |
 | `drag` | `false` | `'paint'`: every entered cell, in order, gap-filled. `'path'`: 4-connected path with backtracking. |
 | `shiftPaint` | `true` when `drag` | Shift+Arrow paints, the keyboard equivalent of dragging |
-| `coords`, `coordStyle` | prefs or `'after'`, `'rc'` | `'before'`\|`'after'`\|`'none'`; `'rc'` ("row 3, column 2") or `'a1'` ("B3") |
-| `edge` | prefs or `'speech'` | `'speech'` \| `'sound'` \| `'none'`. At the edge: say "Edge", call `onCue('edge')`, or nothing. Only arrows and PageUp/PageDown cue; Home/End/Ctrl+Home/End at their target are silent. A held arrow (key repeat) cues once. The same setting gives the feedback for a Shift+Arrow step that a `'path'` refuses: "The path can't go there" (`TEXT.blocked`), `onCue('invalid')`, or nothing |
+| `coords` | prefs or `'after'` | `'before'`\|`'after'`\|`'none'`; coordinates read "row 3, column 2". (`coordStyle: 'a1'`, "B3", was removed in 0.2.0-pre, option C; the option is now ignored.) |
+| `edge` | prefs or `'speech'` | `'speech'` \| `'sound'` \| `'none'`. At the edge: say "Edge", call `onCue('edge')`, or nothing. Only arrows cue; Home/End/Ctrl+Home/End at their target are silent. A held arrow (key repeat) cues once. The same setting gives the feedback for a Shift+Arrow step that a `'path'` refuses: "The path can't go there" (`TEXT.blocked`), `onCue('invalid')`, or nothing |
 | `keys` | `DEFAULT_KEYS` | readout keys `{ readRow:'r', readCol:'c', readRegion:'g', status:'s', nextEmpty:'n', help:'?' }`. They work only while the grid has focus. A readout key that collides with `values` moves to Alt+key automatically. |
-| `pageRows` | `5` | rows moved by PageUp/PageDown |
-| `globalKeys` | `true` | arrows, Home/End, PageUp/PageDown, Enter or Space (with or without Shift) pressed while focus is on `<body>` move focus into the grid and act; the frame doesn't scroll. Value keys are not taken. A board whose cell can't take focus (hidden, `visibility: hidden`, inside `inert`, behind a modal) takes nothing: input acts only once focus has landed |
+| `globalKeys` | `true` | arrows, Home/End, Enter or Space (with or without Shift) pressed while focus is on `<body>` move focus into the grid and act; the frame doesn't scroll. Value keys are not taken. A board whose cell can't take focus (hidden, `visibility: hidden`, inside `inert`, behind a modal) takes nothing: input acts only once focus has landed |
 | `onAction(r, c, name, value)` | — | returns an optional string to announce; otherwise the updated cell label is announced |
 | `onStrokeStart(r, c, name)` | — | return `false` to refuse the stroke |
 | `onStrokeCell(r, c, path?)` / `onStrokeEnd(cells)` / `onStrokeCancel()` | — | `'paint'`: each cell once per stroke, in order, the first cell included. `'path'`: called whenever the path changes (an extension or a step back), with a copy of the path as `path`; `onStrokeEnd` gets the final path. `onStrokeEnd` returns an optional message. Escape, `pointercancel` or `lostpointercapture` gives `onStrokeCancel` and "Stroke cancelled"; `destroy()` gives `onStrokeCancel` and says nothing. A stroke is always closed by exactly one `onStrokeEnd` or `onStrokeCancel` |
@@ -1004,12 +1006,12 @@ PZ.input.grid(host: Element, opts) -> Grid
 **Structure.**
 - `div[role=grid][aria-label]`, then `div[role=row]`, then `div[role=gridcell]`.
 - Exactly one cell has `tabindex="0"` (roving tabindex).
-- `aria-label` is value-first: "5, given, row 3, column 2" or "blank, wrong, B3".
+- `aria-label` is value-first: "5, given, row 3, column 2" or "blank, wrong, row 1, column 2".
 - Givens get `aria-readonly="true"`. Bad cells get `aria-invalid="true"`.
 
 **Keyboard** (APG grid):
 - Arrows move and stop at edges.
-- Home/End go to row start and end. Ctrl+Home/End go to the first and last cell. PageUp/PageDown move by `pageRows`.
+- Home/End go to row start and end. Ctrl+Home/End go to the first and last cell. (PageUp/PageDown and `pageRows` were removed in 0.2.0-pre, option C: the keys do nothing on the board and are not taken from the page.)
 - Enter or Space is primary. Shift+Enter or Shift+Space is secondary.
 - Value keys enter values. Backspace and Delete clear.
 - Ctrl/Cmd+Z undoes. Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo.
@@ -1057,12 +1059,12 @@ PZ.input.mirror(el | null) -> void                       also writes every annou
                                                          sets aria-hidden="true" on el so it is not read twice
 
 PZ.input.keyIntent(ev: {key, ctrlKey, metaKey, shiftKey, altKey}, { values, keys }) ->
-    { type: 'move', to: 'up'|'down'|'left'|'right'|'home'|'end'|'first'|'last'|'pageUp'|'pageDown', paint: bool }
+    { type: 'move', to: 'up'|'down'|'left'|'right'|'home'|'end'|'first'|'last', paint: bool }
   | { type: 'act', name: 'primary'|'secondary'|'value'|'clear', value } | { type: 'command', name: 'undo'|'redo' }
   | { type: 'read', what: 'row'|'col'|'region'|'status'|'next'|'prev'|'help' } | null
-PZ.input.moveCursor({r, c}, to, { rows, cols, pageRows }) -> { r, c, edge: bool }
-PZ.input.coordText(r, c, style = 'rc') -> 'row 3, column 2' | 'B3'
-PZ.input.cellLabel(view, r, c, { coords = 'after', coordStyle = 'rc', text }?) -> string
+PZ.input.moveCursor({r, c}, to, { rows, cols }) -> { r, c, edge: bool }     an unknown `to` (such as 'pageDown') is a RangeError
+PZ.input.coordText(r, c, text?) -> 'row 3, column 2'          text: a TEXT-shaped object for other words; anything else is ignored
+PZ.input.cellLabel(view, r, c, { coords = 'after', text }?) -> string
 PZ.input.lineSummary(views, { name, text }?) -> 'Row 3: 5, blank, 7, blank, 2. 2 blanks.'
 PZ.input.cellsOnLine(r0, c0, r1, c1, four = false) -> [{r, c}]    Bresenham; 4-connected inserts the corner cell
 PZ.input.extendPath(path, cell, { four = true, backtrack = true }?) -> new path    moving onto the previous cell pops
@@ -1092,7 +1094,7 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 - `press(root, {selector = 'button,[role=button],[data-pz-press]'})` -> `{clear, destroy}` sets `.is-down` on the matching element under a primary pointer press (until pointerup, cancel, lost capture or leave) or a held Space or Enter (until keyup), and clears it when focus leaves. One capture-phase listener set per root. The board calls it for its cells, and the shell for `.pz-btn` and `[data-pz-press]` on the document. `:active` alone never fired under emulated touch. Core adds no look of its own (style integration).
 - Forced colours: §2.7. The board rules are `!important` inside `@layer pz` and beat any game CSS.
 
-**Cut first if over budget:** `coordStyle: 'a1'`, `scan`-style `nextEmpty` readout, `PageUp`/`PageDown`. **0.2.0-pre:** not landed; §4 says why and what each item saves.
+**Cut first if over budget:** `coordStyle: 'a1'`, `scan`-style `nextEmpty` readout, `PageUp`/`PageDown`. **0.2.0-pre:** `coordStyle: 'a1'` (with `colName`) and PageUp/PageDown (with `pageRows`) are removed (option C, §4: nothing outside core used them). `setOption('coordStyle', …)` is now a RangeError ("unknown option"), and `grid({coordStyle, pageRows})` ignores them. The `nextEmpty` readout stays (help text and tests use it).
 
 **Measured size (2026-12-10, after the review fixes):** 38.7 KB unminified, against the 14 KB budget and the 16.1 KB hard limit in §4. Rough split: header comment 2.8 KB; setup and `TEXT` 2.4; `keyIntent` and `moveCursor` 2.9; labels and `lineSummary` 1.8; `cellsOnLine` and `extendPath` 1.4; `helpText` 1.1; announcer 1.3; CSS 3.4; `pointer()` 4.9; `grid()` 17.2. The review added about 3.5 KB (stale-press and right-click-mid-drag handling, the DPR watch, held-key and path-refusal rules, batched refresh, cancel on `destroy()`). The three cuts above save about 1.5 KB. Reaching 16 KB would also mean dropping overlay mode, path drag, Shift+Arrow painting and the readout keys, each of which a test covers. That is a budget decision, not an implementation one, so the module ships whole for now.
 
@@ -1168,7 +1170,8 @@ PZ.feel.shake(el, { px = 6, ms = 300 }?) -> Animation|null     reduced: a colour
 PZ.feel.pulse(el, { ms = 350 }?) -> Animation|null             line or region done
 PZ.feel.flip(elements) -> { play(ms = 180) -> Promise }        FLIP: measure, let the game move the DOM, animate from old positions;
                                          animations already on an element are finished first (infinite ones keep running)
-PZ.feel.rippleDelays(rows, cols, from: {r, c}, { metric = 'chebyshev'|'manhattan'|'euclid', stepMs = 45, maxTotalMs = 900 }?) -> number[][]   pure
+PZ.feel.rippleDelays(rows, cols, from: {r, c}, { metric = 'chebyshev'|'manhattan', stepMs = 45, maxTotalMs = 900 }?) -> number[][]   pure
+                                                     ('euclid' was removed in 0.2.0-pre, option C: a RangeError now)
     from defaults to the centre cell and may lie off the board; bad rows/cols/from: TypeError; unknown metric: RangeError
 PZ.feel.ripple(getEl(r, c), { rows, cols, from, keyframes? }) -> Promise     each cell: 320 ms pop at its delay;
     resolves when all finish, or at once when reduced; a getEl that throws or returns null skips that cell
@@ -1214,7 +1217,7 @@ PZ.feel.formatTime(ms, { long = false }?) -> '4:07' | '1:02:05' | '4 minutes 7 s
 - `idle({after = 3000, onChange})` -> `{idle, poke, off}` sets `html[data-pz-idle]` after `after` ms without input, or while the page is hidden. CSS animations on `.pz-ambient` and `[data-pz-ambient]` pause then. `loop(step)` -> `{stop}` runs `step(dt)` on requestAnimationFrame only while the page is awake: zero rAF while idle (check 46).
 - No motion animates `filter` (`pulse` uses opacity and transform).
 
-**Cut first if over budget:** `flip`, the `euclid` metric, `edge` and `hint` recipes. (`edge` is what `PZ.input` plays when `edge` is `'sound'`, so cutting it also means changing input's default cue.) **0.2.0-pre:** not landed; §4 says why and what each item saves.
+**Cut first if over budget:** `flip`, the `euclid` metric, `edge` and `hint` recipes. (`edge` is what `PZ.input` plays when `edge` is `'sound'`, so cutting it also means changing input's default cue.) **0.2.0-pre:** the `euclid` metric is removed (option C, §4). `flip` stays: the skill's `reference/engines.md` recommends `feel.flip/pop` for piece and card games. `edge` and `hint` are in use (input's default cue; the demo).
 
 **Review (v0.2.0, 2026-12-10).** An adversarial review found and fixed these, each with a test that failed first (`feel.test.js › review: …`, `feel.browser.js › review: …`):
 - a timer started (or given `input()`) while the page was hidden counted up to `idleMs` of hidden time, e.g. a game booted in a background tab; it now waits for the page to become visible;
@@ -1233,7 +1236,7 @@ PZ.feel.formatTime(ms, { long = false }?) -> '4:07' | '1:02:05' | '4 minutes 7 s
 
 ---
 
-### 3.7 `PZ.shell` (36.3 KiB inline; v0.1 goal 11 KB). Layout, toolbar, dialogs, settings, win panel
+### 3.7 `PZ.shell` (36.1 KiB inline; v0.1 goal 11 KB). Layout, toolbar, dialogs, settings, win panel
 
 **Purpose.** The frame around the board, so every game has the same responsive, accessible chrome: title, toolbar, stage, controls, status and save lines, settings, help, toasts and the win panel. It also owns copy and share text.
 
@@ -1299,7 +1302,7 @@ PZ.shell.init(opts) -> Shell
 | `bindStore(store) -> unsubscribe` | the same as the `store` option; `null` unbinds; a bad value throws before the current binding changes |
 | `setStatus(text)` | visible status line, not announced |
 | `announce(text, priority?)` | `PZ.input.announce` + status line. While a modal dialog is open the page behind it is inert (screen readers drop its live regions), so `announce`, toasts and copy results speak through a `role="status"` region inside the top dialog instead. |
-| `toast(text, { ms = 4000, tone = 'info'\|'ok'\|'warn', action: { label, run } }?)` | visible, announced politely, never takes focus; one at a time; stays while focus is inside it or the pointer is over it (WCAG 2.2.1); shown inside the top open dialog when there is one. When a toast that holds focus goes (its action clicked, or a newer toast), focus returns to the element that had it when the toast appeared, never to `<body>`. A bad `tone` is a RangeError. |
+| `toast(text, { ms = 4000, tone = 'info'\|'ok'\|'warn' }?)` | visible, announced politely, never takes focus and holds nothing to press; one at a time; stays while the pointer is over it (WCAG 2.2.1); shown inside the top open dialog when there is one. A bad `tone` is a RangeError. `action` was removed in 0.2.0-pre (option C): passing one is a TypeError ("has no action button since core 0.2 (use ask or dialog)"); a choice goes in `ask` or `dialog`. |
 | `ask(text, { title, ok = 'OK', cancel = 'Cancel', danger = false }?) -> Promise<bool>` | modal `<dialog>`. Initial focus is on cancel when `danger`, otherwise on ok. Esc gives `false`. Focus returns to the opener. Without `title` the message labels the dialog; with a `title` the message describes it (`aria-describedby`), so screen readers read the question too. |
 | `dialog({ title, body, actions: [{ label, value, primary, danger }], dismissible = true }) -> Promise<value\|null>` | general modal, labelled by its heading. `body`: string, string[] (paragraphs) or a Node. No `actions` gives one Close (`null`); `value` defaults to the label; initial focus is the first primary, non-danger action, else the first. `dismissible: false` refuses Escape (Chromium lets a second Escape without a new click close it; that resolves `null`). **Focus in every shell dialog:** initial focus goes to the control named here; when that control would leave the top of a long dialog out of view (help on a phone), focus goes to the heading instead (`tabindex="-1"`, APG). Shell calls `focus()` without a user-activation check: the artifact frame does not allow `focus-without-user-activation`, but Chromium honours `focus()` there anyway, and a browser that enforces the policy simply ignores the call. A check made dialogs opened more than 5 s after the last gesture start on the wrong control, and left the no-`showModal` fallback without focus at all. |
 | `help() -> Promise`, `settings() -> Promise` | open those dialogs |
@@ -1319,7 +1322,7 @@ PZ.shell.init(opts) -> Shell
 | Error checking | radio: Off / Rule conflicts / Wrong answers |
 | Coordinates | radio: Before value / After value / Off |
 | At the board edge | radio: Say "edge" / Play a sound / Nothing |
-| Story (0.2.0-pre, row `'story'`) | radio: Full / Short / Off, pref `story`; `PZ.story` uses the lower of this and `CONFIG.story.mode` |
+| Story (0.2.0-pre, row `'story'`) | radio: Full / Short / Off, pref `story`; `PZ.story` uses the lower of this and `CONFIG.story.mode`. Shown only when `PZ.story` is loaded (the page carries the `pz-story` block); otherwise the row is skipped, so one game can list it with or without a story |
 | Transfer progress | **Copy save code** and **Paste save code** (`on.exportCode`/`on.importCode`; games build them with `PZ.state.exportCode(snapshot(), { app })` and `PZ.state.importCode`, since a store exposes neither its data nor its app id). Paste opens a dialog with a textarea; a good code closes it and toasts "Progress loaded"; a bad one shows its message under the textarea, which it describes (`aria-describedby`), and announces it. |
 | Reset progress | danger button, then `ask()` (focus on Cancel), then the settings dialog closes and `on.reset` runs |
 
@@ -1363,10 +1366,11 @@ PZ.shell.TEXT
 - `shareCurve(values, {width = 8})` -> `'▁▃▅█'` draws progress samples in time order, such as satisfied clues after each move. It keeps the last sample of each slice, scales to the largest value, and clamps negatives to 0.
 - `shareGrid(rows, {glyphs})` defaults to `'contrast'` (⬜🟧🟦⬛, colour-blind safe); `'color'` gives the old ⬜🟩🟨⬛.
 - The guard. `shareLeaks(grid, solution)` compares the grid and the solution cell by cell, in reading order (strings, row strings or arrays; equal lengths only). It is true when guessing each cell's value from its glyph gets at most a tenth as many cells wrong as always guessing the solution's commonest value, so a one-glyph-per-value copy, or one with a few cells changed, is a leak. `shareGrid(rows, {solution})` then throws a RangeError. `shareText({grid, solution})` drops the grid, logs `PZ.shell.shareText: the grid shows the solution. Fix: share the shape of the solve (time, moves, hints, curve), not the cells` with `console.error` and adds it to `__qa.errors`. A game that passes no `solution` gets no guard, so the default share has no grid at all.
-- Settings rows gain `story` (Story: Full, Short, Off) for `PZ.story` (story.md §6).
+- Settings rows gain `story` (Story: Full, Short, Off) for `PZ.story` (story.md §6). Without the `pz-story` block the row is hidden.
+- The toast `action` button is removed (option C, §4); a toast is text only.
 - Buttons get `.is-down` through `PZ.input.press`; `destroy()` removes its listeners.
 
-**Cut first if over budget:** the `transfer` row (it can move to a game-level dialog), the toast `action`, the two-column layout, the `volume` slider. **0.2.0-pre:** not landed; §4 says why and what each item saves.
+**Cut first if over budget:** the `transfer` row (it can move to a game-level dialog), the toast `action`, the two-column layout, the `volume` slider. **0.2.0-pre:** the toast `action` is removed (option C, §4). The `volume` slider stays: the demo, `assets/template.html` and an eval page list it in `settings`, and an unknown row throws. `transfer` is in use (the demo) and the two-column layout is a style decision.
 
 **CSS fallbacks that differ from §2.7.** `ink-muted` falls back to `CanvasText`, not `GrayText`: Chromium's `GrayText` is `#808080`, 3.94:1 on a white `Canvas`, and axe failed the subtitle and timer with it (shell.browser.js, input + shell only). The focus ring falls back to `CanvasText`, as in config. `edge` keeps `GrayText` (3:1 is enough for borders).
 
@@ -1387,7 +1391,9 @@ PZ.shell.TEXT
 A run in the real viewer after the fixes (ports 5861/5862; owner and anon; light, dark and unset at 360, 720 and 1240 px; 18 runs plus a step script) gave zero page errors, no horizontal scroll and no target under 44 px. It confirmed that the frame's feature policy does not allow `focus-without-user-activation` (only `clipboard-write` of the focus and clipboard features), that a win panel opened 6 s after the last gesture starts on Next, that Escape 6 s after opening help returns focus to the Help button, and that Copy save code reaches the clipboard. The node test's fake elements now print compactly, because one failing `assert.equal` on two elements inspected the whole fake DOM and ran out of memory.
 
 
-### 3.8 `PZ.story` (18.1 KiB inline; C12 asked about 6 KB). Story beats, journal, sealed endings
+### 3.8 `PZ.story` (the optional `pz-story` block, 18.6 KiB; C12 asked about 6 KB). Story beats, journal, sealed endings
+
+**The block.** `PZ.story` is not in the core block. It ships as its own block, `core/dist/pz-story.inline.js` (`dist/pz-story.js` with full comments, `dist/pz-story.inline.html` ready to paste), with the banner `/*! == STORY pz-story <version> [inline ]sha256:<16 hex> == …` and the end mark `/* == END STORY == */`; the hash covers the body, as for the core. Only pages whose CONFIG has a story carry it, as `<script id="pz-story">` right after `<script id="pz-core">` (§2.3). Its bytes count in the page's game part, with a line of their own in check 58: warn above 20 KiB, fail above 24 KiB (§4). It keeps the full validator (`check`, warnings included): in-page warnings protect owners who remix story text, and a story page can afford them. Without the block the core runs as before: `PZ.story` is undefined, `PZ.config.check` leaves `CONFIG.story` alone (no `story` result, no warning, no error), and the shell hides its Story row. The missing block is caught where the page is assembled: check-page.mjs FAILs it (#52) and build-page.mjs adds the block when CONFIG has a story. `core/demo/story.html` is the demo with a story: the same core, engine and game as `index.html`, plus `CONFIG.story` and the block.
 
 **Purpose.** Optional story around a puzzle (narrative-puzzles §4–§5, story.md): a hook, cards at the start and between units, short inline notes during play, an ending, a journal of what was read. The puzzle never reads the story. A story fault turns the story off and never blocks play.
 
@@ -1411,7 +1417,7 @@ puzzles: [{ id: "night-1", hook: "…", short: "…", recap: "…", next: "…",
 **API**
 - `check(cfg, {content, triggers, keys(item, on), labels(item), reveals(item, key)})` -> `{errors, warnings, mode}`.
   - `content` is the content key (found from episodes, puzzles or levels when not given). `triggers` are the ones this engine fires. `keys` lists the valid keys of a unit or node beat. `labels` and `reveals` drive the spoiler warnings.
-  - Messages use the core style, word for word as story.md §5: `CONFIG.puzzles[0].beats[2].on is "finish", which this game never fires. Fix: use one of start, unit, …. Fix: did you mean "solved"?`
+  - Messages use the core style, word for word as story.md §5: `CONFIG.puzzles[0].beats[2].on is "finish", which this game never fires. Fix: use one of start, unit, …. Did you mean "solved"?`
   - Errors cover: shape; ids (`^[a-z0-9-]{1,30}$`, unique); the cast (ids, repeated names); serial (id, a real date, every 1–60); `after`; triggers and keys; `who` in the cast; text xor sealed; caps; links; unclosed `~~`; the ending's cards; story words per puzzle; the sealed format and length.
   - Warnings cover: unknown keys (with did-you-mean); a missing hook, a missing short line in short mode, a missing solved beat in full mode; an ignored key; a sealed beat that is not an ending; a second card for the same trigger and key ("two cards back to back"); answers named before their beat reveals them.
   - Any error means `mode: 'off'`.
@@ -1428,7 +1434,7 @@ puzzles: [{ id: "night-1", hook: "…", short: "…", recap: "…", next: "…",
 - `seal(payload, key, {subtle, bytes})` -> `'v1:salt:iv:text'`. `open(sealed, key, {subtle})` -> the payload, and rejects on a wrong key. The scheme is PBKDF2-SHA-256 with 100,000 iterations into AES-GCM-256, over JSON, with unpadded base64url parts: the same format as Marrowby, whose sealed ending opens in the tests. `norm(s)` makes a key from solution words (NFD, accents dropped, A–Z 0–9 upper case). **Deterrence, not security:** anyone who runs the solver can open a sealed ending.
 - `TRIGGERS`, `CAPS`, `TEXT` (`skip`, `continue`, `struck`; `run({text})` overrides them), `version`.
 
-**Settings.** The shell's `story` row (§3.7) writes prefs `story` (§3.3).
+**Settings.** The shell's `story` row (§3.7) writes prefs `story` (§3.3). It shows only when this block is on the page.
 
 **Degrades.** Without `PZ.state`, seen beats live in memory for the page's life. Without `PZ.shell` and without `show`, nothing is drawn, but beats are still marked and returned. Without `crypto.subtle`, sealed beats stay shut (a QA error) and the rest plays. In node everything except drawing works.
 
@@ -1445,38 +1451,41 @@ puzzles: [{ id: "night-1", hook: "…", short: "…", recap: "…", next: "…",
 | core block (inline build) | 150 KiB | 160 KiB | about 54k tokens per read; leaves room for the game part |
 | any one module in it | — | 60 KiB | one `edit_version` call (64 KiB of `old_text`) can replace it |
 | page | 256 KiB | 300 KiB | at most half of a 200K window per read |
-| game part (page minus core block) | 100 KiB | 140 KiB | 300 − 160 |
+| game part (page minus core block; the story block, when there is one, counts here) | 100 KiB | 140 KiB | 300 − 160 |
+| story block (`pz-story`, story pages only) | 20 KiB | 24 KiB | its own line in check 58 and in `build.js`; keeps a story page's game part honest |
 
 Gzip is recorded, not gated. The v0.1 budgets (the 60 KB target and 66 KB hard limit, the per-module 4–14 KB goals, and v0.1's 187 KB budget and 215 KB hard limit on source) are retired: they were exceeded 2.1–3.9 times and guided nothing.
 
 **Minifying is not used.** Measured on v0.1 (gap-4 §5), it saves 44% of the bytes (about 77 KiB) but only 26–35% of the tokens a remixer's Claude reads, and it puts the core on one line of about 100,000 characters that nobody can read, diff or patch. The smallest build measured, a terser-minified subset, was 94.2 KiB. Whether to change this is the owner's decision (CHANGES-0.2.md, "Size").
 
-**Measured (2026-12-10).**
+**Measured (2026-12-10, after options A and C).**
 
-| module | v0.1 inline | 0.2.0-pre source | 0.2.0-pre inline |
-|---|---|---|---|
-| config | 14,989 | 19,470 | 17,393 |
-| rng | 13,266 | 15,964 | 13,207 |
-| state | 25,245 | 29,754 | 25,563 |
-| theme | 16,935 | 26,373 | 22,158 |
-| input | 34,127 | 41,978 | 36,674 |
-| feel | 20,052 | 27,508 | 23,778 |
-| shell | 34,911 | 40,919 | 37,222 |
-| story | — | 19,540 | 18,516 |
-| **block** | **160,156 (156.4 KiB)** | **222,401 (`dist/pz-core.js`)** | **195,194 (190.6 KiB), gzip 64.3 KB** |
+| module | v0.1 inline | 0.2.0-pre with story inside | 0.2.0-pre source | 0.2.0-pre inline |
+|---|---|---|---|---|
+| config | 14,989 | 17,393 | 19,470 | 17,393 |
+| rng | 13,266 | 13,207 | 15,964 | 13,207 |
+| state | 25,245 | 25,563 | 28,977 | 24,878 |
+| theme | 16,935 | 22,158 | 26,373 | 22,158 |
+| input | 34,127 | 36,674 | 41,459 | 36,177 |
+| feel | 20,052 | 23,778 | 27,456 | 23,726 |
+| shell | 34,911 | 37,222 | 40,746 | 36,986 |
+| story | — | 18,516 | 19,540 | not in the core block |
+| **core block** | **160,156 (156.4 KiB)** | **195,194 (190.6 KiB)** | **201,289 (`dist/pz-core.js`)** | **175,191 (171.1 KiB), gzip 57.7 KB** |
+| **story block** (`pz-story`) | — | — | 20,059 (`dist/pz-story.js`) | **19,059 (18.6 KiB), gzip 7.3 KB** |
 
-(v0.1 inline is v0.1's source put through today's inline transform; v0.1 shipped only the full build, 181,563 B.)
+(v0.1 inline is v0.1's source put through today's inline transform; v0.1 shipped only the full build, 181,563 B. The middle column is the first 0.2.0-pre build, before the size decision.)
 
-**Over budget, and the pre-release ratchet.** 0.2.0-pre is 30.6 KiB over the fail gate: 18.1 KiB of it is `PZ.story`, the rest is C2, C5, C7, C10 and the accessibility work. Without story the block would be 172.5 KiB, still over. `build.js` treats a version with a "-" as a pre-release. A pre-release over 160 KiB is still built, with an "OVER BUDGET" warning, so games, the demo and QA can run on it, but it fails above `GATE.preCeiling` (191 KiB). That is a ratchet: lower it as cuts land, never raise it without the owner. A release (no "-") over 160 KiB fails. check-page check 58 fails every page that carries this build until then. The choices, with what each saves, are in `core/CHANGES-0.2.md` ("Size").
+**Over budget, and the pre-release ratchet.** The owner took options A and C of CHANGES-0.2.md §4: the story became the optional `pz-story` block, and the unblocked cut-first items landed. The core block is now 171.1 KiB, still 11.1 KiB over the fail gate. `build.js` treats a version with a "-" as a pre-release. A pre-release over 160 KiB is still built, with an "OVER BUDGET" warning, so games, the demo and QA can run on it, but it fails above `GATE.preCeiling`, now **172 KiB** (the measured 171.1 KiB plus about 1 KiB; it was 191 KiB with the story inside). That is a ratchet: lower it as cuts land, never raise it without the owner. A release (no "-") over 160 KiB fails. check-page check 58 fails every page that carries this build until then. With the jury's shell at about 28 KiB in place of today's 36,986 B, the block would be about 163.0 KiB: still over, by about 3 KiB (CHANGES-0.2.md §4).
 
-**Cut first.** The §3 "cut first" lists add up to about 9.5 KB (gap-4 §5). That is not enough to reach 160 KiB, let alone 150. Several items are now in use: `sample` and `daily.fromNumber` by games, `streak` by C5, `near` by `PZ.story`, `ground: 'field'` in the games' enums, the `hint` recipe and `redoLog` by the demo, and `edge` as input's default cue. The two-column layout belongs to the style decision. None were landed in 0.2.0-pre.
+**Cut first.** Option C landed every item nothing outside core used: `cells.rle`/`unrle` (§3.3), `coordStyle: 'a1'` and PageUp/PageDown with `pageRows` (§3.5), the `euclid` metric (§3.6) and the toast `action` (§3.7). Skipped because something uses them: `flip` (the skill's `reference/engines.md` recommends it) and the `volume` slider (the demo, `assets/template.html` and an eval page list it, and an unknown settings row throws). Also in use, so never candidates: `sample` and `daily.fromNumber` (games), `streak` (C5), `near` (`PZ.story`), `ground: 'field'` (the games' enums), the `hint` recipe and `redoLog` (the demo), `edge` (input's default cue). The two-column layout belongs to the style decision. The cuts saved 1,606 B; moving the story out saved 18,533 B on pages without a story, less 136 B for the core's side of the optional block (the shell's Story-row check).
 
-**Builds.** `node core/build.js` checks every module, then writes three files:
+**Builds.** `node core/build.js` checks every module, then writes three files for the core and three for the story block:
 - `core/dist/pz-core.js`: the full build, every comment kept, for reading and debugging.
 - `core/dist/pz-core.inline.js`: **the build pages carry.** It keeps each module's header comment (the first comment, starting `/* PZ.<id>:`) and any `/*!` notice, and strips every other comment, the "Sources" comment included. Lines left empty by a comment go; trailing spaces go. **Nothing is minified or renamed**: code, indentation and names are byte for byte the source. The banner says `inline`: `/*! == CORE pz-core 0.2.0-pre inline sha256:<16 hex> == …`.
 - `core/dist/pz-core.inline.html`: the inline build inside `<script id="pz-core">`.
+- `core/dist/pz-story.js`, `core/dist/pz-story.inline.js` and `core/dist/pz-story.inline.html` (`<script id="pz-story">`): the same three for the optional story block. Banner `/*! == STORY pz-story 0.2.0-pre inline sha256:<16 hex> == …`, end mark `/* == END STORY == */`, no `coreVersion` line. Its gate: warn above 20 KiB, fail above 24 KiB.
 
-`--demo` also writes the inline build into `core/demo/index.html`. `--check` writes nothing and fails when the demo holds a different build. `--only a,b` writes `core/dist/pz-core.<ids>.js` and `.inline.js` for engine test pages (asking for shell adds input). `--date YYYY-MM-DD` stamps the banner. The hash covers the body only, so builds of the same source on different days share it.
+`--demo` also writes the inline builds into every `core/demo/*.html` page: the core block always, the story block where the page has one (`story.html`). `--check` writes nothing and fails when a demo holds a different build. `--only a,b` writes `core/dist/pz-core.<ids>.js` and `.inline.js` for engine test pages (asking for shell adds input). `--date YYYY-MM-DD` stamps the banner. The hash covers the body only, so builds of the same source on different days share it.
 
 **The comment stripper** is a small tokenizer in `build.js` (`scanComments`), with no dependencies. It knows strings, template literals with nested `${}`, and regex literals versus division (decided by the previous significant token, including `)` after `if`/`while`/`for`, `++`/`--`, keywords and ASI). `build.test.js` checks it against acorn as an oracle when acorn is installed: identical comment ranges and identical token streams before and after stripping, for every module.
 
@@ -1491,8 +1500,9 @@ Gzip is recorded, not gated. The v0.1 budgets (the 60 KB target and 66 KB hard l
 5. **Storage:** `localStorage` appears only in `state.js`, and in `config.js` inside the guarded "Start fresh" fallback.
 6. **CSS:** every injected CSS string starts with `@layer pz`, and every `var(--pz-` has a fallback.
 7. **Inline-safe:** neither bundle contains `</script` or `<!--`, and no line starts with `-->`.
-8. **Same API:** both bundles load whole in a bare `node:vm` context, twice (the first copy wins), and export the same shape: keys, types and constant values (`exportShape`).
-9. **Demo:** with `core/demo/index.html` present, its core block is this inline build.
+8. **Same API:** both bundles load whole in a bare `node:vm` context, twice (the first copy wins), and export the same shape: keys, types and constant values (`exportShape`). The same holds for the two story bundles, which must not set `PZ.coreVersion`.
+9. **Story after core:** the inline story block loads after the inline core in one context, adds exactly `PZ.story`, leaves `PZ.coreVersion` alone, and `PZ.config.check` hands a CONFIG story to `PZ.story.check`.
+10. **Demo:** each `core/demo/*.html` carries this inline core, and this inline story block if it has a `<script id="pz-story">`.
 
 **The whole suite runs on both builds.** `node core/test/run-all.js` runs every node and browser step against `src/`. `node core/test/run-all.js --inline` copies `core/` to a temporary folder, replaces each `src/<id>.js` with its inline form, and runs every step again there.
 
@@ -1585,7 +1595,7 @@ Shared rules:
   - **exportCode/importCode:** round trip; a flipped character gives `checksum`; another app gives `foreign`; a higher version gives `newer`
   - **streak:** the event table over 40 days, including DST dates
   - **prefs:** wrong type or enum refused; unknown name throws; subscribers called
-  - **cells:** encode/decode and rle round-trip property tests
+  - **cells:** encode/decode round-trip property tests (`rle` was removed in 0.2.0-pre)
 - *browser:*
   - a real `localStorage` round trip
   - `localStorage` getter throwing, via an init script: memory mode and the exact memory text
@@ -1705,7 +1715,7 @@ Shared rules:
 
 ### 5.4 Integration demo (ports 5801, 5802 in v0.1)
 
-`core/demo/index.html` ("Shade count") is a complete single-file game wired as in §2.4, with all eight modules and the core inlined (0.2.0-pre: the inline build): a 5×5 board where each number counts the shaded tiles in its 3×3 block (planned as a test fixture at `core/test/emu/demo.html`; it became a real game so it can serve as the reference page). Node and Chromium checks are in `core/test/demo.test.js` and `demo.browser.js`; the emulator run uses the emulator-qa.md harness with viewers owner and anon at a 640 px viewport height for click steps (remix-architecture.md F11: clicks below about y 655 do not reach the frame).
+`core/demo/index.html` ("Shade count") is a complete single-file game wired as in §2.4, with all seven core modules and the core inlined (0.2.0-pre: the inline build), and no story block: a 5×5 board where each number counts the shaded tiles in its 3×3 block (planned as a test fixture at `core/test/emu/demo.html`; it became a real game so it can serve as the reference page). Node and Chromium checks are in `core/test/demo.test.js` and `demo.browser.js`; the emulator run uses the emulator-qa.md harness with viewers owner and anon at a 640 px viewport height for click steps (remix-architecture.md F11: clicks below about y 655 do not reach the frame).
 
 The scripted runs:
 - solve it by keyboard and by CDP touch;
@@ -1716,6 +1726,8 @@ The scripted runs:
 - at 360 and 1240 px, light and dark, owner and view tiers;
 - the core block is byte-identical to `dist/pz-core.inline.js` (`demo.test.js`), and check-page.mjs check 58 measures it (§4);
 - the win share is a progress curve with no tiles and no URL (`demo.browser.js`).
+
+`core/demo/story.html` ("Harbour lights") is the same page with a story: the same core, engine and game (`demo.test.js` compares them byte for byte), plus `CONFIG.story`, story lines on the three levels, and the `pz-story` block right after the core. The game code runs a story only when both `PZ.story` and `CONFIG.story` are there, so `index.html` shows that the core plays with the block absent (no `PZ.story`, no Story row, no errors) and `story.html` that it plays with it (a start card, a progress note, the ending card before the win panel, and Settings > Story > Short lowering it; `demo.browser.js`).
 
 ---
 

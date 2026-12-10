@@ -8,7 +8,7 @@
  *   boot({store, start(data, source), snapshot, isPristine, connect}) -> {source, status}
  *   PREFS, prefs(app, defaults) -> {get, set, all, reset, subscribe}; storage {ok, get, set, remove, keys, clear}
  *   migrate(env, {app, version, migrations}); exportCode(data, {app, version}); importCode(code, opts) -> {ok, data, reason}
- *   streak(record, dayNo, {look, ...}) -> {record, event, played: days played in the last 30}; cells.encode/decode/rle/unrle; freeze(obj); TEXT, version
+ *   streak(record, dayNo, {look, ...}) -> {record, event, played: days played in the last 30}; cells.encode/decode; freeze(obj); TEXT, version
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-persistence.md §4-6;
@@ -426,22 +426,6 @@
     decode(s, length) {
       if (typeof s != 'string' || (length != null && s.length !== length)) throw err('cells.decode', 'need a string of length ' + length, s, RangeError);
       return Array.from(s, (ch) => { const v = B36.indexOf(ch); if (v < 0) throw err('cells.decode', 'not a cell character', ch, RangeError); return v; });
-    },
-    rle(s) { // 'aaab' -> 'a3.b1.'
-      if (typeof s != 'string' || s.includes('.')) throw err('cells.rle', "need a string without '.'", s, RangeError);
-      let out = '';
-      for (let i = 0, j; i < s.length; i = j) { for (j = i; s[j] === s[i]; j++); out += s[i] + (j - i).toString(36) + '.'; }
-      return out;
-    },
-    unrle(s) { // at most 1e6 characters out, so a hostile code can't exhaust memory
-      let out = '';
-      for (const part of String(s).split('.')) {
-        if (!part) continue;
-        const count = part.slice(1), k = parseInt(count, 36);
-        if (!/^[0-9a-z]+$/.test(count) || !(k > 0) || out.length + k > 1e6) throw err('cells.unrle', 'bad run', part, RangeError);
-        out += part[0].repeat(k);
-      }
-      return out;
     },
   });
 

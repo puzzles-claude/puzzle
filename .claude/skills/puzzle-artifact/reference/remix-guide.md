@@ -56,11 +56,16 @@ var CONFIG = {
   `levels`, `clues`, `episodes`) between two `/*PUZZLES*/` markers (markers allow safe self-rewrites by the maker).
 - Ids match `^[a-z0-9-]{1,30}$` and are unique (deep links `#p-garden` and save keys depend on them).
 - **Every** player-facing and aria string lives in `CONFIG.text` (check 53). A translation that touches only CONFIG must be complete.
-- Theme: REMIX F3 specifies 5 hex per mode (`bg, ink, board, accent, line`) plus `radius` and `font`. The core does
-  not yet accept that shape (SYNTHESIS C2 pending); today use `hue` + `ground` and per-token overrides by
-  `PZ.theme.TOKENS` name (`bg, surface, ink, ink-muted, edge, primary, accent, focus, board, cell, grid, fill, sel, ok,
-  warn, bad, region-1..8, piece-1..6, …`), and apply `radius`/`font` by setting `--pz-radius`, `--pz-radius-sm` and
-  `--pz-font` on `document.documentElement.style` (the template does this). When C2 lands, switch to the 5-hex shape.
+- Theme (core 0.2, SYNTHESIS C2 landed): `theme: { hue, ground, light: { bg, ink, board, accent, line, fill },
+  dark: { … }, radius: 0-30, font: "" }`. Each world colour is `"#rrggbb"` or `"oklch(L C h)"`; `fill` is optional, and
+  every other token (surface, on-accent, grid, sel, regions, …) is derived. The game passes it whole:
+  `PZ.theme.init({ prefs, seed: APP, theme: CONFIG.theme })`; no `--pz-radius` or `--pz-font` set by hand. A colour
+  that fails a contrast pair is moved in lightness only and reported to the owner in `__qa.warnings` (never on the
+  page), e.g. `CONFIG.theme.light.line "#d8ccb6" was changed to "#938773" so grid lines keep 3:1 on the board.` So
+  write examples that already pass; F3's own light `line: "#d8ccb6"` is 1.4:1 on its board. A light world that passes:
+  `light: { bg: "#f6f1e7", ink: "#2b2620", board: "#fffaf0", accent: "#b4532a", line: "#938773" },  // line 3:1 on board`
+  Brand colours go in `accent` (and `fill`) in each world. Per-token overrides still work through
+  `PZ.theme.init({ tokens })`, but they are not the remix path.
 - Optional `story` key for story templates (craft/narrative-puzzles.md §5.2; see `story.md`).
 - `rules.teamFeatures: false` in the gallery edition (SYNTHESIS §4.1).
 

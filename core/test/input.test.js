@@ -88,8 +88,7 @@ test('keyIntent: arrows, Home/End, Ctrl+Home/End, PgUp/PgDn; modifiers that belo
   assert.deepEqual(I.keyIntent(K('End'), o), { type: 'move', to: 'end', paint: false });
   assert.deepEqual(I.keyIntent(K('Home', { ctrlKey: true }), o), { type: 'move', to: 'first', paint: false });
   assert.deepEqual(I.keyIntent(K('End', { metaKey: true }), o), { type: 'move', to: 'last', paint: false });
-  assert.deepEqual(I.keyIntent(K('PageUp'), o), { type: 'move', to: 'pageUp', paint: false });
-  assert.deepEqual(I.keyIntent(K('PageDown'), o), { type: 'move', to: 'pageDown', paint: false });
+  assert.equal(I.keyIntent(K('PageUp'), o), null, 'PageUp/PageDown were cut in 0.2: the key goes to the browser');
   assert.equal(I.keyIntent(K('PageDown', { ctrlKey: true }), o), null, 'Ctrl+PageDown switches tabs');
   assert.equal(I.keyIntent(K('Tab'), o), null);
   assert.equal(I.keyIntent(K('Escape'), o), null, 'Escape is the grid\'s, only while a stroke is active');
@@ -151,8 +150,8 @@ test('keyIntent: readout keys, Shift+N, remapping, removal, and the automatic mo
   assert.deepEqual(I.keyIntent(K('¡', { altKey: true, code: 'Digit1' }), d), { type: 'read', what: 'row' });
 });
 
-test('moveCursor: one step, stops at every edge, never wraps, jumps and pages', () => {
-  const d = { rows: 6, cols: 5, pageRows: 3 };
+test('moveCursor: one step, stops at every edge, never wraps, jumps', () => {
+  const d = { rows: 6, cols: 5 };
   assert.deepEqual(I.moveCursor({ r: 2, c: 2 }, 'down', d), { r: 3, c: 2, edge: false });
   assert.deepEqual(I.moveCursor({ r: 0, c: 4 }, 'right', d), { r: 0, c: 4, edge: true });
   assert.deepEqual(I.moveCursor({ r: 1, c: 0 }, 'left', d), { r: 1, c: 0, edge: true }, 'no wrap to the row above');
@@ -163,23 +162,17 @@ test('moveCursor: one step, stops at every edge, never wraps, jumps and pages', 
   assert.deepEqual(I.moveCursor({ r: 3, c: 1 }, 'end', d), { r: 3, c: 4, edge: false });
   assert.deepEqual(I.moveCursor({ r: 3, c: 3 }, 'first', d), { r: 0, c: 0, edge: false });
   assert.deepEqual(I.moveCursor({ r: 3, c: 3 }, 'last', d), { r: 5, c: 4, edge: false });
-  assert.deepEqual(I.moveCursor({ r: 1, c: 1 }, 'pageDown', d), { r: 4, c: 1, edge: false });
-  assert.deepEqual(I.moveCursor({ r: 4, c: 1 }, 'pageDown', d), { r: 5, c: 1, edge: false }, 'pages clamp');
-  assert.deepEqual(I.moveCursor({ r: 5, c: 1 }, 'pageDown', d), { r: 5, c: 1, edge: true });
-  assert.deepEqual(I.moveCursor({ r: 2, c: 1 }, 'pageUp', d), { r: 0, c: 1, edge: false });
-  assert.deepEqual(I.moveCursor({ r: 9, c: 1 }, 'pageUp', { rows: 20, cols: 2 }), { r: 4, c: 1, edge: false }, 'default pageRows is 5');
+  assert.throws(() => I.moveCursor({ r: 1, c: 1 }, 'pageDown', d), RangeError, 'cut in 0.2');
   assert.deepEqual(I.moveCursor({ r: 0, c: 0 }, 'right', { rows: 1, cols: 1 }), { r: 0, c: 0, edge: true }, '1x1 board');
   assert.throws(() => I.moveCursor({ r: 0, c: 0 }, 'sideways', d), RangeError);
 });
 
-test('coordText and cellLabel: every coords option, both styles, every state word, TEXT overrides', () => {
+test('coordText and cellLabel: every coords option, every state word, TEXT overrides', () => {
   assert.equal(I.coordText(2, 4), 'row 3, column 5');
-  assert.equal(I.coordText(2, 4, 'a1'), 'E3');
-  assert.equal([25, 26, 701, 702].map((c) => I.coordText(0, c, 'a1')).join(' '), 'Z1 AA1 ZZ1 AAA1');
+  assert.equal(I.coordText(2, 4, 'a1'), 'row 3, column 5', "the 'a1' style was cut in 0.2; an old style argument is ignored");
+  assert.equal(I.coordText(2, 4, { row: 'ligne', column: 'colonne' }), 'ligne 3, colonne 5');
   assert.equal(I.cellLabel({ text: '5', given: true }, 2, 1), '5, given, row 3, column 2');
-  assert.equal(I.cellLabel({ bad: true }, 2, 1, { coordStyle: 'a1' }), 'blank, wrong, B3');
   assert.equal(I.cellLabel({ text: '5', given: true }, 2, 1, { coords: 'before' }), 'row 3, column 2, 5, given');
-  assert.equal(I.cellLabel({ text: '5' }, 2, 1, { coords: 'before', coordStyle: 'a1' }), 'B3, 5');
   assert.equal(I.cellLabel({ text: '5', bad: true }, 0, 0, { coords: 'none' }), '5, wrong');
   assert.equal(I.cellLabel({}, 0, 0), 'blank, row 1, column 1');
   assert.equal(I.cellLabel(null, 0, 0, { coords: 'none' }), 'blank');
@@ -187,7 +180,7 @@ test('coordText and cellLabel: every coords option, both styles, every state wor
   assert.equal(I.cellLabel({ marked: true }, 0, 0, { coords: 'none' }), 'marked');
   assert.equal(I.cellLabel({ text: 0 }, 0, 0, { coords: 'none' }), '0', 'a 0 value is not blank');
   assert.equal(I.cellLabel({ text: '', spoken: 'black square', filled: true }, 0, 0, { coords: 'none' }), 'black square', 'spoken wins');
-  assert.equal(I.cellLabel({ text: 'A', given: true, bad: true }, 1, 1, { coordStyle: 'a1' }), 'A, given, wrong, B2');
+  assert.equal(I.cellLabel({ text: 'A', given: true, bad: true }, 1, 1), 'A, given, wrong, row 2, column 2');
   const fr = { blank: 'vide', given: 'donné', row: 'ligne', column: 'colonne' };
   assert.equal(I.cellLabel({ given: true, text: '2' }, 0, 1, { text: fr }), '2, donné, ligne 1, colonne 2');
   assert.equal(I.cellLabel({}, 0, 1, { text: fr, coords: 'none' }), 'vide');

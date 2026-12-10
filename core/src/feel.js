@@ -215,13 +215,13 @@
 
   // ---- ripple, confetti and the win sequence (game-feel-and-ux.md §4)
   const mid = (rows, cols) => ({ r: (rows - 1) >> 1, c: (cols - 1) >> 1 }); // default origin: the centre cell
-  const METRIC = { chebyshev: (a, b) => Math.max(a, b), manhattan: (a, b) => a + b, euclid: (a, b) => Math.sqrt(a * a + b * b) };
+  const METRIC = { chebyshev: (a, b) => Math.max(a, b), manhattan: (a, b) => a + b };
   function rippleDelays(rows, cols, from, { metric = 'chebyshev', stepMs = MOTION.rippleStep, maxTotalMs = MOTION.rippleMax } = {}) {
     const ok = (n) => Number.isInteger(n) && n > 0;
     if (!ok(rows) || !ok(cols)) throw err('rippleDelays', 'rows and cols must be positive integers', rows + 'x' + cols);
     const f = from || mid(rows, cols), dist = METRIC[metric];
     if (!Number.isFinite(f.r) || !Number.isFinite(f.c)) throw err('rippleDelays', 'from must be {r, c}', JSON.stringify(from));
-    if (!dist) throw err('rippleDelays', 'metric must be chebyshev, manhattan or euclid', metric, RangeError);
+    if (!dist) throw err('rippleDelays', 'metric must be chebyshev or manhattan', metric, RangeError);
     const d = [];
     let max = 0;
     for (let r = 0; r < rows; r++) {

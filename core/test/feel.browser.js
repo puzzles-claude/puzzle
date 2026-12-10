@@ -303,7 +303,7 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       require(path.join(CORE, 'src', 'feel.js'));
       const N = globalThis.PZ.feel;
       const page = await open();
-      const run = (F) => ({ r: F.rippleDelays(7, 9, { r: 1, c: 6 }, { metric: 'euclid' }), b: F.burst(120, 20261210), t: [0, 61000, 3725000].map((x) => F.formatTime(x, { long: true })) });
+      const run = (F) => ({ r: F.rippleDelays(7, 9, { r: 1, c: 6 }, { metric: 'manhattan' }), b: F.burst(120, 20261210), t: [0, 61000, 3725000].map((x) => F.formatTime(x, { long: true })) });
       const inPage = await page.evaluate('(' + run.toString() + ')(PZ.feel)');
       assert.deepEqual(inPage, JSON.parse(JSON.stringify(run(N))));
       await page.done();

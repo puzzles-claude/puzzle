@@ -202,12 +202,12 @@ test('rippleDelays: centre and corner origins, each metric, the maxTotalMs cap',
   assert.deepEqual(J(F.rippleDelays(5, 5, { r: 2, c: 2 })), [
     [90, 90, 90, 90, 90], [90, 45, 45, 45, 90], [90, 45, 0, 45, 90], [90, 45, 45, 45, 90], [90, 90, 90, 90, 90]]);
   assert.deepEqual(J(F.rippleDelays(3, 4, { r: 0, c: 0 }, { metric: 'manhattan' })), [[0, 45, 90, 135], [45, 90, 135, 180], [90, 135, 180, 225]]);
-  assert.deepEqual(J(F.rippleDelays(3, 3, { r: 0, c: 0 }, { metric: 'euclid' })), [[0, 45, 90], [45, 64, 101], [90, 101, 127]]);
+  assert.throws(() => F.rippleDelays(3, 3, { r: 0, c: 0 }, { metric: 'euclid' }), { name: 'RangeError' }, 'the euclid metric was cut in 0.2');
   assert.deepEqual(J(F.rippleDelays(2, 3, { r: 1, c: 2 }, { metric: 'chebyshev', stepMs: 10 })), [[20, 10, 10], [20, 10, 0]]);
   assert.deepEqual(J(F.rippleDelays(1, 1, { r: 0, c: 0 })), [[0]], 'a single cell has no travel');
   assert.deepEqual(J(F.rippleDelays(3, 3)), J(F.rippleDelays(3, 3, { r: 1, c: 1 })), 'default origin is the centre');
   // cap: a 30x30 board from a corner (max distance 58 manhattan, 29 chebyshev) still finishes within 900 ms
-  for (const metric of ['chebyshev', 'manhattan', 'euclid']) {
+  for (const metric of ['chebyshev', 'manhattan']) {
     const d = F.rippleDelays(30, 30, { r: 0, c: 0 }, { metric }).flat();
     assert.equal(Math.max(...d), 900, metric + ' capped at 900');
     assert.equal(d[0], 0);

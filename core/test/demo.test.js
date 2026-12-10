@@ -1,7 +1,9 @@
 // timeout 60 node --test core/test/demo.test.js
 // The integration demo (core/demo/index.html) without a browser: its CONFIG passes the page's own SPEC with no errors
 // and no warnings, the error messages a remixer would see, the engine (seeded, fair, deterministic, hints that never
-// mislead), the off-thread fallback giving the same board, and the inlined core matching core/dist/pz-core.js.
+// mislead), the off-thread fallback giving the same board, and the inlined core matching core/dist/pz-core.js. The story
+// variant core/demo/story.html: the same core, engine and game, plus CONFIG.story and the optional pz-story block
+// (core/dist/pz-story.inline.js); its story passes PZ.story.check, and without the block it is not checked and is silent.
 // Scripts run in one node:vm context with a Math.random tripwire, as probes/qa-harness/engine-loader.js does.
 'use strict';
 const test = require('node:test');
@@ -12,6 +14,7 @@ const vm = require('node:vm');
 
 const CORE = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(CORE, 'demo', 'index.html'), 'utf8');
+const STORY_HTML = fs.readFileSync(path.join(CORE, 'demo', 'story.html'), 'utf8');
 const script = (html, id) => {
   const m = new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html);
   if (!m) throw new Error('no <script id="' + id + '">');
@@ -183,4 +186,51 @@ test('head: doctype, lang, viewport, a short <title>, then claude:search right a
     const code = stripComments(script(HTML, id)); // a URL with a host would be a fetch target; "https://" in hints is fine
     assert.doesNotMatch(code, /Math\.random|\.innerHTML|(?<![\w$.])(alert|confirm|prompt)\s*\(|window\.open|https?:\/\/[\w-]+\.[\w.-]+|localStorage|Date\.now|new Date/, id + ': no blocked or unseeded APIs');
   }
+});
+
+// ============================================================================ the story variant (core/demo/story.html)
+test('story.html: the same core, engine and game as index.html; its pz-story block is core/dist/pz-story.inline.js, right after the core', () => {
+  for (const id of ['pz-core', 'engine', 'game']) assert.equal(script(STORY_HTML, id), script(HTML, id), id + ' is the same in both pages');
+  assert.doesNotMatch(HTML, /<script id="pz-story">/, 'index.html carries no story block');
+  const blk = script(STORY_HTML, 'pz-story'), dist = fs.readFileSync(path.join(CORE, 'dist', 'pz-story.inline.js'), 'utf8');
+  const sha = (t) => (/== STORY pz-story [\w.-]+ inline sha256:([0-9a-f]{16}) ==/.exec(t) || [])[1];
+  assert.ok(sha(dist), 'dist banner has the hash');
+  assert.equal(sha(blk), sha(dist));
+  assert.equal(blk.trim().replace(/built [\w-]+\./, ''), dist.trim().replace(/built [\w-]+\./, ''));
+  const at = ['config', 'pz-core', 'pz-story', 'engine', 'game'].map((id) => STORY_HTML.indexOf('<script id="' + id + '">'));
+  assert.deepEqual([...at].sort((a, b) => a - b), at, 'config, pz-core, pz-story, engine, game');
+  assert.match(STORY_HTML.slice(STORY_HTML.indexOf('/* == END CORE == */')), /^\/\* == END CORE == \*\/\n<\/script>\n\n<script id="pz-story">\n/, 'the story block follows the core block');
+  for (const marker of ['/* == END CORE == */', '/* == END STORY == */', '\nREMIX GUIDE:', '\n  CONFIG.story    mode']) assert.equal(STORY_HTML.split(marker).length - 1, 1, marker + ' appears once');
+});
+
+test('story.html: CONFIG passes the SPEC and PZ.story.check with no errors and no warnings; without the block, no story and still no warnings', () => {
+  const g = load(STORY_HTML, ['config', 'pz-core', 'pz-story', 'engine']), cfg = vm.runInContext('CONFIG', g);
+  const r = check(cfg, g);
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  assert.deepEqual([r.story.errors, r.story.warnings, r.story.mode], [[], [], 'full']);
+  assert.deepEqual(plain(g.__logs), [], 'no warnings or errors while loading both blocks');
+  assert.equal(plain(cfg.levels.map((l) => l.beats.length)).join(), '3,2,1');
+  const bare = load(STORY_HTML, ['config', 'pz-core', 'engine']), r2 = check(vm.runInContext('CONFIG', bare), bare);
+  assert.deepEqual(r2.errors, []);
+  assert.deepEqual(r2.warnings, []);
+  assert.equal(r2.story, undefined, 'no PZ.story: the story is neither checked nor run');
+  assert.deepEqual(plain(bare.__logs), [], 'the core alone loads a story CONFIG with no warnings or errors');
+  // index.html with the story block pasted in: no story in CONFIG, so nothing changes
+  const both = load(HTML.replace('<script id="engine">', () => '<script id="pz-story">' + script(STORY_HTML, 'pz-story') + '</script>\n<script id="engine">'), ['config', 'pz-core', 'pz-story', 'engine']);
+  const r3 = check(vm.runInContext('CONFIG', both), both);
+  assert.deepEqual([r3.errors, r3.warnings, r3.story], [[], [], undefined]);
+});
+
+test('story.html: story mistakes turn the story off with a CONFIG path and one Fix, never the puzzle', () => {
+  const g = load(STORY_HTML, ['config', 'pz-core', 'pz-story', 'engine']), cfg = vm.runInContext('CONFIG', g);
+  const c = JSON.parse(JSON.stringify(cfg));
+  c.levels[0].beats[1].key = '0.6';
+  c.levels[2].beats[0].who = 'keepr';
+  const r = check(c, g);
+  assert.equal(r.ok, true, 'the puzzle still plays');
+  assert.equal(r.story.mode, 'off');
+  assert.deepEqual(r.story.errors, [
+    'CONFIG.levels[0].beats[1].key "0.6" is not a progress mark. Fix: use "0.25", "0.5" or "0.75".',
+    'CONFIG.levels[2].beats[0].who "keepr" is not in story.cast. Fix: did you mean "keeper"?',
+  ]);
 });

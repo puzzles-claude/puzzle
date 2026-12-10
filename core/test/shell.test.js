@@ -666,7 +666,7 @@ test('settings: rows bound to prefs both ways (real PZ.state.prefs, storage thro
   assert.deepEqual(before, []);
 });
 test('settings: C12 Story row (full, short, off) is stored in prefs, where PZ.story reads it', async () => {
-  const p = page({ mods: ['state', 'input', 'shell'], nav: {} });
+  const p = page({ mods: ['state', 'input', 'shell', 'story'], nav: {} });
   const prefs = p.PZ.state.prefs('storyrow');
   assert.deepEqual([...p.S.TEXT.rows.story], ['Story', 'Full', 'Short', 'Off']);
   const sh = p.S.init({ title: 'T', prefs, settings: ['sound', 'story'] });
@@ -680,6 +680,17 @@ test('settings: C12 Story row (full, short, off) is stored in prefs, where PZ.st
   assert.equal(prefs.get('story'), 'short');
   prefs.set('story', 'off');
   assert.equal(radios[2].checked, true, 'follows changes made elsewhere');
+  p.btn('close', d).click();
+  assert.equal(await done, null);
+});
+test('settings: without the pz-story block (no PZ.story) the Story row is hidden, with no error', async () => {
+  const p = page({ mods: ['state', 'input', 'shell'], nav: {} });
+  assert.equal(p.PZ.story, undefined);
+  const sh = p.S.init({ title: 'T', prefs: p.PZ.state.prefs('nostory'), settings: ['sound', 'story', 'timer'] });
+  const done = sh.settings();
+  const d = p.dlg();
+  assert.deepEqual(d.querySelectorAll('input[type="radio"]').map((r) => r.value), [], 'no Story radios');
+  assert.equal(d.querySelectorAll('input[role="switch"]').length, 2, 'sound and timer stay');
   p.btn('close', d).click();
   assert.equal(await done, null);
 });
@@ -739,34 +750,24 @@ test('settings: transfer (copy and paste save codes) and reset behind a danger a
 });
 
 // ===================================================================================================== toast and copy
-test('toast: announced politely, never takes focus, one at a time, hides itself, action runs, tone checked', async () => {
+test('toast: announced politely, never takes focus, one at a time, hides itself, tone checked; no action button (0.2 cut)', async () => {
   const p = page();
   const sh = p.S.init({ title: 'T' });
   const focus = p.btn('undo'); focus.focus();
-  let ran = 0;
   sh.toast('Saved', { ms: 30 });
   assert.equal(p.polite(), 'Saved');
   assert.equal(p.doc.activeElement, focus);
-  sh.toast('Saved', { ms: 30, tone: 'ok', action: { label: 'Undo', run: () => ran++ } });
-  assert.equal(p.polite(), 'Saved ', 'a repeat still changes the region');
+  sh.toast('Saved', { ms: 30, tone: 'ok' });
+  assert.equal(p.polite(), 'Saved\u00a0', 'a repeat still changes the region');
   const ts = p.doc.querySelectorAll('[data-pz-part="toast"]');
   assert.equal(ts.length, 1, 'one at a time');
   assert.equal(ts[0].getAttribute('data-tone'), 'ok');
+  assert.equal(ts[0].querySelectorAll('button').length, 0, 'nothing to press in a toast');
   assert.equal(p.doc.activeElement, focus);
-  p.btn('toast', ts[0]).click();
-  assert.equal(ran, 1);
-  assert.equal(p.doc.querySelectorAll('[data-pz-part="toast"]').length, 0);
-  sh.toast('Gone soon', { ms: 20 });
   await sleep(60);
   assert.equal(p.doc.querySelectorAll('[data-pz-part="toast"]').length, 0, 'hides itself');
-  sh.toast('Keep while focused', { ms: 20, action: { label: 'Open', run() {} } });
-  p.btn('toast').focus();
-  await sleep(60);
-  assert.equal(p.doc.querySelectorAll('[data-pz-part="toast"]').length, 1, 'stays while focus is inside');
-  focus.focus();
-  await sleep(60);
-  assert.equal(p.doc.querySelectorAll('[data-pz-part="toast"]').length, 0);
   assert.throws(() => sh.toast('x', { tone: 'error' }), isErr('RangeError', /tone/));
+  assert.throws(() => sh.toast('x', { action: { label: 'Undo', run() {} } }), isErr('TypeError', /no action button since core 0\.2 \(use ask or dialog\)/), 'a removed option fails loudly');
 });
 test('copy: clipboard works -> "clipboard", label "Copied" for 2 s, announced', async () => {
   let got = null;
@@ -995,7 +996,7 @@ test('review: Next puts __qa.state back to playing before next.run (the new puzz
 test('review: a toast stays while the pointer is over it', async () => {
   const p = page();
   const sh = p.S.init({ title: 'T' });
-  sh.toast('Saved', { ms: 20, action: { label: 'Undo', run() {} } });
+  sh.toast('Saved', { ms: 20 });
   const t = p.doc.querySelector('[data-pz-part="toast"]');
   t.matches = (s) => s === ':hover';
   await sleep(60);
@@ -1018,21 +1019,6 @@ test('review: without a timer row the automatic haptics row goes before transfer
   const d = p.dlg();
   const order = d.querySelectorAll('label,legend,button').map((n) => n.getAttribute('data-pz-action') || n.textContent).filter((t) => t !== 'close');
   assert.deepEqual(order, ['Sound', 'Haptics', 'Transfer progress', 'copy-code', 'paste-code', 'reset']);
-});
-test('review: a toast action that had focus hands it back to where it was, not to <body>', () => {
-  const p = page();
-  const sh = p.S.init({ title: 'T' });
-  const back = p.btn('redo'); back.focus();
-  let ran = 0;
-  sh.toast('Cleared row 3', { action: { label: 'Undo', run: () => ran++ } });
-  const b = p.btn('toast'); b.focus(); // a keyboard user tabbed to it
-  b.click();
-  assert.equal(ran, 1);
-  assert.ok(p.doc.activeElement === back, 'focus back on the control that had it before');
-  sh.toast('Again', { action: { label: 'Undo', run() {} } });
-  p.btn('toast').focus();
-  sh.toast('Replaced while focused');
-  assert.ok(p.doc.activeElement === back, 'a newer toast does not strand focus either');
 });
 test('review: win stats items must be objects (TypeError before anything opens); the paste error describes the textarea', () => {
   const p = page({ mods: ['config', 'input', 'shell'] });

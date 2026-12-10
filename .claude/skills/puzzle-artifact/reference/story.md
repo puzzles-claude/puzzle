@@ -1,11 +1,10 @@
 # Story: when and how a puzzle page tells one
 
 Source: `research/craft/narrative-puzzles.md` (§1 TL;DR, §3 taxonomy, §4 writing rules, §5 architecture, §7 concepts).
-Quality bar checks 11, 16, 47, 57, 62, 64, 66 apply to story text. **Status:** the research is complete, but core has no
-`PZ.story` yet (core change request **C12**, ~6 KB: `check`, `run`, `journal`, `seal`, `open`; checked against
-`core/dist/pz-core.js` 0.1.0 on 2026-12-10). Until it ships, a story page implements the small runner in §6 in its game
-part with the same CONFIG shape, so pages upgrade by deleting code, not by rewriting CONFIG. Sections marked
-**TO FILL** wait for C12 and for house story content.
+Quality bar checks 11, 16, 47, 57, 62, 64, 66 apply to story text. **Status:** core 0.2.0-pre ships `PZ.story` (C12:
+`check`, `run`, `journal`, `seal`, `open`) as the optional `pz-story` block that only story pages carry (§6). The CONFIG
+shape in §4 is unchanged, so a page with a local runner upgrades by deleting the runner, not by rewriting CONFIG.
+Sections marked **TO FILL** wait for house story content.
 
 ## 1. The one rule
 
@@ -144,23 +143,67 @@ REMIX GUIDE lines (add both when a page has a story):
 - "Story lives in `story` and in each puzzle's `beats`. The puzzle never reads them, so rewrite freely; `check()` reports lengths, keys and spoilers."
 - "To turn the story off, set `story.mode` to "off"; the puzzles stay the same."
 
-## 6. Until C12 lands: a local runner (provisional)
+**Where core's `PZ.story.check` differs from the Marrowby runner** (core 0.2; Marrowby keeps its own `storyCheck`):
+- A unit key lists the keys: `CONFIG.episodes[0].beats[1].key "hook-6" is not a unit of this puzzle. Fix: use one of
+  hook-1, hook-2, hook-3, hook-4, hook-5. Did you mean "hook-1"?` (Marrowby: `Fix: use hook-1 to hook-5.`). A message
+  carries at most one "Fix:"; a did-you-mean after "Fix: use one of …" reads "Did you mean …?", elsewhere "Fix: did you
+  mean …?".
+- A missing `hook` is a **warning** (`CONFIG.episodes[0].hook is missing, so this puzzle opens with no story line. Fix:
+  add a hook of at most 12 words.`), not an error; so are a missing `short` in short mode and a missing `solved` beat
+  in full mode.
+- Two cards on one trigger and key draw a warning (`… is a second start card after beats[0], so two cards would show
+  back to back. Fix: join the two beats into one.`).
+- The later-cast check (an episode names only cast from `story.cast` or earlier episodes) and the mark (name) lint stay
+  in `scripts/name-lint.mjs`, not in core.
+- Any error turns the story off (`mode: 'off'`) and play goes on; errors go to `__qa.errors`, warnings to
+  `__qa.warnings`, never to the page.
 
-Put the runner in the `game` script (not the engine, which must stay pure), ≤4 KB:
-1. Validate with SPEC `check(v, root)` functions so story errors use the core error box and message style; length caps
-   from §3; keep warnings in `__qa.warnings`.
-2. `run(event, key)`: find unseen beats matching `on`/`key`; show `start`/`solved`/`revealed` beats as `PZ.shell.dialog`
-   cards with "Skip story"; show `unit`/`progress`/`mistake` beats as inline notes via `PZ.shell.setStatus` plus one
-   `announce`; mark seen in the save; never two cards back to back.
-3. Journal: a menu item listing seen beats in order (`textContent` only).
-4. Story setting in `PZ.shell.settings` (full/short/off), stored in prefs; the effective mode is the lower of CONFIG and
-   the setting.
-5. `engine-test.mjs` runs selfTest once per mode if `selfTest` accepts `{storyMode}`; otherwise state in the guide that
-   story never reaches the engine.
+## 6. Core's `PZ.story` (core 0.2, C12; contract `core/API.md` §3.8)
 
-**TO FILL when C12 ships:** replace this section with the `PZ.story` API (`check`, `run`, `journal`, `seal`, `open`), its
-message list from core, and the "Seal this ending" editor flow; delete the local-runner guidance; add a story fault
-fixture to `scripts/engine-test.mjs`.
+**The block.** `PZ.story` is the optional second block, `<script id="pz-story">` right after `<script id="pz-core">`
+(`core/dist/pz-story.inline.js`, banner `== STORY pz-story <version> inline sha256:<hash> ==`, 18.6 KiB). **Pages
+without a story don't carry it** and pay nothing: no `PZ.story`, no Story settings row, and a stray `CONFIG.story` is
+neither checked nor run. `build-page.mjs <page>` adds the block when CONFIG has a top-level `story:` and takes it out
+when it does not; `check-page.mjs` FAILs a story CONFIG without the block and counts the block in the game part (its
+own line: warn > 20 KiB, fail > 24 KiB). Never edit the block; replace it whole. It keeps the full validator, warnings
+included, so owners who remix story text see warnings in the page's QA. Reference page: `core/demo/story.html`.
+
+**Check.** Through CONFIG (the usual path): `PZ.config.load(CONFIG, Engine.SPEC, { app, story: { content, triggers,
+keys, labels, reveals } })` runs `PZ.story.check` after a clean check; story errors go to `__qa.errors` and turn the
+story off, never the puzzle. Give the SPEC room for the keys (`story: {}` at the top; `hook, short, recap, next, beats`
+as `{}` on the item) and let `PZ.story` check them. Directly: `PZ.story.check(cfg, opts)` -> `{errors, warnings, mode}`.
+`content` names the content array (found from `episodes`, `puzzles` or `levels` if not given); `triggers` are the ones
+your engine fires; `keys(item, on)` lists valid unit/node keys; `labels(item)` and `reveals(item, key)` drive the spoiler
+warnings.
+
+**Run** one puzzle's beats from the `game` script (never the engine):
+```js
+const ok = !!PZ.story && PZ.story.check(cfg).errors.length === 0;          // story faults: no story, play goes on
+const tale = PZ.story && cfg.story ? PZ.story.run({ story: cfg.story, item: puzzle, app: APP, prefs, ok, shell }) : null;
+const tell = (on, key) => (tale ? tale.fire(on, key).catch(() => []) : Promise.resolve([]));
+tell('start');                                    // on open; 'unit'/'node' with a key; 'progress' with "0.25"|"0.5"|"0.75"
+tell('solved', null).then(() => shell.win({ … })); // the ending shows before the win panel
+```
+- `fire(on, key, { unlock })` -> `Promise<beats shown>`; unseen beats only, one display at a time; an unknown trigger
+  is a RangeError. Seen beats and the return day live under `pz.<serial.id or app>.story`.
+- `mode()` is the lower of `CONFIG.story.mode` and the viewer's Story setting, read on every fire. Short: the hook
+  at start and `short` at solved, as inline notes. Off: nothing.
+- The default look: cards are `shell.dialog` with Skip story and Continue, titled by the cast name; inline notes go to
+  `shell.announce`. `run({ show(beat) })` draws every beat yourself (`beat = {id, on, kind: 'card'|'inline'|'ending',
+  text, parts: [{text, struck}], who, alt, log}`); `~~word~~` comes as `{struck: true}`.
+- `journal()` -> `[{id, text, log}]` in reading order, for a Journal menu item (`textContent` only); `reset()`.
+- Settings: add `'story'` to `PZ.shell.init({ settings: [..., 'story'] })`. The row shows only when the block is on
+  the page, so one game can list it with or without a story.
+- Also: `mode(cfgMode, pref, ok)`, `beats(item, {on, key}, seen, mode)`, `markup(text)`, `TRIGGERS`, `CAPS`, `TEXT`.
+
+**Seal this ending** (house content only; deterrence, not security). In the editor, from the solved board:
+`PZ.story.seal({ text, log }, PZ.story.norm(solutionWords))` -> `"v1:<salt>:<iv>:<ciphertext>"`; put it in the
+`solved` beat as `sealed:` instead of `text:`. In play, `fire('solved', null, { unlock: PZ.story.norm(solutionWords) })`
+opens it; a wrong key is a QA error and the beat is skipped. `norm('Waiting room')` -> `"WAITINGROOM"`. A
+Marrowby-sealed ending opens with core's `open`.
+
+`engine-test.mjs`: run `selfTest` once per mode if it accepts `{storyMode}`; otherwise say in the guide that story
+never reaches the engine.
 
 ## 7. House concepts (from research; titles pass the mark lint)
 

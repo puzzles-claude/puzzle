@@ -9,8 +9,8 @@
  *   announce(text, priority = 'polite'); mirror(el | null)
  *   press(root, {selector}) -> {clear, destroy}   sets .is-down on the pressed element from pointer and key events
  *     (pointerdown/up/cancel/leave, Space/Enter); :active alone never fired under emulated touch. Style owns the look.
- *   pure: keyIntent(ev, {values, keys}), moveCursor({r, c}, to, {rows, cols, pageRows}), coordText(r, c, style),
- *         cellLabel(view, r, c, {coords, coordStyle}), lineSummary(views, {name}), cellsOnLine(r0, c0, r1, c1, four),
+ *   pure: keyIntent(ev, {values, keys}), moveCursor({r, c}, to, {rows, cols}), coordText(r, c),
+ *         cellLabel(view, r, c, {coords}), lineSummary(views, {name}), cellsOnLine(r0, c0, r1, c1, four),
  *         extendPath(path, cell, {four, backtrack}), helpText({values, keys, drag, tap, commands}) -> string[]
  *   TEXT, DEFAULT_KEYS
  * Notes: taps act on pointerup and the click that follows is swallowed; a click with no pointer press in the last second
@@ -45,7 +45,7 @@
     edge: 'Edge', cancelled: 'Stroke cancelled', blocked: "The path can't go there", noEmpty: 'No more empty cells', none: 'Not available here',
     undo: 'Undone', redo: 'Redone',
     help: Object.freeze({
-      move: 'Arrow keys move one cell and stop at the edge. Home, End, Page Up and Page Down jump; Control+Home and Control+End go to the corners.',
+      move: 'Arrow keys move one cell and stop at the edge. Home and End jump; Control+Home and Control+End go to the corners.',
       act: 'Enter, Space, a click or a tap acts on the cell.', mark: 'Shift+Enter, a right-click or a long press marks it.',
       values: (list) => 'Type ' + list + ' to fill the cell; Delete or Backspace clears it.',
       paint: 'Drag across cells, or hold Shift and press the arrow keys, to paint several; Escape cancels.',
@@ -60,7 +60,7 @@
 
   // ---- pure helpers (node-testable)
   const ARROW = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
-  const JUMP = { Home: ['home', 'first'], End: ['end', 'last'], PageUp: ['pageUp'], PageDown: ['pageDown'] };
+  const JUMP = { Home: ['home', 'first'], End: ['end', 'last'] };
   /** KeyboardEvent-like -> intent, or null to let the key through (Tab, Escape, browser and OS shortcuts). */
   function keyIntent(e, o = {}) {
     const k = e.key || '', mod = !!(e.ctrlKey || e.metaKey), alt = !!e.altKey, sh = !!e.shiftKey;
@@ -88,23 +88,20 @@
     return null;
   }
   const STEP = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
-  /** Apply a move ('up'..'right', 'home', 'end', 'first', 'last', 'pageUp', 'pageDown'). Stops at edges, never wraps. */
+  /** Apply a move ('up'..'right', 'home', 'end', 'first', 'last'). Stops at edges, never wraps. */
   function moveCursor(pos, to, d) {
-    const p = d.pageRows || 5, cl = (v, n) => Math.max(0, Math.min(n - 1, v));
+    const cl = (v, n) => Math.max(0, Math.min(n - 1, v));
     let r = pos.r, c = pos.c;
     if (STEP[to]) { r += STEP[to][0]; c += STEP[to][1]; }
     else if (to === 'home') c = 0;
     else if (to === 'end') c = d.cols - 1;
     else if (to === 'first') r = c = 0;
     else if (to === 'last') { r = d.rows - 1; c = d.cols - 1; }
-    else if (to === 'pageUp' || to === 'pageDown') r += to === 'pageUp' ? -p : p;
     else throw err('moveCursor', 'unknown move', to, RangeError);
     r = cl(r, d.rows); c = cl(c, d.cols);
     return { r, c, edge: r === pos.r && c === pos.c };
   }
-  const colName = (c) => { let s = ''; for (let n = c + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
-  const coordText = (r, c, style = 'rc', T = TEXT) =>
-    style === 'a1' ? colName(c) + (r + 1) : T.row + ' ' + (r + 1) + ', ' + T.column + ' ' + (c + 1);
+  const coordText = (r, c, T) => { if (Object(T) !== T) T = TEXT; return T.row + ' ' + (r + 1) + ', ' + T.column + ' ' + (c + 1); };
   const hasText = (v) => v.text != null && v.text !== '';
   const isEmpty = (v) => (v.empty != null ? !!v.empty : !(hasText(v) || v.filled || v.marked));
   const spoken = (v, T) => (v.spoken != null && v.spoken !== '' ? String(v.spoken)
@@ -114,7 +111,7 @@
     const v = view || {}, T = o.text ? Object.assign({}, TEXT, o.text) : TEXT, parts = [spoken(v, T)];
     if (v.given) parts.push(T.given);
     if (v.bad) parts.push(T.wrong);
-    if (o.coords !== 'none') { const p = coordText(r, c, o.coordStyle, T); if (o.coords === 'before') parts.unshift(p); else parts.push(p); }
+    if (o.coords !== 'none') { const p = coordText(r, c, T); if (o.coords === 'before') parts.unshift(p); else parts.push(p); }
     return parts.join(', ');
   }
   /** "Row 3: 5, 2 blank, 7. 2 blanks." Runs of a word are counted; numbers are never merged. */
@@ -321,7 +318,7 @@
   }
 
   // ---- the board
-  const OPTS = /^(coords|coordStyle|edge|tap|drag|values|label)$/, DRAG = [undefined, false, 'paint', 'path'];
+  const OPTS = /^(coords|edge|tap|drag|values|label)$/, DRAG = [undefined, false, 'paint', 'path'];
   function grid(host, opts) {
     if (!host || !host.ownerDocument) throw err('grid', 'host must be an element', host);
     const o = Object.assign({}, opts), doc = host.ownerDocument, win = doc.defaultView || globalThis;
@@ -341,7 +338,7 @@
     if (canvas) canvas.setAttribute('aria-hidden', 'true');
     const pref = (k, d) => { if (o[k] != null) return o[k]; try { const v = o.prefs && o.prefs.get(k); if (v != null) return v; } catch (e) { /* no such pref */ } return d; };
     const view = (r, c) => call(o.cell, r, c) || {};
-    const lopts = () => ({ coords: pref('coords', 'after'), coordStyle: o.coordStyle || 'rc', text: T });
+    const lopts = () => ({ coords: pref('coords', 'after'), text: T });
     const label = (r, c) => cellLabel(view(r, c), r, c, lopts());
     const say = (m) => { if (typeof m === 'string' && m) announce(m); };
     const paintKeys = () => (o.shiftPaint != null ? !!o.shiftPaint : !!o.drag);
@@ -462,7 +459,7 @@
       if (name === 'row' || name === 'col') {
         const vs = [], row = name === 'row';
         for (let i = 0; i < (row ? C : R); i++) vs.push(view(row ? cur.r : i, row ? i : cur.c));
-        m = lineSummary(vs, { name: row ? T.Row + ' ' + (cur.r + 1) : T.Column + ' ' + (o.coordStyle === 'a1' ? colName(cur.c) : cur.c + 1), text: T });
+        m = lineSummary(vs, { name: row ? T.Row + ' ' + (cur.r + 1) : T.Column + ' ' + (cur.c + 1), text: T });
       } else if (name === 'next' || name === 'prev') {
         const d = name === 'next' ? 1 : -1;
         for (let i = cur.r * C + cur.c + d; i >= 0 && i < R * C; i += d) {
@@ -488,7 +485,7 @@
       ev.preventDefault(); // only keys we handle, so arrows and Space never scroll the frame; Tab still leaves
       if (ev.repeat && (it.type === 'act' || it.type === 'read')) return; // a held key acts or reads once (no toggle storm)
       if (it.type === 'move') {
-        const m = moveCursor(cur, it.to, { rows: R, cols: C, pageRows: o.pageRows });
+        const m = moveCursor(cur, it.to, { rows: R, cols: C });
         if (m.edge) { // Home or End already there is silent; a held arrow cues once, not 30 times a second
           if (!ev.repeat && (STEP[it.to] || /^page/.test(it.to))) cue('edge', T.edge);
           return;

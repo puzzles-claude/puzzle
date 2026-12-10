@@ -272,10 +272,9 @@ const SPY = `window.__forbidden = [];
       const r = await t.boundingBox();
       assert.ok(r.height >= 44 && r.x >= 0 && r.x + r.width <= 800);
       await t.waitFor({ state: 'detached', timeout: 2000 });
-      await page.evaluate(() => __fx.shell.toast('Saved', { ms: 5000, action: { label: 'Undo', run: () => __fx.log.push(['toast-undo']) } }));
-      await page.click('[data-pz-part=toast] button');
-      assert.ok((await log(page)).includes('toast-undo'));
-      assert.equal(await t.count(), 0);
+      await page.evaluate(() => __fx.shell.toast('Saved', { ms: 300 }));
+      assert.equal(await page.locator('[data-pz-part=toast] button').count(), 0, 'nothing to press (0.2 cut)');
+      await t.waitFor({ state: 'detached', timeout: 2000 });
       await page.done();
     });
 
@@ -475,9 +474,9 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('review: a toast with an action stays while the pointer is over it (WCAG 2.2.1)', async () => {
+    await check('review: a toast stays while the pointer is over it (WCAG 2.2.1)', async () => {
       const page = await open();
-      await page.evaluate(() => __fx.shell.toast('Saved', { ms: 300, action: { label: 'Undo', run: () => __fx.log.push(['toast-undo']) } }));
+      await page.evaluate(() => __fx.shell.toast('Saved', { ms: 300 }));
       await page.hover('[data-pz-part=toast]');
       await sleep(700);
       assert.equal(await page.locator('[data-pz-part=toast]').count(), 1, 'still shown while hovered');
@@ -492,9 +491,9 @@ const SPY = `window.__forbidden = [];
           for (const width of [360, 1240]) {
             const page = await open({ scheme, query, viewport: { width, height: 800 }, build: { shell: { settings: ['sound', 'volume', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', 'reset'] } } });
             const what = (query ? 'bare' : 'theme') + ' ' + scheme + ' ' + width;
-            await page.evaluate(() => __fx.shell.toast('Saved', { action: { label: 'Undo', run() {} } }));
+            await page.evaluate(() => __fx.shell.toast('Saved'));
             await axe(page, what + ' page');
-            await page.evaluate(() => document.querySelector('[data-pz-part=toast] button').click());
+            await page.evaluate(() => document.querySelector('[data-pz-part=toast]').remove());
             for (const [name, open1] of [['ask', () => __fx.run('ask', 'Start again?', { title: 'Restart', danger: true })], ['help', () => __fx.run('help')],
               ['settings', () => __fx.run('settings')], ['win', () => __fx.run('win', { stats: [{ label: 'Time', value: '1:05' }], share: PZ.shell.shareText({ title: 'Toy', time: 65000, grid: [[1, 0]] }), code: 'K7M2QX', next: { run() {} } })]]) {
               await page.evaluate(open1);

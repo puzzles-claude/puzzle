@@ -924,28 +924,21 @@ test('C5: the headline is days played in the last 30; no loss copy in core', () 
 });
 
 // ------------------------------------------------ cells ------------------------------------------------
-test('cells: encode/decode and rle/unrle round trips (seeded property runs) and their errors', () => {
+test('cells: encode/decode round trips (seeded property runs) and their errors; rle/unrle were cut in 0.2', () => {
   const { S } = load();
-  const { encode, decode, rle, unrle } = S.cells;
+  const { encode, decode } = S.cells;
+  assert.deepEqual(Object.keys(S.cells), ['encode', 'decode']);
   for (let seed = 1; seed <= 200; seed++) {
     const r = lcg(seed), n = r(300), runs = r(2);
     const values = []; while (values.length < n) { const v = r(36), k = runs ? 1 + r(20) : 1; for (let i = 0; i < k && values.length < n; i++) values.push(v); }
     const s = encode(values);
     assert.equal(s.length, n);
     assert.deepEqual(J(decode(s, n)), values);
-    assert.equal(unrle(rle(s)), s);
-    assert.ok(rle(s).length <= Math.max(3 * n, 0) + 1);
   }
-  assert.equal(rle('aaab'), 'a3.b1.');
-  assert.equal(rle(''), '');
-  assert.equal(unrle('a3.b1'), 'aaab', 'a missing final separator is accepted');
-  assert.equal(rle('0'.repeat(81)), '029.');
   assert.throws(() => encode([36]), { name: 'RangeError' });
   assert.throws(() => encode([1.5]), { name: 'RangeError' });
   assert.throws(() => decode('ab!', 3), { name: 'RangeError' });
   assert.throws(() => decode('abc', 4), { name: 'RangeError' });
-  assert.throws(() => rle('a.b'), { name: 'RangeError' });
-  for (const bad of ['a0.', 'a.', 'a-1.', 'azzzzzz.', 'a!.']) assert.throws(() => unrle(bad), { name: 'RangeError' }, bad);
 });
 
 // ------------------------------------------------ review regressions (2026-12-10) ------------------------------------------------
@@ -1155,7 +1148,7 @@ test('Math.random is never touched across a full session (vm tripwire)', async (
   await p.clock.tick(1000);
   S.prefs('garden').set('sound', false);
   S.importCode(S.exportCode({ a: 1 }, { app: 'garden' }), { app: 'garden' });
-  S.streak(null, 5); S.cells.unrle(S.cells.rle(S.cells.encode([1, 1, 2])));
+  S.streak(null, 5); S.cells.decode(S.cells.encode([1, 1, 2]), 3);
   assert.equal(p.calls.random, 0);
   assert.deepEqual(p.calls.error, []);
 });

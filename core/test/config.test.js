@@ -595,6 +595,7 @@ test('C1: story and beats never stop play in config; PZ.story checks them when i
   const r = C.check(v, F3_SPEC(C));
   assert.equal(r.ok, true, r.errors.join('\n'));
   assert.equal(r.story, undefined, 'no PZ.story loaded: nothing more');
+  assert.deepEqual(r.warnings, [], 'no story block: the story is not checked, and nothing warns (games test their CONFIG against pz-core alone)');
   // with a story module, its result rides along and load() reports errors without stopping
   const seen = [];
   const story = { check: (val, o) => { seen.push([val.story, o]); return { errors: ['CONFIG.story must be an object. Fix: write story: { mode: "short" }.'], warnings: [], mode: 'off' }; } };

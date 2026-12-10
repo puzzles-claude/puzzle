@@ -5,7 +5,7 @@
  *   init({root='#pz-app', title, subtitle, prefs, toolbar, settings, help: {title, body, controls}, on: {undo, redo, hint,
  *         check, restart, new, reset, exportCode, importCode}, store, timer, text}) -> Shell
  *     Shell: els {root, header, title, timer, toolbar, stage, controls, status, save}, setTitle(t, sub), setEnabled(action, on),
- *       bindHistory(h) -> off, bindStore(s) -> off, setStatus(t), announce(t, priority), toast(t, {ms, tone, action}),
+ *       bindHistory(h) -> off, bindStore(s) -> off, setStatus(t), announce(t, priority), toast(t, {ms, tone}),
  *       ask(t, {title, ok, cancel, danger}) -> Promise<bool>, dialog({title, body, actions, dismissible}) -> Promise<value|null>,
  *       help(), settings(), win({title, stats, share, link, code, next, revealed}) -> Promise<'next'|'close'>,
  *       copy(text, {button}) -> Promise<'clipboard'|'manual'>, destroy()
@@ -16,6 +16,7 @@
  *         shareLeaks(grid, solution) -> bool   true when the grid, cell by cell, tells the solution's values apart
  *   ICONS (names), TEXT
  * Needs PZ.input (announcer, helpText, press). Uses PZ.theme tokens, PZ.feel.haptic, PZ.config.qa when loaded.
+ * The 'story' settings row shows only with PZ.story (the optional pz-story block).
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design/game-feel-and-ux.md §12, §15 + .ux.js (shareText, GLYPH); research/engineering/
@@ -160,7 +161,7 @@
     'transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;min-height:44px;' +
     'padding:6px 8px 6px 16px;border-radius:' + V('radius-sm', '8px') + ';background:' + INK + ';color:' + V('bg', 'Canvas') + ';box-shadow:0 4px 16px rgb(0 0 0/.3)}' +
     '.pz-toast[data-tone=ok]{border-left:6px solid ' + V('ok', 'Canvas') + '}.pz-toast[data-tone=warn]{border-left:6px solid ' + V('warn', 'Canvas') + '}' +
-    '.pz-toast .pz-btn{background:none;color:inherit;border-color:currentColor;outline-color:currentColor}@media (forced-colors:active){.pz-toast{border:2px solid}}}';
+    '@media (forced-colors:active){.pz-toast{border:2px solid}}}';
 
   // ---- DOM helpers (called only from init, so loading stays node-safe)
   const D = () => globalThis.document;
@@ -235,7 +236,7 @@
     root.classList.add('pz-root');
     root.replaceChildren(shellEl);
     const pressed = isFn(PZ.input.press) ? PZ.input.press(doc, { selector: '.pz-btn,[data-pz-press]' }) : null; // .is-down while held
-    let hist = null, unHist = noop, unStore = noop, toastEl = null, toastT = 0, toastBack = null;
+    let hist = null, unHist = noop, unStore = noop, toastEl = null, toastT = 0;
     for (const t of tools) {
       const b = btn(t.label, t.action, '', t.icon || (t.run ? null : t.action));
       b.addEventListener('click', () => {
@@ -293,20 +294,18 @@
     }
     function hideToast() { // a toast button that had focus hands it back, so it never falls to <body>
       clearTimeout(toastT);
-      const had = toastEl && toastEl.contains(doc.activeElement);
       if (toastEl) toastEl.remove();
-      if (had && toastBack && toastBack.isConnected) toastBack.focus();
       toastEl = null;
     }
-    function toast(text, { ms = 4000, tone = 'info', action } = {}) { // one at a time; never takes focus
+    function toast(text, { ms = 4000, tone = 'info', action } = {}) { // one at a time; never takes focus; nothing to press
       if (!['info', 'ok', 'warn'].includes(tone)) throw err('toast', "tone must be 'info', 'ok' or 'warn'", tone, RangeError);
-      hideToast(); toastBack = doc.activeElement;
+      if (action) throw err('toast', 'has no action button since core 0.2 (use ask or dialog)', action.label);
+      hideToast();
       const el = toastEl = h('div', { class: 'pz-toast', 'data-pz-part': 'toast', 'data-tone': tone }, h('span', {}, String(text)));
-      if (action) { const b = btn(String(action.label), 'toast'); b.addEventListener('click', () => { hideToast(); call(action.run); }); el.append(b); }
       const top = stack[stack.length - 1];
       (top ? top.d : doc.body).append(el); // inside an open modal, or it would sit behind the backdrop
       say(text);
-      const arm = () => { toastT = setTimeout(() => (el.contains(doc.activeElement) || el.matches(':hover') ? arm() : el === toastEl && hideToast()), ms); };
+      const arm = () => { toastT = setTimeout(() => (el.matches(':hover') ? arm() : el === toastEl && hideToast()), ms); };
       arm();
     }
 
@@ -392,6 +391,7 @@
         const sync = [], resync = () => sync.forEach((f) => f());
         const put = (k, v) => { if (!prefs.set(k, v)) resync(); if (k === 'haptics' && v && PZ.feel) call(PZ.feel.haptic, 20); };
         for (const r of rows) {
+          if (r === 'story' && !PZ.story) continue; // no story block on this page: no Story row
           const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : [].concat(T.rows[name] || name);
           const vals = own ? r.options && r.options.map((p) => p.value) : ROWS[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
           const nid = note ? uid() : null;
