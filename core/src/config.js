@@ -1,0 +1,227 @@
+/* PZ.config: checks CONFIG/CONTENT with readable messages, shows an error overlay instead of a blank page,
+ * and owns the QA page contract (window.__qa, html[data-ready], html[data-state]).
+ *
+ * API
+ *   PZ.config.check(value, spec, {name='CONFIG', strict}) -> {ok, value, errors, warnings}  value: frozen copy, defaults filled
+ *     spec = {field: rule} or one rule. Rule keys: type (string|number|int|bool|array|object|color|any), required,
+ *     default, min, max, enum, pattern, hint, items, props, unique (true|'key'), label, example,
+ *     check(v, root) -> 'must ...'|undefined (runs when nothing else is wrong; the path goes in front)
+ *   PZ.config.load(value, spec, {name, strict, title, app}) -> frozen value; on errors fail() and throw STOP
+ *   PZ.config.fail(errorsOrError, {title, app, details})   overlay before ready(), banner after
+ *   PZ.config.guard(fn) -> fn()   sync, async and window errors go to fail(); STOP is swallowed
+ *   PZ.config.empty(el, {title, text, action: {label, run}}) -> HTMLElement
+ *   PZ.config.qa(patch) -> window.__qa ; PZ.config.ready(state = 'playing') ; STOP, TEXT, version
+ *
+ * ENGINE: games call this API; change CONFIG in the game, not this code
+ * Sources: core/API.md §3.1; research/engineering/qa-automation.md §3-4; procedural-theming.code.js validate()
+ */
+(function (PZ) {
+  'use strict';
+  if (PZ.config) { console.warn('PZ.config loaded twice; keeping the first copy'); return; }
+  const version = '0.1.0';
+  const TEXT = Object.freeze({
+    heading: (title) => (title || 'This puzzle') + " couldn't start",
+    lead: 'Something in its settings or code needs a fix. If you made this copy, the list below says what to change.',
+    details: 'Technical details', retry: 'Try again', fresh: 'Start fresh',
+    banner: 'Something went wrong. Reloading may fix it.', reload: 'Reload', dismiss: 'Dismiss',
+    empty: 'Nothing to play yet', emptyText: 'Add puzzles to CONTENT at the top of the file.',
+  });
+  const STOP = Object.freeze(Object.assign(new Error('PZ.config stopped; the overlay says why'), { code: 'pz-stop' }));
+  const isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v);
+  const TYPES = { // type: [test, words used in messages]
+    string: [(v) => typeof v == 'string', 'text'], number: [Number.isFinite, 'a number'],
+    int: [Number.isInteger, 'a whole number'], bool: [(v) => typeof v == 'boolean', 'true or false'],
+    array: [Array.isArray, 'a list'], object: [isObj, 'an object'], any: [() => true, 'any value'],
+    color: [(v) => typeof v == 'string' && /^#([\da-f]{3}){1,2}$/i.test(v), 'a colour like "#3a7bd5"'],
+  };
+  const msg = (e) => { try { return e && e.message ? e.name + ': ' + e.message : String(e); } catch (_) { return 'Unknown error'; } };
+  const many = (n, unit) => n + (unit ? ' ' + unit + (n == 1 ? '' : 's') : '');
+  const show = (v) => (typeof v == 'string' ? JSON.stringify(v.length > 40 ? v.slice(0, 40) + '…' : v)
+    : Array.isArray(v) ? 'a list of ' + many(v.length, 'item') : typeof v == 'object' && v ? 'an object' : typeof v == 'function' ? 'a function' : String(v));
+  function words(r) { // 'a whole number from 4 to 12', 'text of at most 1 character'
+    if (r.hint || r.enum) return r.hint || 'one of ' + r.enum.map((x) => JSON.stringify(x)).join(', ');
+    const u = { string: 'character', array: 'item' }[r.type], lo = r.min != null, hi = r.max != null;
+    return TYPES[r.type || 'any'][1] + (lo && hi ? (u ? ' of ' : ' from ') + r.min + ' to ' + many(r.max, u)
+      : lo ? ' of at least ' + many(r.min, u) : hi ? ' of at most ' + many(r.max, u) : '');
+  }
+  function near(s, list) { // ' Did you mean "x"?' for the closest spelling within 2 edits (Levenshtein)
+    let best = '', bestD = 3;
+    for (const c of list) {
+      const a = s.toLowerCase(), b = String(c).toLowerCase();
+      if (Math.abs(a.length - b.length) > 2) continue;
+      let row = [...Array(b.length + 1).keys()];
+      for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] != b[j - 1]));
+        row = next;
+      }
+      const d = row[b.length];
+      if (d < bestD && d * 2 <= Math.max(a.length, b.length)) { best = c; bestD = d; }
+    }
+    return best ? ` Did you mean ${JSON.stringify(best)}?` : '';
+  }
+
+  function check(value, spec, opts = {}) {
+    const errors = [], warnings = [], later = [], seen = new Set(), name = opts.name ?? 'CONFIG';
+    let n = 0, out;
+    const err = (m) => ++n <= 50 && errors.push(m);
+    const warn = (m) => (opts.strict ? err(m) : warnings.length < 50 && warnings.push(m));
+    const get = (v, k, p) => { try { return v[k]; } catch (e) { err(`${p} could not be read (${msg(e)}).`); } };
+    function walk(v, r, p) { // returns a clean frozen copy of v, or undefined
+      const at = p + (r.label ? ` (${r.label})` : ''), t = TYPES[r.type || 'any'];
+      if (!t) throw new TypeError(`unknown type for ${p} (got ${r.type})`);
+      if (v === undefined) {
+        if (r.default !== undefined) return r.default === null ? null : walk(r.default, r, p); // a copy, nested defaults filled
+        if (r.required) err(`${at} is missing. ` + ('example' in r ? `Add one, for example: ${p.split(/[.[]/).pop()}: ${JSON.stringify(r.example)}.` : `It must be ${words(r)}.`));
+        return;
+      }
+      const len = typeof v == 'number' ? v : typeof v == 'string' || Array.isArray(v) ? v.length : NaN;
+      if (!t[0](v) || len < r.min || len > r.max || (r.enum && !r.enum.includes(v)) || (r.pattern && !new RegExp(r.pattern).test(v))) {
+        return void err(`${at} must be ${words(r)}. It is ${show(v)}.` + (r.enum && typeof v == 'string' ? near(v, r.enum) : ''));
+      }
+      let copy = v;
+      if (v && typeof v == 'object' && (Array.isArray(v) || r.props || Object.prototype.toString.call(v) == '[object Object]')) {
+        if (seen.has(v)) return void err(`${at} contains itself, so it can't be copied.`);
+        seen.add(v);
+        const P = r.props, keys = P ? Object.keys(P) : [], sub = (k) => (p ? p + '.' + k : k);
+        const put = (k, rule, path) => { copy[k] = walk(get(v, k, path), rule, path); };
+        if (Array.isArray(v)) {
+          copy = [];
+          for (let i = 0; i < v.length; i++) put(i, r.items || {}, `${p}[${i}]`);
+          const u = r.unique, used = new Set();
+          if (u) copy.forEach((x, i) => { // unique: true compares whole items, 'key' compares item[key]
+            const k = JSON.stringify(u === true ? x : x && x[u]);
+            if (k && used.has(k)) err(`${p}[${i}]${u === true ? '' : '.' + u} repeats ${show(JSON.parse(k))}. Each one must be different.`);
+            used.add(k);
+          });
+        } else {
+          copy = {};
+          keys.forEach((k) => put(k, P[k], sub(k)));
+          for (const k of Object.keys(v)) {
+            if (!P) { if (k != '__proto__') put(k, {}, sub(k)); } else if (!keys.includes(k)) warn(`${sub(k)} is not a setting this game reads.${near(k, keys)}`);
+          }
+          for (const k of Object.keys(copy)) if (copy[k] === undefined) delete copy[k];
+        }
+        seen.delete(v);
+        Object.freeze(copy);
+      }
+      if (r.check) later.push([r.check, copy, at]);
+      return copy;
+    }
+    try {
+      out = walk(value, typeof spec.type == 'string' ? spec : { type: 'object', required: true, props: spec }, name);
+      for (const [fn, v, at] of n ? [] : later) { // custom checks run only when nothing else is wrong
+        let m;
+        try { m = fn(v, out); } catch (e) { m = `could not be checked (${msg(e)}).`; }
+        if (m) err(at + ' ' + m);
+      }
+    } catch (e) { err(`${name || 'The value'} could not be checked (${msg(e)}).`); }
+    if (n > 50) errors.push(`…and ${n - 50} more.`);
+    return { ok: !n, value: n ? null : out, errors, warnings };
+  }
+
+  // ---- QA page contract: window.__qa, html[data-ready], html[data-state] ----
+  let memo = null, live = false, last = null, hooked = false, app = null;
+  const win = () => (typeof window == 'object' && typeof document == 'object' && window ? window : null);
+  function qa(patch) {
+    const w = win();
+    let q = w ? w.__qa : memo;
+    if (!q) {
+      q = { ready: false, state: 'loading', puzzleId: null, size: null, moves: 0, caps: {}, errors: [], warnings: [],
+        version: { core: PZ.coreVersion || null, game: null, gen: null } };
+      if (w) w.__qa = q; else memo = q;
+    }
+    for (const k in patch) q[k] = isObj(q[k]) && isObj(patch[k]) ? Object.assign({}, q[k], patch[k]) : patch[k];
+    if (w) { const d = w.document.documentElement.dataset; d.state = q.state; if (q.ready) d.ready = '1'; else delete d.ready; }
+    return q;
+  }
+  function ready(state = 'playing') { live = true; qa({ ready: true, state }); }
+  function load(value, spec, opts = {}) {
+    const r = check(value, spec, opts);
+    app = opts.app || app;
+    if (r.warnings.length) { console.warn(r.warnings.join('\n')); qa().warnings.push(...r.warnings); }
+    if (!r.ok) { fail(r.errors, opts); throw STOP; }
+    return r.value;
+  }
+  function guard(fn) {
+    const w = win();
+    last = fn;
+    if (w && !hooked) { // once: copy the early trap's errors, then route window errors to fail()
+      hooked = true;
+      qa().errors.push(...(w.__pzErrors || []).map(String));
+      w.addEventListener('error', (e) => /ResizeObserver loop/.test(e.message) || fail(e.error || e.message));
+      w.addEventListener('unhandledrejection', (e) => fail(e.reason));
+    }
+    try {
+      const r = fn();
+      return r && typeof r.then == 'function' ? Promise.resolve(r).catch(fail) : r;
+    } catch (e) { fail(e); }
+  }
+
+  // ---- DOM: overlay, banner, empty state (textContent only) ----
+  const CSS = '@layer pz{.pz-note{box-sizing:border-box;max-width:40rem;margin:1rem auto;padding:1rem;border:2px solid var(--pz-edge,GrayText);'
+    + 'border-radius:var(--pz-radius,14px);background:var(--pz-surface,Canvas);color:var(--pz-ink,CanvasText);font:1rem/1.5 var(--pz-font,system-ui);'
+    + 'overflow-wrap:anywhere;color-scheme:light dark}[data-theme=light] .pz-note{color-scheme:light}[data-theme=dark] .pz-note{color-scheme:dark}'
+    + '.pz-note pre{white-space:pre-wrap;font-size:.8rem}.pz-note summary{padding:.65rem 0;cursor:pointer}'
+    + '.pz-note button{min-height:44px;margin:.5rem .5rem 0 0;padding:0 1rem;font:inherit}'
+    + '.pz-note :focus-visible{outline:var(--pz-focus-w,3px) solid var(--pz-focus,CanvasText);outline-offset:2px}'
+    + '[data-pz-fail=banner]{position:sticky;top:0;z-index:9;max-width:none;margin:0}}';
+  function el(tag, text, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (text != null) e.textContent = text;
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    e.append(...kids);
+    return e;
+  }
+  const btn = (text, fn) => { const b = el('button', text, { type: 'button' }); b.onclick = fn; return b; };
+  const root = () => document.getElementById('pz-app') || document.body;
+  function styles() {
+    if (!document.querySelector('[data-pz-css=config]')) (document.head || document.body).append(el('style', CSS, { 'data-pz-css': 'config' }));
+  }
+  function reload() { // if the frame refuses to reload, re-run the guarded main on a cleared root
+    try { location.reload(); } catch (_) { live = false; qa({ ready: false, state: 'loading' }); root().replaceChildren(); if (last) guard(last); }
+  }
+  function fresh() { // removes only this game's pz.<app>.* keys, then reloads
+    const pre = 'pz.' + app + '.', S = PZ.state && PZ.state.storage;
+    try { if (S) S.clear(pre); else for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); } catch (_) { /* blocked */ }
+    reload();
+  }
+
+  function fail(error, opts = {}) {
+    if (error === STOP) return;
+    const all = [].concat(error), list = all.map(msg);
+    app = opts.app || app;
+    console.error('PZ.config:', ...all);
+    qa().errors.push(...list);
+    if (!live) qa({ ready: true, state: 'error' }); // data-ready even if drawing fails, so harnesses never hang
+    if (!win() || !document.body) return;
+    try {
+      styles();
+      const r = root(), items = list.map((m) => el('li', m)), ul = r.querySelector('[data-pz-fail=overlay] ul');
+      if (live) { // after ready(): one banner, and the game stays on screen
+        if (r.querySelector('[data-pz-fail=banner]')) return;
+        const b = el('div', null, { role: 'alert', 'data-pz-fail': 'banner', class: 'pz-note' }, el('p', TEXT.banner), btn(TEXT.reload, reload));
+        b.append(btn(TEXT.dismiss, () => b.remove()));
+        return void r.prepend(b);
+      }
+      if (ul) return void ul.append(...items);
+      const h = el('h2', TEXT.heading(opts.title), { tabindex: '-1' });
+      const tech = all.map((x) => x && x.stack).concat(opts.details, `PZ.config ${version}; ${navigator.userAgent}`).filter(Boolean).join('\n\n');
+      const s = el('section', null, { role: 'alert', 'data-pz-fail': 'overlay', class: 'pz-note' }, h, el('p', TEXT.lead),
+        el('ul', null, null, ...items), el('details', null, null, el('summary', TEXT.details), el('pre', tech)), btn(TEXT.retry, reload));
+      if (app) s.append(btn(TEXT.fresh, fresh));
+      r.replaceChildren(s);
+      const policy = document.permissionsPolicy || document.featurePolicy; // the viewer frame refuses focus() before a click
+      if (!policy || policy.allowsFeature('focus-without-user-activation') || navigator.userActivation?.isActive) h.focus();
+    } catch (e) { console.error('PZ.config.fail could not draw', e); }
+  }
+  function empty(target, opts = {}) {
+    styles();
+    const box = el('section', null, { class: 'pz-note pz-empty' }, el('h2', opts.title || TEXT.empty), el('p', opts.text || TEXT.emptyText));
+    if (opts.action) box.append(btn(opts.action.label, opts.action.run));
+    target.replaceChildren(box);
+    return box;
+  }
+
+  PZ.config = Object.freeze({ version, check, load, fail, guard, empty, qa, ready, STOP, TEXT });
+})(globalThis.PZ = globalThis.PZ || {});

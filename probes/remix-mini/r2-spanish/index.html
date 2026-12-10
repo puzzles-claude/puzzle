@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sopa de letras</title>
+<meta name="claude:search" content="Sopa de letras en español (a Spanish-language word search): arrastra sobre la cuadrícula, o toca la primera y la última letra, para encontrar palabras del jardín y de la cocina, con Ñ y tildes. Colores cálidos de papel, fichas de letras redondeadas y palabras que se tachan al encontrarlas. Incluye un creador para tus propias listas.">
+<!--
+REMIX GUIDE (@puzzle template "Word hunt" 1.0.0). For Claude, or anyone, changing this page.
+Change things in CONFIG (search "== CONFIG =="). Each part has one job:
+  CONFIG.text      every word shown on screen. Translate the values, never the keys. Set CONFIG.lang too.
+  CONFIG.theme     colours for light and dark mode (6-digit hex), corner radius, optional Google font name.
+  CONFIG.rules     grid size (6-14), word directions, filler letters.
+  CONFIG.puzzles   the word lists. One entry per puzzle; ids are lowercase-with-hyphens and unique.
+Leave "== ENGINE ==" alone unless the request needs new behaviour (a timer, a mode, scoring).
+  Then add small functions, read any new setting from CONFIG.rules, and add that key to SCHEMA.
+  Keep window.__qa, the save key "pz.wordhunt.v1", and the /*PUZZLES*/ markers.
+The page checks CONFIG when it opens. Problems appear in a box that names the field and the fix.
+  Words: letters only (any alphabet), 3 letters up to the grid size, 3-20 words per puzzle.
+  Contrast: ink on bg and on board, and board on accent, at least 4.5:1 in both themes.
+Recipes:
+  New theme or occasion: theme colours + puzzles + text.title + text.sub.
+  Translate: every CONFIG.text value, CONFIG.lang, the words, and rules.fill (add letters such as Ñ).
+  Easier (kids): rules.size 6-8, rules.directions ["E","S"], short familiar words.
+  Harder: rules.size 12-14, add "W","N","NW","SW" (backwards words), longer lists.
+  Brand colours: put them in theme.light.accent and theme.dark.accent; the check warns if text gets hard to read.
+Before you finish: make <title> and the claude:search meta describe the new version. Keep this guide true.
+Progress is kept in this browser only. A copy of this page starts with no saved progress.
+-->
+<style id="pz-theme"></style>
+<style>
+/* Colours come from CONFIG.theme. These defaults show only when CONFIG cannot be read. */
+:where(:root){--pz-bg:light-dark(#f3ede2,#17140f);--pz-ink:light-dark(#1f1b16,#efe7da);--pz-board:light-dark(#fffaf1,#231f19);--pz-accent:light-dark(#a8431c,#f2936a);--pz-line:light-dark(#d8ccb6,#3b342a)}
+:root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;background:var(--pz-bg);color:var(--pz-ink)}
+body{font:16px/1.5 var(--pz-font,system-ui),system-ui,sans-serif;padding:16px;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;display:grid;gap:16px 40px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:840px){main{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start}.side{padding-top:72px}}
+h1{font-size:28px;line-height:1.15;margin:0}
+.sub{margin:4px 0 12px;font-size:15px}
+#board{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px;padding:8px;background:var(--pz-board);border:1px solid var(--pz-line);border-radius:var(--pz-radius);touch-action:none;user-select:none;-webkit-user-select:none}
+#board button{aspect-ratio:1;border:0;border-radius:calc(var(--pz-radius) / 2);background:transparent;color:inherit;font-family:inherit;font-weight:650;font-size:clamp(14px,4.4vw,24px);line-height:1;padding:0;cursor:pointer}
+#board button.f{background:light-dark(hsl(var(--h) 75% 82%),hsl(var(--h) 38% 30%))}
+#board button.sel{box-shadow:inset 0 0 0 3px var(--pz-accent)}
+#board button.hint{background:var(--pz-accent);color:var(--pz-board)}
+#board button:focus-visible{outline:3px solid var(--pz-ink);outline-offset:-3px}
+.words{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 16px}
+.words li{padding:6px 12px;border:1px solid var(--pz-line);border-radius:999px;background:var(--pz-board);font-weight:600;letter-spacing:.04em}
+.words li.done{text-decoration:line-through;opacity:.6}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.btn,.ed input,.ed textarea{min-height:44px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--pz-line);background:var(--pz-board);color:inherit;padding:8px 14px}
+.btn{cursor:pointer}.btn.main{background:var(--pz-accent);color:var(--pz-board);border-color:transparent;font-weight:650}
+#status{min-height:1.5em;font-weight:650;margin:0 0 8px}
+.ed{border-top:1px solid var(--pz-line);margin-top:16px;padding-top:8px}.ed summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650}
+.ed label{display:block;margin:8px 0}.ed input,.ed textarea{display:block;width:100%;margin-top:4px}
+#pz-err{position:fixed;inset:16px;margin:auto;max-width:560px;height:fit-content;max-height:calc(100% - 32px);overflow:auto;z-index:9;background:var(--pz-board);color:var(--pz-ink);border:2px solid var(--pz-accent);border-radius:14px;padding:16px 20px;box-shadow:0 10px 40px #0005}
+#pz-err li{margin:6px 0;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:no-preference){#board.win{animation:pop .6s ease}@keyframes pop{50%{transform:scale(1.025)}}}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
+    <div id="board" role="group" data-t-label="boardLabel"></div>
+  </section>
+  <section class="side">
+    <p id="status" role="status"></p>
+    <ul class="words" id="words" data-t-label="wordsLabel"></ul>
+    <div class="bar"><button class="btn" id="b-hint" data-t="hint"></button><button class="btn main" id="b-new" data-t="newGrid"></button></div>
+    <div class="bar" id="pick"></div>
+    <details class="ed"><summary data-t="makerTitle"></summary>
+      <p data-t="makerHelp"></p>
+      <label><span data-t="makerName"></span><input id="ed-name" maxlength="40"></label>
+      <label><span data-t="makerWords"></span><textarea id="ed-words" rows="6" autocapitalize="characters"></textarea></label>
+      <div class="bar"><button class="btn main" id="ed-play" data-t="makerPlay"></button><button class="btn" id="ed-copy" data-t="makerCopy"></button><button class="btn" id="ed-save" data-t="makerSave" hidden></button></div>
+      <p id="ed-msg" role="status"></p><textarea id="ed-out" readonly hidden rows="4" style="width:100%"></textarea>
+    </details>
+  </section>
+</main>
+<div id="pz-err" role="alertdialog" aria-modal="true" aria-labelledby="pz-err-h" hidden></div>
+<script>window.__pzBoot = []; addEventListener("error", (e) => __pzBoot.push("line " + e.lineno + ": " + e.message));</script>
+<script>
+/* == CONFIG == Edit freely. The check in ENGINE reports anything it cannot use. */
+var CONFIG = {
+  lang: "es",                          // language of the page, for <html lang>
+  text: {
+    title: "Sopa de letras",
+    sub: "Arrastra sobre las letras, o toca la primera y la última letra de una palabra.",
+    found: "Encontradas {n} de {total}",
+    win: "¡Has encontrado todas las palabras! Muy bien.",
+    hint: "Pista",
+    hintShown: "Se ha iluminado una letra de una palabra escondida.",
+    newGrid: "Nueva sopa",
+    boardLabel: "Cuadrícula de letras",
+    wordsLabel: "Palabras que buscar",
+    makerTitle: "Crea tu propia sopa de letras",
+    makerHelp: "Escribe de 3 a 20 palabras, una por línea. Juega aquí, comparte el código o pide a Claude que las añada para siempre.",
+    makerName: "Nombre de la sopa",
+    makerWords: "Palabras",
+    makerPlay: "Jugar con estas palabras",
+    makerCopy: "Copiar para Claude",
+    makerSave: "Guardar en esta página",
+    makerShared: "Jugando con tus palabras. La dirección de la página ya las contiene: pulsa Compartir y luego Copiar enlace.",
+    makerTooLong: "Jugando con tus palabras. La lista es demasiado larga para caber en un enlace; usa Copiar para Claude.",
+    makerCopied: "Copiado. Pégalo en tu chat con Claude.",
+    makerSaved: "Guardado. La página se está recargando con tu sopa.",
+    makerNoSave: "Aquí no se puede guardar en la página.",
+  },
+  theme: {
+    light: { bg: "#f3ede2", ink: "#1f1b16", board: "#fffaf1", accent: "#a8431c", line: "#d8ccb6" },
+    dark:  { bg: "#17140f", ink: "#efe7da", board: "#231f19", accent: "#f2936a", line: "#3b342a" },
+    radius: 14,                          // corner roundness in px (0-30)
+    font: "",                            // a Google Fonts family such as "Fredoka"; "" keeps the system font
+  },
+  rules: {
+    size: 9,                             // the grid is size x size (6-14)
+    directions: ["E", "S", "SE", "NE"],  // E right, S down, SE/NE diagonal; add W, N, NW, SW for backwards words
+    fill: "AABCDEEFGHIJLMNÑOOPQRSSTUVYZÁÉÍÓÚ", // letters for the empty cells
+  },
+  puzzles: /*PUZZLES*/[
+    { id: "jardin", name: "En el jardín", words: ["TULIPÁN", "CARACOL", "PÁJARO", "ÁRBOL", "HELECHO", "SEMILLA", "PALA", "FLOR"] },
+    { id: "cocina", name: "En la cocina", words: ["CUCHARA", "SARTÉN", "HORNO", "TAZA", "TENEDOR", "OLLA", "PIMIENTA", "PIÑA"] },
+  ]/*END PUZZLES*/,
+};
+</script>
+<script>
+/* == ENGINE == Reads CONFIG, checks it, draws the game. Change only for new behaviour (see REMIX GUIDE). */
+(() => {
+  const qa = (window.__qa = { ready: false, state: "loading", version: "1.0.0", puzzleId: null, size: null, found: 0, total: 0, errors: [], warnings: [] });
+  const $ = (id) => document.getElementById(id), KEY = "pz.wordhunt.v1";
+  const DIRS = { E: [0, 1], W: [0, -1], S: [1, 0], N: [-1, 0], SE: [1, 1], NW: [-1, -1], NE: [-1, 1], SW: [1, -1] };
+  const SCHEMA = { // what CONFIG may hold; the check below enforces it
+    text: ["title", "sub", "found", "win", "hint", "hintShown", "newGrid", "boardLabel", "wordsLabel", "makerTitle", "makerHelp", "makerName", "makerWords", "makerPlay", "makerCopy", "makerSave", "makerShared", "makerTooLong", "makerCopied", "makerSaved", "makerNoSave"],
+    colors: ["bg", "ink", "board", "accent", "line"], contrast: [["ink", "bg"], ["ink", "board"], ["board", "accent"]],
+    rules: { size: [6, 14] }, words: [3, 20],
+  };
+  const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const up = (w) => String(w).normalize("NFC").trim().toLocaleUpperCase(CONFIG.lang || "en");
+  function check(C) { // returns {E: errors that stop the game, W: warnings}
+    const E = [], W = [], err = (p, m) => E.push(`CONFIG.${p}: ${m}`), warn = (p, m) => W.push(`CONFIG.${p}: ${m}`);
+    const obj = (v) => v && typeof v === "object" && !Array.isArray(v);
+    for (const k of ["text", "theme", "rules"]) if (!obj(C[k])) err(k, "is missing or is not an object { ... }.");
+    if (!Array.isArray(C.puzzles) || !C.puzzles.length) err("puzzles", "needs a list [ ... ] with at least one puzzle.");
+    if (E.length) return { E, W };
+    for (const k of SCHEMA.text) if (typeof C.text[k] !== "string" || !C.text[k].trim()) err("text." + k, "is missing. Every on-screen text needs a value: keep the key, change the value.");
+    for (const k in C.text) if (!SCHEMA.text.includes(k)) warn("text." + k, "is not used by the page. Known keys: " + SCHEMA.text.join(", ") + ".");
+    for (const m of ["light", "dark"]) for (const k of SCHEMA.colors) if (!/^#[0-9a-fA-F]{6}$/.test(C.theme[m]?.[k] ?? "")) err(`theme.${m}.${k}`, `"${C.theme[m]?.[k]}" is not a 6-digit hex colour such as "#1f1b16".`);
+    if (!E.length) for (const m of ["light", "dark"]) for (const [a, b] of SCHEMA.contrast) { const r = contrast(C.theme[m][a], C.theme[m][b]); if (r < 4.5) warn(`theme.${m}`, `${a} on ${b} has contrast ${r.toFixed(2)}:1; it needs 4.5:1 to be easy to read. Darken or lighten one of them.`); }
+    if (!Number.isInteger(C.theme.radius) || C.theme.radius < 0 || C.theme.radius > 30) warn("theme.radius", "should be a whole number from 0 to 30; using 14.");
+    const [lo, hi] = SCHEMA.rules.size, size = C.rules.size;
+    if (!Number.isInteger(size) || size < lo || size > hi) err("rules.size", `is ${size}; use a whole number from ${lo} to ${hi}.`);
+    const dirs = Array.isArray(C.rules.directions) ? C.rules.directions : [];
+    if (!dirs.length || dirs.some((d) => !DIRS[d])) err("rules.directions", `must list some of ${Object.keys(DIRS).join(", ")}.`);
+    const fill = [...up(C.rules.fill || "")];
+    if (fill.length < 5 || fill.some((ch) => !/\p{L}/u.test(ch))) err("rules.fill", "needs at least 5 letters and nothing else.");
+    const ids = new Set();
+    C.puzzles.forEach((p, i) => {
+      const at = `puzzles[${i}]`;
+      if (!obj(p)) return err(at, "must be { id, name, words }.");
+      if (!/^[a-z0-9-]{1,30}$/.test(p.id || "")) err(at + ".id", `"${p.id}" must be lowercase letters, digits and hyphens.`);
+      else if (ids.has(p.id)) err(at + ".id", `"${p.id}" is used twice; ids must be unique.`); else ids.add(p.id);
+      if (typeof p.name !== "string" || !p.name.trim()) err(at + ".name", "is missing.");
+      const words = Array.isArray(p.words) ? p.words.map(up) : [];
+      if (words.length < SCHEMA.words[0] || words.length > SCHEMA.words[1]) err(at + ".words", `has ${words.length} words; use ${SCHEMA.words[0]} to ${SCHEMA.words[1]}.`);
+      const letters = words.reduce((s, w) => s + [...w].length, 0);
+      if (Number.isInteger(size) && letters > size * size * 0.85) err(at + ".words", `has ${letters} letters in all, too many for a ${size} x ${size} grid. Use fewer or shorter words, or raise rules.size.`);
+      words.forEach((w, j) => {
+        const n = [...w].length;
+        if (!/^\p{L}+$/u.test(w)) return err(`${at}.words[${j}]`, `"${w}" may hold letters only (no spaces, digits or hyphens).`);
+        else if (n < 3 || (Number.isInteger(size) && n > size)) err(`${at}.words[${j}]`, `"${w}" has ${n} letters; use 3 to ${size} (the grid size), or raise rules.size.`);
+        if (words.indexOf(w) !== j) err(`${at}.words[${j}]`, `"${w}" is listed twice.`);
+        const odd = [...w].filter((ch) => !fill.includes(ch));
+        if (odd.length) warn(`${at}.words[${j}]`, `"${w}" uses ${[...new Set(odd)].join("")}, which rules.fill lacks, so it is easy to spot. Add it to rules.fill.`);
+      });
+    });
+    return { E, W };
+  }
+  function problems(E, W, title = "This puzzle needs a fix") { // the friendly overlay; text is plain, so a person can copy it to Claude
+    const box = $("pz-err"), all = [...E, ...W.map((w) => "(warning) " + w)];
+    box.innerHTML = `<h2 id="pz-err-h" style="margin:0 0 8px;font-size:20px"></h2><p style="margin:0">Send this list to Claude ("fix these problems in my page"), or fix CONFIG by hand.</p><ol></ol><div class="bar"><button class="btn main">Copy for Claude</button>${E.length ? "" : '<button class="btn">Close</button>'}</div>`;
+    box.querySelector("h2").textContent = E.length ? title : "Notes for whoever edits this page";
+    for (const t of all) box.querySelector("ol").appendChild(document.createElement("li")).textContent = t;
+    const [copy, close] = box.querySelectorAll("button");
+    copy.onclick = () => navigator.clipboard.writeText("Please fix these problems in my word hunt page:\n" + all.join("\n")).then(() => (copy.textContent = "Copied"), () => (copy.textContent = "Select the list and copy it"));
+    if (close) close.onclick = () => (box.hidden = true);
+    if (E.length) document.querySelector("main").hidden = true;
+    box.hidden = false; copy.focus();
+  }
+  if (typeof CONFIG === "undefined" || !CONFIG) {
+    qa.state = "error"; qa.errors = ["CONFIG could not be read. " + (__pzBoot.join("; ") || "It is missing.") + " This is usually a missing comma, quote or bracket in CONFIG."];
+    problems(qa.errors, []); qa.ready = true; return;
+  }
+  const { E, W } = check(CONFIG); qa.errors = E; qa.warnings = W; W.forEach((w) => console.warn("[word hunt] " + w));
+  if (E.length) { qa.state = "error"; problems(E, W); qa.ready = true; return; }
+  const T = CONFIG.text, R = CONFIG.rules, TH = CONFIG.theme, N = R.size, FILL = [...up(R.fill)];
+  document.documentElement.lang = CONFIG.lang || "en";
+  $("pz-theme").textContent = ":root{" + SCHEMA.colors.map((k) => `--pz-${k}:light-dark(${TH.light[k]},${TH.dark[k]});`).join("") + `--pz-radius:${Number.isInteger(TH.radius) ? TH.radius : 14}px;--pz-font:${TH.font ? JSON.stringify(TH.font) : "system-ui"}}`;
+  if (TH.font) document.head.appendChild(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(TH.font) + ":wght@400;650&display=swap" }));
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[el.dataset.t]));
+  document.querySelectorAll("[data-t-label]").forEach((el) => el.setAttribute("aria-label", T[el.dataset.tLabel]));
+  const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
+  const rng = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  function build(words, seed) { // longest words first, least-used direction first; retry with a new seed if one does not fit
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const r = rng(seed + "#" + attempt), g = Array(N * N).fill(""), pick = (a) => a[Math.floor(r() * a.length)], used = {};
+      const ok = [...words].sort((a, b) => [...b].length - [...a].length).every((w) => {
+        const L = [...w], order = R.directions.map((d) => [d, (used[d] || 0) + r()]).sort((a, b) => a[1] - b[1]);
+        for (const [d] of order) for (let t = 0; t < 120; t++) {
+          const [dr, dc] = DIRS[d], r0 = Math.floor(r() * N), c0 = Math.floor(r() * N), cells = L.map((_, i) => [r0 + dr * i, c0 + dc * i]);
+          if (cells.every(([y, x], i) => y >= 0 && x >= 0 && y < N && x < N && (g[y * N + x] === "" || g[y * N + x] === L[i]))) { cells.forEach(([y, x], i) => (g[y * N + x] = L[i])); used[d] = (used[d] || 0) + 1; return true; }
+        }
+        return false;
+      });
+      if (ok) return g.map((ch) => ch || pick(FILL));
+    }
+    return null;
+  }
+  const b64 = { enc: (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+    dec: (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))) };
+  let puzzle, grid, found, seedN, from = null, pend = null, focusI = 0;
+  const cells = () => $("board").children;
+  function fromHash() {
+    const h = location.hash.slice(1);
+    if (h.startsWith("ws-")) { try { const [name, ...words] = b64.dec(h.slice(3)).split("|"), p = { id: "custom", name, words }; return check({ ...CONFIG, puzzles: [p] }).E.length ? null : p; } catch { return null; } }
+    return CONFIG.puzzles.find((p) => "p-" + p.id === h) || null;
+  }
+  function start(p, keep) {
+    const s = store.get(); puzzle = { ...p, words: p.words.map(up) };
+    const same = keep && s.pid === puzzle.id && s.words === puzzle.words.join();
+    seedN = same ? s.seed : (s.pid === puzzle.id ? (s.seed || 0) + 1 : 0); found = same ? s.found : [];
+    grid = build(puzzle.words, puzzle.id + ":" + seedN);
+    if (!grid) { qa.state = "error"; qa.ready = true; return problems([`The words of "${puzzle.name}" do not fit in a ${N} x ${N} grid. Use fewer or shorter words, or raise CONFIG.rules.size.`], []); }
+    focusI = 0; [...$("pick").children].forEach((x) => x.setAttribute("aria-pressed", x.dataset.id === puzzle.id)); const b = $("board"); b.style.setProperty("--n", N); b.classList.remove("win"); b.replaceChildren();
+    grid.forEach((ch, i) => { const c = b.appendChild(document.createElement("button")); c.textContent = ch; c.tabIndex = i === 0 ? 0 : -1; c.setAttribute("aria-label", `${ch}, row ${Math.floor(i / N) + 1}, column ${(i % N) + 1}`); });
+    found.forEach((w) => mark(w, locate(w)));
+    Object.assign(qa, { puzzleId: puzzle.id, size: N, state: "playing" }); render(); qa.ready = true; document.documentElement.dataset.ready = "1";
+  }
+  function line(a, b) { // the cells from a to b on a straight line, or null
+    const r1 = Math.floor(a / N), c1 = a % N, r2 = Math.floor(b / N), c2 = b % N, dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1), n = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1));
+    if (a === b || (r1 !== r2 && c1 !== c2 && Math.abs(r2 - r1) !== Math.abs(c2 - c1))) return null;
+    return Array.from({ length: n + 1 }, (_, k) => (r1 + dr * k) * N + c1 + dc * k);
+  }
+  function locate(w) { for (let a = 0; a < N * N; a++) for (const [dr, dc] of Object.values(DIRS)) { const L = [...w], e = a + (dr * N + dc) * (L.length - 1), r = Math.floor(a / N) + dr * (L.length - 1), c = (a % N) + dc * (L.length - 1); if (r >= 0 && c >= 0 && r < N && c < N && line(a, e)?.every((i, k) => grid[i] === L[k])) return line(a, e); } return []; }
+  function mark(w, idx) { const hue = (puzzle.words.indexOf(w) * 47 + 20) % 360; idx.forEach((i) => { cells()[i].classList.add("f"); cells()[i].style.setProperty("--h", hue); }); }
+  function select(a, b) {
+    [...cells()].forEach((c) => c.classList.remove("sel")); const idx = line(a, b); if (!idx) return;
+    const s = idx.map((i) => grid[i]).join(""), rev = [...s].reverse().join(""), w = puzzle.words.find((x) => !found.includes(x) && (x === s || x === rev));
+    if (!w) return; found.push(w); mark(w, idx); store.set({ pid: puzzle.id, words: puzzle.words.join(), seed: seedN, found }); render();
+  }
+  function render() {
+    const ul = $("words"); ul.replaceChildren(); qa.found = found.length; qa.total = puzzle.words.length;
+    puzzle.words.forEach((w) => { const li = ul.appendChild(document.createElement("li")); li.textContent = w; li.classList.toggle("done", found.includes(w)); });
+    const won = found.length === puzzle.words.length;
+    $("status").textContent = won ? T.win : T.found.replace("{n}", found.length).replace("{total}", puzzle.words.length);
+    if (won && qa.state !== "solved") { qa.state = "solved"; $("board").classList.add("win"); }
+  }
+  const at = (el) => [...cells()].indexOf(el?.closest?.("#board button"));
+  $("board").addEventListener("pointerdown", (e) => { const i = at(e.target); if (i < 0) return; e.preventDefault(); from = i; cells()[focusI].tabIndex = -1; focusI = i; cells()[i].tabIndex = 0; cells()[i].classList.add("sel"); });
+  $("board").addEventListener("pointerup", (e) => { const i = at(document.elementFromPoint(e.clientX, e.clientY)); const a = from; from = null; if (a === null || i < 0) return;
+    if (i !== a) { pend = null; return select(a, i); } if (pend === null) { pend = i; return; } const p = pend; pend = null; select(p, i); });
+  $("board").addEventListener("click", (e) => { if (e.detail !== 0) return; const i = at(e.target); if (i < 0) return; if (pend === null) { pend = i; cells()[i].classList.add("sel"); } else { const p = pend; pend = null; select(p, i); } });
+  $("board").addEventListener("keydown", (e) => { const m = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: N, ArrowUp: -N }[e.key]; if (!m) return; e.preventDefault(); const j = focusI + m; if (j < 0 || j >= N * N) return; cells()[focusI].tabIndex = -1; focusI = j; cells()[j].tabIndex = 0; cells()[j].focus(); });
+  $("b-hint").onclick = () => { const w = puzzle.words.find((x) => !found.includes(x)); if (!w) return; const c = cells()[locate(w)[0]]; c.classList.add("hint"); setTimeout(() => c.classList.remove("hint"), 1800); $("status").textContent = T.hintShown; };
+  $("b-new").onclick = () => start(puzzle, false);
+  if (CONFIG.puzzles.length > 1) CONFIG.puzzles.forEach((p) => { const b = $("pick").appendChild(document.createElement("button")); b.className = "btn"; b.dataset.id = p.id; b.textContent = p.name; b.onclick = () => { location.hash = "p-" + p.id; }; });
+  addEventListener("hashchange", () => { const p = fromHash(); if (p && p.id !== puzzle.id) start(p, true); });
+  const typed = () => { const name = $("ed-name").value.replace(/\|/g, " ").trim() || T.makerTitle; return { id: name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "my-words", name, words: $("ed-words").value.split(/\n+/).map(up).filter(Boolean) }; };
+  const edMsg = (t) => ($("ed-msg").textContent = t);
+  $("ed-play").onclick = () => { const p = typed(), r = check({ ...CONFIG, puzzles: [p] }); if (r.E.length) return edMsg(r.E.join(" ").replace(/CONFIG\.puzzles\[0\]\./g, ""));
+    const code = "ws-" + b64.enc([p.name, ...p.words].join("|")); if (code.length <= 120) { location.hash = code; edMsg(T.makerShared); } else { start({ ...p, id: "custom" }, false); edMsg(T.makerTooLong); } };
+  $("ed-copy").onclick = () => { const t = `Add this puzzle to CONFIG.puzzles in my word hunt page: ${JSON.stringify(typed())}`; navigator.clipboard.writeText(t).then(() => edMsg(T.makerCopied), () => { $("ed-out").hidden = false; $("ed-out").value = t; $("ed-out").select(); }); };
+  const use = (n) => (window.claude?.use ? Promise.race([window.claude.use(n).catch(() => null), new Promise((r) => setTimeout(() => r(null), 15000))]) : Promise.resolve(null));
+  Promise.all([use("artifact"), use("user").then((u) => u?.canEdit?.())]).then(([art, can]) => { if (!art || can === false) return; $("ed-save").hidden = false; $("ed-save").onclick = async () => { // owner of a copy: write the puzzle into the page itself
+    const p = typed(), r = check({ ...CONFIG, puzzles: [...CONFIG.puzzles.filter((x) => x.id !== p.id), p] }); if (r.E.length) return edMsg(r.E.join(" "));
+    try { const src = await (await fetch("index.html", { cache: "no-store" })).text(), a = src.indexOf("/*PUZZLES*/", src.indexOf("var CONFIG")), z = src.indexOf("/*END PUZZLES*/", a);
+      if (a < 0 || z < 0) throw { code: "markers_missing" };
+      const list = [...CONFIG.puzzles.filter((x) => x.id !== p.id), p].map((x) => "\n    " + JSON.stringify(x).replace(/</g, "\\u003c")).join(",") + ",\n  ";
+      location.hash = "p-" + p.id; edMsg(T.makerSaved); await art.publish(src.slice(0, a + 11) + "[" + list + "]" + src.slice(z));
+    } catch (e) { edMsg(T.makerNoSave + " (" + (e?.code || e?.message || e) + ")"); } }; });
+  start(fromHash() || CONFIG.puzzles.find((p) => p.id === store.get().pid) || CONFIG.puzzles[0], true);
+  if (W.length) use("user").then((u) => u?.canEdit?.()).then((can) => { if (can) problems([], W); }); // notes only for people who can edit
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* pz early trap: catches errors before core loads */window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.push(String(e.message||e.error))});addEventListener('unhandledrejection',function(e){__pzErrors.push(String(e.reason&&e.reason.message||e.reason))});</script>
+<title>PZ.config fixture</title>
+<style>
+  /* Game CSS stand-in. The scenario comes from a plain #name hash: #good (default), #bad, #throw, #reject,
+     #early, #empty, #long, #state (bad CONFIG plus a stand-in PZ.state.storage). */
+  :root { color-scheme: light dark; }
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  .pz-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .board { display: grid; grid-template-columns: repeat(var(--n), 44px); gap: 4px; padding: 16px; }
+  .board button { width: 44px; height: 44px; font: inherit; }
+</style>
+</head>
+<body>
+<main id="pz-app"></main>
+<div class="pz-sr" data-pz-live="polite" aria-live="polite" aria-atomic="true"></div>
+<div class="pz-sr" data-pz-live="assertive" aria-live="assertive" aria-atomic="true"></div>
+
+<script id="early">
+  // An error before core loads: the early trap must catch it, and __qa.errors must show it later.
+  if (location.hash === '#early') missingFunctionBeforeCore();
+</script>
+<script id="config">
+  /* REMIX GUIDE (fixture): change CONFIG and CONTENT only. */
+  const CONFIG = { id: 'garden', title: 'Garden Path', size: 4, level: 'easy', theme: { hue: 150 } };
+  const CONTENT = [{ word: 'MOSS' }, { word: 'FERN' }];
+</script>
+<script id="pz-core" src="../../src/config.js"></script>
+<script id="game">
+  const SCENE = location.hash.slice(1) || 'good';
+  const SPEC = {
+    id: { type: 'string', required: true, pattern: /^[a-z0-9-]{2,32}$/, hint: 'lowercase letters, digits and dashes' },
+    title: { type: 'string', required: true, min: 1, max: 40, example: 'Garden Path' },
+    size: { type: 'int', min: 4, max: 12, default: 6, label: 'board size' },
+    level: { type: 'string', enum: ['easy', 'medium', 'hard'], default: 'easy' },
+    theme: { type: 'object', default: {}, props: { hue: { type: 'number', min: 0, max: 360, default: 150 } } },
+  };
+  const CONTENT_SPEC = { type: 'array', unique: 'word', items: { type: 'object', props: { word: { type: 'string', pattern: '^[A-Z]{3,8}$', hint: 'capital letters A–Z, 3 to 8 long' } } } };
+  if (SCENE === 'state') { // a stand-in for PZ.state.storage, the soft dependency of "Start fresh"
+    PZ.state = { storage: { clear(prefix) { sessionStorage.setItem('cleared', prefix); return 0; } } };
+  }
+
+  function draw(cfg) {
+    const app = document.getElementById('pz-app');
+    const h = document.createElement('h1'); h.textContent = cfg.title;
+    const board = document.createElement('div'); board.className = 'board'; board.style.setProperty('--n', cfg.size);
+    for (let i = 0; i < cfg.size * cfg.size; i++) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = String(i + 1); board.append(b);
+    }
+    const breaker = document.createElement('button'); breaker.type = 'button'; breaker.id = 'break'; breaker.textContent = 'Break later';
+    breaker.onclick = () => setTimeout(() => { throw new Error('timer broke after ready'); }, 0);
+    app.replaceChildren(h, board, breaker);
+  }
+
+  PZ.config.guard(function main() {
+    const value = SCENE === 'bad' || SCENE === 'state' ? { title: '', size: 15, level: 'hrad', theem: {} }
+      : SCENE === 'long' ? { id: 'garden', title: 'x'.repeat(300) } : CONFIG;
+    const cfg = PZ.config.load(value, SPEC, { title: 'Garden Path', app: 'garden' });
+    const content = PZ.config.load(SCENE === 'empty' ? [] : CONTENT, CONTENT_SPEC, { name: 'CONTENT', app: 'garden' });
+    if (SCENE === 'throw') null.size;   // a TypeError in the game's own code
+    if (SCENE === 'reject') return Promise.reject(new Error('async start failed'));
+    if (!content.length) {
+      PZ.config.empty(document.getElementById('pz-app'), { action: { label: 'Load the sample puzzles', run: () => { window.__sampled = true; } } });
+      PZ.config.ready('playing');
+      return;
+    }
+    draw(cfg);
+    PZ.config.qa({ puzzleId: 'fixture-1', size: { rows: cfg.size, cols: cfg.size }, version: { game: '0.0.1', gen: 1 } });
+    PZ.config.ready('playing');
+  });
+</script>
+</body>
+</html>
