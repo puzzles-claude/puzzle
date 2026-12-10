@@ -59,6 +59,7 @@
     var state = {
       lane: LANES[opts.lane] ? opts.lane : 'relaxed', // first visit starts gentle
       skill: prior.mu,
+      prior: prior,         // persisted so a restored picker keeps the same prior (fixed in verification)
       history: [],          // [difficulty, solved 0/1] for first attempts only, newest last
       picks: 0,
       rescuePending: false
@@ -68,6 +69,10 @@
     var saved = opts.state;
     if (saved && typeof saved.skill === 'number' && Array.isArray(saved.history)) {
       if (LANES[saved.lane]) state.lane = saved.lane;
+      if (saved.prior && typeof saved.prior.mu === 'number' && saved.prior.sigma > 0) {
+        prior = { mu: saved.prior.mu, sigma: saved.prior.sigma };
+        state.prior = prior;
+      }
       state.skill = saved.skill;
       state.history = saved.history.filter(function (h) {
         return Array.isArray(h) && typeof h[0] === 'number' && (h[1] === 0 || h[1] === 1);
@@ -106,9 +111,14 @@
         if (!solved) state.rescuePending = true;
       },
       // Pool coverage check: is there a puzzle near the lane target at all?
-      coverage: function (pool) {
+      // Pass playedIds to check the puzzles still unplayed (the pool can run out over time;
+      // without it, coverage() looks at the whole pool). playedIds added in verification.
+      coverage: function (pool, playedIds) {
+        var played = new Set(playedIds || []);
         var want = difficultyFor(state.skill, LANES[state.lane].target);
-        var best = pool.reduce(function (m, p) { return Math.min(m, Math.abs(p.d - want)); }, Infinity);
+        var best = pool.reduce(function (m, p) {
+          return played.has(p.id) ? m : Math.min(m, Math.abs(p.d - want));
+        }, Infinity);
         return { wantD: want, gap: best, ok: best <= 50 };
       },
       toJSON: function () { return JSON.parse(JSON.stringify(state)); }
@@ -254,6 +264,18 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
   var weak = P.createDifficultyPicker({ lane: 'relaxed', skill: 700 });
   assert.strictEqual(weak.coverage(pool).ok, false);
   assert.strictEqual(P.createDifficultyPicker({ lane: 'standard', skill: 1200 }).coverage(pool).ok, true);
+  // Coverage over unplayed puzzles only: once the easy end is used up, a relaxed 1200 player is not covered
+  var mid = P.createDifficultyPicker({ lane: 'relaxed', skill: 1200 });
+  var usedEasy = pool.filter(function (p) { return p.d <= 900; }).map(function (p) { return p.id; });
+  assert.strictEqual(mid.coverage(pool).ok, true);
+  assert.strictEqual(mid.coverage(pool, usedEasy).ok, false);
+  // A custom prior survives save / restore
+  var custom = P.createDifficultyPicker({ lane: 'standard', skill: 1500, priorSigma: 200 });
+  custom.record({ d: 1500 }, 'solved', true);
+  var back = P.createDifficultyPicker({ state: JSON.parse(JSON.stringify(custom.toJSON())) });
+  assert.deepStrictEqual(back.toJSON().prior, { mu: 1500, sigma: 200 });
+  back.record({ d: 1600 }, 'gaveUp', true); custom.record({ d: 1600 }, 'gaveUp', true);
+  assert(Math.abs(back.toJSON().skill - custom.toJSON().skill) < 1e-6, 'restored picker updates like the original');
 
   // Stuck detector
   var sd = P.createStuckDetector();
