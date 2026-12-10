@@ -1,0 +1,902 @@
+{
+ "gen": 1,
+ "generatorHash": 751894542,
+ "casebook": {
+  "2027-W05": {
+   "id": "casebook-2027-w05",
+   "title": "Casebook 2027-W05",
+   "generated": true,
+   "sets": {
+    "item": [
+     "thermos",
+     "plant pot",
+     "chess set",
+     "jigsaw",
+     "road atlas"
+    ],
+    "owner": [
+     "Hana",
+     "Leilani",
+     "Olu",
+     "Pilar",
+     "Carys"
+    ],
+    "place": [
+     "platform 2",
+     "booking hall",
+     "carriage 1",
+     "lamp post",
+     "carriage 3"
+    ]
+   },
+   "lines": [
+    {
+     "id": "l1",
+     "says": "Pilar's was found first.",
+     "facts": [
+      [
+       "hook",
+       "Pilar",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "l2",
+     "says": "Whatever came from the lamp post was found fourth.",
+     "facts": [
+      [
+       "hook",
+       "lamp post",
+       4
+      ]
+     ]
+    },
+    {
+     "id": "l3",
+     "says": "The thermos came from carriage 3.",
+     "facts": [
+      [
+       "same",
+       "thermos",
+       "carriage 3"
+      ]
+     ]
+    },
+    {
+     "id": "l4",
+     "says": "The plant pot is Leilani's.",
+     "facts": [
+      [
+       "same",
+       "plant pot",
+       "Leilani"
+      ]
+     ]
+    },
+    {
+     "id": "l5",
+     "says": "Hana's came from carriage 1.",
+     "facts": [
+      [
+       "same",
+       "Hana",
+       "carriage 1"
+      ]
+     ]
+    },
+    {
+     "id": "l6",
+     "says": "Whatever came from platform 2 was not found fifth.",
+     "facts": [
+      [
+       "notHook",
+       "platform 2",
+       5
+      ]
+     ]
+    },
+    {
+     "id": "l7",
+     "says": "The thermos turned up straight after the chess set.",
+     "facts": [
+      [
+       "rightBefore",
+       "chess set",
+       "thermos"
+      ]
+     ]
+    },
+    {
+     "id": "l8",
+     "says": "Hana's and the thermos hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "Hana",
+       "thermos"
+      ]
+     ]
+    },
+    {
+     "id": "l9",
+     "says": "Olu's and Pilar's hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "Olu",
+       "Pilar"
+      ]
+     ]
+    },
+    {
+     "id": "l10",
+     "says": "Whatever came from carriage 3 and the jigsaw have one hook between them.",
+     "facts": [
+      [
+       "oneBetween",
+       "carriage 3",
+       "jigsaw"
+      ]
+     ]
+    }
+   ]
+  },
+  "2027-W06": {
+   "id": "casebook-2027-w06",
+   "title": "Casebook 2027-W06",
+   "generated": true,
+   "sets": {
+    "item": [
+     "fishing net",
+     "tent pegs",
+     "kite",
+     "harmonica",
+     "road atlas"
+    ],
+    "owner": [
+     "Hana",
+     "Vikram",
+     "Bilal",
+     "Idris",
+     "Tariq"
+    ],
+    "place": [
+     "carriage 3",
+     "car park",
+     "luggage rack",
+     "platform 2",
+     "flower bed"
+    ]
+   },
+   "lines": [
+    {
+     "id": "l1",
+     "says": "Vikram's was found fourth.",
+     "facts": [
+      [
+       "hook",
+       "Vikram",
+       4
+      ]
+     ]
+    },
+    {
+     "id": "l2",
+     "says": "Bilal's came from platform 2.",
+     "facts": [
+      [
+       "same",
+       "Bilal",
+       "platform 2"
+      ]
+     ]
+    },
+    {
+     "id": "l3",
+     "says": "The road atlas came from the car park.",
+     "facts": [
+      [
+       "same",
+       "car park",
+       "road atlas"
+      ]
+     ]
+    },
+    {
+     "id": "l4",
+     "says": "Tariq's came from the car park.",
+     "facts": [
+      [
+       "same",
+       "car park",
+       "Tariq"
+      ]
+     ]
+    },
+    {
+     "id": "l5",
+     "says": "The harmonica came from the flower bed.",
+     "facts": [
+      [
+       "same",
+       "flower bed",
+       "harmonica"
+      ]
+     ]
+    },
+    {
+     "id": "l6",
+     "says": "The fishing net turned up straight after Idris's.",
+     "facts": [
+      [
+       "rightBefore",
+       "Idris",
+       "fishing net"
+      ]
+     ]
+    },
+    {
+     "id": "l7",
+     "says": "Tariq's turned up before Vikram's.",
+     "facts": [
+      [
+       "before",
+       "Tariq",
+       "Vikram"
+      ]
+     ]
+    },
+    {
+     "id": "l8",
+     "says": "Whatever came from platform 2 turned up before Idris's.",
+     "facts": [
+      [
+       "before",
+       "platform 2",
+       "Idris"
+      ]
+     ]
+    },
+    {
+     "id": "l9",
+     "says": "Whatever came from the luggage rack and the fishing net hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "luggage rack",
+       "fishing net"
+      ]
+     ]
+    },
+    {
+     "id": "l10",
+     "says": "Whatever came from platform 2 and the tent pegs hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "platform 2",
+       "tent pegs"
+      ]
+     ]
+    },
+    {
+     "id": "l11",
+     "says": "The tent pegs and the road atlas have one hook between them.",
+     "facts": [
+      [
+       "oneBetween",
+       "tent pegs",
+       "road atlas"
+      ]
+     ]
+    }
+   ]
+  },
+  "2027-W07": {
+   "id": "casebook-2027-w07",
+   "title": "Casebook 2027-W07",
+   "generated": true,
+   "sets": {
+    "item": [
+     "woolly hat",
+     "plant pot",
+     "scarf",
+     "football",
+     "pillow"
+    ],
+    "owner": [
+     "Tariq",
+     "Carys",
+     "Bilal",
+     "Ada",
+     "Gus"
+    ],
+    "place": [
+     "waiting room",
+     "level crossing",
+     "bus stop",
+     "bike shed",
+     "signal box"
+    ]
+   },
+   "lines": [
+    {
+     "id": "l1",
+     "says": "Whatever came from the level crossing was found first.",
+     "facts": [
+      [
+       "hook",
+       "level crossing",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "l2",
+     "says": "The woolly hat is Tariq's.",
+     "facts": [
+      [
+       "same",
+       "woolly hat",
+       "Tariq"
+      ]
+     ]
+    },
+    {
+     "id": "l3",
+     "says": "The pillow came from the bus stop.",
+     "facts": [
+      [
+       "same",
+       "bus stop",
+       "pillow"
+      ]
+     ]
+    },
+    {
+     "id": "l4",
+     "says": "Whatever came from the waiting room was not found fifth.",
+     "facts": [
+      [
+       "notHook",
+       "waiting room",
+       5
+      ]
+     ]
+    },
+    {
+     "id": "l5",
+     "says": "Carys's did not come from the bike shed.",
+     "facts": [
+      [
+       "notSame",
+       "bike shed",
+       "Carys"
+      ]
+     ]
+    },
+    {
+     "id": "l6",
+     "says": "Gus's turned up straight after Bilal's.",
+     "facts": [
+      [
+       "rightBefore",
+       "Bilal",
+       "Gus"
+      ]
+     ]
+    },
+    {
+     "id": "l7",
+     "says": "Whatever came from the waiting room turned up straight after Gus's.",
+     "facts": [
+      [
+       "rightBefore",
+       "Gus",
+       "waiting room"
+      ]
+     ]
+    },
+    {
+     "id": "l8",
+     "says": "The scarf turned up straight after whatever came from the bus stop.",
+     "facts": [
+      [
+       "rightBefore",
+       "bus stop",
+       "scarf"
+      ]
+     ]
+    },
+    {
+     "id": "l9",
+     "says": "Bilal's and whatever came from the signal box hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "Bilal",
+       "signal box"
+      ]
+     ]
+    },
+    {
+     "id": "l10",
+     "says": "Ada's and the scarf hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "Ada",
+       "scarf"
+      ]
+     ]
+    },
+    {
+     "id": "l11",
+     "says": "Gus's and the plant pot hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "Gus",
+       "plant pot"
+      ]
+     ]
+    },
+    {
+     "id": "l12",
+     "says": "The pillow and whatever came from the waiting room have one hook between them.",
+     "facts": [
+      [
+       "oneBetween",
+       "pillow",
+       "waiting room"
+      ]
+     ]
+    }
+   ]
+  },
+  "2027-W30": {
+   "id": "casebook-2027-w30",
+   "title": "Casebook 2027-W30",
+   "generated": true,
+   "sets": {
+    "item": [
+     "wellies",
+     "bike pump",
+     "woolly hat",
+     "thermos",
+     "football"
+    ],
+    "owner": [
+     "Pilar",
+     "Hana",
+     "Mr Achebe",
+     "Keziah",
+     "Olu"
+    ],
+    "place": [
+     "footbridge",
+     "café",
+     "bike shed",
+     "booking hall",
+     "flower bed"
+    ]
+   },
+   "lines": [
+    {
+     "id": "l1",
+     "says": "The thermos was found first.",
+     "facts": [
+      [
+       "hook",
+       "thermos",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "l2",
+     "says": "Whatever came from the bike shed was found first.",
+     "facts": [
+      [
+       "hook",
+       "bike shed",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "l3",
+     "says": "The bike pump came from the footbridge.",
+     "facts": [
+      [
+       "same",
+       "bike pump",
+       "footbridge"
+      ]
+     ]
+    },
+    {
+     "id": "l4",
+     "says": "The football is Keziah's.",
+     "facts": [
+      [
+       "same",
+       "football",
+       "Keziah"
+      ]
+     ]
+    },
+    {
+     "id": "l5",
+     "says": "The thermos is Olu's.",
+     "facts": [
+      [
+       "same",
+       "Olu",
+       "thermos"
+      ]
+     ]
+    },
+    {
+     "id": "l6",
+     "says": "Keziah's came from the booking hall.",
+     "facts": [
+      [
+       "same",
+       "booking hall",
+       "Keziah"
+      ]
+     ]
+    },
+    {
+     "id": "l7",
+     "says": "Keziah's turned up straight after the bike pump.",
+     "facts": [
+      [
+       "rightBefore",
+       "bike pump",
+       "Keziah"
+      ]
+     ]
+    },
+    {
+     "id": "l8",
+     "says": "Whatever came from the flower bed turned up before Hana's.",
+     "facts": [
+      [
+       "before",
+       "flower bed",
+       "Hana"
+      ]
+     ]
+    },
+    {
+     "id": "l9",
+     "says": "The wellies and Olu's hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "wellies",
+       "Olu"
+      ]
+     ]
+    },
+    {
+     "id": "l10",
+     "says": "Olu's and Mr Achebe's have one hook between them.",
+     "facts": [
+      [
+       "oneBetween",
+       "Olu",
+       "Mr Achebe"
+      ]
+     ]
+    },
+    {
+     "id": "l11",
+     "says": "Whatever came from the footbridge and the thermos have one hook between them.",
+     "facts": [
+      [
+       "oneBetween",
+       "footbridge",
+       "thermos"
+      ]
+     ]
+    }
+   ]
+  },
+  "2028-W01": {
+   "id": "casebook-2028-w01",
+   "title": "Casebook 2028-W01",
+   "generated": true,
+   "sets": {
+    "item": [
+     "plant pot",
+     "harmonica",
+     "tent pegs",
+     "scarf",
+     "yo-yo"
+    ],
+    "owner": [
+     "Saoirse",
+     "Nadia",
+     "Farah",
+     "Mr Achebe",
+     "Jonah"
+    ],
+    "place": [
+     "level crossing",
+     "flower bed",
+     "carriage 1",
+     "café",
+     "signal box"
+    ]
+   },
+   "lines": [
+    {
+     "id": "l1",
+     "says": "Whatever came from the café was found first.",
+     "facts": [
+      [
+       "hook",
+       "café",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "l2",
+     "says": "The plant pot is Mr Achebe's.",
+     "facts": [
+      [
+       "same",
+       "plant pot",
+       "Mr Achebe"
+      ]
+     ]
+    },
+    {
+     "id": "l3",
+     "says": "The scarf is Saoirse's.",
+     "facts": [
+      [
+       "same",
+       "scarf",
+       "Saoirse"
+      ]
+     ]
+    },
+    {
+     "id": "l4",
+     "says": "The tent pegs came from the signal box.",
+     "facts": [
+      [
+       "same",
+       "signal box",
+       "tent pegs"
+      ]
+     ]
+    },
+    {
+     "id": "l5",
+     "says": "Jonah's came from the signal box.",
+     "facts": [
+      [
+       "same",
+       "signal box",
+       "Jonah"
+      ]
+     ]
+    },
+    {
+     "id": "l6",
+     "says": "Nadia's turned up straight after the yo-yo.",
+     "facts": [
+      [
+       "rightBefore",
+       "yo-yo",
+       "Nadia"
+      ]
+     ]
+    },
+    {
+     "id": "l7",
+     "says": "Whatever came from the level crossing turned up straight after whatever came from the café.",
+     "facts": [
+      [
+       "rightBefore",
+       "café",
+       "level crossing"
+      ]
+     ]
+    },
+    {
+     "id": "l8",
+     "says": "The plant pot turned up straight after whatever came from the signal box.",
+     "facts": [
+      [
+       "rightBefore",
+       "signal box",
+       "plant pot"
+      ]
+     ]
+    },
+    {
+     "id": "l9",
+     "says": "Whatever came from the signal box and the scarf hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "signal box",
+       "scarf"
+      ]
+     ]
+    },
+    {
+     "id": "l10",
+     "says": "Whatever came from the flower bed and the plant pot have one hook between them.",
+     "facts": [
+      [
+       "oneBetween",
+       "flower bed",
+       "plant pot"
+      ]
+     ]
+    }
+   ]
+  },
+  "2030-W52": {
+   "id": "casebook-2030-w52",
+   "title": "Casebook 2030-W52",
+   "generated": true,
+   "sets": {
+    "item": [
+     "football",
+     "jigsaw",
+     "scarf",
+     "tent pegs",
+     "harmonica"
+    ],
+    "owner": [
+     "Leilani",
+     "Farah",
+     "Moss",
+     "Dmitri",
+     "Saoirse"
+    ],
+    "place": [
+     "ticket office",
+     "flower bed",
+     "café",
+     "platform 2",
+     "car park"
+    ]
+   },
+   "lines": [
+    {
+     "id": "l1",
+     "says": "The jigsaw was found first.",
+     "facts": [
+      [
+       "hook",
+       "jigsaw",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "l2",
+     "says": "Dmitri's was found third.",
+     "facts": [
+      [
+       "hook",
+       "Dmitri",
+       3
+      ]
+     ]
+    },
+    {
+     "id": "l3",
+     "says": "The football came from the café.",
+     "facts": [
+      [
+       "same",
+       "café",
+       "football"
+      ]
+     ]
+    },
+    {
+     "id": "l4",
+     "says": "The tent pegs turned up straight after the football.",
+     "facts": [
+      [
+       "rightBefore",
+       "football",
+       "tent pegs"
+      ]
+     ]
+    },
+    {
+     "id": "l5",
+     "says": "Moss's turned up straight after whatever came from the café.",
+     "facts": [
+      [
+       "rightBefore",
+       "café",
+       "Moss"
+      ]
+     ]
+    },
+    {
+     "id": "l6",
+     "says": "Whatever came from the flower bed turned up straight after whatever came from the café.",
+     "facts": [
+      [
+       "rightBefore",
+       "café",
+       "flower bed"
+      ]
+     ]
+    },
+    {
+     "id": "l7",
+     "says": "Whatever came from the car park turned up before whatever came from the café.",
+     "facts": [
+      [
+       "before",
+       "car park",
+       "café"
+      ]
+     ]
+    },
+    {
+     "id": "l8",
+     "says": "Saoirse's and the harmonica hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "Saoirse",
+       "harmonica"
+      ]
+     ]
+    },
+    {
+     "id": "l9",
+     "says": "Whatever came from the café and whatever came from platform 2 hang on hooks side by side.",
+     "facts": [
+      [
+       "nextTo",
+       "café",
+       "platform 2"
+      ]
+     ]
+    },
+    {
+     "id": "l10",
+     "says": "Leilani's and whatever came from the flower bed have one hook between them.",
+     "facts": [
+      [
+       "oneBetween",
+       "Leilani",
+       "flower bed"
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "hints": {
+  "three-hooks": 1013445521,
+  "seed-tray": 3706336791,
+  "sun-hat": 1456514307,
+  "suitcase": 1826611972
+ },
+ "keys": {
+  "three-hooks": 1584579316,
+  "seed-tray": 2100154164,
+  "sun-hat": 2656923575,
+  "suitcase": 3808826569
+ }
+}
