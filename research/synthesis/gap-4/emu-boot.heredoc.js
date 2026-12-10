@@ -79,6 +79,8 @@ async function sample(page, ready, rate) {
     const xs = out.timing[v][rate], ok = xs.filter((x) => !x.failed);
     console.log(`${v} @${rate}x n=${ok.length}/${xs.length}: domInteractive med ${med(ok.map((x) => x.domInteractive))} p90 ${p90(ok.map((x) => x.domInteractive))} | readyAt med ${med(ok.map((x) => x.readyAt))} p90 ${p90(ok.map((x) => x.readyAt))} | fcp med ${med(ok.map((x) => x.fcp))} | decoded ${ok[0]?.decoded} | modules ${ok[0]?.pzModules?.length ?? 0} | errs ${[...new Set(ok.flatMap((x) => x.errs || []))].slice(0, 3)}`);
   }
-  for (const [k, m] of Object.entries(out.faults)) console.log(k, JSON.stringify({ state: m.qaState, box: m.box && { shown: m.box.shown, text: (m.box.text || "").slice(0, 400) }, errors: m.qaErrors, modules: m.pzModules?.length ?? 0, errs: m.errs, failed: m.failed }));
+  for (const [k, m] of Object.entries(out.faults)) console.log(k, JSON.stringify({ state: m.qaState, shown: m.box?.shown, errors: m.qaErrors, modules: m.pzModules?.length ?? 0, errs: m.errs, failed: m.failed }));
+  const t = (k) => out.faults[k]?.box?.text;
+  console.log("box text identical base vs fat: comma owner", t("base-comma/owner") === t("fat-full-comma/owner"), "comma anon", t("base-comma/anon") === t("fat-full-comma/anon"), "field owner", t("base-field/owner") === t("fat-full-field/owner"), "field anon", t("base-field/anon") === t("fat-full-field/anon"));
   process.exit(0);
 })();
