@@ -273,7 +273,7 @@
     o = o || {};
     const th = o.theme || {}, ins = {};
     for (const k of INPUTS) if (th[k] != null) ins[k] = th[k];
-    if (o.tokens) throw err('init', 'tokens went in core 0.2: put colours in theme.light and theme.dark (inputs or TOKENS names)', 'tokens');
+    if (o.tokens) throw err('init', 'tokens went in core 0.2; use theme.light and theme.dark', 'tokens');
     const p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, inputs: ins, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
     // radius and font from CONFIG.theme; a value that could break the CSS is refused with a note
     let shape = '';

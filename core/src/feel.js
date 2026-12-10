@@ -47,7 +47,6 @@
     try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
   const anim = (el, frames, o) => { try { return el && typeof el.animate === 'function' ? el.animate(frames, o) : null; } catch (e) { return null; } };
-  const settle = (list) => Promise.all(list.filter(Boolean).map((x) => x.finished.catch(() => {}))).then(() => {});
   const POP = [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }];
   const pop = (el) => (reduced() ? null : anim(el, POP, { duration: MOTION.place, easing: EASE.back }));
   const flashes = new WeakMap(); // el -> its flash timer, so a second wrong move on a cell gets its full flash
@@ -75,18 +74,16 @@
   // ---- light events (C2 §3): each sets its end state at once (a class), then animates opacity and transform into it
   // with fill 'backwards', so skipping is finish() and a finished event leaves zero running animations. Never filter.
   const mid = (rows, cols) => ({ r: (rows - 1) >> 1, c: (cols - 1) >> 1 }); // default origin: the centre cell
-  const METRIC = { chebyshev: (a, b) => Math.max(a, b), manhattan: (a, b) => a + b };
-  function rippleDelays(rows, cols, from, { metric = 'chebyshev', stepMs = MOTION.rippleStep, maxTotalMs = MOTION.rippleMax } = {}) {
+  function rippleDelays(rows, cols, from, { stepMs = MOTION.rippleStep, maxTotalMs = MOTION.rippleMax } = {}) { // rings (Chebyshev)
     const ok = (n) => Number.isInteger(n) && n > 0;
     if (!ok(rows) || !ok(cols)) throw err('rippleDelays', 'rows and cols must be positive integers', rows + 'x' + cols);
-    const f = from || mid(rows, cols), dist = METRIC[metric];
+    const f = from || mid(rows, cols);
     if (!Number.isFinite(f.r) || !Number.isFinite(f.c)) throw err('rippleDelays', 'from must be {r, c}', JSON.stringify(from));
-    if (!dist) throw err('rippleDelays', 'metric must be chebyshev or manhattan', metric, RangeError);
     const d = [];
     let max = 0;
     for (let r = 0; r < rows; r++) {
       d.push([]);
-      for (let c = 0; c < cols; c++) { const v = dist(Math.abs(r - f.r), Math.abs(c - f.c)); d[r].push(v); max = Math.max(max, v); }
+      for (let c = 0; c < cols; c++) { const v = Math.max(Math.abs(r - f.r), Math.abs(c - f.c)); d[r].push(v); max = Math.max(max, v); }
     }
     const step = max > 0 ? Math.min(stepMs, maxTotalMs / max) : 0; // the step shrinks so big boards still finish in time
     return d.map((row) => row.map((v) => Math.round(v * step)));

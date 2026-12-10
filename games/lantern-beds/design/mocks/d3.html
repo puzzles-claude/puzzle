@@ -221,7 +221,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-board .pz-cell.is-near{box-shadow:none!important;background-image:none!important}
 .lb-deco{display:none}}
 </style>
-<style id="world">/* == WORLD CSS: Moth Night == a wild garden on moth nights. Beds are night-scented plantings marked like moth wings;
+<style id="world">/* == WORLD CSS: The Moth Book == a wild garden on moth nights. Beds are night-scented plantings marked like moth wings;
    a lantern is a moth lamp. The light moment: the lamps come up, the moths come in to them and settle. */
 :root{--lm-tf:"Fraunces",Georgia,serif;--lm-tw:620;--lm-tx:100%;--lm-tc:none;--lm-tl:-.015em;--lm-ts:clamp(46px,13.4vw,86px);
 --mn-moth:#efe3cc;--mn-mark:#7d6446;--mn-act:#d9d2ff}
@@ -497,7 +497,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
   window.FRAMES = { frames, marks, nb, idx, solLan };
 })();
 </script>
-<script id="world-js">/* == WORLD: MOTH NIGHT == a wild garden on moth nights. One lamp per row, column and bed. The light moment: the lamps come
+<script id="world-js">/* == WORLD: THE MOTH BOOK == a wild garden on moth nights. One lamp per row, column and bed. The light moment: the lamps come
    up, the moths come in from the dark at the board's edge and settle by the lamps. Each night adds a moth to Gran's book. */
 (function () {
   'use strict';
@@ -559,18 +559,18 @@ transition:transform .42s var(--lm-spring);touch-action:none}
         el('span', { text: d }), el('span', { html: '<svg class="mn-wx" viewBox="0 0 18 12">' + WX[wx[k]] + '</svg>' }), el('small', { text: String(4 + k) }))))));
   }
   const T = {
-    kicker7: 'Moth night 3 · Warm', kicker8: 'Moth night 5 · Thundery', kicker9: 'A friend’s garden · 9 × 9',
+    kicker7: 'Lamp night 3 · Warm', kicker8: 'Lamp night 5 · Thundery', kicker9: 'A friend’s garden · 9 × 9',
     hook: 'One lamp to every row, column and bed. The moths will come.', hook7: 'Warm and close. Gran’s book promises Elephant Hawk.', hookFri: 'Thunder about. Best moth weather there is.',
     meterMid: '<b>4</b> of 7 lamps', meterDone: '<b>7</b> of 7 lamps', meter9: '<b>4</b> of 9 lamps',
     midCap: 'The lamps at row 2, column 2 and row 3, column 3 touch.', cap9: 'Squares here are 36 px: a touch shows them doubled.',
     solvedCap: { 0: 'Every bed has its lamp.', 120: 'The lamps come up.', 300: 'Something is coming in to the light.', 500: 'Something is coming in to the light.', 800: 'Morning: nine moths, six kinds.' },
     mid: (S, h, b, bad) => { const n = S.B.n, c = (i) => [(i % n) + .5, ((i / n) | 0) + .5], [x1, y1] = c(bad[0]), [x2, y2] = c(bad[1]); S.B.over.innerHTML += '<path class="lb-link" d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '"/>'; },
     solve, story, week, nearSolved: false,
-    card: { kicker: 'Moth night 3 · Warm', title: 'Morning: 9 moths, 6 kinds', line: 'Warm and close. Gran’s book promises Elephant Hawk. Two, pink as sugared almonds.', stats: [['Time', '3:12'], ['Lamps', '7'], ['Hints', '0']], next: 'Practice garden', curve: [.14, .14, .28, .43, .43, .57, .57, .71, .86, 1] },
-    share: 'Lantern Beds · Moth night 3 · Warm\n▁▁▃▄▄▅▅▆▇█ 3:12\nno hints · 9 moths, 6 kinds · @puzzle',
-    shareAlt: 'Lantern Beds, moth night 3, warm: solved in 3:12, no hints, nine moths of six kinds.',
+    card: { kicker: 'Lamp night 3 · Warm', title: 'Morning: 9 moths, 6 kinds', line: 'Warm and close. Gran’s book promises Elephant Hawk. Two, pink as sugared almonds.', stats: [['Time', '3:12'], ['Lamps', '7'], ['Hints', '0']], next: 'Practice garden', curve: [.14, .14, .28, .43, .43, .57, .57, .71, .86, 1] },
+    share: 'Lantern Beds · Lamp night 3 · Warm\n▁▁▃▄▄▅▅▆▇█ 3:12\nno hints · 9 moths, 6 kinds · @puzzle',
+    shareAlt: 'Lantern Beds, lamp night 3, warm: solved in 3:12, no hints, nine moths of six kinds.',
   };
-  const W = { dir: 'Direction 3', world: 'Moth Night', title: 'Lantern Beds', words: { lantern: 'Lamp' }, glyph: GLYPH, art };
+  const W = { dir: 'Direction 3', world: 'The Moth Book', title: 'Lantern Beds', words: { lantern: 'Lamp' }, glyph: GLYPH, art };
   W.frames = FRAMES.frames(W, T);
   MOCK.boot(W);
 })();

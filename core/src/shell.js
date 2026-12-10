@@ -70,7 +70,7 @@
   const TOKENS = ['title', 'number', 'time', 'moves', 'hints', 'curve', 'link'];
   function shareText(o = {}) {
     if (!o || typeof o !== 'object') throw err('shareText', 'options must be an object', o);
-    if (o.grid != null) throw err('shareText', 'shares no grid since core 0.2 (the light curve shows the solve, never the board)', 'grid');
+    if (o.grid != null) throw err('shareText', 'shares no grid since core 0.2; pass curve', 'grid');
     const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v)), cv = Array.isArray(o.curve) ? o.curve : null;
     const v = { title: str(o.title), number: o.number == null ? '' : '#' + o.number, time: ok(o.time) ? clock(o.time) : '',
       moves: ok(o.moves) ? TEXT.moves(o.moves) : '', hints: o.hints > 0 ? TEXT.hints(o.hints) : '', link: str(o.link),
@@ -320,9 +320,8 @@
       f();
       return (unStore = off);
     }
-    function toast(text, { ms = 4000, tone = 'info', action } = {}) { // in the caption line for ms, then the status comes back
+    function toast(text, { ms = 4000, tone = 'info' } = {}) { // in the caption line for ms, then the status comes back
       if (!['info', 'ok', 'warn'].includes(tone)) throw err('toast', "tone must be 'info', 'ok' or 'warn'", tone, RangeError);
-      if (action) throw err('toast', 'has no action button since core 0.2 (use ask or dialog)', action.label);
       clearTimeout(toastT);
       cap.textContent = String(text); cap.setAttribute('data-tone', tone); cap.hidden = !(status.hidden = true); say(text);
       toastT = setTimeout(() => { cap.hidden = !(status.hidden = false); }, ms);
@@ -525,13 +524,12 @@
       });
     }
     function manual(s, button) { // a read-only textarea with the text selected: under the dialog's buttons, else in a dialog
-      const box = () => { const id = uid(); return h('div', { class: 'pz-copy' }, h('label', { for: id }, T.manual), h('textarea', { id, readonly: true, rows: 4, class: 'pz-ta' })); };
-      const at = button && button.isConnected && button.closest('.pz-acts');
-      if (!at) return modal('custom', T.actions.copy, (x) => { const w = box(); x.body.append(w); closeBtn(x); const ta = w.lastChild; ta.value = s; return ta; });
-      let w = at.nextElementSibling;
-      if (!w || !w.classList.contains('pz-copy')) { w = box(); at.after(w); }
-      const ta = w.lastChild;
-      ta.value = s; ta.focus(); ta.select();
+      const at = button && button.isConnected && button.closest('.pz-acts'), id = uid(), was = at && at.nextElementSibling;
+      const ta = h('textarea', { id, readonly: true, rows: 4, class: 'pz-ta' }), w = h('div', { class: 'pz-copy' }, h('label', { for: id }, T.manual), ta);
+      ta.value = s;
+      if (!at) return modal('custom', T.actions.copy, (x) => { x.body.append(w); closeBtn(x); return ta; });
+      if (was && was.classList.contains('pz-copy')) was.remove();
+      at.after(w); ta.focus(); ta.select();
     }
     function destroy() {
       clearInterval(tick); tick = 0; unHist(); unStore(); unPrefs(); clearTimeout(toastT); doc.removeEventListener('keydown', onKey); doc.removeEventListener('pointerdown', wake, true);
