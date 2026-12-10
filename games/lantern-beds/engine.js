@@ -29,8 +29,9 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
  *   verdict(n, regions, opts) (maker line), bedColouring(n, regions, {corners}), canonical(n, regions)
  *   parseBeds, validateBeds, formatBeds, parseGivens, formatGivens, validateGivens, encode(puzzle), decode(code)
  *   daily(PZ.rng, keyOrNumber, rules) -> {key, number, weekday, lane, seed}; dailyBoard(PZ.rng, day, rules);
- *   practiceSeed(PZ.rng, laneId, i); poolBoard(rng); noteFor(story, number)
+ *   practiceSeed(PZ.rng, laneId, i); poolBoard(rng); noteFor(notebook, number); weekdayGuard(PZ.rng, rules, notebook)
  *   SPEC (for PZ.config.check), selfTest(config, PZ) -> [{ref, name, ok, detail}], LANES, WEEK, GEN, APP, POOL
+ * The daily notes live in CONFIG.notebook, not CONFIG.story: a top-level story key makes the page build add PZ.story.
  */
 (function (root) {
   'use strict';
@@ -999,7 +1000,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     return { ok: true, n, beds, givens, reason: null };
   }
 
-  // ================================================================ 10. dailies, practice seeds, story notes
+  // ================================================================ 10. dailies, practice seeds, notebook notes
   // One daily board per local date, seeded PZ.rng.daily.seed('lantern-beds', GEN, key). Its lane follows the week in
   // CONFIG.rules.week (default: gentle Monday and Tuesday, Standard midweek, Tricky Friday and Saturday, Standard
   // Sunday). Archive numbers count from rules.dailyStart (#1); dates before it are previews (number null).
@@ -1017,10 +1018,18 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     return { daily: d, puzzle: generate(R.create(d.seed), { lane: d.lane, lanes: rules.lanes || LANES }) };
   }
   const practiceSeed = (R, laneId, i) => R.seed(APP, GEN, 'practice', i, laneId);
-  // The gardener's note for daily #number (or practice board #number): notes in CONFIG order, round and round.
-  function noteFor(story, number) {
-    if (!story || story.mode === 'off' || !story.notes || !story.notes.length || !(number >= 1)) return null;
-    return story.notes[(number - 1) % story.notes.length];
+  // The note for daily #number: CONFIG.notebook.notes in order, round and round. The page shows none on tutorials,
+  // practice boards or codes. A note's optional tally ("24 moths, 11 kinds") is story data, never read by play.
+  function noteFor(notebook, number) {
+    if (!notebook || notebook.mode === 'off' || !notebook.notes || !notebook.notes.length || !(number >= 1)) return null;
+    return notebook.notes[(number - 1) % notebook.notes.length];
+  }
+  // Notes written for weekdays (a multiple of 7) only stay on them when daily #1 is a Monday. -> editor warning | null
+  const DAY_NAMES = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
+  function weekdayGuard(R, rules = {}, notebook) {
+    const k = notebook && notebook.mode !== 'off' && notebook.notes ? notebook.notes.length : 0, start = rules.dailyStart || DAILY_START;
+    const day = daily(R, start, rules).weekday;
+    return k && k % 7 === 0 && day !== 'mon' ? `CONFIG.rules.dailyStart is a ${DAY_NAMES[day]}, so the notes land on other weekdays than written. Fix: use a Monday such as 2026-12-07.` : null;
   }
 
   // ================================================================ 11. SPEC: what CONFIG may hold (PZ.config.check)
@@ -1035,6 +1044,38 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     check: { none: '', one: '', many: 'count' },
     conflict: { row: 'unit', column: 'unit', bed: 'unit', touch: 'cell other', full: 'unit' },
     verdict: { ok: 'lane', many: 'count', none: '', guess: '', band: 'lane', fix: 'problem cell bed', more: '', auto: 'problem changed', repaint: 'problem' },
+    ui: { // the page's own words (Moth Book build), one line each
+      tool: '',
+      toolLantern: '',
+      toolDot: '',
+      meter: 'lit n',
+      kickerDaily: 'n lane',
+      kickerPreview: 'lane',
+      kickerTutorial: 'name i count',
+      kickerPractice: 'lane',
+      kickerCode: 'size',
+      lit: '',
+      plain: '',
+      morning: '',
+      morningTally: 'tally',
+      next: '',
+      nextTutorial: '',
+      tonight: '',
+      log: '',
+      offerLine: '',
+      offerEasy: '',
+      offerToday: '',
+      logTitle: '',
+      logDek: '',
+      logTomorrow: '',
+      logUnset: '',
+      logColophon: 'done total',
+      setNotes: '',
+      setMoths: '',
+      setReach: '',
+      loupeTip: '',
+      howTo: '',
+    },
   };
   const holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1][0].toLowerCase() + m[1].slice(1));
   function textRule(t, key) {
@@ -1057,11 +1098,16 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     }
   } };
   for (const k of ['shell', 'input', 'save']) textSpec.props[k] = { type: 'object', default: {} }; // core's own words
+  // CONFIG.theme (core 0.2): five world inputs, then theme.light / theme.dark keyed by an input or a PZ.theme.TOKENS
+  // name exactly as core reads it ("region-1", not region1). Colours are "#rrggbb", "#rgb" or "oklch(L C h)".
+  const INPUTS = ['band', 'tile', 'ink', 'fill', 'glow'];
+  const COLOUR = /^(#([\da-f]{3}){1,2}|oklch\(\s*[\d.]+%?\s+[\d.]+\s+[\d.]+(deg)?\s*\))$/i;
   const colours = { type: 'object', default: {}, check(v) {
+    const P = root.PZ, T = P && P.theme && P.theme.TOKENS;
     for (const [k, x] of Object.entries(v)) {
-      const name = k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/(\D)(\d)/, '$1-$2'), P = root.PZ;
-      if (P && P.theme && !P.theme.TOKENS.includes(name)) return 'has "' + k + '", which is not a colour name this page uses (see PZ.theme.TOKENS).';
-      if (typeof x !== 'string' || !/^#([\da-f]{3}){1,2}$/i.test(x)) return 'has ' + k + ': ' + JSON.stringify(x) + '. Each colour must look like "#3a7bd5".';
+      const name = k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/([a-z])(\d)/, '$1-$2');
+      if (T && !INPUTS.includes(k) && !T.includes(k)) return 'has "' + k + '", which is not a colour name this page uses (see PZ.theme.TOKENS).' + (T.includes(name) ? ` Fix: write "${name}".` : '');
+      if (typeof x !== 'string' || !COLOUR.test(x)) return 'has ' + k + ': ' + JSON.stringify(x) + '. Each colour must look like "#3a7bd5".';
     }
   } };
   // Tier reach per size: generator attempts per 1,000 that land on T1..T5 (tools/feasibility.js: 4,000 attempts at
@@ -1084,11 +1130,12 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
     text: textSpec,
     theme: { type: 'object', default: {}, props: {
+      band: { type: 'color' }, tile: { type: 'color' }, ink: { type: 'color' }, fill: { type: 'color' }, glow: { type: 'color' },
       hue: { type: 'number', min: 0, max: 360 },
       ground: { type: 'string', default: 'tint', enum: ['tint', 'white', 'field'] },
       light: colours, dark: colours,
-      radius: { type: 'int', default: 10, min: 0, max: 24 },
-      font: { type: 'string', default: '', max: 120, pattern: '^[A-Za-z0-9 ,"\'-]*$', hint: 'font names separated by commas, such as "Georgia, serif"' },
+      radius: { type: 'int', default: 10, min: 0, max: 30 },
+      font: { type: 'string', default: '', max: 40, pattern: '^[\\w -]*$', hint: 'a font family name such as "Fredoka", or ""' },
     } },
     rules: { type: 'object', default: {}, props: {
       archiveDays: { type: 'int', default: 30, min: 0, max: 365 },
@@ -1120,7 +1167,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       symbol: { type: 'string', default: 'lantern', enum: ['lantern', 'star', 'bauble', 'flower', 'shell', 'moon'] },
       teamFeatures: { type: 'bool', default: false },
     } },
-    story: { type: 'object', props: { // optional; absent = off. The puzzle never reads it.
+    notebook: { type: 'object', props: { // optional; absent = off. The puzzle never reads it. Not "story": see the header.
       mode: { type: 'string', default: 'short', enum: ['full', 'short', 'off'] },
       hook: { type: 'string', min: 1, max: 70, check: (v) => noLink(v) || (v.trim().split(/\s+/).length > 12 ? 'is more than 12 words. Fix: shorten it.' : undefined) },
       solved: { type: 'string', min: 1, max: 90, check: noLink },
@@ -1129,6 +1176,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
         id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$', hint: 'lowercase letters, digits and hyphens, 1 to 30 long', example: 'moonflowers' },
         a: { type: 'string', required: true, min: 1, max: 89, check: noLink, example: 'The moonflowers open early tonight.' },
         b: { type: 'string', required: true, min: 1, max: 89, check: noLink, example: 'By the last lantern, every one is white.' },
+        tally: { type: 'string', max: 24, check: noLink, example: '9 moths, 6 kinds' }, // optional: the morning count
       }, check(x) {
         const len = [...(x.a + ' ' + x.b)].length;
         if (len > 90) return `is ${len} characters with both halves; the limit is 90. Fix: cut ${len - 90} characters.`;
@@ -1212,8 +1260,8 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       add(9, 'the vendored generator equals the research one (seed lantern:g1:practice:19:relaxed rebuilds tutorial 5)', t5.beds === FALLBACK, t5.beds);
       const s = practiceSeed(R, 'standard', 7), x = generate(R.create(s), { lane: 'standard' }), y = generate(R.create(s), { lane: 'standard' });
       add(9, 'the same seed gives the same board twice', JSON.stringify(x) === JSON.stringify(y));
-      const modes = ['full', 'short', 'off'].map((mode) => dailyBoard(R, '2027-01-06', Object.assign({}, rules, { story: { mode } })).puzzle.beds);
-      add(9, 'story mode full, short and off give the same daily board (the puzzle never reads the story)', modes.every((b) => b === modes[0]));
+      const modes = ['full', 'short', 'off'].map((mode) => dailyBoard(R, '2027-01-06', Object.assign({}, rules, { notebook: { mode } })).puzzle.beds);
+      add(9, 'notebook mode full, short and off give the same daily board (the puzzle never reads the notebook)', modes.every((b) => b === modes[0]));
     });
     guard(20, 'daily calendar', () => {
       const start = rules.dailyStart || DAILY_START, keys = new Set(), seeds = new Set(), week = rules.week || WEEK;
@@ -1295,7 +1343,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     countSolutions, traceSolve, grade, hintText, nextHint, borderMoves, suggestRepair, autoRepair, applyMoves, verdict,
     bedColouring, canonical, relabel, randomStars, growRegions, attempt, generateIter, generate, revive, poolBoards, poolBoard, board,
     apply, isSolved, check, conflicts, conflictText, checkText, progress, view, statusText, hint, rung, fill,
-    encode, decode, daily, dailyBoard, practiceSeed, noteFor, selfTest,
+    encode, decode, daily, dailyBoard, practiceSeed, noteFor, weekdayGuard, selfTest,
   });
   if (typeof module === 'object' && module && module.exports) module.exports = Engine;
   else root.Engine = Engine;

@@ -208,10 +208,18 @@ function goldenBoard(Eng, R, seed) {
       ['hint loses a slot', (c) => { c.text.hint.single = '{Unit} has only one free square left.'; }, 'CONFIG.text.hint.single must keep {spot}.'],
       ['text with a slot it cannot fill', (c) => { c.text.status = '{lit} of {n} lanterns lit by {name}'; }, 'CONFIG.text.status has {name}, which this text cannot fill. Use {lit}, {n}.'],
       ['rule text too long', (c) => { c.text.rule = 'word '.repeat(130).trim(); }, 'CONFIG.text.rule is 130 words; the limit is 120. Fix: cut 10 words.'],
-      ['note over 90 characters', (c) => { c.story.notes[0].b = 'By the last lantern, every single one of them is white and wide open.'; }, /^CONFIG\.story\.notes\[0\] is \d+ characters with both halves; the limit is 90\. Fix: cut \d+ characters\.$/],
-      ['note with a link', (c) => { c.story.notes[1].a = 'See https://example.com tonight.'; }, 'CONFIG.story.notes[1].a must not hold a link or HTML. Fix: plain words only.'],
-      ['hook over 12 words', (c) => { c.story.hook = 'A b c d e f g h i j k l m.'; }, 'CONFIG.story.hook is more than 12 words. Fix: shorten it.'],
+      ['note over 90 characters', (c) => { c.notebook.notes[0].b = 'By the last lantern, every single one of them is white and wide open.'; }, /^CONFIG\.notebook\.notes\[0\] is \d+ characters with both halves; the limit is 90\. Fix: cut \d+ characters\.$/],
+      ['note with a link', (c) => { c.notebook.notes[1].a = 'See https://example.com tonight.'; }, 'CONFIG.notebook.notes[1].a must not hold a link or HTML. Fix: plain words only.'],
+      ['hook over 12 words', (c) => { c.notebook.hook = 'A b c d e f g h i j k l m.'; }, 'CONFIG.notebook.hook is more than 12 words. Fix: shorten it.'],
+      ['tally over 24 characters', (c) => { c.notebook.notes[2].tally = '119 moths of 31 kinds, a record'; }, 'CONFIG.notebook.notes[2].tally must be text of at most 24 characters. It is "119 moths of 31 kinds, a record".'],
+      ['tally with a link', (c) => { c.notebook.notes[2].tally = 'www.moths.example'; }, 'CONFIG.notebook.notes[2].tally must not hold a link or HTML. Fix: plain words only.'],
       ['colour name the page does not use', (c) => { c.theme.light = { lanternGlow: '#ffcc00' }; }, 'CONFIG.theme.light has "lanternGlow", which is not a colour name this page uses (see PZ.theme.TOKENS).'],
+      ['token name in camelCase', (c) => { c.theme.dark = { region1: '#554e25' }; }, 'CONFIG.theme.dark has "region1", which is not a colour name this page uses (see PZ.theme.TOKENS). Fix: write "region-1".'],
+      ['theme input that is not a colour', (c) => { c.theme.band = 'night umber'; }, 'CONFIG.theme.band must be a colour like "#3a7bd5". It is "night umber".'],
+      ['radius past core\'s 30', (c) => { c.theme.radius = 31; }, 'CONFIG.theme.radius must be a whole number from 0 to 30. It is 31.'],
+      ['UI text loses a slot', (c) => { c.text.ui.meter = '{lit} lanterns'; }, 'CONFIG.text.ui.meter must keep {n}.'],
+      ['UI text with a slot it cannot fill', (c) => { c.text.ui.kickerCode = "A friend's garden · {size} · {lane}"; }, 'CONFIG.text.ui.kickerCode has {lane}, which this text cannot fill. Use {size}.'],
+      ['UI text missing', (c) => { delete c.text.ui.logColophon; }, /^CONFIG\.text\.ui\.logColophon is missing\. /],
     ];
     for (const [name, mutate, want] of named) {
       const c = clone(CONFIG); mutate(c);
@@ -221,6 +229,42 @@ function goldenBoard(Eng, R, seed) {
       ok(r.errors.length >= 1 && (want instanceof RegExp ? want.test(m) : m === want), `named "${name}"`, m);
       info(`named ${name.padEnd(36)} -> ${m}`);
     }
+    // E1: the notes live in notebook. A top-level story key would make the page build add PZ.story (18.6 KiB).
+    ok(E.SPEC.notebook && !E.SPEC.story && CONFIG.notebook && !('story' in CONFIG), 'E1: SPEC and CONFIG use notebook, never a top-level story key');
+    const pageLib = path.join(ROOT, '.claude/skills/puzzle-artifact/scripts/lib/page.mjs');
+    if (fs.existsSync(pageLib)) {
+      const has = cp.spawnSync(process.execPath, ['--input-type=module', '-e', `import { configHasStory } from ${JSON.stringify(pageLib)}; import fs from 'fs'; console.log(configHasStory(fs.readFileSync(${JSON.stringify(CONTENT_FILE)}, 'utf8')))`], { encoding: 'utf8', timeout: 60000 });
+      ok(has.stdout.trim() === 'false', 'E1: the page build sees no story in content.js (configHasStory false, so no pz-story block)', has.stdout + has.stderr);
+    } else info('scripts/lib/page.mjs not found: configHasStory check skipped');
+    const oldKey = clone(CONFIG); oldKey.story = clone(CONFIG.notebook); delete oldKey.notebook;
+    ok(PZ.config.check(oldKey, E.SPEC).warnings.includes('CONFIG.story is not a setting this game reads. Fix: delete it, or check its spelling.'), 'E1: an old story key is named as unread, so a remix that brings it back is told');
+    // E2: the tally is optional
+    const noTally = clone(CONFIG); delete noTally.notebook.notes[0].tally;
+    const nt = PZ.config.check(noTally, E.SPEC);
+    ok(nt.errors.length === 0 && nt.warnings.length === 0 && nt.value.notebook.notes[0].tally === undefined, 'E2: a note without a tally is fine', nt.errors.join(' | '));
+    // E3: the five world inputs and core 0.2 colour forms (hex, oklch) in theme and in light/dark, inputs as mode keys
+    const th = clone(CONFIG);
+    Object.assign(th.theme, { band: '#2f1506', glow: '#d8d1ff', radius: 30, light: Object.assign(th.theme.light, { glow: 'oklch(.8 .1 290)', 'ink-muted': '#5a4a40', fill: '#2b283c' }) });
+    const tv = PZ.config.check(th, E.SPEC);
+    ok(tv.errors.length === 0 && tv.warnings.length === 0, 'E3: hex and oklch inputs, input names and token names in light/dark, radius 30 all pass', tv.errors.concat(tv.warnings).join(' | '));
+    ok(['band', 'tile', 'ink', 'fill', 'glow'].every((k) => E.SPEC.theme.props[k] && E.SPEC.theme.props[k].type === 'color') && E.SPEC.theme.props.radius.max === 30, 'E3: SPEC.theme has band, tile, ink, fill and glow as colours, radius 0-30 as in core');
+    // E3: the shipped world through core's palette: no notes, a clean audit, ink 7:1 on every bed in both modes
+    const T = PZ.theme, cv = PZ.config.check(CONFIG, E.SPEC).value.theme, inputs = {};
+    for (const k of T.INPUTS) inputs[k] = cv[k];
+    const pal = T.palette({ inputs, world: { light: cv.light, dark: cv.dark }, regions: 4, ground: cv.ground });
+    const inkOn = (m) => [1, 2, 3, 4].map((k) => T.contrast(pal[m].ink, pal[m]['region-' + k]));
+    ok(pal.notes.length === 0 && pal.audit.ok, 'E3: the shipped theme gives core 0 notes and a clean audit (regions: 4)', pal.notes.concat(pal.audit.failures.map((f) => f.mode + ' ' + f.pair)).join(' | '));
+    ok(Math.min(...inkOn('light')) >= 7 && Math.min(...inkOn('dark')) >= 7, 'E3: ink clears 7:1 on every bed tint, light and dark', inkOn('light').concat(inkOn('dark')).map((x) => x.toFixed(1)).join(' '));
+    ok(['light', 'dark'].every((m) => [1, 2, 3, 4].every((k) => pal[m]['region-' + k] === cv[m]['region-' + k])), 'E3: core keeps the four bed tints exactly as given');
+    info(`theme: ink on beds light ${inkOn('light').map((x) => x.toFixed(1)).join('/')}, dark ${inkOn('dark').map((x) => x.toFixed(1)).join('/')}; glow ${pal.inputs.glow}; dark fill ${pal.dark.fill}`);
+    // E4: every J8 key is in Engine.TEXT.ui, one line each, and the shipped words fill their slots
+    const ui = CONFIG.text.ui, keys = Object.keys(E.TEXT.ui);
+    ok(keys.length === 30 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 30 keys', keys.length);
+    const filled = [E.fill(ui.meter, { lit: 4, n: 7 }), E.fill(ui.kickerDaily, { n: 4, lane: CONFIG.text.lanes.standard }), E.fill(ui.kickerTutorial, { name: 'First light', i: 1, count: 5 }),
+      E.fill(ui.morningTally, { tally: CONFIG.notebook.notes[3].tally }), E.fill(ui.logColophon, { done: 4, total: 35 }), E.fill(ui.kickerCode, { size: '9×9' })];
+    ok(filled.join('|') === "4 of 7 lanterns|Night 4 · Warm night|First light · 1 of 5|Morning: 24 moths, 11 kinds|Trap: Gran's, since 1974 · Book: ink and pencil · Nights: 4 of 35|A friend's garden · 9×9", 'E4: the UI templates fill as the brief shows them', filled.join(' | '));
+    const src = fs.readFileSync(ENGINE_FILE, 'utf8'), block = src.slice(src.indexOf('    ui: {'), src.indexOf('\n    },', src.indexOf('    ui: {')));
+    ok(keys.every((k) => new RegExp('^      ' + k + ": '[a-z ]*',$", 'm').test(block)), 'E4: each UI key sits on its own line in Engine.TEXT');
   });
 
   // ============================================================== selfTest
@@ -457,7 +501,7 @@ function goldenBoard(Eng, R, seed) {
     const amb = E.parseBeds('aabb/aabb/ccdd/ccdd');
     const v1 = E.verdict(4, amb.regions, { text }), v2 = E.verdict(6, E.parseBeds(CONFIG.puzzles[4].beds).regions, { text });
     ok(v1.line === '2 solutions: move row 1, column 2 to bed B', 'maker verdict names the fix', v1.line);
-    ok(v2.ok && v2.line === 'One solution · Relaxed', 'maker verdict on a good garden', v2.line);
+    ok(v2.ok && v2.line === 'One solution · Still night' && CONFIG.text.lanes.relaxed === 'Still night', 'maker verdict on a good garden names the lane by its CONFIG name', v2.line);
     let threw = false; try { E.autoRepair(4, amb.regions, {}); } catch (e) { threw = e instanceof TypeError; }
     ok(threw, 'autoRepair without an rng is a TypeError (never Math.random)');
     info(`verdicts: "${v1.line}" | "${v2.line}"`);
@@ -597,12 +641,35 @@ function goldenBoard(Eng, R, seed) {
     ok(fallback === 0, 'no daily falls back to a stored board', fallback);
     ok(dup === 0, 'no two dailies share a garden (turned or mirrored counts)', dup);
     ok(laneOk === 365, 'every daily follows rules.week, never a practice-only lane', laneOk);
-    ok(numbers === 365, 'archive numbers round-trip (2027-01-04 is #1; earlier dates are previews with no number)', numbers);
+    ok(numbers === 365, `archive numbers round-trip (${CONFIG.rules.dailyStart} is #1; earlier dates are previews with no number)`, numbers);
     info(`365 dailies 2027-01-01..2027-12-31: ${good} ok, ${fallback} fallbacks, ${dup} repeats; total ${f1(ms.reduce((a, b) => a + b, 0))} ms`);
     for (const [id, xs] of Object.entries(per)) info(`  ${id.padEnd(8)} ${String(xs.length).padStart(3)} days: dailyBoard p50 ${f1(q(xs, 0.5))} ms, p95 ${f1(q(xs, 0.95))} ms, max ${f1(Math.max(...xs))} ms`);
     // notes: one per daily, second half at the solve
-    const story = CONFIG.story, n1 = E.noteFor(story, 1), n37 = E.noteFor(story, story.notes.length + 1);
-    ok(n1 && n1.id === story.notes[0].id && n37.id === n1.id && E.noteFor(Object.assign({}, story, { mode: 'off' }), 1) === null && E.noteFor(story, null) === null, 'noteFor: one note per daily number, round and round; none when off or for previews');
+    const nb = CONFIG.notebook, n1 = E.noteFor(nb, 1), nNext = E.noteFor(nb, nb.notes.length + 1);
+    ok(n1 && n1.id === nb.notes[0].id && nNext.id === n1.id && E.noteFor(Object.assign({}, nb, { mode: 'off' }), 1) === null && E.noteFor(nb, null) === null, 'noteFor: one note per daily number, round and round; none when off or for previews');
+    // J5 + J9: daily #1 is a Monday, so each of the 35 notes keeps the weekday (and the lane) it was written for
+    const order = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+    let onDay = 0, mondays = new Set();
+    for (let k = 1; k <= 365; k++) {
+      const d = E.daily(PZ.rng, k, CONFIG.rules), i = nb.notes.indexOf(E.noteFor(nb, d.number));
+      if (i === k - 1 - 35 * Math.floor((k - 1) / 35) && order[i % 7] === d.weekday) onDay++;
+      if (d.weekday === 'mon') mondays.add(i + 1);
+    }
+    ok(onDay === 365 && [...mondays].sort((a, b) => a - b).join() === '1,8,15,22,29', 'night N shows notes[(N-1) % 35], and Mondays get notes 1, 8, 15, 22 and 29 all year', `${onDay}/365, Mondays: ${[...mondays].join()}`);
+    const laneOfNote = (i) => CONFIG.rules.week[order[i % 7]];
+    ok(nb.notes.every((x, i) => laneOfNote(i) === ['relaxed', 'relaxed', 'standard', 'standard', 'tricky', 'tricky', 'standard'][i % 7]), 'notes 5, 6, 12, 13 ... (Fri/Sat) land on Thundery nights, Mon/Tue on Still, Wed/Thu/Sun on Warm');
+    const first = E.daily(PZ.rng, CONFIG.rules.dailyStart, CONFIG.rules), today = E.daily(PZ.rng, '2026-12-10', CONFIG.rules);
+    ok(first.number === 1 && first.weekday === 'mon' && today.number === 4 && E.daily(PZ.rng, '2026-12-06', CONFIG.rules).number === null, 'J5: 2026-12-07 (a Monday) is night 1, 2026-12-10 is night 4, the day before is a preview');
+    let same = 0;
+    for (let k = 0; k < 14; k++) { const key = PZ.rng.daily.fromNumber(k, '2026-12-07'); if (E.dailyBoard(PZ.rng, key, CONFIG.rules).puzzle.beds === E.dailyBoard(PZ.rng, key, Object.assign({}, CONFIG.rules, { dailyStart: '2027-01-04' })).puzzle.beds) same++; }
+    ok(same === 14, 'J5: moving dailyStart renumbers the nights but never changes a board', same);
+    // the weekday guard (brief 3.11): a 7-multiple of notes and a dailyStart that is not a Monday
+    const guard = (start, notebook = nb) => E.weekdayGuard(PZ.rng, Object.assign({}, CONFIG.rules, { dailyStart: start }), notebook);
+    ok(guard('2026-12-07') === null && guard('2027-01-04') === null, 'weekday guard: silent on a Monday start');
+    ok(guard('2026-12-08') === 'CONFIG.rules.dailyStart is a Tuesday, so the notes land on other weekdays than written. Fix: use a Monday such as 2026-12-07.' &&
+      guard('2027-01-03') === 'CONFIG.rules.dailyStart is a Sunday, so the notes land on other weekdays than written. Fix: use a Monday such as 2026-12-07.', 'weekday guard: names the weekday and the fix', guard('2026-12-08'));
+    ok(guard('2026-12-08', Object.assign({}, nb, { notes: nb.notes.slice(0, 34) })) === null && guard('2026-12-08', Object.assign({}, nb, { mode: 'off' })) === null && guard('2026-12-08', null) === null,
+      'weekday guard: silent when the notes are not whole weeks, when the notebook is off, or absent');
   });
 
   // ============================================================== determinism and tripwires
@@ -733,6 +800,40 @@ function goldenBoard(Eng, R, seed) {
     const pr = E.progress(solvedState);
     ok(pr.solved && pr.lit === n && pr.beds.length === n && E.statusText(solvedState, text) === `${n} of ${n} lanterns lit`, 'progress and status on a solved board', JSON.stringify(pr));
     ok(E.checkText(0, text) === text.check.none && E.checkText(3, text) === '3 marks are wrong. They are outlined.', 'check sentences');
+
+    // NO LEAK. Before Check, Hint, Reveal or the solve, what the page may show (cell views, rule conflicts, progress,
+    // status, the meter and its 92% cap) must come from the player's own marks only. Each check below runs the same
+    // marks against the real puzzle and against a twin whose stored solution is a different, wrong one: if any of
+    // these calls ever reads the solution, the two answers differ and the test fails.
+    const visible = (st) => {
+      const pr = E.progress(st), cells = [];
+      for (let r = 0; r < st.p.n; r++) for (let c = 0; c < st.p.n; c++) cells.push(E.view(st, r, c, text));
+      const meter = pr.solved ? 1 : Math.min(0.92, pr.lit / pr.n);
+      return JSON.stringify({ cells, conflicts: E.conflicts(st), pr, status: E.statusText(st, text), meter, words: E.fill(text.ui.meter, { lit: pr.lit, n: pr.n }), solved: E.isSolved(st) });
+    };
+    let blind = 0, leakTrials = 0, wrongTwins = 0;
+    const leakBoards = [p, E.board(CONFIG.puzzles[0]), ...['relaxed', 'standard', 'tricky'].map((l) => E.generate(PZ.rng.create(E.practiceSeed(PZ.rng, l, 5)), { lane: l }))];
+    for (const [bi, real] of leakBoards.entries()) {
+      const twin = Object.freeze(Object.assign({}, real, { solution: Object.freeze(real.solution.map((x, y) => real.solution[(y + 1) % real.n])) }));
+      if (twin.solution.join() !== real.solution.join()) wrongTwins++;
+      const rng = rngOf('leak', bi), N = real.n * real.n;
+      for (let t = 0; t < 60; t++) {
+        let m = '';
+        for (let i = 0; i < N; i++) m += real.fixed[i] !== '.' ? real.fixed[i] : '..*x'[rng.int(4)];
+        if (t % 3 === 0) { m = real.fixed; for (const [y, x] of real.solution.entries()) if (rng.int(2)) m = m.slice(0, y * real.n + x) + '*' + m.slice(y * real.n + x + 1); }
+        leakTrials++;
+        if (visible({ p: real, m, help: 0, revealed: false }) === visible({ p: twin, m, help: 0, revealed: false })) blind++;
+      }
+    }
+    ok(wrongTwins === leakBoards.length, 'no leak: each twin puzzle carries a different (wrong) stored solution', wrongTwins);
+    ok(blind === leakTrials, 'no leak: views, conflicts, progress, status, meter and isSolved never read the solution', `${blind}/${leakTrials}`);
+    // a right lantern and a wrong one, each alone on the board, look the same (only their place differs)
+    const lone = (r, c) => { const v = E.view(E.apply(s0, { type: 'lantern', r, c }), r, c, text); return JSON.stringify([v.mark, v.given, v.filled, v.marked, v.empty, v.bad, v.revealed, v.spoken.replace(/, bed [A-Z]$/, '')]); };
+    const rightC = p.solution[0], wrongC = (rightC + 2) % n;
+    ok(lone(0, rightC) === lone(0, wrongC) && E.progress(E.apply(s0, { type: 'lantern', r: 0, c: rightC })).lit === E.progress(E.apply(s0, { type: 'lantern', r: 0, c: wrongC })).lit, 'no leak: a right and a wrong lantern give the same view and the same progress', lone(0, rightC) + ' vs ' + lone(0, wrongC));
+    // the meter: filled cells only, capped below full until isSolved
+    const allButOne = E.apply(s0, { type: 'step', lit: cellsOf(n, p.solution).slice(0, n - 1), dots: [] }), prog = E.progress(allButOne);
+    ok(!prog.solved && Math.min(0.92, prog.lit / prog.n) <= 0.92 && E.progress(solvedState).solved, 'no leak: n-1 right lanterns are not solved, so the meter stays at or under 92%');
   });
 
   // ============================================================== codes
@@ -759,14 +860,26 @@ function goldenBoard(Eng, R, seed) {
   });
 
   // ============================================================== words
-  await group('words', 'CONFIG words: notes, story limits, style, and name-lint', () => {
-    const st = CONFIG.story, all = [];
+  await group('words', 'CONFIG words: notes, tallies, notebook limits, style, and name-lint', () => {
+    const st = CONFIG.notebook, all = [];
     const walk = (x) => { if (typeof x === 'string') all.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
     walk(CONFIG.text); walk(st);
-    ok(st.notes.length >= 30, 'at least 30 two-part notes', st.notes.length);
+    ok(st.notes.length === 35, 'J9: 35 two-part notes, five whole weeks', st.notes.length);
     const lens = st.notes.map((x) => [...(x.a + ' ' + x.b)].length);
-    ok(Math.max(...lens) <= 90, 'every note is at most 90 characters with both halves', Math.max(...lens));
+    ok(Math.max(...lens) <= 89, 'every note is at most 89 characters with both halves (SPEC limit 90)', Math.max(...lens));
     ok(new Set(st.notes.map((x) => x.a)).size === st.notes.length, 'no first half repeats');
+    const words = (s) => s.trim().split(/\s+/).length;
+    ok(st.hook === 'One lantern to every row, column and bed. The moths will come.' && words(st.hook) <= 12 && st.hook.length <= 70, 'J2: the hook, at most 12 words and 70 characters', `${words(st.hook)} words`);
+    ok(st.mode === 'short' && st.helped === 'Every bed is lit, with a little help. The garden settles.', 'J1: mode short; solved and helped kept verbatim');
+    // E2 + J9: every note has a morning tally "N moths, K kinds" (singular at 1), at most 24 characters, K <= N
+    const tallyOk = (t) => { const m = /^(\d+) moths?, (\d+) kinds?$/.exec(t || ''); return !!m && t.length <= 24 && +m[2] <= +m[1] && /moths?/.exec(t)[0] === (m[1] === '1' ? 'moth' : 'moths') && / kinds?$/.exec(t)[0] === (m[2] === '1' ? ' kind' : ' kinds'); };
+    ok(st.notes.every((x) => tallyOk(x.tally)), 'every tally reads "N moths, K kinds", singular at 1, kinds never above moths, at most 24 characters', st.notes.filter((x) => !tallyOk(x.tally)).map((x) => x.id).join());
+    ok(st.notes.find((x) => x.id === 'uncertain').tally === '1 moth, 1 kind' && parseInt(st.notes.find((x) => x.id === 'record').tally, 10) === 94, 'a tally starts with the moth count, which the page reads with parseInt (1 for "1 moth, 1 kind")');
+    // the result card: kicker, title from the tally, note a and b; at most 60 words and 320 characters for every night
+    const ui = CONFIG.text.ui, cardOf = (x, i) => [E.fill(ui.kickerDaily, { n: i + 1, lane: CONFIG.text.lanes.tricky }), E.fill(ui.morningTally, { tally: x.tally }), x.a, x.b].join(' ');
+    const cards = st.notes.map(cardOf), maxWords = Math.max(...cards.map(words)), maxChars = Math.max(...cards.map((c) => [...c].length));
+    ok(maxWords <= 60 && maxChars <= 320, 'every result card is at most 60 words and 320 characters', `${maxWords} words, ${maxChars} characters`);
+    info(`notes: 35, longest a + b ${Math.max(...lens)} characters; longest card ${maxWords} words, ${maxChars} characters; hook ${words(st.hook)} words`);
     ok(!all.some((s) => /!/.test(s)), 'no exclamation marks');
     ok(!all.some((s) => /\p{Extended_Pictographic}/u.test(s)), 'no emoji');
     ok(!all.some((s) => /\b(color|center|gray|favorite|neighbor|realize)\b/i.test(s)), 'British spelling (spot check)');
@@ -784,15 +897,23 @@ function goldenBoard(Eng, R, seed) {
   });
 
   // ============================================================== sizes
-  await group('size', 'shipped bytes (engine.js + content.js)', () => {
+  await group('size', 'shipped bytes (engine.js + content.js) against the Moth Book byte budget', () => {
     let raw = 0, gz = 0;
     for (const f of [ENGINE_FILE, CONTENT_FILE]) {
       const b = fs.readFileSync(f), z = zlib.gzipSync(b, { level: 9 }).length;
       raw += b.length; gz += z;
       info(`${path.basename(f).padEnd(10)} ${b.length.toLocaleString('en')} B raw (${(b.length / 1024).toFixed(1)} KiB), ${z.toLocaleString('en')} B gzip`);
     }
-    info(`together ${(raw / 1024).toFixed(1)} KiB raw, ${(gz / 1024).toFixed(1)} KiB gzip (brief target 40 KiB raw; game-part budget warns at 100 KiB)`);
-    ok(raw < 100 * 1024, 'engine + content stay under the 100 KiB game-part warning line', raw);
+    info(`together ${(raw / 1024).toFixed(1)} KiB raw, ${(gz / 1024).toFixed(1)} KiB gzip`);
+    // JUDGE.md 3.15: engine block with comments stripped (as the page build inlines it) <= 73.5 KiB; the CONFIG block
+    // (content.js without its module line, comments kept for remixers) <= 14.5 KiB.
+    const build = optional(path.join(ROOT, 'core/build.js'));
+    if (!build || !build.stripInline) { info('core/build.js stripInline not found: budget checks skipped'); return; }
+    const eng = Buffer.byteLength(build.stripInline(fs.readFileSync(ENGINE_FILE, 'utf8')));
+    const cfgBlock = Buffer.byteLength(fs.readFileSync(CONTENT_FILE, 'utf8').replace(/\nif \(typeof module[^\n]*\n?$/, '\n'));
+    ok(eng <= 73.5 * 1024, 'engine block, comments stripped, is at most 73.5 KiB', eng);
+    ok(cfgBlock <= 14.5 * 1024, 'CONFIG block is at most 14.5 KiB', cfgBlock);
+    info(`budget: engine stripped ${(eng / 1024).toFixed(1)} of 73.5 KiB; CONFIG ${(cfgBlock / 1024).toFixed(1)} of 14.5 KiB; together ${((eng + cfgBlock) / 1024).toFixed(1)} KiB`);
   });
 
   // ============================================================== summary

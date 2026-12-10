@@ -1,13 +1,13 @@
 /* == CONFIG == Lantern Beds: everything a remixer may change. The engine reads it through Engine.SPEC, so
  * PZ.config.check(CONFIG, Engine.SPEC) names any mistake with its path and a fix. Words the page shows live in text;
- * {name} slots are filled by the engine and must stay. Gardens go between the PUZZLES markers. */
+ * {name} slots are filled in during play and must stay. Gardens go between the PUZZLES markers. */
 var CONFIG = {
-  lang: "en",                                   // language of the page, for <html lang>
+  lang: "en", // language of the page, for <html lang>
   text: {
     title: "Lantern Beds",
     subtitle: "One lantern in every row, column and bed",
-    rule: "Light one lantern in every row, every column and every bed. Lanterns never touch, not even at a corner. Tap a square once for a dot (no lantern here) and again for a lantern. Every garden has exactly one answer, and careful reasoning always reaches it.",
-    lantern: "lantern",                         // screen-reader words for a square
+    rule: "Light one lantern in every row, every column and every bed. Lanterns never touch, not even at a corner. Tap a square to set a lantern. Hold or drag to mark squares that cannot hold one. Every garden has exactly one answer, and careful reasoning always reaches it.",
+    lantern: "lantern", // screen-reader words for a square
     dot: "dot",
     empty: "empty",
     given: "given",
@@ -19,7 +19,7 @@ var CONFIG = {
     status: "{lit} of {n} lanterns lit",
     group: { row: "rows {list}", column: "columns {list}", bed: "beds {list}" },
     kinds: { row: "rows", column: "columns", bed: "beds" },
-    hint: {                                     // rung 1 (where) and rung 2 (why); keep each under 140 characters
+    hint: { // rung 1 (where) and rung 2 (why); keep each under 140 characters
       where: "Look at {unit}.",
       whereCell: "Look at {cell}.",
       single: "{Unit} has only one free square left, at {spot}, so its lantern goes there.",
@@ -33,14 +33,14 @@ var CONFIG = {
       trial: "If {cell} held a lantern, the moves it forces would leave {unit} with no free square. So it gets a dot.",
     },
     check: { none: "Every mark so far is right.", one: "One mark is wrong. It is outlined.", many: "{count} marks are wrong. They are outlined." },
-    conflict: {                                 // shown while checking is "rules"
+    conflict: { // shown while checking is "rules"
       row: "Two lanterns share {unit}.",
       column: "Two lanterns share {unit}.",
       bed: "Two lanterns share {unit}.",
       touch: "The lanterns at {cell} and {other} touch.",
       full: "{Unit} has no open square left.",
     },
-    verdict: {                                  // the garden maker's one-line verdict
+    verdict: { // the garden maker's one-line verdict
       ok: "One solution · {lane}",
       many: "{count} solutions",
       none: "No solution",
@@ -51,80 +51,119 @@ var CONFIG = {
       auto: "{problem}: Auto-fix changes {changed} squares",
       repaint: "{problem}: repaint a larger area",
     },
-    lanes: { relaxed: "Relaxed", standard: "Standard", tricky: "Tricky", expert: "Expert" },
-    shell: {},                                  // overrides for PZ.shell.TEXT
-    input: {},                                  // overrides for PZ.input.TEXT
-    save: {},                                   // overrides for PZ.state.TEXT
+    lanes: { relaxed: "Still night", standard: "Warm night", tricky: "Thundery night", expert: "New moon" },
+    ui: { // the page's own words
+      tool: "A tap sets",
+      toolLantern: "Lantern",
+      toolDot: "Dot",
+      meter: "{lit} of {n} lanterns",
+      kickerDaily: "Night {n} · {lane}",
+      kickerPreview: "Preview · {lane}",
+      kickerTutorial: "{name} · {i} of {count}",
+      kickerPractice: "Practice · {lane}",
+      kickerCode: "A friend's garden · {size}",
+      lit: "Every bed has its lantern.",
+      plain: "Every bed has its lantern", // card title, notes off
+      morning: "Morning", // card title, no tally
+      morningTally: "Morning: {tally}",
+      next: "Practice garden",
+      nextTutorial: "Next garden",
+      tonight: "Tonight's garden",
+      log: "Gran's list",
+      offerLine: "New here? Start on a still night.",
+      offerEasy: "A still night first",
+      offerToday: "Tonight's garden",
+      logTitle: "Gran's list, and mine",
+      logDek: "Her ticks are in ink, from 1974 on. Mine are in pencil.",
+      logTomorrow: "Tomorrow night.",
+      logUnset: "Set the lanterns",
+      logColophon: "Trap: Gran's, since 1974 · Book: ink and pencil · Nights: {done} of {total}",
+      setNotes: "Gran's notes",
+      setMoths: "Moths at the solve",
+      setReach: "Show each lantern's reach",
+      loupeTip: "Small squares: hold one to see it up close.",
+      howTo: "A lantern's light covers its row, its column, its bed and the eight squares around it. No other lantern may stand in that light.",
+    },
+    shell: {}, // overrides for PZ.shell.TEXT
+    input: {}, // overrides for PZ.input.TEXT
+    save: {}, // overrides for PZ.state.TEXT
   },
-  theme: {
-    hue: 40,                                    // lantern amber, 0-360 round the colour wheel
-    ground: "tint",                             // "tint", "white" or "field"
-    light: {},                                  // colour overrides by token name, e.g. { fill: "#2f3e46" }
-    dark: {},
-    radius: 10,                                 // corner roundness in px, 0-24
-    font: "",                                   // "" keeps the system font
+  theme: { // five inputs; core derives the rest, dark mode too
+    band: "oklch(.23 .05 48)", // the title band, night umber
+    tile: "oklch(.955 .015 75)", // the squares
+    ink: "oklch(.22 .03 50)", // text, walls, dots
+    fill: "oklch(.29 .035 290)", // the lantern plate
+    glow: "oklch(.88 .09 292)", // the light: halos, meter
+    ground: "tint", // "tint", "white" or "field"
+    // bed tints region-1..4 (engine tint k is region-(k+1)): primrose, rosebay, fern, heather; keys quoted
+    light: { "region-1": "#eee5ae", "region-2": "#eec1d3", "region-3": "#cce2b7", "region-4": "#cfc0e2" },
+    dark: { "region-1": "#554e25", "region-2": "#5b3546", "region-3": "#394f2d", "region-4": "#413754" },
+    radius: 10, // corner roundness in px, 0-30
+    font: "", // "" keeps the page's fonts
   },
   rules: {
-    archiveDays: 30,                            // past dailies a player can open, 0-365
-    lanes: [                                    // size 5-10; tiers T1 single, T2 confine, T3 attack, T4 pigeonhole, T5 trial
+    archiveDays: 30, // past dailies a player can open, 0-365
+    lanes: [ // size 5-10; tiers T1 single, T2 confine, T3 attack, T4 pigeonhole, T5 trial
       { id: "relaxed", size: 6, tiers: [1, 2], maxTries: 200, practiceOnly: false, autoDots: true },
       { id: "standard", size: 7, tiers: [3, 3], maxTries: 200, practiceOnly: false, autoDots: false },
       { id: "tricky", size: 8, tiers: [4, 4], maxTries: 600, practiceOnly: false, autoDots: false },
       { id: "expert", size: 8, tiers: [5, 5], maxTries: 2000, practiceOnly: true, autoDots: false },
     ],
     week: { mon: "relaxed", tue: "relaxed", wed: "standard", thu: "standard", fri: "tricky", sat: "tricky", sun: "standard" },
-    dailyStart: "2027-01-04",                   // daily #1; changing it renumbers the archive (boards stay the same)
+    dailyStart: "2026-12-07", // daily #1, a Monday, so each note keeps its weekday; renumbers only
     daily: true,
     hints: true,
-    checking: "rules",                          // "rules" outlines clashing lanterns; "off" shows nothing until solved
-    timer: "hidden",                            // "hidden" or "shown"
-    bedLetters: false,                          // print A, B, C in the beds (always on in high contrast)
-    maker: true,                                // the garden maker (paint beds, get a verdict, share a code)
-    symbol: "lantern",                          // lantern, star, bauble, flower, shell or moon
-    teamFeatures: false,                        // gallery edition: no shared features
+    checking: "rules", // "rules" outlines clashing lanterns; "off" shows nothing until solved
+    timer: "hidden", // "hidden" or "shown"
+    bedLetters: false, // print A, B, C in the beds (always on in high contrast)
+    maker: false, // the garden maker (off in v1; #play-<code> links still open)
+    symbol: "lantern", // lantern, star, bauble, flower, shell or moon
+    teamFeatures: false, // gallery edition: no shared features
   },
-  story: {                                      // optional; the puzzle never reads it. mode: "full", "short" or "off"
+  // The Moth Book, not "story" (that key adds PZ.story to the page). The puzzle never reads it.
+  notebook: { // optional. mode: "full", "short" or "off"
     mode: "short",
-    hook: "Night in the walled garden. Each bed waits for one lantern.",
+    hook: "One lantern to every row, column and bed. The moths will come.",
     solved: "Every bed is lit. The garden settles.",
     helped: "Every bed is lit, with a little help. The garden settles.",
-    notes: [                                    // one per daily, in order; b shows at the solve. a + " " + b <= 90 characters
-      { id: "moonflowers", a: "The moonflowers open early tonight.", b: "By the last lantern, every one is white." },
-      { id: "gate", a: "Someone leaves the gate on the latch.", b: "The night air wanders in and sits by the pond." },
-      { id: "watering-can", a: "The watering can is not by the shed.", b: "It waits by the pond, half full of stars." },
-      { id: "snail", a: "A snail crosses the path, very slowly.", b: "By morning it reaches the mint." },
-      { id: "mint", a: "The mint creeps under the old wall again.", b: "Next door's garden smells of it now." },
-      { id: "blackbird", a: "A blackbird sings late from the pear tree.", b: "It stops when the last bed is lit." },
-      { id: "dew", a: "Dew gathers on the cabbage leaves.", b: "Each drop holds a small lantern of its own." },
-      { id: "bench", a: "The bench is still warm from the day.", b: "The cat has claimed it for the night." },
-      { id: "moths", a: "Moths circle the lavender.", b: "They like it better than any lantern." },
-      { id: "fleece", a: "Frost is due, so fleece goes over the beans.", b: "It glows softly in the lantern light." },
-      { id: "hedgehog", a: "A hedgehog snuffles along the hedge.", b: "It finds the saucer by the back step." },
-      { id: "sundial", a: "The rake leans against the sundial.", b: "The sundial has nothing to say at night." },
-      { id: "jasmine", a: "The jasmine on the arch opens after dark.", b: "Now the whole path smells sweet." },
-      { id: "two-moons", a: "The pond holds two moons tonight.", b: "One of them ripples when a frog moves." },
-      { id: "seed-packets", a: "Seed packets dry on the potting bench.", b: "Tomorrow they go into the long bed." },
-      { id: "light-rain", a: "A light rain passes over.", b: "For a minute every lantern wears a halo." },
-      { id: "ladder", a: "The ladder still leans in the plum tree.", b: "The top branch can wait until morning." },
-      { id: "hive", a: "The hive hums very quietly.", b: "The bees are asleep, mostly." },
-      { id: "clear-sky", a: "The sky is clear and full of stars.", b: "The lanterns do their best to keep up." },
-      { id: "fox", a: "The gravel path crunches underfoot.", b: "A fox at the gate decides to come back later." },
-      { id: "sweet-peas", a: "The sweet peas climb past their canes.", b: "They are halfway to the gutter already." },
-      { id: "robin", a: "A robin sits on the handle of the fork.", b: "It waits to see what turns up in the soil." },
-      { id: "compost", a: "Steam rises softly from the compost heap.", b: "Inside, the peelings slowly turn to soil." },
-      { id: "wind-chime", a: "The wind chime by the door barely moves.", b: "One note, then a long, still quiet." },
-      { id: "apple", a: "An apple drops and rolls towards the gate.", b: "It comes to rest against the bottom step." },
-      { id: "string-line", a: "A string line marks out the new rows.", b: "The lanterns follow it very neatly." },
-      { id: "roses", a: "The roses fold up for the night.", b: "Their scent stays out a little longer." },
-      { id: "clouds", a: "Thin clouds slide across the moon.", b: "The beds go silver, then gold again." },
-      { id: "well", a: "The bucket in the old well sways a little.", b: "Its rope creaks once, then rests." },
-      { id: "bulbs", a: "Tulip bulbs wait in a paper bag.", b: "Now there is room for them in every bed." },
-      { id: "greenhouse", a: "The greenhouse glass holds the last warmth.", b: "The tomatoes ripen quietly in the dark." },
-      { id: "owl", a: "An owl calls from the far orchard.", b: "Another answers, and both settle." },
-      { id: "frogs", a: "The frogs begin their evening chorus.", b: "They hush as each lantern is lit." },
-      { id: "thyme", a: "Thyme spills over the edge of the path.", b: "Every step lets a little scent out." },
-      { id: "seedlings", a: "The shed is shut and its light is off.", b: "Tomorrow's seedlings sleep in their trays." },
-      { id: "kettle", a: "A kettle whistles in the cottage kitchen.", b: "Tea is ready when the beds are lit." },
+    // One per daily, in order: a with the board, b at the solve, a + " " + b <= 90 characters. tally (optional,
+    // <= 24) is the morning count and the moths at the solve. 35 = five weeks; note 1 falls on a Monday (dailyStart).
+    notes: [
+      { id: "heart-and-darts", a: "Gran's trap out on the lawn, her book on my knee.", b: "Six Heart and Darts. Her regulars.", tally: "8 moths, 3 kinds" },
+      { id: "peach-blossom", a: "Still and cool. Hardly moth weather.", b: "One Peach Blossom, perfect. Worth the lanterns.", tally: "4 moths, 3 kinds" },
+      { id: "elephant-hawk", a: "Warm and close. Gran's book promises Elephant Hawk.", b: "Two, pink as sugared almonds.", tally: "19 moths, 9 kinds" },
+      { id: "buff-tips", a: "Buff-tips on the egg box, posing as twigs.", b: "Gran's margin has one drawn. Hers is better.", tally: "24 moths, 11 kinds" },
+      { id: "rustics", a: "Thunder about. Best moth weather there is.", b: "Forty-one moths. I stop counting Rustics.", tally: "41 moths, 14 kinds" },
+      { id: "uncertain", a: "Rain by ten. Lanterns on anyway.", b: "Only an Uncertain. Gran would laugh.", tally: "1 moth, 1 kind" },
+      { id: "swallow-tailed", a: "The last warm night of the week.", b: "A Swallow-tailed Moth, pale as a page.", tally: "17 moths, 8 kinds" },
+      { id: "poplar-hawk", a: "Clear and still. The egg boxes stay half empty.", b: "A Poplar Hawk-moth fills one on its own.", tally: "6 moths, 4 kinds" },
+      { id: "lime-hawk", a: "Gran's book falls open at the hawk-moths.", b: "A Lime Hawk-moth, green and rose.", tally: "7 moths, 5 kinds" },
+      { id: "privet-hawk", a: "Warm, and the honeysuckle spills over the fence.", b: "A Privet Hawk-moth, wide as my hand.", tally: "28 moths, 12 kinds" },
+      { id: "peppered", a: "In Gran's book the Peppered Moths are black.", b: "Tonight's is pale, freckled like lichen.", tally: "22 moths, 10 kinds" },
+      { id: "gran-record", a: "Heavy air. By eleven the lanterns hum.", b: "Sixty-three moths. Gran's record is ninety.", tally: "63 moths, 19 kinds" },
+      { id: "small-elephants", a: "Lightning far off over the hill. No rain yet.", b: "Three Small Elephant Hawk-moths, all pink.", tally: "37 moths, 15 kinds" },
+      { id: "good-year", a: "Warm again. Lanterns out early.", b: "Six hawk-moths this week. A good year, Gran writes.", tally: "26 moths, 11 kinds" },
+      { id: "ghost-moth", a: "A still night and a thin moon.", b: "A Ghost Moth by the long bed, white as a sheet.", tally: "9 moths, 5 kinds" },
+      { id: "burnished-brass", a: "Cool enough for a jumper.", b: "A Burnished Brass, gold as a new coin.", tally: "7 moths, 4 kinds" },
+      { id: "spectacle", a: "Warm. Next door's cat waits by the trap.", b: "Nothing for the cat. A Spectacle stares it out.", tally: "21 moths, 10 kinds" },
+      { id: "garden-tiger", a: "Gran ticks a Garden Tiger most summers.", b: "My first one tonight. I tick it in pencil.", tally: "18 moths, 9 kinds" },
+      { id: "chinese-character", a: "Thundery and sticky. The beans droop.", b: "A Chinese Character, dressed as a bird dropping.", tally: "52 moths, 17 kinds" },
+      { id: "angle-shades", a: "Storm at midnight. Egg boxes in.", b: "An Angle Shades in the dry, folded like an old leaf.", tally: "14 moths, 7 kinds" },
+      { id: "new-to-me", a: "Warm and quiet after the storm.", b: "Three kinds new to me this week. None new to Gran.", tally: "23 moths, 11 kinds" },
+      { id: "maidens-blush", a: "Still, and the dew comes down early.", b: "A Maiden's Blush, faint pink at the edges.", tally: "6 moths, 4 kinds" },
+      { id: "pugs", a: "Gran's hand gets smaller in later pages.", b: "So do her moths. Pugs, she writes, and gives up.", tally: "8 moths, 5 kinds" },
+      { id: "silver-y", a: "Warm, and the buddleia still in flower.", b: "A Silver Y, blown in from the south.", tally: "27 moths, 12 kinds" },
+      { id: "old-lady", a: "A dry, warm night. The lawn smells of hay.", b: "An Old Lady on the shed door, the same brown.", tally: "30 moths, 13 kinds" },
+      { id: "record", a: "Thunder all evening. The best night yet, I think.", b: "Ninety-four moths. Gran's record goes.", tally: "94 moths, 23 kinds" },
+      { id: "yellow-underwing", a: "Rain and wind. Only the porch lantern stays dry.", b: "A Large Yellow Underwing sulks under it.", tally: "3 moths, 2 kinds" },
+      { id: "ink-and-pencil", a: "The week's ticks go in, under Gran's.", b: "Her ink, my pencil, the same moths, fifty years on.", tally: "25 moths, 12 kinds" },
+      { id: "herald", a: "The nights draw in. Lanterns lit by nine.", b: "Five moths and a Herald, asking after summer.", tally: "5 moths, 3 kinds" },
+      { id: "canary-thorn", a: "Cold and clear. I nearly skip a night.", b: "A Canary-shouldered Thorn says I shouldn't.", tally: "4 moths, 3 kinds" },
+      { id: "copper-underwing", a: "One more warm night, says the radio.", b: "A Copper Underwing under the lid. Gran's favourite.", tally: "19 moths, 9 kinds" },
+      { id: "pressed-leaf", a: "Gran's book keeps a pressed leaf here.", b: "I leave it and tick a Brimstone beside it.", tally: "16 moths, 8 kinds" },
+      { id: "hebrew-characters", a: "Last thunder of the year, I think.", b: "Forty moths, half of them Setaceous Hebrew Characters.", tally: "40 moths, 13 kinds" },
+      { id: "first-page", a: "Rain. I sit in the shed with the book.", b: "Her first page, 1974: one Heart and Dart.", tally: "2 moths, 2 kinds" },
+      { id: "clifden-nonpareil", a: "Last night before the trap goes in.", b: "A Clifden Nonpareil. Gran would pretend not to mind.", tally: "21 moths, 10 kinds" },
     ],
   },
   // Hand-made gardens: the five wordless tutorials, played in order before the dailies. beds: one letter per bed (a-j),
@@ -138,6 +177,6 @@ var CONFIG = {
     { id: "corner-light", name: "Corner light", beds: "aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd", tier: 2 },
     { id: "first-garden", name: "First garden", beds: "aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff", tier: 2 },
   ]/*PUZZLES*/,
-  shareUrl: "",                                 // "" or the https:// address of the published page
+  shareUrl: "", // "" or the https:// address of the published page
 };
 if (typeof module === 'object' && module && module.exports) module.exports = { CONFIG };
