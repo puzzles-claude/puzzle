@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 03 · Consequence wave with count-up and arrival notes</title>
+<!--
+  WOW technique W14 + W15 + W26 (global-exemplars.md):
+  - A move's consequences travel outward along the grid lines at 1 cell / 70 ms, so cause -> effect is visible.
+  - Each affected cell reacts only when the light arrives: an ink ring that decays (~600 ms) and a number that
+    counts from old to new over 420 ms (ease-out cubic). Numbers never jump.
+  - Each arrival plays one note of a major pentatonic scale, pitch = new value; arrivals form an arpeggio that cannot clash.
+    Voice cap 8, same note within 120 ms dropped, master compressor. No sound before the first gesture.
+  - Counters are driven by Web Animations progress, so __qa.seek(ms) freezes the whole picture deterministically
+    and the rAF loop stops when nothing animates (zero idle cost).
+  - Reduced motion: no travelling light, no count-up; values change in one frame with a 150 ms tint.
+-->
+<style>
+:root{ --paper:#eceeea; --paper2:#e2e5df; --pink:#ff48b0; --blue:#0078bf; --ink:#0a3f63; --muted:#56606a; --cell:#f7f8f5 }
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; display:grid; place-items:center; padding:max(16px,4vw); color:var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--paper2);
+}
+.wrap{width:min(100%, 560px); display:grid; gap:16px}
+header{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
+h1{margin:0; font-size:clamp(22px,5vw,34px); font-weight:900; letter-spacing:-.02em; color:var(--blue);
+   text-shadow: 1.5px 1px 0 rgba(255,72,176,.55) } /* misregistered second ink: the riso signature */
+.score{font-variant-numeric:tabular-nums; font-weight:800; font-size:18px; color:var(--pink)}
+.frame{ padding:10px; border-radius:6px; background: var(--paper);
+  /* paper grain only on the frame band, never under digits */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.2 0 0 0 0 0.25 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: 0 1px 0 #fff inset, 0 10px 24px -16px rgba(10,63,99,.5) }
+.grid{ position:relative; display:grid; grid-template-columns:repeat(7,1fr); background:var(--cell);
+  outline: 2px solid var(--blue); outline-offset:0 }
+.grid::after{ /* pink ink layer offset 1.5px: misregistration */
+  content:""; position:absolute; inset:0; pointer-events:none; transform:translate(1.5px,1px); mix-blend-mode:multiply;
+  background-image: linear-gradient(to right, rgba(255,72,176,.55) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,72,176,.55) 1px, transparent 1px);
+  background-size: calc(100% / 7) calc(100% / 7) }
+.c{ aspect-ratio:1; min-width:44px; border:0; background:transparent; color:var(--ink); font: 800 clamp(16px,4.4vw,22px)/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; position:relative; z-index:1; isolation:isolate; cursor:pointer; padding:0 }
+.c .ring{ position:absolute; inset:5px; border-radius:50%; border:3px solid var(--pink); opacity:0; pointer-events:none }
+.c.src{ color:#fff } .c.src::before{ content:""; position:absolute; inset:6px; border-radius:50%; background:var(--blue); z-index:-1 }
+.c:focus-visible{ outline:3px solid var(--pink); outline-offset:-3px }
+.dot{ position:absolute; z-index:0; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:var(--pink); pointer-events:none;
+  box-shadow: 0 0 0 4px rgba(255,72,176,.25), 0 0 14px 4px rgba(255,72,176,.35) }
+.hint{margin:0; font-size:15px; color:var(--muted)}
+@media (prefers-reduced-motion: reduce){ .dot{display:none} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header><h1>Pour</h1><div class="score" aria-live="polite">Total <span id="total">0</span></div></header>
+  <div class="frame"><div class="grid" id="grid" role="grid" aria-label="7 by 7 number grid"></div></div>
+  <p class="hint">Tap a cell. Its row and column fill as the ink reaches them.</p>
+</main>
+<script>
+(function(){
+  const N = 7, grid = document.getElementById('grid'), totalEl = document.getElementById('total');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let s = 7; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const val = [], cells = [];
+  for (let i = 0; i < N*N; i++){ val.push(10 + Math.floor(rnd()*40));
+    const b = document.createElement('button'); b.className = 'c'; b.setAttribute('role','gridcell'); b.tabIndex = i === 24 ? 0 : -1;
+    b.innerHTML = `<span class="v">${val[i]}</span><span class="ring"></span>`; b.dataset.i = i; grid.appendChild(b); cells.push(b); }
+  const total = () => val.reduce((a,b) => a+b, 0); totalEl.textContent = total();
+  const STEP = 70, COUNT = 420;
+  // --- counters driven by WAAPI progress (seekable) ---
+  const counters = new Set(); let raf = 0;
+  const easeOut = p => 1 - Math.pow(1 - p, 3);
+  function tick(){ raf = 0; let live = false;
+    for (const c of counters){ const p = c.anim.effect.getComputedTiming().progress;
+      if (p === null){ if (c.anim.playState === 'finished'){ c.el.textContent = c.to; counters.delete(c); } else { c.el.textContent = c.from; live = true; } continue; }
+      c.el.textContent = Math.round(c.from + (c.to - c.from) * easeOut(p)); live = true; }
+    if (live || counters.size) raf = requestAnimationFrame(tick); }
+  function countTo(el, from, to, delay){
+    if (reduce){ el.textContent = to; return; }
+    const anim = el.animate([{opacity:1},{opacity:1}], {duration:COUNT, delay, fill:'none'});
+    counters.add({el, from, to, anim, delay}); if (!raf) raf = requestAnimationFrame(tick); }
+  // --- sound ---
+  let ctx = null, bus = null; const PENTA = [0,2,4,7,9], voices = []; let lastNote = {};
+  function unlock(){ if (ctx){ if (ctx.state === 'suspended') ctx.resume(); return; }
+    try { ctx = new AudioContext(); bus = ctx.createDynamicsCompressor(); bus.threshold.value = -20; bus.ratio.value = 8;
+      const g = ctx.createGain(); g.gain.value = .6; bus.connect(g); g.connect(ctx.destination); } catch(e){ ctx = null; } }
+  function note(v, at){ if (!ctx) return; const deg = Math.min(14, Math.floor((v - 10) / 7)); const midi = 67 + 12*Math.floor(deg/5) + PENTA[deg%5] - 12;
+    const t = ctx.currentTime + at/1000; if (lastNote[midi] && t - lastNote[midi] < .12) return; lastNote[midi] = t;
+    while (voices.length >= 8){ const v0 = voices.shift(); try { v0.stop(); } catch(e){} }
+    const f = 440 * Math.pow(2, (midi - 69)/12), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(f*.985, t); o.frequency.exponentialRampToValueAtTime(f, t + .03); o2.frequency.value = f*4; const g2 = ctx.createGain(); g2.gain.value = .08;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + .5);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(bus); o.start(t); o2.start(t); o.stop(t + .55); o2.stop(t + .55); voices.push(o); }
+  // --- the move ---
+  function pour(i){
+    const sx = i % N, sy = Math.floor(i / N), src = cells[i];
+    src.classList.add('src'); setTimeout(() => src.classList.remove('src'), reduce ? 200 : 900);
+    const add = 3 + (val[i] % 7);
+    const targets = [];
+    for (let k = 0; k < N*N; k++){ const x = k % N, y = Math.floor(k / N); if (k === i || (x !== sx && y !== sy)) continue;
+      targets.push({k, d: Math.abs(x - sx) + Math.abs(y - sy)}); }
+    targets.sort((a, b) => a.d - b.d);
+    // travelling light: 4 dots, one per direction
+    if (!reduce){ const gr = grid.getBoundingClientRect(), cw = gr.width / N;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const len = dx ? (dx > 0 ? N-1-sx : sx) : (dy > 0 ? N-1-sy : sy); if (!len) continue;
+        const d = document.createElement('div'); d.className = 'dot'; grid.appendChild(d);
+        const x0 = (sx + .5)*cw, y0 = (sy + .5)*cw;
+        const a = d.animate([{left:x0+'px', top:y0+'px', opacity:1}, {left:(x0 + dx*len*cw)+'px', top:(y0 + dy*len*cw)+'px', opacity:.9, offset:.92}, {left:(x0 + dx*len*cw)+'px', top:(y0 + dy*len*cw)+'px', opacity:0}],
+          {duration: len*STEP*1.09, easing:'linear', fill:'forwards'}); a.onfinish = () => d.remove(); } }
+    for (const t of targets){ const el = cells[t.k], from = val[t.k], to = from + add; val[t.k] = to; const delay = reduce ? 0 : t.d * STEP;
+      const ring = el.querySelector('.ring');
+      if (reduce){ el.animate([{background:'rgba(255,72,176,.25)'},{background:'transparent'}], {duration:150}); }
+      else { ring.animate([{opacity:0, transform:'scale(.6)'},{opacity:1, transform:'scale(1)', offset:.12},{opacity:0, transform:'scale(1.12)'}], {duration:620, delay, easing:'cubic-bezier(.2,0,0,1)'});
+        el.animate([{transform:'none'},{transform:'scale(1.12)', offset:.25},{transform:'none'}], {duration:360, delay, easing:'cubic-bezier(.34,1.56,.64,1)'}); }
+      countTo(el.querySelector('.v'), from, to, delay); note(to, delay); }
+    countTo(totalEl, Number(totalEl.textContent), total(), reduce ? 0 : targets[targets.length-1].d * STEP);
+  }
+  grid.addEventListener('click', e => { const b = e.target.closest('.c'); if (!b) return; unlock(); pour(+b.dataset.i); });
+  grid.addEventListener('keydown', e => { const b = e.target.closest('.c'); if (!b) return; let i = +b.dataset.i;
+    const mv = {ArrowRight:1, ArrowLeft:-1, ArrowDown:N, ArrowUp:-N}[e.key]; if (mv){ e.preventDefault(); const j = i + mv; if (j >= 0 && j < N*N){ b.tabIndex = -1; cells[j].tabIndex = 0; cells[j].focus(); } } });
+  window.__qa = { ready:true, tap: pour,
+    seek(ms){ document.getAnimations().forEach(a => { a.pause(); a.currentTime = ms; }); tick(); },
+    shots: [{name:'wave-140', ms:140, before:'__qa.tap(24)'}, {name:'wave-300', ms:300}, {name:'settled', ms:1500}] };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 05 · Teaching without text: the ghost hand</title>
+<!--
+  WOW technique W11 + W12 (global-exemplars.md):
+  - After 4 s without input, a ghost hand performs the first move on a translucent COPY of the piece (40% opacity,
+    dashed rim), so nobody thinks the game played itself. A dotted trail draws in behind it.
+  - Timeline: approach 300 ms -> press 120 ms -> drag 800 ms (ease-in-out) -> release + settle 120 ms -> hold -> fade 400 ms.
+  - Shows at most twice, 3 s apart. Any pointerdown/keydown cancels it within one frame and it never returns after
+    the first real move. The only words on screen: a 3-word goal.
+  - Reduced motion: a static dotted arrow and a still hand at the start point, no movement.
+-->
+<style>
+:root{ --ground:#e4eee7; --board:#fbfdfb; --line:#d3e2d8; --ink:#173326; --muted:#4f6a5b; --sun:#f2b632; --sun-d:#b97f0a; --pot:#2f7d5b }
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; display:grid; place-items:center; padding:max(16px,4vw); color:var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: linear-gradient(180deg, #edf4ef, var(--ground))}
+.wrap{width:min(100%, 480px); display:grid; gap:14px}
+.goal{margin:0; font-weight:800; font-size:clamp(20px,5vw,26px); letter-spacing:-.01em}
+.board{position:relative; aspect-ratio:1; border-radius:20px; background:var(--board);
+  box-shadow: 0 0 0 1px var(--line), 0 14px 30px -18px rgba(23,51,38,.45);
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 20% 20%; background-position: -1px -1px; touch-action:none}
+.piece, .ghost{position:absolute; width:20%; height:20%; display:grid; place-items:center; pointer-events:none}
+.piece i, .ghost i{width:64%; height:64%; border-radius:50%; background: radial-gradient(60% 60% at 35% 30%, #ffd978, var(--sun) 60%, #e2a01f);
+  box-shadow: 0 0 0 3px var(--sun-d), 0 6px 10px -4px rgba(0,0,0,.35)}
+.piece{pointer-events:auto; cursor:grab; z-index:2}
+.ghost{opacity:0; z-index:3}
+.ghost i{background: rgba(242,182,50,.35); box-shadow: 0 0 0 3px var(--sun-d); outline:2px dashed var(--sun-d); outline-offset:4px}
+.target{position:absolute; width:20%; height:20%; display:grid; place-items:center}
+.target i{width:66%; height:66%; border-radius:50%; border:3px dashed var(--pot); background: rgba(47,125,91,.08)}
+.wall{position:absolute; width:20%; height:20%; display:grid; place-items:center}
+.wall i{width:78%; height:78%; border-radius:12px; background:#cfdcd3; box-shadow: 0 -3px 0 rgba(0,0,0,.08) inset}
+svg.trail{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1}
+.hand{position:absolute; width:64px; height:64px; margin:-6px 0 0 -18px; pointer-events:none; z-index:4; opacity:0; transform-origin: 18px 6px}
+.meta{margin:0; font-size:13px; color:var(--muted)}
+.done .goal::after{content:" ✓"; color:var(--pot)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="goal" id="goal">Plant the sun</p>
+  <div class="board" id="board" aria-label="Board. Drag the yellow seed to the dashed ring." role="application" tabindex="0">
+    <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><mask id="reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+        <path id="revealPath" d="" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"/></mask></defs>
+      <path id="trail" d="" mask="url(#reveal)" fill="none" stroke="#b97f0a" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0.01 3"/>
+    </svg>
+  </div>
+  <p class="meta">POC 05 · wait 4 s: a ghost shows the first move (twice at most); touch anything to stop it</p>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hand" viewBox="0 0 64 64">
+    <path d="M18 6c3 0 5 2 5 5v17l3-1c3-1 6 0 7 2l1 2 3-1c3-1 6 1 7 3l1 2 2-.5c3-.5 6 1.5 6 5v9c0 9-6 15-15 15h-6c-6 0-10-3-13-8l-8-12c-2-3-1-6 1-7 2-2 5-1 7 1l2 3V11c0-3 2-5 5-5z"
+      fill="#ffffff" stroke="#173326" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="18" cy="8" r="9" fill="none" stroke="#173326" stroke-opacity=".25" stroke-width="2"/>
+  </symbol>
+</svg>
+<script>
+(function(){
+  const board = document.getElementById('board'), trail = document.getElementById('trail');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {x:0, y:3}, T = {x:3, y:1}, WALLS = [[1,1],[1,2],[2,3],[3,3],[4,0]];
+  const pct = v => (v * 20) + '%';
+  const mk = (cls, x, y) => { const d = document.createElement('div'); d.className = cls; d.style.left = pct(x); d.style.top = pct(y); d.innerHTML = '<i></i>'; board.appendChild(d); return d; };
+  WALLS.forEach(([x,y]) => mk('wall', x, y));
+  mk('target', T.x, T.y); const piece = mk('piece', P.x, P.y), ghost = mk('ghost', P.x, P.y);
+  const hand = document.createElement('div'); hand.className = 'hand'; hand.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" style="transform-origin:18px 6px"><use href="#hand"/></svg>'; board.appendChild(hand);
+  // path: up from (0,3) to (0,1)? walls at (1,1),(1,2) -> route: (0,3)->(0,0)->(3,0)->(3,1)
+  const ROUTE = [[0,3],[0,0],[3,0],[3,1]];
+  const c = ([x,y]) => [x*20 + 10, y*20 + 10];
+  const D_PATH = 'M' + ROUTE.map(p => c(p).join(' ')).join(' L'); trail.setAttribute('d', D_PATH);
+  const reveal = document.getElementById('revealPath'); reveal.setAttribute('d', D_PATH);
+  let shown = 0, stopped = false, timer = 0, anims = [];
+  function stop(){ stopped = true; clearTimeout(timer); anims.forEach(a => a.cancel()); anims = []; trail.style.opacity = 0; reveal.setAttribute('stroke-dashoffset', '100'); }
+  function demo(){
+    if (stopped || shown >= 2) return; shown++;
+    const pts = ROUTE.map(c), segs = []; let L = 0; for (let i = 1; i < pts.length; i++){ const d = Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); segs.push(d); L += d; }
+    const kfPos = (dx, dy) => { const out = []; let acc = 0; out.push({left: (pts[0][0]+dx)+'%', top: (pts[0][1]+dy)+'%', offset:0});
+      for (let i = 1; i < pts.length; i++){ acc += segs[i-1]; out.push({left: (pts[i][0]+dx)+'%', top: (pts[i][1]+dy)+'%', offset: acc/L}); } return out; };
+    if (reduce){ hand.style.left = (pts[0][0]) + '%'; hand.style.top = (pts[0][1]) + '%'; hand.style.opacity = .9; trail.style.opacity = 1;
+      reveal.setAttribute('stroke-dashoffset', '0'); return; }
+    // One timeline per property, 2100 ms long, so every frame is seekable and nothing fights.
+    const D = 2100, o = ms => ms / D, A = (el, kf) => { const a = el.animate(kf, {duration:D, fill:'both'}); anims.push(a); return a; };
+    const route = (dx, dy) => { const out = []; let acc = 0; for (let i = 0; i < pts.length; i++){ if (i) acc += segs[i-1];
+      out.push({left:(pts[i][0]+dx)+'%', top:(pts[i][1]+dy)+'%', offset:o(420 + 800*acc/L), easing:'cubic-bezier(.45,0,.55,1)'}); } return out; };
+    const end = pts[pts.length-1];
+    // hand: approach 0-300, press 300-420, drag 420-1220, release 1220-1340, hold, fade 1700-2100
+    A(hand, [{left:(pts[0][0]+14)+'%', top:(pts[0][1]+12)+'%', opacity:0, offset:0, easing:'cubic-bezier(.2,0,0,1)'},
+             {left:pts[0][0]+'%', top:pts[0][1]+'%', opacity:.92, offset:o(300)}, ...route(0,0).map(k => ({...k, opacity:.92})),
+             {left:end[0]+'%', top:end[1]+'%', opacity:.92, offset:o(1700)}, {left:end[0]+'%', top:end[1]+'%', opacity:0, offset:1}]);
+    A(hand.firstChild, [{transform:'scale(1)', offset:0}, {transform:'scale(1)', offset:o(300)}, {transform:'scale(.88)', offset:o(420)},
+             {transform:'scale(.88)', offset:o(1220)}, {transform:'scale(1)', offset:o(1340)}, {transform:'scale(1)', offset:1}]);
+    // ghost copy of the piece: appears on press, travels with the hand, settles with a small bounce, fades with it
+    A(ghost, [{opacity:0, left:pct(P.x), top:pct(P.y), offset:0}, {opacity:0, left:pct(P.x), top:pct(P.y), offset:o(300)},
+             ...route(-10,-10).map(k => ({...k, opacity:1})), {opacity:1, left:pct(T.x), top:pct(T.y), offset:o(1700)}, {opacity:0, left:pct(T.x), top:pct(T.y), offset:1}]);
+    A(ghost.firstChild, [{transform:'scale(1)', offset:0}, {transform:'scale(1)', offset:o(300)}, {transform:'scale(1.06)', offset:o(420)},
+             {transform:'scale(1.06)', offset:o(1220)}, {transform:'scale(.94)', offset:o(1330)}, {transform:'scale(1)', offset:o(1440)}, {transform:'scale(1)', offset:1}]);
+    // trail draws in during the drag, fades with the hand
+    // dotted trail revealed by an animated solid mask stroke (draw-on), fades with the hand
+    A(reveal, [{strokeDashoffset:100, offset:0}, {strokeDashoffset:100, offset:o(420)}, {strokeDashoffset:0, offset:o(1220), easing:'linear'}, {strokeDashoffset:0, offset:1}]);
+    A(trail, [{opacity:1, offset:0}, {opacity:1, offset:o(1700)}, {opacity:0, offset:1}]);
+    timer = setTimeout(demo, 2100 + 3000);
+  }
+  // Real interaction: drag the piece along free cells (simple: drop on the target cell wins)
+  ['pointerdown','keydown'].forEach(t => addEventListener(t, stop, {capture:true}));
+  let drag = null;
+  piece.addEventListener('pointerdown', e => { drag = {id:e.pointerId}; piece.setPointerCapture(e.pointerId); piece.animate([{transform:'scale(1)'},{transform:'scale(1.08)'}], {duration:90, fill:'forwards'}); });
+  piece.addEventListener('pointermove', e => { if (!drag) return; const r = board.getBoundingClientRect();
+    piece.style.left = ((e.clientX - r.left) / r.width * 100 - 10) + '%'; piece.style.top = ((e.clientY - r.top) / r.height * 100 - 10) + '%'; });
+  piece.addEventListener('pointerup', e => { if (!drag) return; drag = null; const r = board.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * 5), y = Math.floor((e.clientY - r.top) / r.height * 5);
+    const ok = x === T.x && y === T.y; const to = ok ? T : P; piece.getAnimations().forEach(a => a.cancel());
+    piece.style.left = pct(to.x); piece.style.top = pct(to.y); if (ok) document.body.classList.add('done'); });
+  const params = new URLSearchParams(location.search);
+  timer = setTimeout(demo, params.has('idle') ? +params.get('idle') : 4000);
+  window.__qa = { ready:true, start(){ clearTimeout(timer); stopped = false; shown = 0; demo(); clearTimeout(timer); },
+    seek(ms){ anims.forEach(a => { a.pause(); a.currentTime = ms; }); },
+    shots:[{name:'t200-approach', ms:200, before:'__qa.start()'}, {name:'t800-drag', ms:800}, {name:'t1400-settle', ms:1400}] };
+})();
+</script>
+</body>
+</html>

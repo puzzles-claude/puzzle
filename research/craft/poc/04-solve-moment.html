@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 04 · The solve moment</title>
+<!--
+  WOW technique W20 + W21 + W22 + W23 (global-exemplars.md): a 5-beat solve sequence, every beat seekable.
+    0 ms     last piece lands (spring, 340 ms)            sound: place
+    150 ms   hit-stop: nothing moves for one beat (cause reads before celebration)
+    150 ms   light sweep crosses the board diagonally (700 ms, plain alpha gradient, no blend modes)
+    200 ms   tiles lift 1 -> 1.06 -> 1 in rings from the last piece (45 ms per ring, 320 ms each)
+    300 ms   36 sea-glass shards burst from the board rim (seeded, pure function of time, 1.5 s, canvas),
+             drawn behind the content and clipped around every text box, so no shard ever crosses a word
+    700 ms   result card rises (260 ms, emphasized-decelerate); focus moves to "Next"
+  Sound: rising pentatonic arpeggio (85 ms steps) over a soft fifth; peaks well under 0 dBFS through a compressor.
+  Reduced motion: board glow (overlay opacity) once over 300 ms, card fades in at 300 ms, no shards, no lift.
+-->
+<style>
+:root{ --sea:#123a44; --sea2:#0b2a33; --slate:#24515c; --rim:#3d7480; --foam:#e7f3ef; --muted:#9cc2c0;
+  --g1:#7fd1b9; --g2:#4fb0c6; --g3:#e6c27a; --g4:#f19a7e; --ink:#0d2b31 }
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; display:grid; place-items:center; padding:max(16px,4vw); color:var(--foam);
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(90% 70% at 50% 30%, #1b4d58, var(--sea) 55%, var(--sea2)); overflow-x:hidden}
+.stage{position:relative; z-index:1; width:min(100%, 460px); display:grid; gap:16px; justify-items:center}
+h1{margin:0; font-size:clamp(18px,4.4vw,24px); letter-spacing:.2em; text-transform:uppercase; font-weight:800}
+.housing{position:relative; width:100%; padding:12px; border-radius:22px; background:linear-gradient(180deg, var(--rim), var(--slate) 30%, #1a434d);
+  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 -3px 0 rgba(0,0,0,.3) inset, 0 12px 0 -3px #08222a, 0 30px 50px -24px #000}
+.board{position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:10px; border-radius:14px; background:#0f3039; overflow:hidden}
+.t{aspect-ratio:1; border-radius:14px; background:var(--c); position:relative;
+  box-shadow: 0 2px 0 rgba(255,255,255,.4) inset, 0 -4px 0 rgba(0,0,0,.18) inset, 0 4px 0 rgba(0,0,0,.25)}
+.t::after{content:""; position:absolute; inset:12% 50% 50% 14%; border-radius:50%; background:radial-gradient(closest-side, rgba(255,255,255,.65), transparent)}
+.t .mk{position:absolute; inset:0; display:grid; place-items:center; color:var(--ink); opacity:.55; font-weight:900; font-size:clamp(14px,4vw,20px)}
+.sweep{position:absolute; z-index:3; inset:-20%; pointer-events:none; opacity:0;
+  background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.0) 42%, rgba(255,255,255,.42) 50%, rgba(255,255,255,0) 58%, transparent 62%)}
+.glow{position:absolute; z-index:3; inset:0; border-radius:14px; pointer-events:none; opacity:0; box-shadow: 0 0 0 3px var(--g1) inset; background: rgba(127,209,185,.18)}
+canvas{position:fixed; z-index:0; inset:0; width:100vw; height:100vh; pointer-events:none}
+.card{width:100%; border-radius:18px; padding:16px 18px; background:rgba(231,243,239,.96); color:var(--ink); opacity:0;
+  display:grid; grid-template-columns:1fr auto; gap:6px 12px; align-items:center; box-shadow: 0 18px 40px -20px #000}
+.card h2{margin:0; font-size:20px; grid-column:1/-1}
+.card p{margin:0; font-size:15px; color:#33545a; font-variant-numeric:tabular-nums}
+.card button{min-height:44px; min-width:44px; padding:0 18px; border-radius:999px; border:0; background:var(--ink); color:var(--foam); font-weight:700; font-size:15px; cursor:pointer}
+.card button:focus-visible{outline:3px solid var(--g3); outline-offset:3px}
+.meta{font-size:13px; color:var(--muted); margin:0}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main class="stage">
+  <h1>Tidepool · 12</h1>
+  <div class="housing"><div class="board" id="board" role="grid" aria-label="Solved 4 by 4 board"><div class="sweep" id="sweep"></div><div class="glow" id="glow"></div></div></div>
+  <section class="card" id="card" role="status" aria-live="polite">
+    <h2>Solved</h2>
+    <p>1:42 · 23 moves · no hints</p>
+    <button id="next">Next pool</button>
+  </section>
+  <p class="meta">POC 04 · land → hold → sweep → lift → shards → card</p>
+</main>
+<script>
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const board = document.getElementById('board'), N = 4, LAST = {x:2, y:3};
+  const COLS = ['var(--g1)','var(--g2)','var(--g3)','var(--g4)'], MK = ['●','▲','■','◆'];
+  const tiles = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){ const d = document.createElement('div'); d.className = 't'; const k = (x + y) % 4;
+    d.style.setProperty('--c', COLS[k]); d.innerHTML = `<span class="mk" aria-hidden="true">${MK[k]}</span>`; d.setAttribute('role','gridcell'); board.appendChild(d); tiles.push({el:d, x, y}); }
+  function springLinear(zeta, ms, n = 30){ const T = ms/1000, w = -Math.log(0.002)/(zeta*T), wd = w*Math.sqrt(1-zeta*zeta), ys = [];
+    for (let i = 0; i <= n; i++){ const t = T*i/n; ys.push(+(1 - Math.exp(-zeta*w*t)*(Math.cos(wd*t) + (zeta*w/wd)*Math.sin(wd*t))).toFixed(4)); } ys[n] = 1; return 'linear(' + ys.join(',') + ')'; }
+  const PLACE = springLinear(0.606, 340), DECEL = 'cubic-bezier(.05,.7,.1,1)';
+  // ---- particles: a pure function of time (seekable, deterministic) ----
+  const cv = document.getElementById('fx'), g = cv.getContext('2d'); let W = 0, H = 0, dpr = 1;
+  function size(){ dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; g.setTransform(dpr,0,0,dpr,0,0); }
+  size(); addEventListener('resize', size);
+  let s = 12345; const rnd = () => (s = (s*1664525 + 1013904223) >>> 0) / 4294967296;
+  const shards = []; const PAL = ['#7fd1b9','#4fb0c6','#e6c27a','#f19a7e','#e7f3ef'];
+  const NSH = 36;
+  for (let i = 0; i < NSH; i++){ const side = i % 4, u = .1 + rnd()*.8; shards.push({ side, u, sp: 260 + rnd()*320, ang: rnd()*Math.PI*2, spin: (rnd()-.5)*10,
+    w: 6 + rnd()*9, h: 4 + rnd()*6, col: PAL[i % PAL.length], life: 1.1 + rnd()*.45, lag: rnd()*.12 }); }
+  function drawShards(tMs){ g.clearRect(0,0,W,H); if (reduce) return; const t0 = tMs/1000 - 0.30; if (t0 <= 0) return;
+    const r = board.getBoundingClientRect(); const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    // Clip the particle layer AROUND every text box and the housing (evenodd holes, 6 px margin):
+    // shards are only ever visible in empty background, so they can never cross a word.
+    g.save(); g.beginPath(); g.rect(0, 0, W, H);
+    for (const el of document.querySelectorAll('h1, .housing, .card, .meta')){ const b = el.getBoundingClientRect(); g.rect(b.left - 6, b.top - 6, b.width + 12, b.height + 12); }
+    g.clip('evenodd');
+    for (const p of shards){ const t = t0 - p.lag; if (t <= 0 || t > p.life) continue;
+      let x0, y0, dx, dy; if (p.side === 0){ x0 = r.left + p.u*r.width; y0 = r.top; } else if (p.side === 1){ x0 = r.right; y0 = r.top + p.u*r.height; }
+      else if (p.side === 2){ x0 = r.left + p.u*r.width; y0 = r.bottom; } else { x0 = r.left; y0 = r.top + p.u*r.height; }
+      dx = x0 - cx; dy = y0 - cy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+      const drag = (1 - Math.exp(-2.2*t)) / 2.2; // velocity decays: shards float, they do not fly off screen
+      const x = x0 + dx*p.sp*drag, y = y0 + (dy*p.sp - 120)*drag + 0.5*380*t*t;
+      const a = 1 - Math.max(0, (t - p.life*.55)/(p.life*.45));
+      g.save(); g.globalAlpha = Math.max(0, a); g.translate(x, y); g.rotate(p.ang + p.spin*t); g.fillStyle = p.col;
+      g.beginPath(); g.moveTo(-p.w/2, 0); g.lineTo(0, -p.h/2); g.lineTo(p.w/2, p.h*.2); g.lineTo(0, p.h/2); g.closePath(); g.fill(); g.restore(); }
+    g.restore(); }
+  // ---- sound ----
+  let ctx = null; function unlock(){ if (!ctx) try { ctx = new AudioContext(); } catch(e){} else if (ctx.state === 'suspended') ctx.resume(); }
+  function chord(){ if (!ctx) return; const bus = ctx.createDynamicsCompressor(), out = ctx.createGain(); out.gain.value = .55; bus.connect(out); out.connect(ctx.destination);
+    const t0 = ctx.currentTime + .15, notes = [72,74,76,79,81,84];
+    notes.forEach((m, i) => { const t = t0 + i*.085, f = 440*Math.pow(2,(m-69)/12), o = ctx.createOscillator(), gg = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(.16, t+.01); gg.gain.exponentialRampToValueAtTime(.0001, t + (i === 5 ? 1.2 : .4)); o.connect(gg); gg.connect(bus); o.start(t); o.stop(t + 1.3); });
+    [55, 62].forEach(m => { const o = ctx.createOscillator(), gg = ctx.createGain(); o.frequency.value = 440*Math.pow(2,(m-69)/12);
+      gg.gain.setValueAtTime(.0001, t0); gg.gain.exponentialRampToValueAtTime(.06, t0+.2); gg.gain.exponentialRampToValueAtTime(.0001, t0+1.6); o.connect(gg); gg.connect(bus); o.start(t0); o.stop(t0+1.7); }); }
+  // ---- the sequence ----
+  let T0 = 0, raf = 0, frozen = null;
+  function play(){
+    document.getAnimations().forEach(a => a.cancel()); T0 = performance.now(); frozen = null;
+    const last = tiles.find(t => t.x === LAST.x && t.y === LAST.y).el, card = document.getElementById('card');
+    if (reduce){
+      document.getElementById('glow').animate([{opacity:0},{opacity:1, offset:.4},{opacity:.35}], {duration:300, fill:'forwards'});
+      card.animate([{opacity:0},{opacity:1}], {duration:150, delay:300, fill:'forwards'});
+    } else {
+      last.animate([{transform:'scale(.85)'},{transform:'none'}], {duration:340, easing:PLACE});
+      document.getElementById('sweep').animate([{opacity:1, transform:'translateX(-60%)'},{opacity:1, transform:'translateX(60%)'}], {duration:700, delay:150, easing:'cubic-bezier(.4,0,.2,1)', fill:'backwards'})
+        .onfinish = function(){ document.getElementById('sweep').style.opacity = 0; };
+      for (const t of tiles){ const ring = Math.max(Math.abs(t.x - LAST.x), Math.abs(t.y - LAST.y));
+        t.el.animate([{transform:'none'},{transform:'translateY(-3px) scale(1.06)', offset:.4},{transform:'none'}], {duration:320, delay:200 + ring*45, easing:'cubic-bezier(.2,0,0,1)'}); }
+      card.animate([{opacity:0, transform:'translateY(16px)'},{opacity:1, transform:'none'}], {duration:260, delay:700, easing:DECEL, fill:'forwards'});
+      const loop = () => { const t = frozen ?? (performance.now() - T0); drawShards(t); raf = t < 2000 && frozen === null ? requestAnimationFrame(loop) : 0; };
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    }
+    setTimeout(() => { if (frozen === null) document.getElementById('next').focus({preventScroll:true}); }, reduce ? 300 : 960);
+    chord();
+  }
+  document.getElementById('next').addEventListener('click', () => { unlock(); play(); });
+  addEventListener('pointerup', unlock, {once:true});
+  play();
+  window.__qa = { ready:true, replay: play,
+    seek(ms){ frozen = ms; document.getAnimations().forEach(a => { a.pause(); a.currentTime = ms; }); drawShards(ms); },
+    shots:[{name:'t420-sweep', ms:420}, {name:'t760-shards', ms:760}, {name:'t1100-card', ms:1100}, {name:'settled', ms:2400}] };
+})();
+</script>
+</body>
+</html>

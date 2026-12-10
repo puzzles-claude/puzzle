@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 07 · Adaptive score: layers by progress, duck while thinking</title>
+<!--
+  WOW technique W31 + W32 + W33 + W34 (global-exemplars.md):
+  - A pulse clock (76 bpm, 16th = 197 ms) drives a generative score with no loops and no samples.
+  - Layers join as the puzzle progresses: bed (always) -> pulse (any progress) -> bass (>= 1/3) -> sparkle (>= 2/3).
+  - Player input: an immediate soft tick (0 ms latency) PLUS a musical note quantized to the next 16th (<= 197 ms),
+    so feedback is instant and the music stays in time.
+  - Thinking break: after 6 s idle, music ducks -9 dB over ~2 s; the next input restores it in ~0.3 s.
+  - Look-ahead scheduler (25 ms timer, 120 ms horizon) runs only while sound is on and the page is visible.
+  - __qa.renderOffline() renders 8 s of the full mix (all layers) through OfflineAudioContext and reports peak/RMS.
+  - Sound is OFF by default and starts only from the button (a click), per platform rules.
+-->
+<style>
+:root{ --bg:#141b1a; --panel:#1d2726; --ink:#e8efe9; --muted:#9bb0a8; --on:#7ed3a7; --line:#2d3b39; --accent:#f0c05a }
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; display:grid; place-items:center; padding:max(16px,4vw); background:radial-gradient(80% 60% at 50% 0%, #1f2c2a, var(--bg)); color:var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif}
+.wrap{width:min(100%, 520px); display:grid; gap:16px}
+h1{margin:0; font-size:clamp(20px,4.6vw,28px)}
+p{margin:0; color:var(--muted); font-size:15px; line-height:1.45}
+.bar{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+button{min-height:44px; min-width:44px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font-weight:700; font-size:15px; padding:0 18px; cursor:pointer}
+button[aria-pressed=true]{background:var(--ink); color:var(--bg)}
+button:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
+.grid{display:grid; grid-template-columns:repeat(4,1fr) 44px; gap:8px; background:var(--panel); padding:12px; border-radius:16px; border:1px solid var(--line)}
+.cell{aspect-ratio:1; border-radius:12px; border:1px solid var(--line); background:#24302f; min-height:44px; padding:0}
+.cell[aria-pressed=true]{background:var(--on); border-color:var(--on); box-shadow: 0 0 0 2px #0d1514 inset}
+.rowmark{display:grid; place-items:center; color:var(--muted); font-weight:800; font-size:18px}
+.rowmark.done{color:var(--on)}
+.layers{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+.layer{border-radius:12px; padding:10px; background:var(--panel); border:1px solid var(--line); font-size:13px; color:var(--muted)}
+.layer b{display:block; color:var(--ink); font-size:14px; margin-bottom:6px}
+.meter{height:6px; border-radius:3px; background:#2a3634; overflow:hidden}
+.meter i{display:block; height:100%; width:var(--w,0%); background:var(--on); transition: width .4s cubic-bezier(.2,0,0,1)}
+.layer.on{border-color:var(--on)}
+.beat{width:14px; height:14px; border-radius:50%; background:var(--accent); opacity:.25}
+.status{font-variant-numeric:tabular-nums; font-size:14px; color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Score that grows with the solve</h1>
+  <p>Fill whole rows. Each finished row brings in a new layer of the music. Stop to think and the music steps back.</p>
+  <div class="bar"><button id="snd" aria-pressed="false">Sound: off</button><span class="beat" id="beat" aria-hidden="true"></span><span class="status" id="status" aria-live="polite">0 of 4 rows</span></div>
+  <div class="grid" id="grid" role="grid" aria-label="4 by 4 switches"></div>
+  <div class="layers" id="layers"></div>
+  <p style="font-size:13px">POC 07 · 76 bpm · input tick at 0 ms, note on the next 16th · duck −9 dB after 6 s idle</p>
+</main>
+<script>
+(function(){
+  const BPM = 76, S16 = 60 / BPM / 4;               // 0.197 s
+  const PENTA = [0, 2, 4, 7, 9], ROOT = 57;          // A3 major pentatonic
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const LAYERS = [{id:'bed', name:'Bed', at:0}, {id:'pulse', name:'Pulse', at:0.01}, {id:'bass', name:'Bass', at:1/3}, {id:'spark', name:'Sparkle', at:2/3}];
+  // ---------- graph: works with AudioContext and OfflineAudioContext ----------
+  function buildGraph(ctx){
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = .004; comp.release.value = .18;
+    const master = ctx.createGain(); master.gain.value = .8; comp.connect(master); master.connect(ctx.destination);
+    const music = ctx.createGain(); music.gain.value = 1; music.connect(comp);       // ducked while thinking
+    const sfx = ctx.createGain(); sfx.gain.value = 1; sfx.connect(comp);
+    // bed: root + fifth, slow filter breathing
+    const bedF = ctx.createBiquadFilter(); bedF.type = 'lowpass'; bedF.frequency.value = 700; bedF.Q.value = .5;
+    const bedG = ctx.createGain(); bedG.gain.value = 0; bedF.connect(bedG); bedG.connect(music);
+    for (const m of [ROOT - 12, ROOT - 5]){ const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = (m % 2 ? 4 : -4);
+      const g = ctx.createGain(); g.gain.value = .05; o.connect(g); g.connect(bedF); o.start(); }
+    const lfo = ctx.createOscillator(); lfo.frequency.value = .07; const lg = ctx.createGain(); lg.gain.value = 260; lfo.connect(lg); lg.connect(bedF.frequency); lfo.start();
+    const voice = (t, midi, {type = 'triangle', peak = .12, dec = .35, dest = music, partial = 0} = {}) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(mtof(midi) * .99, t); o.frequency.exponentialRampToValueAtTime(mtof(midi), t + .025);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dec);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + dec + .05);
+      if (partial){ const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = mtof(midi) * 4; g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(peak * partial, t + .004); g2.gain.exponentialRampToValueAtTime(.0001, t + dec * .4); o2.connect(g2); g2.connect(dest); o2.start(t); o2.stop(t + dec); } };
+    const deg = d => ROOT + 12 * Math.floor(d / 5) + PENTA[((d % 5) + 5) % 5];
+    // one 16th step of the score at time t, for progress p and a board-derived pattern
+    function step(t, n, p, pattern){
+      bedG.gain.setTargetAtTime(p >= 0 ? .9 : 0, t, .8);
+      const beat = n % 4 === 0, bar1 = n % 16 === 0;
+      if (p >= LAYERS[1].at && beat){ const d = pattern[(n / 4) % pattern.length]; voice(t, deg(5 + d), {peak:.10, dec:.42, partial:.25}); }
+      if (p >= LAYERS[2].at && bar1){ voice(t, ROOT - 12, {type:'sine', peak:.20, dec:1.1}); }
+      if (p >= LAYERS[2].at && n % 16 === 10){ voice(t, ROOT - 5, {type:'sine', peak:.13, dec:.6}); }
+      if (p >= LAYERS[3].at && (n % 4 === 2 || n % 8 === 7)){ const d = pattern[(n * 3) % pattern.length]; voice(t, deg(10 + d), {type:'sine', peak:.05, dec:.25}); }
+    }
+    return { ctx, music, sfx, step, voice, deg };
+  }
+  // ---------- live engine ----------
+  let G = null, nextT = 0, n = 0, timer = 0, on = false, lastInput = performance.now(), ducked = false;
+  const state = Array(16).fill(false);
+  const rowsDone = () => [0,1,2,3].filter(r => state.slice(r*4, r*4+4).every(Boolean)).length;
+  const progress = () => rowsDone() / 4;
+  const pattern = () => [0,1,2,3].map(c => state.filter((v, i) => v && i % 4 === c).length);   // board shape -> melody
+  function schedule(){
+    const ctx = G.ctx; while (nextT < ctx.currentTime + .12){ G.step(nextT, n, progress(), pattern());
+      if (n % 4 === 0){ const delay = Math.max(0, (nextT - ctx.currentTime) * 1000); setTimeout(() => document.getElementById('beat').animate([{opacity:1, transform:'scale(1.25)'},{opacity:.25, transform:'none'}], {duration:300, easing:'cubic-bezier(.2,0,0,1)'}), delay); }
+      nextT += S16; n++; }
+    const idle = performance.now() - lastInput;
+    if (idle > 6000 && !ducked){ ducked = true; G.music.gain.setTargetAtTime(Math.pow(10, -9/20), ctx.currentTime, .7); }
+    if (on && !document.hidden) timer = setTimeout(schedule, 25); }
+  function start(){ if (!G){ G = buildGraph(new AudioContext()); } G.ctx.resume(); nextT = G.ctx.currentTime + .05; on = true; schedule(); }
+  function stop(){ on = false; clearTimeout(timer); if (G) G.ctx.suspend(); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); if (G) G.ctx.suspend(); } else if (on) { G.ctx.resume(); nextT = G.ctx.currentTime + .05; schedule(); } });
+  const snd = document.getElementById('snd');
+  snd.addEventListener('click', () => { const nowOn = snd.getAttribute('aria-pressed') !== 'true'; snd.setAttribute('aria-pressed', nowOn); snd.textContent = 'Sound: ' + (nowOn ? 'on' : 'off'); nowOn ? start() : stop(); });
+  function input(){ lastInput = performance.now(); if (G && on){ if (ducked){ ducked = false; G.music.gain.setTargetAtTime(1, G.ctx.currentTime, .08); } } }
+  // ---------- board ----------
+  const grid = document.getElementById('grid'), cells = [];
+  for (let r = 0; r < 4; r++){ for (let c = 0; c < 4; c++){ const b = document.createElement('button'); b.className = 'cell'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', `Row ${r+1}, switch ${c+1}`); b.dataset.i = r*4 + c; grid.appendChild(b); cells.push(b); }
+    const m = document.createElement('div'); m.className = 'rowmark'; m.id = 'rm' + r; m.textContent = '·'; m.setAttribute('aria-hidden', 'true'); grid.appendChild(m); }
+  const lay = document.getElementById('layers');
+  LAYERS.forEach(L => { const d = document.createElement('div'); d.className = 'layer'; d.id = 'L-' + L.id; d.innerHTML = `<b>${L.name}</b><div class="meter"><i></i></div>`; lay.appendChild(d); });
+  function render(){ const p = progress(); for (let r = 0; r < 4; r++){ const done = state.slice(r*4, r*4+4).every(Boolean); const m = document.getElementById('rm' + r); m.textContent = done ? '✓' : '·'; m.classList.toggle('done', done); }
+    LAYERS.forEach(L => { const el = document.getElementById('L-' + L.id); const live = L.id === 'bed' ? true : p >= L.at; el.classList.toggle('on', live); el.querySelector('i').style.setProperty('--w', live ? '100%' : Math.min(99, p / L.at * 100) + '%'); });
+    document.getElementById('status').textContent = `${rowsDone()} of 4 rows`; }
+  grid.addEventListener('click', e => { const b = e.target.closest('.cell'); if (!b) return; input(); const i = +b.dataset.i; state[i] = !state[i]; b.setAttribute('aria-pressed', state[i]);
+    if (G && on){ const ctx = G.ctx, t = ctx.currentTime;
+      G.voice(t, 93, {type:'sine', peak:.04, dec:.03, dest:G.sfx});                                           // instant tick
+      const q = Math.ceil((t - (nextT - n * S16)) / S16) * S16 + (nextT - n * S16);                         // next 16th on the grid
+      G.voice(Math.max(t + .01, q), G.deg(5 + (i % 4) + (state[i] ? 2 : 0)), {peak:.11, dec:.3, dest:G.sfx, partial:.3}); }
+    render(); });
+  render();
+  // ---------- QA: offline render of the full mix ----------
+  async function renderOffline(seconds = 8){
+    const sr = 44100, oc = new OfflineAudioContext(2, sr * seconds, sr), g = buildGraph(oc);
+    const pat = [2, 1, 3, 2]; for (let k = 0, t = .05; t < seconds - .3; k++, t += S16){ g.step(t, k, 1, pat); if (k % 3 === 0) g.voice(t, g.deg(5 + (k % 5)), {peak:.11, dec:.3, dest:g.sfx, partial:.3}); }
+    const buf = await oc.startRendering(); let peak = 0, sum = 0, N = 0, clip = 0;
+    for (let ch = 0; ch < buf.numberOfChannels; ch++){ const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++){ const a = Math.abs(d[i]); if (a > peak) peak = a; if (a >= 1) clip++; sum += d[i]*d[i]; N++; } }
+    return { seconds, peakDbfs: +(20*Math.log10(peak)).toFixed(1), rmsDbfs: +(10*Math.log10(sum/N)).toFixed(1), clippedSamples: clip }; }
+  window.__qa = { ready:true, renderOffline,
+    set(cellsOn){ cellsOn.forEach(i => { state[i] = true; cells[i].setAttribute('aria-pressed', 'true'); }); render(); },
+    seek(){}, shots:[{name:'half', ms:0, before:'__qa.set([0,1,2,3,4,5,6,7,9,14])'}], metrics: () => renderOffline(8) };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 06 · One light, three times of day</title>
+<!--
+  WOW technique W27 + W28 + W29 + W30 (global-exemplars.md):
+  - Every colour of the scene is derived from ONE parameter, sun elevation e in [0,1] (night -> noon):
+    sky top/bottom, key-light tint, shadow length/opacity/direction, ambient, and how much the pieces emit.
+  - One light direction for the whole scene (upper left). Contact shadow = 2 layers: a tight dark "AO" line
+    (0 1px 0) + a soft cast shadow whose length grows as the sun drops.
+  - Reflective materials darken at night; emissive pieces (lanterns) light up. Night is re-solved, not inverted.
+  - Grain lives on the plinth only (SVG feTurbulence, 5% alpha), never behind a glyph.
+  - Static: no motion needed. The slider retunes the whole scene in one style write (no per-element JS).
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#111a1f; color:#e9eef0; padding:max(16px,3vw)}
+h1{margin:0 0 6px; font-size:clamp(20px,4vw,28px)}
+p{margin:0; color:#a9b7bd; font-size:15px; line-height:1.45}
+.row{display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-top:16px}
+.scene{max-width:560px; border-radius:20px; overflow:hidden; position:relative; padding:18px 18px 22px;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bot)); color: var(--label)}
+.scene h2{margin:0 0 12px; font-size:14px; letter-spacing:.14em; text-transform:uppercase; font-weight:800}
+.sun{position:absolute; width:46px; height:46px; border-radius:50%; right:22px; top: var(--sun-y);
+  background: var(--sun-col); box-shadow: 0 0 40px 10px var(--sun-glow)}
+.plinth{position:relative; padding:12px; border-radius:16px; background: var(--plinth);
+  box-shadow: 0 1px 0 var(--hi) inset, 0 -3px 0 rgba(0,0,0,.25) inset, var(--cast-x) var(--cast-y) var(--cast-blur) rgba(0,0,0,var(--cast-a));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E")}
+.board{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:8px; border-radius:10px; background: var(--board)}
+.t{aspect-ratio:1; border-radius:10px; background: var(--tile); position:relative; display:grid; place-items:center;
+  /* contact shadow: tight AO line + soft cast in the light direction */
+  box-shadow: 0 1px 0 var(--hi) inset, 0 1px 0 rgba(0,0,0,var(--ao)), var(--sx) var(--sy) var(--sb) rgba(0,0,0,var(--sa))}
+.t i{width:42%; height:42%; border-radius:50%; background: var(--lamp); box-shadow: 0 0 0 2px var(--lamp-rim), 0 0 var(--glow) calc(var(--glow) / 3) var(--lamp-glow)}
+.t.off i{background: transparent; box-shadow: 0 0 0 2px var(--lamp-rim)}
+.t.blk i{border-radius:3px; transform:rotate(45deg); width:34%; height:34%}
+.cap{margin-top:12px; font-size:13px; opacity:.9}
+.ctl{display:flex; gap:12px; align-items:center; margin-top:18px; flex-wrap:wrap}
+input[type=range]{width:min(420px, 100%); height:44px; accent-color:#f0b04a}
+</style>
+</head>
+<body>
+<h1>One parameter lights the whole scene</h1>
+<p>Sun elevation drives sky, key light, shadow length, ambient and lantern emission. Below: the same board at three elevations.</p>
+<div class="row" id="row"></div>
+<div class="ctl"><label for="e">Live sun elevation</label><input id="e" type="range" min="0" max="100" value="62" aria-describedby="ev"><output id="ev">0.62</output></div>
+<script>
+(function(){
+  // --- tiny colour helpers in OKLab (perceptual mixing; no library) ---
+  const srgb2lin = c => c <= .04045 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4), lin2srgb = c => c <= .0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - .055;
+  const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255);
+  function toLab(h){ const [r,g,b] = hex2rgb(h).map(srgb2lin);
+    const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b), m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b), s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b);
+    return [.2104542553*l + .7936177850*m - .0040720468*s, 1.9779984951*l - 2.4285922050*m + .4505937099*s, .0259040371*l + .7827717662*m - .8086757660*s]; }
+  function fromLab([L,a,b]){ const l = Math.pow(L + .3963377774*a + .2158037573*b, 3), m = Math.pow(L - .1055613458*a - .0638541728*b, 3), s = Math.pow(L - .0894841775*a - 1.2914855480*b, 3);
+    const rgb = [4.0767416621*l - 3.3077115913*m + .2309699292*s, -1.2684380046*l + 2.6097574011*m - .3413193965*s, -.0041960863*l - .7034186147*m + 1.7076147010*s];
+    return '#' + rgb.map(c => Math.round(Math.max(0, Math.min(1, lin2srgb(c)))*255).toString(16).padStart(2,'0')).join(''); }
+  // piecewise mix through keyframes at e = 0 (night), .3 (dusk), 1 (noon)
+  const KEYS = [0, .3, .6, 1]; // four hand-tuned keys: with only three (night, dusk, noon) the e = .6 state went muddy
+  function ramp(cols, e){ let i = 0; while (i < KEYS.length - 2 && e > KEYS[i+1]) i++; const t = (e - KEYS[i]) / (KEYS[i+1] - KEYS[i]); const A = toLab(cols[i]), B = toLab(cols[i+1]); return fromLab(A.map((v,k) => v + (B[k]-v)*t)); }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // A ramp that looks right at its keyframes can collapse in between (measured: rim/tile 2.0:1 at e = .3, lamp/tile 1.23:1 at e = .5).
+  // Fix: key the rim to the SURFACE it sits on, not to the time of day: pick the darker or lighter rim, whichever contrasts more.
+  let NAIVE = /naive/.test(location.search);
+  const lumH = h => { const [r,g,b] = hex2rgb(h).map(srgb2lin); return .2126*r + .7152*g + .0722*b; }, crH = (a, b) => { const [x,y] = [lumH(a), lumH(b)].sort((p,q) => q-p); return (x+.05)/(y+.05); };
+  const rimFor = tile => crH('#10222a', tile) >= crH('#fff1cc', tile) ? '#10222a' : '#fff1cc';
+  function theme(e){
+    const emit = Math.max(0, 1 - e / .38);          // lanterns emit below e = .38
+    const shadowLen = lerp(14, 3, e);               // low sun = long shadows
+    return {
+      '--sky-top': ramp(['#0b1630', '#3b3a6b', '#4f93cf', '#7cc4e8'], e), '--sky-bot': ramp(['#1d2a44', '#e7906a', '#f4d6a8', '#d9eef5'], e),
+      '--sun-col': ramp(['#cfd8e6', '#ffb36b', '#ffe09a', '#fff4c9'], e), '--sun-glow': ramp(['#9fb3d955', '#ff9a5c88', '#ffd07a77', '#fff2b066'], e), '--sun-y': (lerp(120, 14, e)) + 'px',
+      '--label': e < .45 ? '#eef2f6' : '#14262d',
+      '--plinth': ramp(['#26303d', '#6e5a58', '#9fb2b0', '#b9c7c4'], e), '--hi': `rgba(255,255,255,${lerp(.06, .45, e).toFixed(2)})`,
+      '--board': ramp(['#1b232d', '#4f4148', '#dfe6e2', '#e9efe9'], e), '--tile': ramp(['#2f3a47', '#8a6f6a', '#f6f4ee', '#f7faf6'], e),
+      '--lamp': ramp(['#ffd36b', '#ffc46b', '#2f6676', '#2a5d6c'], e), '--lamp-rim': NAIVE ? ramp(['#ffe7a6', '#6a3b2f', '#4a3a30', '#173b45'], e) : rimFor(ramp(['#2f3a47', '#8a6f6a', '#f6f4ee', '#f7faf6'], e)),
+      '--lamp-glow': `rgba(255,196,90,${(0.85*emit).toFixed(2)})`, '--glow': (22*emit).toFixed(1) + 'px',
+      '--ao': lerp(.5, .28, e).toFixed(2), '--sx': (shadowLen*.55).toFixed(1) + 'px', '--sy': (shadowLen*.85).toFixed(1) + 'px', '--sb': (lerp(6, 4, e)).toFixed(1) + 'px', '--sa': lerp(.55, .22, e).toFixed(2),
+      '--cast-x': (shadowLen*1.1).toFixed(1) + 'px', '--cast-y': (shadowLen*1.6).toFixed(1) + 'px', '--cast-blur': (lerp(26, 18, e)).toFixed(0) + 'px', '--cast-a': lerp(.55, .25, e).toFixed(2) };
+  }
+  const PATTERN = [1,0,1,1, 0,1,2,0, 1,2,0,1, 0,1,1,2];
+  function scene(name, e){ const s = document.createElement('section'); s.className = 'scene'; s.setAttribute('aria-label', name + ' lighting');
+    s.innerHTML = `<div class="sun"></div><h2>${name}</h2><div class="plinth"><div class="board">${PATTERN.map(k => `<div class="t ${k === 0 ? 'off' : k === 2 ? 'blk' : ''}"><i></i></div>`).join('')}</div></div><div class="cap">e = ${e.toFixed(2)}</div>`;
+    const th = theme(e); for (const k in th) s.style.setProperty(k, th[k]); return s; }
+  const row = document.getElementById('row');
+  [['Noon', 1], ['Dusk', .3], ['Night', 0]].forEach(([n, e]) => row.appendChild(scene(n, e)));
+  const live = scene('Live', .62); live.style.marginTop = '16px'; document.body.appendChild(live);
+  const r = document.getElementById('e'), out = document.getElementById('ev');
+  r.addEventListener('input', () => { const e = r.value / 100; out.textContent = e.toFixed(2); const th = theme(e); for (const k in th) live.style.setProperty(k, th[k]); live.querySelector('.cap').textContent = 'e = ' + e.toFixed(2); });
+  // contrast audit of lantern glyph vs tile at each scene (WCAG 2 relative luminance)
+  const lum = h => { const [r,g,b] = hex2rgb(h).map(srgb2lin); return .2126*r + .7152*g + .0722*b; }, cr = (a, b) => { const [x,y] = [lum(a), lum(b)].sort((p,q) => q-p); return (x+.05)/(y+.05); };
+  window.__qa = { ready:true, seek(){}, shots:[{name:'scenes', ms:0}],
+    metrics(){ const scan = naive => { const was = NAIVE; NAIVE = naive; let worst = 99, at = 0; for (let i = 0; i <= 100; i++){ const t = theme(i/100); const c = Math.max(cr(t['--lamp'], t['--tile']), cr(t['--lamp-rim'], t['--tile'])); if (c < worst){ worst = c; at = i/100; } } NAIVE = was; return { worstIdentifyingContrast: +worst.toFixed(2), atE: at }; };
+      return { naive: scan(true), surfaceKeyedRim: scan(false) }; } };
+})();
+</script>
+</body>
+</html>

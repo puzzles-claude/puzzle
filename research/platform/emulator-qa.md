@@ -840,6 +840,11 @@ Estimate: total ≈ 0.4 s × tiers + (page ready time + 0.35 s) × combinations 
 11. **Only a plain `#name` hash reaches the frame.** `#key=value` arrives empty, and there is no query string.
 12. **The viewer title shows the folder name.** Use `--title` for clean screenshots.
 13. **WebGL is off** (`confinement.webgl: false`). A WebGL page shows a blank canvas or an error here, and can still be fine in production [docs: skill].
+14. **Click dead zone at the bottom (and right edge) of the viewport.** The emulator's browser window is 1200×800. After a page loads, clicks below about y ≈ 650 (and near the right edge) never reach the frame, at every viewport width, yet Playwright reports the click as successful. Seen independently by three agents (remix-architecture, craft/deep-time, craft/brightloom). Fixes, either one:
+   - enlarge the browser window before clicking: `const s = await page.context().newCDPSession(page); const {windowId} = await s.send('Browser.getWindowForTarget'); await s.send('Browser.setWindowBounds', {windowId, bounds: {width: 1400, height: 1100}});` [obs: craft/brightloom.md];
+   - or run click steps at a viewport height of 640, or resize the viewport by 1 px and back after load [obs: craft/deep-time.md].
+   Either way, **verify every click's effect from the page's own state** (`__qa`, `data-state`, a DOM change), never from the click call's success. Phone layouts with bottom toolbars are the most exposed.
+15. **Multi-file pages do not start for `--viewer anon`.** A single `index.html` starts; the same page plus only `thumb.png` fails with 403 "Couldn't load this Artifact." The emulator's code does this on purpose (tokenless access only for single-file artifacts). A public gallery example (Brightloom) is multi-file, so production may differ: a signed-out human test is still owed (section 13). Until it passes, ship single-file [obs: craft/brightloom.md, remix-architecture.md F-packaging].
 
 ---
 

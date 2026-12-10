@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POC 02 · Tactile press states per material</title>
+<!--
+  WOW technique W08 + W09 + W10 (global-exemplars.md):
+  - Press on pointerdown (not click): the key travels 3 px and its edge shadow collapses 4 px -> 1 px in 60 ms.
+  - Release on pointerup with a material-specific spring: paper squashes (sx*sy = 1), ceramic and wood are rigid
+    and only overshoot in translate. Cancel if the pointer slides > 10 px off the key (no accidental commits).
+  - Each material has its own synthesized sound (no samples): paper = filtered noise "tuk", ceramic = two inharmonic
+    sine partials "tink", wood = band-passed noise + low thump "tok". Audio unlocks on the first pointerup.
+  - The state sheet shows rest / pressed / selected / disabled side by side so a critic can score them from a still.
+  - Reduced motion: depth change stays (it is information), spring overshoot and squash are removed.
+-->
+<style>
+:root{
+  --bg:#dfe4dc; --bg2:#cdd4ca; --ink:#1f2a24; --muted:#56635a; --accent:#c2412d;
+  --paper:#f7f4ee; --paper-edge:#c9c1b2; --cer:#3f7fa0; --cer-edge:#24536b; --wood:#b07a46; --wood-edge:#6e4524;
+}
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink);
+  background: linear-gradient(160deg, var(--bg), var(--bg2)); padding: max(16px, 4vw); display:grid; place-items:center}
+.wrap{width:min(100%, 760px); display:grid; gap:22px}
+h1{margin:0; font-size:clamp(20px,4vw,28px); letter-spacing:-.01em}
+p{margin:0; color:var(--muted); font-size:15px; line-height:1.45}
+.sheet{display:grid; grid-template-columns: 84px repeat(4, minmax(64px, 1fr)); gap:14px 12px; align-items:center;
+  background: rgba(255,255,255,.35); border-radius:18px; padding:16px; box-shadow: 0 1px 0 rgba(255,255,255,.6) inset}
+.sheet .h{font-size:13px; color:var(--muted); text-align:center; font-weight:600; letter-spacing:.04em; text-transform:uppercase}
+.sheet .m{font-size:14px; font-weight:700}
+.cell{display:grid; place-items:center; height:76px}
+.key{ --d:0px; --edge:4px; width:60px; height:60px; border:0; padding:0; cursor:pointer; position:relative;
+  transform: translateY(var(--d)); transition: transform 60ms cubic-bezier(.2,0,0,1), box-shadow 60ms cubic-bezier(.2,0,0,1);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.key .glyph{position:absolute; inset:0; display:grid; place-items:center; pointer-events:none}
+.key .glyph i{width:16px; height:16px; border-radius:50%; background:currentColor; opacity:.85}
+/* PAPER: matte, soft corners, squashes */
+.paper{ background:var(--paper); color:#5a4f40; border-radius:7px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 calc(var(--edge)) 0 var(--paper-edge), 0 calc(var(--edge) + 5px) 8px -5px rgba(0,0,0,.35); }
+/* CERAMIC: glossy, rigid */
+.ceramic{ background: radial-gradient(70% 60% at 30% 25%, #6fa8c6 0%, var(--cer) 55%, #2f6a88 100%); color:#e9f3f8; border-radius:16px;
+  box-shadow: 0 2px 0 rgba(255,255,255,.35) inset, 0 -3px 0 rgba(0,0,0,.18) inset, 0 var(--edge) 0 var(--cer-edge), 0 calc(var(--edge) + 6px) 10px -6px rgba(0,0,0,.45); }
+.ceramic::before{content:""; position:absolute; inset:8px 30px 32px 10px; border-radius:50%; background: radial-gradient(closest-side, rgba(255,255,255,.7), rgba(255,255,255,0))}
+/* WOOD: warm, rigid, grain only on the side band (no pattern behind any glyph) */
+.wood{ background: linear-gradient(180deg, #c48d57, var(--wood)); color:#3b220f; border-radius:9px;
+  box-shadow: 0 1px 0 rgba(255,235,200,.45) inset, 0 var(--edge) 0 var(--wood-edge), 0 calc(var(--edge) + 5px) 8px -5px rgba(0,0,0,.4); }
+/* STATES */
+.key.is-down, .key.s-pressed{ --d:3px; --edge:1px }
+.paper.is-down, .paper.s-pressed{ background:#efe9df }
+.ceramic.is-down, .ceramic.s-pressed{ filter:none; background: radial-gradient(70% 60% at 30% 25%, #5f97b4 0%, #3a7594 55%, #2b6280 100%) }
+.wood.is-down, .wood.s-pressed{ background: linear-gradient(180deg, #b5814e, #a06d3c) }
+.key.s-selected{ --d:-2px; --edge:6px; outline:3px solid var(--accent); outline-offset:3px }
+.key.s-disabled, .key:disabled{ --edge:1px; cursor:not-allowed; opacity:.55; filter:saturate(.3) }
+.key:focus-visible{ outline:3px solid var(--ink); outline-offset:3px }
+.live{display:flex; gap:22px; flex-wrap:wrap; align-items:center}
+.live .key{width:72px; height:72px}
+.live label{font-size:14px; color:var(--muted); display:grid; gap:8px; justify-items:center}
+.tag{font-size:13px; color:var(--muted)}
+@media (max-width:520px){ .sheet{grid-template-columns: 64px repeat(4, 1fr); padding:12px; gap:10px 6px} .key{width:48px; height:48px} .cell{height:64px} .sheet .h{font-size:11px} }
+@media (prefers-reduced-motion: reduce){ .key{transition:none} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Three materials, four states</h1>
+  <p>Press happens on pointer-down and travels 3 px; release springs back by material. Every state reads without colour: depth, edge thickness, ring.</p>
+  <div class="sheet" id="sheet" aria-label="State sheet">
+    <div></div><div class="h">Rest</div><div class="h">Pressed</div><div class="h">Selected</div><div class="h">Disabled</div>
+  </div>
+  <div class="live" id="live"></div>
+  <p class="tag">POC 02 · tap a live key: it sounds like its material (sound unlocks on first tap)</p>
+</main>
+<script>
+(function(){
+  const MATS = [
+    { id:'paper', name:'Paper', zeta:.42, ms:380, squash:.06 },
+    { id:'ceramic', name:'Ceramic', zeta:.5, ms:300, squash:0 },
+    { id:'wood', name:'Wood', zeta:.62, ms:320, squash:0 }];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sheet = document.getElementById('sheet'), live = document.getElementById('live');
+  const mk = (m, cls, label, dis) => { const b = document.createElement('button'); b.className = `key ${m.id} ${cls}`;
+    b.innerHTML = '<span class="glyph"><i></i></span>'; b.setAttribute('aria-label', label); if (dis) b.disabled = true; return b; };
+  for (const m of MATS){
+    const h = document.createElement('div'); h.className = 'm'; h.textContent = m.name; sheet.appendChild(h);
+    for (const [cls, st] of [['', 'rest'], ['s-pressed', 'pressed'], ['s-selected', 'selected'], ['s-disabled', 'disabled']]){
+      const c = document.createElement('div'); c.className = 'cell'; const k = mk(m, cls, `${m.name} key, ${st}`, st === 'disabled');
+      k.tabIndex = -1; k.setAttribute('aria-hidden', 'true'); c.appendChild(k); sheet.appendChild(c); }
+    const l = document.createElement('label'); const k = mk(m, '', `${m.name} key`); k.dataset.mat = m.id; l.appendChild(k);
+    l.appendChild(document.createTextNode(m.name)); live.appendChild(l);
+  }
+  function springKF(zeta, ms, from, squash, n = 30){
+    const T = ms/1000, w = -Math.log(0.003)/(zeta*T), wd = w*Math.sqrt(1-zeta*zeta), kf = [];
+    for (let i = 0; i <= n; i++){ const t = T*i/n;
+      const y = 1 - Math.exp(-zeta*w*t)*(Math.cos(wd*t) + (zeta*w/wd)*Math.sin(wd*t)); // 0 -> 1
+      const d = from * (1 - y); const v = (y - 1); // v > 0 while overshooting
+      const sy = 1 - squash * Math.max(-1, Math.min(1, v * 4)), sx = 1 / sy; // volume preserved
+      kf.push({ transform: `translateY(${d.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`, offset: i/n }); }
+    kf[n].transform = 'none'; return kf;
+  }
+  // --- Sound: one context, created on first gesture, material voices ---
+  let ctx = null, out = null;
+  function unlock(){ if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createDynamicsCompressor(); out.threshold.value = -18; out.ratio.value = 6;
+      const g = ctx.createGain(); g.gain.value = 0.7; out.connect(g); g.connect(ctx.destination); } catch(e){ ctx = null; } }
+  function noiseBuf(){ const b = ctx.createBuffer(1, ctx.sampleRate * .2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; return b; }
+  function env(g, t, a, peak, dec){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+  const VOICE = {
+    paper(t){ const s = ctx.createBufferSource(); s.buffer = noiseBuf(); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 * (0.9 + Math.random()*.2); f.Q.value = 0.9;
+      const g = ctx.createGain(); env(g, t, .003, .5, .04); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + .08); },
+    ceramic(t){ for (const [fr, pk, dec] of [[2210, .22, .11], [3480, .12, .07], [5230, .05, .04]]){ const o = ctx.createOscillator(); o.frequency.value = fr * (0.985 + Math.random()*.03);
+      const g = ctx.createGain(); env(g, t, .002, pk, dec); o.connect(g); g.connect(out); o.start(t); o.stop(t + dec + .02); } },
+    wood(t){ const s = ctx.createBufferSource(); s.buffer = noiseBuf(); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 760; f.Q.value = 3;
+      const g = ctx.createGain(); env(g, t, .002, .55, .05); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + .09);
+      const o = ctx.createOscillator(); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(120, t + .06);
+      const g2 = ctx.createGain(); env(g2, t, .003, .35, .07); o.connect(g2); g2.connect(out); o.start(t); o.stop(t + .1); } };
+  // --- Live keys ---
+  let down = null, start = null;
+  live.addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (!k) return;
+    down = k; start = [e.clientX, e.clientY]; k.classList.add('is-down'); k.setPointerCapture(e.pointerId);
+    if (ctx) VOICE[k.dataset.mat](ctx.currentTime); });
+  live.addEventListener('pointermove', e => { if (!down) return; if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) { down.classList.remove('is-down'); down = null; } });
+  const release = e => { unlock(); if (!down) return; const k = down; down = null; k.classList.remove('is-down');
+    const m = MATS.find(x => x.id === k.dataset.mat);
+    if (!reduce) k.animate(springKF(m.zeta, m.ms, 3, m.squash), { duration: m.ms, easing: 'linear' }); };
+  live.addEventListener('pointerup', release); live.addEventListener('pointercancel', () => { if (down) down.classList.remove('is-down'); down = null; });
+  live.addEventListener('keydown', e => { const k = e.target.closest('.key'); if (!k || (e.key !== ' ' && e.key !== 'Enter') || e.repeat) return; unlock(); k.classList.add('is-down'); if (ctx) VOICE[k.dataset.mat](ctx.currentTime); });
+  live.addEventListener('keyup', e => { const k = e.target.closest('.key'); if (!k) return; k.classList.remove('is-down'); });
+  window.__qa = { ready: true, seek(){}, shots: [{ name: 'states', ms: 0 }],
+    metrics(){ return { springs: MATS.map(m => ({ id: m.id, kfOvershootPx: Math.min(...springKF(m.zeta, m.ms, 3, m.squash).map(k => parseFloat(k.transform.split('(')[1]) || 0)).toFixed(2) })) }; } };
+})();
+</script>
+</body>
+</html>
