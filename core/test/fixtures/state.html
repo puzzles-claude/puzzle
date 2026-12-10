@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PZ.state fixture</title>
+<style>
+  /* Test fixture for core/test/state.browser.js: a 4x4 lamp board wired like API.md §2.4 (history, store, boot, prefs). */
+  :root { color-scheme: light dark; --bg: #f6f4ee; --ink: #1b1b1f; --muted: #4a4a52; --edge: #1f5fbf; --on: #1f5fbf; --on-ink: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg: #16181d; --ink: #ecebe6; --muted: #b9b8b2; --edge: #8fb8ff; --on: #8fb8ff; --on-ink: #10131a; } }
+  :root[data-theme=dark] { color-scheme: dark; --bg: #16181d; --ink: #ecebe6; --muted: #b9b8b2; --edge: #8fb8ff; --on: #8fb8ff; --on-ink: #10131a; }
+  :root[data-theme=light] { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 1.25rem; margin: 0 0 8px; }
+  button, select, input { font: inherit; color: var(--ink); background: transparent; border: 2px solid var(--edge); border-radius: 8px; }
+  button { min-width: 44px; min-height: 44px; padding: 0 12px; touch-action: manipulation; cursor: pointer; }
+  button[aria-disabled=true] { opacity: .6; cursor: default; }
+  select, input { min-height: 44px; padding: 0 8px; max-width: 100%; }
+  :focus-visible { outline: 3px solid var(--edge); outline-offset: 2px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+  #board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: min(100%, 320px); touch-action: pinch-zoom; user-select: none; }
+  #board button { aspect-ratio: 1; min-width: 0; padding: 0; font-weight: 700; }
+  #board button[aria-pressed=true] { background: var(--on); color: var(--on-ink); }
+  #save { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 8px; font-size: .9rem; }
+  label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+  input[type=checkbox] { width: 44px; height: 44px; min-height: 44px; margin: 0; }
+  #code { width: 100%; font-family: ui-monospace, monospace; font-size: .8rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lamp board</h1>
+  <p id="moves">Moves: 0</p>
+  <div id="board" role="group" aria-label="Lamp board, 4 by 4"></div>
+  <div class="bar" role="toolbar" aria-label="Moves">
+    <button type="button" id="undo">Undo</button>
+    <button type="button" id="redo">Redo</button>
+    <button type="button" id="restart">Restart</button>
+    <button type="button" id="fresh">New board</button>
+  </div>
+  <p id="save" role="status">Checking where progress can be kept…</p>
+  <div class="bar">
+    <label><input type="checkbox" id="sound"> Sound</label>
+    <label for="motion">Motion</label>
+    <select id="motion"><option value="auto">Auto</option><option value="reduce">Reduce</option><option value="full">Full</option></select>
+  </div>
+  <div class="bar">
+    <button type="button" id="export">Show transfer code</button>
+    <button type="button" id="import">Load transfer code</button>
+  </div>
+  <label for="code" class="sr">Transfer code</label>
+  <input id="code" autocomplete="off" spellcheck="false">
+</main>
+<div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+<script id="pz-core" src="../../src/state.js"></script>
+<script id="engine">
+  /* pure rules: toggle flips one lamp; paint sets one lamp to a value (a drag paints many) */
+  var Engine = {
+    size: 4,
+    start: function () { return { cells: Array(16).fill(0) }; },
+    apply: function (s, a) {
+      if (!a || !(a.i >= 0 && a.i < 16)) return null;
+      var v = a.type === 'toggle' ? 1 - s.cells[a.i] : a.type === 'paint' ? a.v : -1;
+      if (v !== 0 && v !== 1) return null;
+      if (s.cells[a.i] === v) return s;
+      var cells = s.cells.slice(); cells[a.i] = v; return { cells: cells };
+    },
+  };
+</script>
+<script id="game">
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var board = $('board'), live = $('live');
+    var fx = window.__fx = { starts: [], events: [], pointercancel: 0 };
+    var store = PZ.state.store({ app: 'state-fixture', version: 2, account: !!(window.claude && window.claude.use),
+      migrations: { 1: function (d) { return { moves: d.log || [], redo: [] }; } } });
+    var prefs = PZ.state.prefs('state-fixture');
+    var hist = null, cursor = 0;
+    fx.store = store; fx.prefs = prefs; fx.hist = function () { return hist; };
+    var cellsEl = [];
+    for (var i = 0; i < 16; i++) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.dataset.i = String(i); b.tabIndex = i === 0 ? 0 : -1;
+      board.appendChild(b); cellsEl.push(b);
+    }
+    function say(msg) { live.textContent = live.textContent === msg ? msg + ' ' : msg; }
+    function render() {
+      var s = hist.state;
+      cellsEl.forEach(function (el, i) {
+        el.setAttribute('aria-pressed', String(!!s.cells[i]));
+        el.setAttribute('aria-label', (s.cells[i] ? 'on' : 'off') + ', row ' + (Math.floor(i / 4) + 1) + ', column ' + (i % 4 + 1));
+        el.textContent = s.cells[i] ? '●' : '';
+      });
+      $('moves').textContent = 'Moves: ' + hist.moves;
+      $('undo').setAttribute('aria-disabled', String(!hist.canUndo));
+      $('redo').setAttribute('aria-disabled', String(!hist.canRedo));
+    }
+    var snapshot = function () { return { moves: hist.log(), redo: hist.redoLog() }; };
+    function onChange(state, why) {
+      render();
+      if (why !== 'stroke') store.save(snapshot());
+      if (why === 'undo' || why === 'redo') say(why === 'undo' ? 'Undone' : 'Redone');
+    }
+    function start(saved, source) {
+      hist = PZ.state.history(Engine.apply, Engine.start(), { freeze: true });
+      if (saved) hist.replay(saved.moves, saved.redo);
+      hist.subscribe(onChange);
+      fx.starts.push(source);
+      render();
+    }
+    store.subscribe(function (ev, p) {
+      fx.events.push(ev === 'remote' ? { ev: ev, source: p.source } : { ev: ev, mode: p.mode, reason: p.reason });
+      if (ev === 'status') $('save').textContent = store.text();
+    });
+    // Pointer: one board listener, explicit capture, maths hit-testing (never per-cell pointerenter).
+    var paint = null;
+    function cellAt(e) {
+      var r = board.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * 4), row = Math.floor((e.clientY - r.top) / r.height * 4);
+      return c >= 0 && c < 4 && row >= 0 && row < 4 ? row * 4 + c : -1;
+    }
+    board.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      var i = cellAt(e); if (i < 0) return;
+      board.setPointerCapture(e.pointerId);
+      paint = { v: 1 - hist.state.cells[i], last: i };
+      hist.beginStroke(); hist.dispatch({ type: 'paint', i: i, v: paint.v });
+    });
+    board.addEventListener('pointermove', function (e) {
+      if (!paint) return;
+      var i = cellAt(e); if (i < 0 || i === paint.last) return;
+      paint.last = i; hist.dispatch({ type: 'paint', i: i, v: paint.v });
+    });
+    board.addEventListener('pointerup', function () { if (paint) { paint = null; hist.endStroke(); } });
+    board.addEventListener('pointercancel', function () { fx.pointercancel++; if (paint) { paint = null; hist.cancelStroke(); } });
+    board.addEventListener('click', function (e) { // keyboard and assistive-technology activation (detail 0)
+      var i = e.target.dataset && e.target.dataset.i;
+      if (e.detail === 0 && i != null) hist.dispatch({ type: 'toggle', i: +i });
+    });
+    board.addEventListener('keydown', function (e) {
+      var d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
+      if (d == null) return;
+      e.preventDefault();
+      var n = cursor + d;
+      if (n < 0 || n > 15 || (Math.abs(d) === 1 && Math.floor(n / 4) !== Math.floor(cursor / 4))) return;
+      cellsEl[cursor].tabIndex = -1; cursor = n; cellsEl[n].tabIndex = 0; cellsEl[n].focus();
+    });
+    document.addEventListener('keydown', function (e) {
+      var k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); hist.undo(); }
+      else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); hist.redo(); }
+    });
+    $('undo').addEventListener('click', function () { hist.undo(); });
+    $('redo').addEventListener('click', function () { hist.redo(); });
+    $('restart').addEventListener('click', function () { hist.restart(); });
+    $('fresh').addEventListener('click', function () { store.clear().then(function () { start(null, 'reset'); }); });
+    $('export').addEventListener('click', function () {
+      $('code').value = PZ.state.exportCode(snapshot(), { app: 'state-fixture', version: 2 });
+      $('code').select(); say('Transfer code ready');
+    });
+    $('import').addEventListener('click', function () {
+      var r = PZ.state.importCode($('code').value, { app: 'state-fixture', version: 2 });
+      if (!r.ok) return say("That code didn't work (" + r.reason + ')');
+      start(r.data, 'code'); store.save(snapshot()); say('Progress loaded');
+    });
+    var sound = $('sound'), motion = $('motion');
+    function showPrefs() { sound.checked = prefs.get('sound'); motion.value = prefs.get('motion'); }
+    sound.addEventListener('change', function () { prefs.set('sound', sound.checked); });
+    motion.addEventListener('change', function () { prefs.set('motion', motion.value); });
+    prefs.subscribe(showPrefs);
+    showPrefs();
+    fx.boot = PZ.state.boot({ store: store, start: start, snapshot: snapshot, connect: true });
+    $('save').textContent = store.text();
+    document.documentElement.setAttribute('data-ready', '1');
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PZ.theme fixture</title>
+<!-- Test fixture for core/src/theme.js (core/test/theme.browser.js). Shows every text pair the audit guarantees, so
+     axe's colour-contrast rule checks the real rendered colours, plus a canvas drawn with PZ.theme.color(). -->
+<style>
+  body { margin: 0; background: var(--pz-bg, Canvas); color: var(--pz-ink, CanvasText); font: 16px/1.4 var(--pz-font, system-ui); }
+  main { padding: var(--pz-gutter, 16px); max-width: 60rem; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 12px; }
+  h2 { font-size: 1rem; margin: 16px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { min-width: var(--pz-target, 44px); min-height: var(--pz-target, 44px); padding: 0 14px; font: inherit;
+    border: var(--pz-stroke, 2px) solid var(--pz-edge, GrayText); border-radius: var(--pz-radius-sm, 8px);
+    background: var(--pz-primary, ButtonFace); color: var(--pz-on-primary, ButtonText);
+    transition: background-color var(--pz-dur, 180ms) var(--pz-ease, ease); touch-action: manipulation; }
+  button[aria-pressed="true"] { background: var(--pz-accent-text, Highlight); color: var(--pz-bg, Canvas); }
+  button:focus-visible { outline: var(--pz-focus-w, 3px) solid var(--pz-focus, Highlight); outline-offset: 2px; }
+  .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 6px; }
+  .pair { padding: 6px 8px; border-radius: var(--pz-radius-sm, 8px); font-size: 0.9rem; overflow-wrap: anywhere; }
+  canvas { display: block; width: 120px; height: 60px; margin-top: 8px; border: 1px solid var(--pz-edge, GrayText); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Theme tokens</h1>
+  <div class="row" role="group" aria-label="Display settings">
+    <button type="button" id="contrast" aria-pressed="false">High contrast colours</button>
+    <button type="button" id="motion" aria-pressed="false">Reduce motion</button>
+  </div>
+  <p id="status" role="status"></p>
+  <h2>Text pairs</h2>
+  <div class="pairs" id="pairs"></div>
+  <canvas id="cv" width="120" height="60" aria-hidden="true"></canvas>
+</main>
+<script>
+  // ?dataTheme=dark simulates the platform setting data-theme before the page's scripts run (it usually comes later).
+  const dt = new URLSearchParams(location.search).get('dataTheme');
+  if (dt) document.documentElement.setAttribute('data-theme', dt);
+</script>
+<script src="../../src/theme.js"></script>
+<script>
+  // A small stand-in for PZ.state.prefs (same shape: get, set, subscribe), so this fixture needs only theme.js.
+  const values = { motion: 'auto', colors: 'standard' }, prefSubs = new Set();
+  const prefs = {
+    get(k) { if (!(k in values)) throw new TypeError('unknown pref ' + k); return values[k]; },
+    set(k, v) { values[k] = v; prefSubs.forEach((fn) => fn(k, v, Object.assign({}, values))); return true; },
+    subscribe(fn) { prefSubs.add(fn); return () => prefSubs.delete(fn); },
+  };
+  window.__fx = { prefs, events: [], draws: 0 };
+  const seed = new URLSearchParams(location.search).get('seed') || 'fixture';
+  PZ.theme.subscribe((s) => window.__fx.events.push(Object.assign({}, s)));
+  window.__fx.init = PZ.theme.init({ prefs, seed });
+
+  // Every text rule of API.md §2.7 as a visible sample: [foreground, background].
+  const TEXT = [['ink', ['bg', 'surface', 'board', 'cell', 'cell-alt', 'sel', 'peer', 'same', 'region-1', 'region-2', 'region-3',
+    'region-4', 'region-5', 'region-6', 'region-7', 'region-8']], ['ink-muted', ['bg', 'surface', 'board', 'cell']],
+    ['accent-text', ['bg', 'surface']], ['entry', ['cell', 'cell-alt', 'sel', 'peer', 'same']], ['on-primary', ['primary']],
+    ['on-fill', ['fill']], ['ok', ['bg', 'surface', 'cell']], ['warn', ['bg', 'surface', 'cell']], ['bad', ['bg', 'surface', 'cell', 'sel']],
+    ['on-piece-1', ['piece-1']], ['on-piece-2', ['piece-2']], ['on-piece-3', ['piece-3']], ['on-piece-4', ['piece-4']],
+    ['on-piece-5', ['piece-5']], ['on-piece-6', ['piece-6']]];
+  const box = document.getElementById('pairs');
+  for (const [fg, bgs] of TEXT) for (const bg of bgs) {
+    const el = document.createElement('span');
+    el.className = 'pair';
+    el.style.color = 'var(--pz-' + fg + ')';
+    el.style.background = 'var(--pz-' + bg + ')';
+    el.textContent = fg + ' on ' + bg;
+    box.appendChild(el);
+  }
+
+  // Canvas code reads resolved colours and redraws when the mode or colours change.
+  function draw() {
+    const ctx = document.getElementById('cv').getContext('2d');
+    ctx.fillStyle = PZ.theme.color('board'); ctx.fillRect(0, 0, 120, 60);
+    ctx.fillStyle = PZ.theme.color('piece-1'); ctx.fillRect(60, 0, 60, 60);
+    window.__fx.draws++;
+  }
+  PZ.theme.subscribe(draw);
+  draw();
+
+  const status = document.getElementById('status');
+  function toggle(id, key, on, off) {
+    const b = document.getElementById(id);
+    b.addEventListener('click', () => {
+      const next = prefs.get(key) === on ? off : on;
+      prefs.set(key, next);
+      b.setAttribute('aria-pressed', String(next === on));
+      status.textContent = b.textContent + (next === on ? ' on' : ' off');
+    });
+  }
+  toggle('contrast', 'colors', 'contrast', 'standard');
+  toggle('motion', 'motion', 'reduce', 'auto');
+</script>
+</body>
+</html>

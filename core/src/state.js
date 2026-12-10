@@ -20,16 +20,20 @@
   const err = (fn, what, got, T = TypeError) => new T('PZ.state.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch (e) { /* no config */ } };
   const on = (t, ev, fn) => { if (t && typeof t.addEventListener == 'function') t.addEventListener(ev, fn); };
-  const checkApp = (fn, app) => { if (!/^[a-z0-9-]{2,32}$/.test(app)) throw err(fn, 'app must match /^[a-z0-9-]{2,32}$/', app); };
+  const checkApp = (fn, app) => { if (typeof app != 'string' || !/^[a-z0-9-]{2,32}$/.test(app)) throw err(fn, 'app must match /^[a-z0-9-]{2,32}$/', app); };
   function hub() { // a subscriber that throws is reported; the others still run
     const fns = new Set();
     return {
-      sub(fn) { if (typeof fn != 'function') throw err('subscribe', 'fn must be a function', fn); const f = (...a) => fn(...a); fns.add(f); return () => { fns.delete(f); }; },
+      sub(fn) { // the wrapper lets one function subscribe twice and unsubscribe each separately
+        if (typeof fn != 'function') throw err('subscribe', 'fn must be a function', fn);
+        const f = (...a) => fn(...a); fns.add(f); return () => { fns.delete(f); };
+      },
       emit(...a) { for (const f of [...fns]) try { f(...a); } catch (e) { report(e); } },
     };
   }
   function freeze(o, seen = new WeakSet()) { // deep; shared subtrees and cycles are visited once
-    if (o && typeof o == 'object' && !seen.has(o) && !ArrayBuffer.isView(o)) { seen.add(o); Object.freeze(o); for (const k of Object.keys(o)) freeze(o[k], seen); }
+    if (!o || typeof o != 'object' || seen.has(o) || ArrayBuffer.isView(o)) return o; // typed arrays can't be frozen
+    seen.add(o); Object.freeze(o); for (const k of Object.keys(o)) freeze(o[k], seen);
     return o;
   }
 
@@ -42,7 +46,11 @@
     let start = keep(initial), now = start, past = [], future = [], trimmed = [], stroke = null, last = null;
     const step = (s, a) => { // built-in 'batch' (a stroke) and 'restart'; every other action goes to the game
       if (a && a.type === 'restart') return start;
-      if (a && a.type === 'batch') { if (!Array.isArray(a.actions)) return null; for (const x of a.actions) if ((s = step(s, x)) == null) return null; return s; }
+      if (a && a.type === 'batch') {
+        if (!Array.isArray(a.actions)) return null;
+        for (const x of a.actions) if ((s = step(s, x)) == null) return null;
+        return s;
+      }
       return apply(s, a);
     };
     const tryStep = (s, a) => { try { return step(s, a); } catch (e) { report(e); return null; } }; // replay: a throw is invalid
@@ -99,13 +107,21 @@
   const mem = new Map();
   let real; // undefined until probed, null when unusable
   const ls = () => {
-    if (real === undefined) { real = null; try { const s = G.localStorage; s.setItem('__pz_probe__', '1'); s.removeItem('__pz_probe__'); real = s; } catch (e) { /* blocked */ } }
+    if (real !== undefined) return real;
+    real = null;
+    try { const s = G.localStorage; s.setItem('__pz_probe__', '1'); s.removeItem('__pz_probe__'); real = s; } catch (e) { /* blocked */ }
     return real;
   };
   const storage = Object.freeze({
     get ok() { return !!ls(); },
-    get(k) { const s = ls(); if (s) try { const v = s.getItem(k); if (v != null) return v; } catch (e) { /* blocked */ } return mem.has(k) ? mem.get(k) : null; },
-    set(k, v) { v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch (e) { /* quota */ } mem.set(k, v); return false; },
+    get(k) {
+      const s = ls(); if (s) try { const v = s.getItem(k); if (v != null) return v; } catch (e) { /* blocked */ }
+      return mem.has(k) ? mem.get(k) : null;
+    },
+    set(k, v) { // false: kept in memory only (blocked, or QuotaExceededError)
+      v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch (e) { /* quota */ }
+      mem.set(k, v); return false;
+    },
     remove(k) { mem.delete(k); const s = ls(); if (s) try { s.removeItem(k); } catch (e) { return false; } return true; },
     keys(prefix = '') {
       const out = new Set(mem.keys()), s = ls();
@@ -167,10 +183,9 @@
     }
     const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch (e) { /* gone */ } unwatch = null; };
     function consider(env, source) { // a copy from another tab, the account or the hot hand-off: emit it when newer
-      if (!isObj(env) || String(env.gen).startsWith(sid + '.') || !(env.savedAt > seen)) return false;
-      const r = migrate(env, spec);
-      if (!isLoaded(r.status)) return false;
-      seen = env.savedAt; h.emit('remote', Object.freeze({ data: r.data, savedAt: env.savedAt, source })); return true;
+      const t = isObj(env) ? +env.savedAt : NaN, r = t > seen && !String(env.gen).startsWith(sid + '.') && migrate(env, spec);
+      if (!r || !isLoaded(r.status)) return false;
+      seen = t; h.emit('remote', Object.freeze({ data: r.data, savedAt: t, source })); return true;
     }
     async function upload() { // one account write at a time, newest data only
       const json = pending; pending = null;
@@ -237,7 +252,9 @@
       cloud = r.ref; note('account', '', { uid: r.uid });
       // Never seed the account before its read answered; upload the device copy only when it is strictly newer.
       if (!consider(r.env, 'account') && last && !(m && isLoaded(m.status) && r.env.savedAt >= seen)) { pending = last; flush(); }
-      try { unwatch = r.ref.onSnapshot((s) => { if (s && s.exists && !(s.metadata && s.metadata.hasPendingWrites)) consider(s.data(), 'account'); }, () => {}); } catch (e) { /* no live updates */ }
+      try { // another tab or device saved; our own writes carry our gen and are skipped
+        unwatch = r.ref.onSnapshot((s) => { if (s && s.exists && !(s.metadata && s.metadata.hasPendingWrites)) consider(s.data(), 'account'); }, () => {});
+      } catch (e) { /* no live updates */ }
       return copy();
     }
     function connect({ timeoutMs = 15000 } = {}) {
@@ -298,7 +315,10 @@
       (typeof v != 'number' || (Number.isFinite(v) && (k !== 'volume' || (v >= 0 && v <= 1))));
     const read = () => {
       const out = { ...def };
-      try { const o = JSON.parse(storage.get(key)); if (o && o.v === 1 && isObj(o.values)) for (const k in def) if (valid(k, o.values[k])) out[k] = o.values[k]; } catch (e) { /* corrupt */ }
+      try {
+        const o = JSON.parse(storage.get(key));
+        if (o && o.v === 1 && isObj(o.values)) for (const k in def) if (valid(k, o.values[k])) out[k] = o.values[k];
+      } catch (e) { /* corrupt: defaults */ }
       return out;
     };
     let vals = read();

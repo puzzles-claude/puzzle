@@ -645,7 +645,9 @@ PZ.state.history(apply, initial, { limit = 1000, freeze = false }?) -> History
 
 `apply(state, action) -> newState | state | null`:
 - the same `state` (by identity) is a no-op and is not recorded;
-- `null` means invalid: not recorded, and `dispatch` returns `false`.
+- `null` (or `undefined`) means invalid: not recorded, and `dispatch` returns `false`;
+- the action types `batch` and `restart` are built in: history applies them itself, so the game's `apply` never sees them;
+- a throw from `apply` inside `dispatch` is a game bug and propagates; inside `replay` it is reported and counts as an invalid action.
 
 States must not be mutated. `freeze: true` deep-freezes every state so tests catch mutation.
 
@@ -656,9 +658,9 @@ States must not be mutated. `freeze: true` deep-freezes every state so tests cat
 | `moves` | `log().length`: recorded steps since the start, including trimmed ones and excluding undone ones |
 | `last` | `{ action, why }` of the last change, or `null` |
 | `dispatch(action) -> bool` | apply; `true` if the state changed |
-| `beginStroke()` / `endStroke() -> bool` / `cancelStroke()` | group many dispatches into one undo step. `cancelStroke` restores the pre-stroke state and records nothing. |
+| `beginStroke()` / `endStroke() -> bool` / `cancelStroke() -> bool` | group many dispatches into one undo step. A stroke of one action is logged as that action, not as a batch. `cancelStroke` restores the pre-stroke state and records nothing. Both return `true` when they changed something. |
 | `undo() -> bool`, `redo() -> bool` | |
-| `restart() -> bool` | built-in action `{type:'restart'}`: back to `initial`, recorded, so undoable. `false` when already at `initial`. No confirm dialog is needed. |
+| `restart() -> bool` | built-in action `{type:'restart'}`: back to `initial`, recorded, so undoable. `false` when already at `initial`. A stroke in progress is committed first. No confirm dialog is needed. |
 | `reset(initial)` | new puzzle: clears both stacks and the log |
 | `log() -> action[]` | every recorded action from the start, including trimmed ones, `{type:'batch', actions}` and `{type:'restart'}`; excludes undone actions |
 | `redoLog() -> action[]` | the redo stack, next first |
@@ -673,7 +675,7 @@ States must not be mutated. `freeze: true` deep-freezes every state so tests cat
 **API: save store**
 
 ```
-PZ.state.store({ app, slot = 'save', version = 1, migrations = {}, account = false, delayMs = 600 }) -> Store
+PZ.state.store({ app, slot = 'save', version = 1, migrations = {}, account = false, delayMs = 600, text }) -> Store
 ```
 
 | member | meaning |
@@ -681,17 +683,23 @@ PZ.state.store({ app, slot = 'save', version = 1, migrations = {}, account = fal
 | `info` | `{ mode: 'account'\|'device'\|'memory', reason, canSubmit, uid }` |
 | `text() -> string` | one line for players (exact strings below) |
 | `load() -> { status, data, savedAt }` | **synchronous** device read. `status`: `empty` \| `ok` \| `migrated` \| `corrupt` \| `newer` \| `foreign` \| `gap@n` \| `threw@n` |
-| `save(data) -> void` | debounced by `delayMs`. Writes the envelope to the device, then to the account when connected. Flushes on `pagehide` and on `visibilitychange` to hidden. |
-| `flush() -> Promise<void>` | write now |
-| `clear() -> Promise<void>` | remove the device and account copies (the `.bad` backup stays) |
+| `save(data) -> void` | writes the envelope to the device **at once** (a republish inside the delay lost moves: probe-persistence.md B22), then to the account when connected, debounced by `delayMs`. Data equal to the last save is not written again. `savedAt` strictly increases within a session. Flushes on `pagehide` and on `visibilitychange` to hidden. Never throws: data that is not JSON is reported and skipped. |
+| `flush() -> Promise<void>` | write the pending account copy now; one account write at a time, newest data only |
+| `clear() -> Promise<void>` | remove the device and account copies (the `.bad` backup stays; a `newer` save is left alone) |
 | `connect({ timeoutMs = 15000 }?) -> Promise<info>` | only with `account: true`. Calls `claude.use('db')` with a timeout and reads the account copy. Emits `remote` when it is newer. For RETRYABLE failures (`unavailable`, `timeout`) it retries once after 30 s. |
 | `subscribe(fn(event, payload)) -> unsubscribe` | `'status'` with `info`; `'remote'` with `{ data, savedAt, source: 'account'\|'tab'\|'hot' }` |
 
 - Migrations: `migrations[n](data) -> data` upgrades from version n to n+1, in steps.
 - `corrupt`, `foreign`, `gap@n` (no migration from n) and `threw@n` (migration n threw): the raw value is copied to `.bad`, `load` returns `data: null`, and saving continues.
 - `newer` (the save has `v` above `version`): the save is left untouched, and this session writes to memory only. Its reason is `newer-save`, and its text is "This save is from a newer version of the game. Progress isn't saved here."
-- Envelopes over 200 KiB stay on the device; the reason is `too-big`. The db document limit is about 256 KiB.
-- Other tabs: a `storage` event produces `remote` with `source: 'tab'`. Account: `onSnapshot` on its own doc produces `remote` with `source: 'account'` when `gen` differs from our last write.
+- Envelopes over 200 KiB (UTF-8 bytes) stay on the device; the reason is `too-big` and the mode `device`. A later smaller save goes back to the account. The db document limit is about 256 KiB. The account receives `JSON.parse` of the envelope, so it never sees a `Date` (refused by the db) or `undefined`.
+- Account writes time out after 15 s. `unavailable` or `timeout` is retried once after 2 s (probe-persistence.md §4.7); any other failure, or a second one, gives `account-save-refused:<code>` and device mode for the rest of the session.
+- An account copy from a newer game version is never written: reason `account-newer`, device mode. A corrupt or foreign account copy is replaced by the device copy.
+- `connect` uploads the device copy only after the account read answered, and only when it is strictly newer (probe-persistence.md pitfall 7).
+- `info.reason` values: `''`, `storage-blocked`, `device-save-failed` (quota), `newer-save`, `no-db`, `no-user`, `read-only-viewer`, `account-unreadable:<code>`, `account-save-refused:<code>`, `account-newer`, `too-big`. `canSubmit` is `true` only in account mode (and stays `true` for `too-big`).
+- `text` overrides `PZ.state.TEXT` (keys `account`, `device`, `memory`, `readOnly`, `unreachable`, `refused`, `newer`), per §2.10.
+- Each store reports `__qa.caps.save` (the mode) and `__qa.caps.storage` through `PZ.config.qa` when config is loaded.
+- Other tabs: a `storage` event produces `remote` with `source: 'tab'`. Account: `onSnapshot` on its own doc produces `remote` with `source: 'account'`. `gen` is `<session id>.<n>`, so this session's own writes are skipped; a copy must also have a `savedAt` above the newest one this session has seen. `remote` data is already migrated.
 - `store.text()` returns exactly the probe-tested strings (probe-persistence.md §4.3):
 
   | situation | text |
@@ -702,16 +710,19 @@ PZ.state.store({ app, slot = 'save', version = 1, migrations = {}, account = fal
   | device, read-only viewer | "You can play, but this view can't save to your account. Progress is kept on this device." |
   | device, account unreachable or timeout | "Couldn't reach your account. Progress is kept on this device." |
   | device, account save refused | "Saving to your account was refused. Progress is kept on this device." |
+  | `newer-save` (any mode) | "This save is from a newer version of the game. Progress isn't saved here." |
+
+- Emulator check (2026-12-10, ports 5821/5822, `--caps user,db`, the state fixture as one file): owner gave account mode, and after its device copy was wiped a reload adopted the account copy (`start` sources `fresh`, then `account`); view-only gave `read-only-viewer` and the exact text; anon (`use()` returns `null`) gave `no-db` and the device text; `--knob dbOffline` let the game play at once on the device copy and showed "Couldn't reach your account…" (`account-unreadable:unavailable`) about 2 s later. All with zero page errors, at 360 and 1240 px, light and dark.
 
 **API: boot**
 
 ```
-PZ.state.boot({ store, start, snapshot, isPristine = () => false, connect = false }) -> { source }
+PZ.state.boot({ store, start, snapshot, isPristine = () => true, connect = false }) -> { source, status }
 ```
 
-1. **Synchronous:** `store.load()`. On `ok` or `migrated` it calls `start(data, 'save')`, otherwise `start(null, 'fresh')`. The first render never waits.
-2. If `window.claude.hot` exists, boot registers `hot.snapshot(() => ({ app, savedAt, data: snapshot() }))`. When `hot.ready` or `hot.data` delivers a payload for this app that is newer than the device copy, it is treated as `remote` with `source: 'hot'`.
-3. On `remote`: if `isPristine()` (no moves this session) and the remote copy is newer, boot calls `start(data, source)`. Otherwise it keeps local progress, which overwrites the remote copy on the next save.
+1. **Synchronous:** `store.load()`. On `ok` or `migrated` it calls `start(data, 'save')`, otherwise `start(null, 'fresh')`. The first render never waits. If `start(data, 'save')` throws (a save the game can't read), boot reports the error, copies the raw save to `.bad` and calls `start(null, 'fresh')`. `status` is the `load()` status.
+2. If `window.claude.hot` exists, boot registers `hot.snapshot(() => ({ app, v, gen, savedAt, data: snapshot() }))`, an envelope, so a republished page with a higher `version` migrates it. When `hot.ready` or `hot.data` delivers a payload for this app that is newer than the device copy, it is treated as `remote` with `source: 'hot'`.
+3. On `remote`: if the player hasn't moved and the remote copy is newer, boot calls `start(data, source)`. "Hasn't moved" means no `store.save()` with changed data since the last `start` **and** `isPristine()`. The store tracks the first part, so games normally pass no `isPristine`. Avoid `() => hist.moves === 0` (the §2.4 sketch): a returning player's replayed moves count, so a newer account copy from another device would never be adopted. Otherwise boot keeps local progress, which overwrites the remote copy on the next save.
 4. `connect: true` calls `store.connect()` after the first render, without awaiting it.
 
 **API: prefs, storage, migrations, transfer, streaks, encodings**
@@ -720,26 +731,32 @@ PZ.state.boot({ store, start, snapshot, isPristine = () => false, connect = fals
 PZ.state.PREFS                                  frozen defaults (§2.6)
 PZ.state.prefs(app, defaults = PZ.state.PREFS) -> Prefs
   get(name) -> value                            TypeError for unknown names
-  set(name, value) -> bool                      false if the value has the wrong type or is outside the enum/range
+  set(name, value) -> bool                      false if the value has the wrong type (that of its default), is outside the
+                                                enum, is not finite, or (volume) is outside 0-1; the same value: true, no event
   all() -> object (copy) ; reset() -> void
   subscribe(fn(name, value, all)) -> unsubscribe    also fires for changes made in another tab
 
 PZ.state.storage                                never throws; probes once, on first use
-  ok -> bool (real storage works) ; get(key) -> string|null ; set(key, value) -> bool
-  remove(key) -> bool ; keys(prefix) -> string[] ; clear(prefix) -> number (count removed)
+  ok -> bool (real storage works) ; get(key) -> string|null ; set(key, value) -> bool (false: kept in memory only)
+  remove(key) -> bool ; keys(prefix = '') -> string[] ; clear(prefix = '') -> number (count removed)
 
 PZ.state.migrate(envelope, { app, version, migrations }) -> { status, data, from }      pure
 
-PZ.state.exportCode(data, { app, version = 1 }) -> 'PZ1.<app>.<base64url(envelope JSON)>.<fnv1a base36>'
-PZ.state.importCode(code, { app, version = 1, migrations }) -> { ok, data, reason }
-  reason: 'format' | 'checksum' | 'foreign' | 'newer' | 'corrupt' | 'gap@n' | 'threw@n'
+PZ.state.exportCode(data, { app, version = 1 }) -> 'PZ1.<app>.<base64url(UTF-8 JSON of { app, v, data })>.<fnv1a base36>'
+  deterministic (no savedAt); the checksum covers 'PZ1.<app>.<payload>'
+PZ.state.importCode(code, { app, version = 1, migrations }) -> { ok, data, reason }      whitespace in the code is ignored
+  reason: '' (ok) | 'format' | 'checksum' | 'foreign' | 'newer' | 'corrupt' | 'gap@n' | 'threw@n'
 
 PZ.state.streak(record, dayNo, { maxFreezes = 2, earnFreezeEvery = 7, repairDays = 0 }?) -> { record, event }
-  record: { current, best, last, freezes, earned } ; event: start|already|extend|frozen|broken|repaired|past    pure
+  record: { current, best, last, freezes, earned, repair } ; event: start|already|extend|frozen|broken|repaired|past    pure
+  earned: played days counted towards the next rest day (a break resets it); repair: null | { from, days }
+  a gap of n days uses n rest days if there are enough (frozen), else breaks; with repairDays > 0 a broken run longer
+  than 1 is restored as from + days after repairDays days in a row (the break day counts); a new break cancels it
 
-PZ.state.cells.encode(values: int[] /* 0..35 */) -> string ; decode(str, length) -> int[]
-PZ.state.cells.rle(str) -> str ; unrle(str) -> str                                       pure
-PZ.state.freeze(obj) -> obj                                                                deep freeze
+PZ.state.cells.encode(values: int[] /* 0..35 */) -> string ; decode(str, length?) -> int[]    RangeError on bad input
+PZ.state.cells.rle(str) -> str ('aaab' -> 'a3.b1.'; no '.' in str) ; unrle(str) -> str (max 1e6 chars)   pure
+PZ.state.freeze(obj) -> obj                                    deep freeze; cycle-safe; typed arrays are left as they are
+PZ.state.TEXT, PZ.state.version
 ```
 
 Transfer codes move progress between devices and between viewer tiers, because storage is partitioned and view-tier viewers cannot write to an account. shell's settings can show them (§3.7).
@@ -754,6 +771,8 @@ Transfer codes move progress between devices and between viewer tiers, because s
 - `hot` gives nothing: no effect.
 
 **Cut first if over budget:** `streak` (it can move to the game layer), `cells.rle`, `redoLog` restore in `replay`.
+
+**Measured size (2026-12-10):** `state.js` is 27.2 KB raw (22.9 KB without comments), over the 12 KB budget and the 13.8 KB hard limit. By part: header and helpers 3.0, history 4.3, storage 1.4, migrate 0.9, store 9.4, boot 1.5, prefs 2.1, transfer codes 1.5, streak 1.5, cells 1.5 KB. The three cuts above save about 2.5 KB. Reaching the budget would also need prefs, transfer codes and cells moved to another module (about 5 KB), plus the store's account path (connect, retries, remote events) cut back; that is a budget decision, not done here.
 
 ---
 
@@ -784,9 +803,11 @@ PZ.theme.init({ prefs, seed = 'pz', hue, ground = 'tint', pieces = 'tol', tokens
 ```
 
 - Builds a palette, or uses `tokens: { light, dark, contrast? }` given by the game. It injects `<style data-pz-css="theme">` and starts the mode watcher.
-- The watcher uses a `MutationObserver` on `<html data-theme>`, plus a `matchMedia('(prefers-color-scheme: dark)')` change listener.
-- It sets `data-pz-mode`, `data-pz-motion` and `data-pz-colors`, and follows prefs `motion` and `colors`.
-- Calling it again replaces the palette.
+  - Game `tokens` are laid over the palette generated from `seed`/`hue`, so a partial set works (`{ light: { ink: '#1b1b1b' } }`). Names may be kebab or camelCase (`inkMuted`, `piece3`); values must be `#rgb` or `#rrggbb` (anything else, or a name outside `[a-z0-9-]`, throws `TypeError`).
+  - The merged palette is audited again. Failures do not stop the game: the first five go to `console.warn` and `__qa.warnings` as `PZ.theme: light ink-muted/bg is 2.32, needs 4.5`.
+- The watcher uses a `MutationObserver` on `<html data-theme>`, plus `matchMedia` change listeners for `(prefers-color-scheme: dark)` and `(prefers-reduced-motion: reduce)`. It is installed once, however often `init` runs.
+- It sets `data-pz-mode`, `data-pz-motion` and `data-pz-colors`, and follows prefs `motion` and `colors`. A prefs object without those keys, or whose `get` throws, gives the defaults (`auto`, `standard`).
+- Calling it again replaces the palette, the `<style>` text (there is only ever one element) and the prefs subscription, and notifies subscribers.
 
 ```
 PZ.theme.palette({ seed = 'pz', hue, ground = 'tint'|'white'|'field', pieces = 'tol'|'okabe'|hex[], regions = 8 }?) -> Palette    pure
@@ -794,23 +815,36 @@ PZ.theme.palette({ seed = 'pz', hue, ground = 'tint'|'white'|'field', pieces = '
               audit: { ok, failures: [{ mode, pair, ratio, need }] } }
 ```
 
-- The hue comes from `hash(seed) % 360` unless given.
-- Each token's lightness is solved in 0.005 steps until its required contrast + 0.02 is met against the **final hex** of its backgrounds.
-- `ok` is false only when no solution exists. That can't happen for the built-in roles, and a test proves it over 500 seeds.
+- The hue comes from `hash(seed) % 360` unless given. `hash` is xmur3's first output, so the hue equals `PZ.rng.hash(seed) % 360`. The accent hue is the hue + 150°, 180° or 210°, picked by the seed's hash, so `hue` alone fixes the main colour but not the accent.
+- Each token's lightness is solved in 0.005 steps until its required contrast + 0.02 is met against the **final hex** of its backgrounds. The solver reads the same rule table as `audit`, so the two cannot drift apart.
+- `ok` is false only when no solution exists. That can't happen for the built-in roles: a test proves it over 500 seeds × each ground, and every half-degree hue × each ground.
+- `Tokens` objects are keyed by kebab name (`palette.light['ink-muted']`), all values `#rrggbb` lowercase. `light` and `dark` hold every name in `TOKENS` (plus `region-9`..`region-12` when `regions` > 8).
+- `pieces`: `'tol'` is Paul Tol bright without grey (`#4477aa #ee6677 #228833 #ccbb44 #66ccee #aa3377`). `'okabe'` is Okabe–Ito without reddish purple (`#e69f00 #56b4e9 #009e73 #f0e442 #0072b2 #d55e00`); leaving out reddish purple gives the widest CVD separation of the 6-of-7 choices (ΔEOK 0.156 normal, 0.115 protan, 0.112 deutan). A `hex[]` must hold exactly 6 colours; the audit reports a set that is too close. Pieces keep their hex in both modes; `piece-edge` carries the 3:1 against the board.
+- `regions`: an integer from 0 to 12. Region N has hue `hue + (N-1)·45°`.
+- `contrast.light` and `contrast.dark` hold exactly `ok`, `warn`, `bad`, `piece-1..6` and `on-piece-1..6`: the Okabe–Ito pieces, and state colours solved on the Okabe–Ito hues (bluish green 165°, orange 77°, vermilion 48°) instead of the standard 150°, 70° and 27°.
+- `audit.failures[].mode` is `'light'`, `'dark'`, `'light-contrast'` or `'dark-contrast'` (each contrast layer laid over its mode). `pair` is `'fg/bg'` for a contrast rule, `'pieces'`, `'pieces protan'` or `'pieces deutan'` for the piece floors, and `'region-N/region-M'` for adjacent regions. `ratio` is the contrast ratio or ΔEOK, floored to 3 decimals (a 4.4999 never reads as 4.5); a missing token gives `ratio: 0`.
+- Errors: unknown `ground` or a bad `regions` throws `RangeError`; a non-number `hue`, or `pieces` that are not `'tol'`, `'okabe'` or 6 hex strings, throws `TypeError`.
 
 ```
-PZ.theme.css(palette) -> string      pure. @layer pz { :root{light + fixed tokens}  :root[data-pz-mode=dark]{dark}
-                                       :root[data-pz-colors=contrast]{contrast.light}  :root[data-pz-mode=dark][data-pz-colors=contrast]{contrast.dark}
+PZ.theme.css(palette) -> string      pure. @layer pz { :root{color-scheme:light; fixed tokens; light}  :root[data-pz-mode=dark]{color-scheme:dark; dark}
+                                       :root:not([data-pz-mode=dark])[data-pz-colors=contrast]{contrast.light}
+                                       :root[data-pz-mode=dark][data-pz-colors=contrast]{contrast.dark}
                                        :root[data-pz-motion=reduce]{--pz-dur:0ms;--pz-dur-fast:0ms} }
-PZ.theme.mode() -> 'light'|'dark'    order: data-theme, then prefers-color-scheme, then 'light'
+PZ.theme.mode() -> 'light'|'dark'    order: data-theme ('light' or 'dark' exactly; other values are ignored), then prefers-color-scheme, then 'light'
 PZ.theme.color(name, mode = mode()) -> '#rrggbb'     name in camelCase or kebab ('inkMuted', 'piece-3'); honours contrast mode
-PZ.theme.tokens(mode = mode()) -> { [kebabName]: hex }
+PZ.theme.tokens(mode = mode()) -> { [kebabName]: hex }   a copy, with the contrast layer applied when data-pz-colors is contrast
 PZ.theme.reducedMotion() -> bool     prefs.motion 'reduce' gives true; 'full' gives false; 'auto' follows matchMedia
 PZ.theme.subscribe(fn({ mode, colors, motion })) -> unsubscribe    fires on any effective change; canvas games redraw here
 PZ.theme.contrast(a, b) -> ratio ; PZ.theme.oklch(L, C, h) -> hex (gamut-clamped) ; PZ.theme.deltaE(a, b) -> number
 PZ.theme.onColor(fill, { hue, target = 4.5 }?) -> hex ; PZ.theme.audit(tokens) -> { ok, failures }        pure
-PZ.theme.TOKENS                      the token name list from §2.7 (tests keep doc and code in step)
+PZ.theme.TOKENS                      the 49 per-mode colour names of §2.7, kebab case (tests keep doc and code in step)
 ```
+
+- `css()`: the contrast-light block uses `:not([data-pz-mode=dark])`, because at equal specificity it would otherwise override the dark tokens. Every name and value goes through the same check as `init({ tokens })`, so a hand-made palette cannot produce broken CSS. A palette without `contrast` gives empty contrast blocks. The fixed tokens of §2.7 are emitted in the first block; they are not in `TOKENS`.
+- `color()` throws `TypeError` for an unknown name; `color()` and `tokens()` throw `RangeError` for a mode other than `'light'`/`'dark'`. Before `init`, both use the default palette (`seed: 'pz'`).
+- `subscribe` gets a frozen `{ mode, colors: 'standard'|'contrast', motion: 'reduce'|'full' }`. It fires once per effective change (a repeated `data-theme`, an OS switch while `data-theme` is set, or an unrelated pref change does not fire), and on every `init`. A throwing subscriber is reported (`console.error`, `__qa.errors`) and the others still run.
+- `onColor` tries a near-white and a near-black tinted with `hue`, then `#ffffff` and `#000000`, each needing `target + 0.02`. If none reaches it (a `target` above 4.58 on a mid grey), it returns the better of white and black.
+- `audit(tokens)` takes one mode's tokens (kebab or camelCase names) and returns failures without `mode`.
 
 Why `data-pz-mode` and not CSS keyed straight on `data-theme` plus a media query:
 - one resolution path serves CSS and canvas;
@@ -822,10 +856,16 @@ Before `init` runs, `color-scheme: light dark` and the system-colour fallbacks k
 **Events.** `subscribe`.
 
 **Degrades.**
-- No `MutationObserver` or `matchMedia`: light mode only, no crash.
+- No `MutationObserver` or `matchMedia`: light mode only, no crash. With only `MutationObserver` missing, a `data-theme` present at `init` is still used; with only `matchMedia` missing or throwing, `data-theme` is still followed live.
 - If `data-theme` never arrives, `prefers-color-scheme` decides.
+- theme never reads storage, so a `localStorage` that throws `SecurityError` cannot affect it (tested in node and Chromium).
 
 **Cut first if over budget:** `ground: 'field'`, the generated `region-*` (falling back to fixed tints), `deltaE` export.
+
+**Implementation note (v0.1.0).**
+- *Size.* `core/src/theme.js` is about 18 KB raw (18,149 bytes), header and comments included: well over the 7 KB budget and the 8.05 KB hard limit in §4. Measured by section: header and helpers about 1.5 KB, colour maths with the CVD simulation about 3.3 KB, the rule table and `audit` about 2.0 KB, the generator with `palette`, `flat`, `hash` and `css` about 7.1 KB (`build` alone 2.1 KB, the fixed-token CSS 1.0 KB), and the live state (`mode`, watcher, `init`, `tokens`, `color`, `subscribe`, `TOKENS`) about 4.3 KB. Comments are about 3.2 KB. The three "cut first" items save under 0.5 KB together, so they are kept. Fitting 8 KB would mean dropping whole parts of this section's API (game `tokens`, the CVD audit, the contrast layer). Whoever owns §0 and §4 decides between raising theme's budget (suggested 18 KB, hard 20 KB) and trimming the API.
+- *Cross-engine.* Raw floats can differ in the last bits between engines: `deltaE('#4477aa', '#ee6677')` was 0.26912709142676894 in Chromium 158 and 0.2691270914267687 in node 22 (V8 12.4). The hex output did not differ: 245 palettes (40 seeds × 3 grounds, a 3° hue sweep over both piece sets, the 5 golden seeds) are byte-identical in Chromium and node. That is the 0.005 steps and the 0.02 margin at work. WebKit and Firefox are still untested (§8.4).
+- *Emulator (2026-12-10, ports 5841/5842, owner).* The fixture inlined as one file passed at 360 and 1240 px in light, dark, unset (system dark) and unset-light: `data-pz-mode` matched, every computed `--pz-*` equalled `PZ.theme.tokens()`, no page errors, no horizontal scroll, no small targets. With the viewer in dark and the system in light, `data-theme` arrived after `init` in 6 of 6 loads; each time the mode went light then dark, `subscribe` fired once for the change, and the canvas redrew with the dark board colour. Clicking "High contrast colours" in the frame switched `--pz-piece-1` to `#e69f00`, and keyboard Tab + Enter set `data-pz-motion="reduce"` with `--pz-dur: 0ms`.
 
 ---
 
