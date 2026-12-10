@@ -107,14 +107,14 @@ LAYOUT: phone stacks plate, well, readout and keys; from 900px a landscape slab,
   --w-frame: #1b2c6b; --w-grout: #bcc5d3; --w-tile: #fbfbf7; --w-tile-hi: #ffffff; --w-tile-lo: #cbd2de;
   --w-ink: #13286d; --w-fill: #2245b4; --w-fill-hi: #5d7bdc; --w-fill-lo: #12297a; --w-on-fill: #ffffff;
   --w-mark: #6f7a90; --w-bad: #b4321a; --w-bad-on: #ffd7cc; --w-hint: #c2560c; --w-focus: #0b1437;
-  --w-share-1: #b9c8f2; --w-share-2: #2245b4; --w-accent-ink: #13286d;
+  --w-share-1: #b9c8f2; --w-share-2: #2245b4;
   --w-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23a9bcf3'%3E%3Cpath d='M20 4c4 5 4 9 0 12-4-3-4-7 0-12zM20 36c-4-5-4-9 0-12 4 3 4 7 0 12zM4 20c5-4 9-4 12 0-3 4-7 4-12 0zM36 20c-5 4-9 4-12 0 3-4 7-4 12 0z'/%3E%3Ccircle cx='20' cy='20' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
 }
 :root[data-world=glaze][data-pz-mode=dark] {
   --w-frame: #04070f; --w-grout: #0c1120; --w-tile: #182033; --w-tile-hi: #26304a; --w-tile-lo: #0d1220;
   --w-ink: #dde5ff; --w-fill: #3f66e6; --w-fill-hi: #7192f2; --w-fill-lo: #2140a8; --w-on-fill: #ffffff;
   --w-mark: #95a0bb; --w-bad: #ff8d70; --w-bad-on: #2a0d06; --w-hint: #ffae57; --w-focus: #ffffff;
-  --w-share-1: #33457e; --w-share-2: #6f8ff0; --w-accent-ink: #dde5ff;
+  --w-share-1: #33457e; --w-share-2: #6f8ff0;
 }
 :root[data-world=seed] {
   --w-display: "Shrikhand", Georgia, serif; --w-display-wt: 400; --w-display-axes: normal;
@@ -122,10 +122,10 @@ LAYOUT: phone stacks plate, well, readout and keys; from 900px a landscape slab,
   --w-ink: #2a1d13; --w-plate: #f0e6cf; --w-plate-lo: #b8a684;
   --w-fill: #4c8f3e; --w-fill-hi: #6fae5c; --w-fill-lo: #2e6125; --w-on-fill: #2a1d13;
   --w-mark: #a69e90; --w-bad: #ff8f6e; --w-bad-ink: #9e2410; --w-hint: #f2c14e; --w-focus: #fbf5e6;
-  --w-share-1: #b7d9a6; --w-share-2: #3c7a33; --w-accent-ink: #3c7a33;
+  --w-share-1: #b7d9a6; --w-share-2: #3c7a33;
   --w-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 34V21' stroke='%23b4e58a' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M20 22c-1-7-6-10-13-10 0 7 5 11 13 10z' fill='%23b4e58a'/%3E%3Cpath d='M20 19c1-7 6-11 13-11 0 7-5 12-13 11z' fill='%23d4f5ad'/%3E%3C/svg%3E");
 }
-:root[data-world=seed][data-pz-mode=dark] { --w-frame: #000; --w-grout: #1a120c; --w-plate: #ddd3bb; --w-plate-lo: #8f8064; --w-accent-ink: #a3d68a; --w-share-1: #2c4f24; --w-share-2: #7dbb66; }
+:root[data-world=seed][data-pz-mode=dark] { --w-frame: #000; --w-grout: #1a120c; --w-plate: #ddd3bb; --w-plate-lo: #8f8064; --w-share-1: #2c4f24; --w-share-2: #7dbb66; }
 :root[data-pz-colors=contrast][data-world=glaze] { --w-mark: var(--w-ink); }
 :root[data-pz-colors=contrast][data-world=glaze]:not([data-pz-mode=dark]) { --w-fill: #102a8c; }
 :root[data-pz-colors=contrast][data-world=glaze][data-pz-mode=dark] { --w-tile: #10151f; --w-tile-lo: #06090f; }
@@ -271,6 +271,7 @@ body { background: var(--c-table); color: var(--c-ink); font: 400 var(--t-body)/
 .pz-grid .glint { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .pz-grid .glint::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 26%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .26) 45%, rgb(255 255 255 / .26) 55%, transparent); transform: translateX(-120%) skewX(-14deg); animation: glint 650ms var(--m-inout) forwards; }
 @keyframes glint { to { transform: translateX(480%) skewX(-14deg); } }
+:root[data-pz-mode=dark] .pz-grid .glint::before { background: linear-gradient(100deg, transparent, rgb(255 255 255 / .15) 45%, rgb(255 255 255 / .15) 55%, transparent); } /* the same light reads stronger on a dark glaze */
 
 /* ===== 6. DIALOGS: cards, drawers and the ticket ===== */
 .pz-dlg {
@@ -3644,8 +3645,7 @@ PZ.config.guard(function main() {
     const share = PZ.shell.shareText({ title: puz.number ? W.title : W.title + ' · ' + puz.label, number: puz.number, time: ms,
       moves: hist.moves, hints, grid: heat, link: link || '', glyphs: prefs.get('colors') });
     result = { ms, moves: hist.moves, hints, heat, share, link, code: puz.code ? R.code.format(puz.code) : undefined, label: puz.label };
-    html.dataset.phase = 'solved';
-    solveMoment(from).then(() => { syncStart(); openTicket(); });
+    solveMoment(from).then(() => { setPhase('solved'); openTicket(); }); // keys stay put while the inlay seats; the start bed arrives with the ticket
   }
   function openTicket() {
     if (!result) return;
