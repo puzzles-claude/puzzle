@@ -1,19 +1,13 @@
-/* PZ.shell: the house frame, "Light as material": a band (mark, Contents, kicker, title, hook) the board overlaps,
- * the light meter, caption, tools, a side column from 1180 px, dialogs (never alert/confirm), the result card, copy
- * and share text. Contract: core/API.md §3.7.
+/* PZ.shell: the house frame: a band (mark, Contents, title, hook) the board overlaps, the light meter, caption,
+ * tools, a side column from 1180 px, dialogs, the result card and share text. Needs PZ.input. Contract: core/API.md §3.7.
  * API
- *   init({root='#pz-app', title, subtitle, hook, prefs, toolbar, settings, help: {title, body, controls, example, caption},
- *     menu, colophon, art, on: {undo redo hint check restart new mark reset exportCode importCode}, store, timer, text}) -> Shell
- *   Shell: els {root header title hook timer stage lede meter toolbar controls side status save}, setTitle(t, sub),
- *     setHook(t), setMeter(p, text, spoken), setEnabled(action, on), bindHistory(h), bindStore(s), setStatus(t),
- *     announce(t, priority), toast(t, {ms, tone}) (in the caption line), ask(t, {title, ok, cancel, danger}) -> Promise<bool>,
- *     dialog({title, body, actions, dismissible, sheet}), help(), settings(), menu(items?), win({title, kicker, line, body,
- *     stats, share, curve, link, code, next, revealed}) -> Promise<'next'|'close'>, copy(text, {button}), destroy()
- *   menu items: {label, note, run, off} or a heading; toolbar 'mark' is the Mark toggle (on.mark(pressed));
- *   html .pz-root[data-pz-density] full|compact|min from the room the board has
- *   pure: shareText({title, number, time, moves, hints, curve, link, template}) -> {text, alt, curve} (never the board);
- *     shareCurve(values, {width = 10}) -> '▁▃▅█'; ICONS, TEXT
- * Needs PZ.input. The 'story' settings row shows only with PZ.story (the optional pz-story block).
+ *   init({root, title, subtitle, hook, prefs, toolbar, settings, help: {title, body, controls, example, caption}, menu,
+ *     colophon, art, on: {undo redo hint check restart new mark reset exportCode importCode}, store, timer, text}) -> {
+ *     els, setTitle(t, sub), setHook(t), setMeter(p, text, spoken), setEnabled(action, on), bindHistory(h), bindStore(s),
+ *     setStatus(t), announce(t, p), toast(t, {ms, tone}), ask(t, o) -> Promise<bool>, dialog({title, body, actions, sheet}),
+ *     help(), settings(), menu(items?), win({title, kicker, line, body, stats, share, curve, link, code, next, revealed})
+ *     -> Promise<'next'|'close'>, copy(text, {button}), destroy()}
+ *   pure: shareText({title, number, time, moves, hints, curve, link, template}) -> {text, alt, curve}; shareCurve(v); ICONS, TEXT
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design-system/direction-c2/DESIGN.md §4-§13 and showcase.html (the frame, card, Contents);
@@ -44,8 +38,6 @@
     settings: 'Settings', contents: 'Contents', solved: 'Solved!', revealed: 'Solution shown', code: 'Puzzle code',
     revealedText: 'The answer is on the board. Try another puzzle whenever you like.', copied: 'Copied',
     manual: 'Press Ctrl+C (or long-press) to copy', hapticsNote: 'Works on some Android phones.',
-    copyCode: 'Copy save code', pasteCode: 'Paste save code', paste: 'Paste the save code here', load: 'Load',
-    loaded: 'Progress loaded', badCode: "That code didn't work. Check that all of it was copied.",
     resetAsk: 'Reset all progress in this game? This cannot be undone.', reset: 'Reset', example: 'For example',
     actions: Object.freeze({ undo: 'Undo', redo: 'Redo', hint: 'Hint', check: 'Check', restart: 'Restart', new: 'New puzzle',
       mark: 'Mark', settings: 'Settings', help: 'Help', copy: 'Copy result', next: 'Next puzzle' }),
@@ -455,17 +447,13 @@
         const sync = [], resync = () => sync.forEach((f) => f());
         const put = (k, v) => { if (!prefs.set(k, v)) resync(); if (k === 'haptics' && v && PZ.feel) call(PZ.feel.haptic, 20); };
         for (const r of rows) {
-          if ((r === 'story' && !PZ.story) || (r === 'sound' && !PZ.sound)) continue; // no story or sound block on this page: no row
+          if (!PZ[{ story: 'story', sound: 'sound', transfer: 'progress' }[r] || 'shell']) continue; // its block is not on this page: no row
           const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : [].concat(T.rows[name] || name);
           const vals = own ? r.options && r.options.map((p) => p.value) : ROWS[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
           const nid = note ? uid() : null;
           let el;
-          if (name === 'transfer') {
-            const c = btn(T.copyCode, 'copy-code', ''), p = btn(T.pasteCode, 'paste-code', '');
-            c.addEventListener('click', () => { const code = call(on.exportCode); if (typeof code === 'string') copy(code, { button: c }); });
-            p.addEventListener('click', paste);
-            el = h('fieldset', {}, h('legend', {}, L[0]), h('div', { class: 'pz-acts' }, c, p));
-          } else if (name === 'reset') {
+          if (name === 'transfer') el = PZ.progress.row({ h, btn, uid, modal, closeBtn, copy, toast, say, call, on, T, label: L[0] });
+          else if (name === 'reset') {
             el = btn(L[0], 'reset', 'is-danger');
             el.addEventListener('click', () => ask(T.resetAsk, { title: L[0], ok: T.reset, danger: true }).then((yes) => { if (yes) { x.done(null); call(on.reset); } }));
           } else if (!prefs) continue;
@@ -493,22 +481,6 @@
         return x.body.querySelector('input,button');
       });
     }
-    function paste() {
-      return modal('custom', T.pasteCode, (x) => {
-        const id = uid(), bad = h('p', { class: 'pz-err', id: uid() }); // the error message describes the textarea
-        const ta = h('textarea', { id, rows: 4, class: 'pz-ta', spellcheck: 'false', autocomplete: 'off', 'aria-describedby': bad.id });
-        const load = btn(T.load, 'load', 'is-primary');
-        load.addEventListener('click', () => {
-          const r = call(on.importCode, ta.value.trim()); // true, or a message (string) saying why not
-          if (r === true) { x.done(true); toast(T.loaded, { tone: 'ok' }); } else { bad.textContent = typeof r === 'string' && r ? r : T.badCode; say(bad.textContent); }
-        });
-        x.body.append(h('label', { for: id }, T.paste), ta, bad);
-        closeBtn(x, false, T.cancel, '');
-        x.acts.append(load);
-        return ta;
-      });
-    }
-
     // ---- the result card (C2 §9): kicker, title, the story's line, the light curve, figures that count up, Next first.
     // A bottom sheet on phones that never covers the solved board (the band scrolls away instead); a side panel when wide.
     function win(w = {}) {

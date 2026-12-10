@@ -149,8 +149,8 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 :root[data-pz-mode=dark]{--lm-page:#130d0a;--lm-band:#342217;--lm-tile:#26221c;--lm-ink:#f6eeea;--lm-fill:#aaa8c0;--lm-light:#d8d1ff;--lm-board:#0a0503;--lm-surf:#231913;--lm-focus:#d8d1ff;--lm-on-fill:#170d08;--lm-on-band:#fffdfa;--lm-on-band2:#948c82;--lm-ink2:#8c827d;--lm-edge:#716c66;--lm-bad:#ff7266;--lm-glow:#d8d1ff;--lm-well:#261b14;--lm-tick:#433d3a;--lm-line:#38302b;--lm-rule:#2a221d;--lm-art:#4f3b2f;--lm-mark:#433d5d;--lm-fill-edge:#aaa8c0}
 :root[data-hc]{--lm-page:#ffffff;--lm-band:#362113;--lm-tile:#ffffff;--lm-ink:#070707;--lm-fill:#3e281b;--lm-light:#3e281b;--lm-board:#070707;--lm-surf:#ffffff;--lm-focus:#362113;--lm-on-fill:#fffdfa;--lm-on-band:#fffdfa;--lm-on-band2:#b6afa5;--lm-ink2:#595959;--lm-edge:#929292;--lm-bad:#b7191c;--lm-glow:#3e281b;--lm-well:#efe6e8;--lm-tick:#c4bbbd;--lm-line:#d7cacd;--lm-rule:#e9dcdf;--lm-art:#573f31;--lm-mark:#e4e0ff;--lm-fill-edge:#3e281b}
 :root[data-pz-mode=dark][data-hc]{--lm-page:#060606;--lm-band:#3e281b;--lm-tile:#060606;--lm-ink:#fcfcfc;--lm-fill:#ded8ff;--lm-light:#ded8ff;--lm-board:#fcfcfc;--lm-surf:#060606;--lm-focus:#ded8ff;--lm-on-fill:#170d08;--lm-on-band:#fffdfa;--lm-on-band2:#bfb8af;--lm-ink2:#989898;--lm-edge:#5d5d5d;--lm-bad:#ff7266;--lm-glow:#ded8ff;--lm-well:#171213;--lm-tick:#373133;--lm-line:#2d2326;--lm-rule:#201719;--lm-art:#594234;--lm-mark:#433d5d;--lm-fill-edge:#ded8ff}
-:root{--lb-t0:#f0e5a3;--lb-t1:#f0bdd2;--lb-t2:#cbe3ae;--lb-t3:#cfbce6;--lb-wall:#26160e}
-:root[data-pz-mode=dark]{--lb-t0:#877b40;--lb-t1:#8a576d;--lb-t2:#637b4b;--lb-t3:#6f5d84;--lb-wall:#0a0502}</style>
+:root{--lb-t0:#eee5ae;--lb-t1:#eec1d3;--lb-t2:#cce2b7;--lb-t3:#cfc0e2;--lb-wall:#26160e}
+:root[data-pz-mode=dark]{--lb-t0:#766a2f;--lb-t1:#8d5970;--lb-t2:#5b7243;--lb-t3:#74628a;--lb-wall:#0a0502}</style>
 <style id="game">/* == GAME CSS: Lantern Beds (every world) == beds are the colour: tint + pattern + wall; three cell states; conflicts; hint; fit */
 [data-n="5"]{--lm-rows:5}[data-n="6"]{--lm-rows:6}[data-n="7"]{--lm-rows:7}[data-n="8"]{--lm-rows:8}[data-n="9"]{--lm-rows:9}
 @media (max-width:1179px){[data-n="8"] .pz-shell,[data-n="9"] .pz-shell{padding-inline:12px}[data-n="8"] .lm-band,[data-n="9"] .lm-band{margin-inline:-12px}}
@@ -188,7 +188,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-sw-dot{width:8px;height:8px;margin:0 7px;border-radius:50%;background:currentColor}
 .lm-seg label:has(:checked) .lb-sw-lan{box-shadow:0 0 0 2px var(--lm-page)}
 /* the gallery poster (1200 x 630): a deeper lap, so the board sits in the band ground and clears the bottom edge */
-@media (min-width:1180px) and (max-height:700px){:root{--lm-lap:150px;--pz-cell-max:clamp(44px,calc((100svh - 292px) / var(--lm-rows)),88px)}}
+@media (min-width:1180px) and (max-height:700px){:root{--lm-lap:250px;--pz-cell-max:clamp(44px,calc((100svh - 252px) / var(--lm-rows)),88px)}.lm-band .lm-hook{max-width:64ch;margin-top:2px}.lm-band .pz-head h1{font-size:clamp(40px,6.4vw,80px)}}
 /* the bottom sheet as a plain element in the mock (the real one is shell.win's dialog) */
 .lb-sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;margin:0 auto;box-shadow:0 -10px 40px -12px rgb(0 0 0/.45)}
 /* loupe: on boards whose squares are under 44 px, a touch shows the square under the finger, doubled, above it */
@@ -224,13 +224,13 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 <style id="world">/* == WORLD CSS: Moth Night == a wild garden on moth nights. Beds are night-scented plantings marked like moth wings;
    a lantern is a moth lamp. The light moment: the lamps come up, the moths come in to them and settle. */
 :root{--lm-tf:"Fraunces",Georgia,serif;--lm-tw:620;--lm-tx:100%;--lm-tc:none;--lm-tl:-.015em;--lm-ts:clamp(46px,13.4vw,86px);
---mn-moth:#eadfca;--mn-mark:#9c8466;--mn-act:#d9d2ff}
-[data-pz-mode=dark]{--mn-moth:#f1e7d4;--mn-mark:#8d7559}
+--mn-moth:#efe3cc;--mn-mark:#7d6446;--mn-act:#d9d2ff}
+[data-pz-mode=dark]{--mn-moth:#f3e8d2;--mn-mark:#7d6446}
 .lm-band .pz-head h1{font-variation-settings:"opsz" 144,"SOFT" 60}
 .lm-band .pz-sub{letter-spacing:.14em}
 /* the actinic glow behind the title (static; a decor layer) */
 .mn-glow{position:absolute;left:50%;top:38%;width:min(560px,120%);aspect-ratio:1.6;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--lm-light) 30%,transparent),color-mix(in oklab,var(--lm-light) 9%,transparent) 55%,transparent)}
-.mn-band-moth{position:absolute;width:22px;height:16px;color:var(--lm-on-band2);opacity:.75}
+.mn-band-moth{position:absolute;width:26px;height:19px;color:color-mix(in oklab,var(--lm-on-band2),var(--lm-band) 35%)}
 .mn-band-moth.is-new{opacity:0}.mn-band-moth.is-new.is-on{opacity:1;color:var(--mn-moth)}
 /* beds: primrose freckles · phlox scallops · nicotiana lattice · sweet rocket plain (wing markings, not only hue) */
 .lb-board .t0{background-image:radial-gradient(var(--lb-pc) 1.3px,transparent 1.9px),radial-gradient(var(--lb-pc) 1px,transparent 1.5px);background-size:11px 11px,11px 11px;background-position:0 0,5px 6px}
@@ -243,14 +243,14 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-link{stroke-dasharray:0 7;stroke-width:4px}
 /* light layer: the lamps come up (actinic halo), then moths travel in from the board edge and settle */
 .lm-fx>i{border-radius:50%}
-.lm-fx>i.mn-on{opacity:1;transform:scale(1.9);background:radial-gradient(closest-side,color-mix(in oklab,var(--lm-light) 70%,transparent),color-mix(in oklab,var(--lm-light) 22%,transparent) 50%,transparent)}
+.lm-fx>i.mn-on{opacity:1;transform:scale(1.9);background:radial-gradient(closest-side,color-mix(in oklab,var(--lm-light) 85%,transparent),color-mix(in oklab,var(--lm-light) 32%,transparent) 50%,transparent)}
 .lm-fx>i.mn-on.is-half{opacity:.5;transform:scale(1.3)}
 .lm-fx{z-index:1}
-.mn-moth{position:absolute;z-index:8;width:30px;height:22px;margin:-11px 0 0 -15px;color:var(--mn-moth);pointer-events:none}
+.mn-moth{position:absolute;z-index:8;width:40px;height:29px;margin:-14px 0 0 -20px;color:var(--mn-moth);pointer-events:none}
 .mn-moth svg{display:block;width:100%;height:100%;overflow:visible}
-.mn-moth .w{fill:currentColor}.mn-moth .k{fill:var(--mn-mark)}.mn-moth .b{fill:#5b4a3a}
-.mn-moth.is-fly{width:24px;height:18px;margin:-9px 0 0 -12px;opacity:.85}
-.mn-moth.is-rest{width:28px;height:20px}
+.mn-moth .w,.mn-band-moth .w{fill:currentColor}.mn-moth .k,.mn-band-moth .k{fill:var(--mn-mark)}.mn-moth .b,.mn-band-moth .b{fill:#5b4a3a}
+.mn-band-moth svg{display:block;width:100%;height:100%;overflow:visible}
+.mn-moth.is-fly{width:34px;height:25px;margin:-12px 0 0 -17px;opacity:.9}
 /* the moth book */
 .mn-book{list-style:none;margin:0;padding:0}
 .mn-book li{display:grid;grid-template-columns:4.6em 1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--lm-rule);align-items:baseline}
@@ -505,8 +505,8 @@ transition:transform .42s var(--lm-spring);touch-action:none}
   const GLYPH = '<svg viewBox="0 0 24 24"><path d="M12 2.4v3.2"/><path d="M6.6 10 12 5.6l5.4 4.4z" fill="currentColor"/><circle class="mn-globe" cx="12" cy="14" r="3.7"/><path d="M12 19.9v1.6M6.5 16.2l-1.4.8M17.5 16.2l1.4.8"/></svg>';
   const MOTH = '<svg viewBox="0 0 30 22" aria-hidden="true"><path class="w" d="M15 9C11 4 5 1 1 3c1 5 5 9 14 9zM15 9c4-5 10-8 14-6-1 5-5 9-14 9z"/><path class="w" d="M15 11c-4 1-8 4-7 8 3 0 6-3 7-6zM15 11c4 1 8 4 7 8-3 0-6-3-7-6z" style="opacity:.85"/><path class="k" d="M7 6.2a1.3 1.3 0 1 0 .1 0zM23 6.2a1.3 1.3 0 1 0 .1 0zM4 4.6l6 4.2-.5.6-6-4.1zM26 4.6l-6 4.2.5.6 6-4.1z"/><ellipse class="b" cx="15" cy="12" rx="1.4" ry="5"/><path d="M14.4 7.4C13 4.5 12 3 10.8 2.4M15.6 7.4C17 4.5 18 3 19.2 2.4" fill="none" stroke="#5b4a3a" stroke-width=".8"/></svg>';
   function art(f) {
-    const W = f.wide ? 1200 : 390, pos = f.wide ? [[150, 18, -20], [1040, 26, 15], [300, 64, 8], [900, 70, -12]] : [[122, 14, -18], [282, 18, 22], [36, 122, 10]];
-    const nw = f.wide ? [[690, 112, -8], [520, 46, 14]] : [[318, 104, -10], [70, 70, 16]];
+    const W = f.wide ? 1200 : 390, pos = f.wide ? [[170, 14, -20], [1010, 22, 15], [420, 12, 8], [800, 24, -12]] : [[124, 12, -18], [270, 18, 22]];
+    const nw = f.wide ? [[565, 8, -8], [660, 24, 14]] : [[176, 22, -10], [222, 6, 16]];
     return '<i class="mn-glow"></i>' + pos.map(([x, y, a]) => '<i class="mn-band-moth" style="left:' + (x / W * 100).toFixed(2) + '%;top:' + y + 'px;rotate:' + a + 'deg">' + MOTH + '</i>').join('') +
       nw.map(([x, y, a]) => '<i class="mn-band-moth is-new" style="left:' + (x / W * 100).toFixed(2) + '%;top:' + y + 'px;rotate:' + a + 'deg">' + MOTH + '</i>').join('');
   }

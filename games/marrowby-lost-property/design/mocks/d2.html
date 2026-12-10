@@ -175,6 +175,73 @@ body.only{padding:0;background:transparent}body.only #frames{display:block}body.
 .shiftrail .tg.lock::after{display:none}
 .shiftrail .tg.new{transform:rotate(-4deg);transform-origin:50% -18px;box-shadow:0 3px 0 rgb(0 0 0/.18),0 10px 16px -10px rgb(0 0 0/.55),inset 0 0 0 2px var(--lm-glow)}
 .shiftrail .tg span{white-space:normal;font-size:12px}
+/* fit pass: 3 logbook lines at 390 x 844 */
+.d2 .band{padding-bottom:calc(var(--lap) + 20px)}
+.d2 h1{font-size:40px}.d2 h1 em{font-size:.58em}
+.d2 .hookline{margin-top:8px;font-size:15.5px}
+.d2 .room{overflow:hidden}
+.tg{--tagh:58px;padding-top:13px}
+.tg>b{font-size:15px}
+.tabs{margin-top:10px}.tabs span{min-height:44px}
+.r2 .nm{padding:3px 2px 1px;font-size:13.5px}
+.blk{margin-top:6px}
+.d2.short .band .hookline{display:none}
+.d2.short h1{font-size:32px}.d2.short h1 em{display:inline;font-size:.62em;margin-left:6px}
+.d2.short .clock{width:40px;height:40px;top:48px;right:10px}
+.d2.short .clock i.hr{height:10px}.d2.short .clock i.mn{height:15px}
+.sw .clear .night{background:radial-gradient(70px 70px at 72% 30%,#ffe3a6,rgb(255 227 166/.35) 45%,transparent 75%),linear-gradient(#25303f 0 62%,#3b322a 62%)}
+.sw .clear{box-shadow:0 0 0 5px rgb(236 228 214/.45),0 0 0 12px rgb(236 228 214/.18)}
+.sw .clear .who{background:radial-gradient(20px 22px at 50% 24px,#0c0d10 96%,transparent 100%),radial-gradient(56px 46px at 50% 88px,#0c0d10 96%,transparent 100%)}
+/* compact (360 wide or under 700 tall): names move beside the cells; tags shift right to stay over their columns */
+.d2.short{--lab2:80px}
+.d2.short .band{padding-bottom:calc(var(--lap) + 12px)}
+.d2.short .r2{display:grid;grid-template-columns:var(--lab2) minmax(0,1fr);align-items:center;column-gap:4px;margin-top:3px}
+.d2.short .r2 .nm{padding:0;font-size:13.5px;font-stretch:80%}
+.d2.short .r2 .cells{gap:4px}
+.d2.short .tags{padding-left:calc(var(--lab2) + 10px);gap:4px;padding-right:6px}
+.d2.short .tg{--tagh:50px;padding:12px 2px 2px}
+.d2.short .tg>span{font-size:12px;font-stretch:66%}
+.d2.short .hkrow{padding-left:calc(var(--lab2) + 10px)!important;gap:4px!important;padding-right:6px}
+.d2.short .wall::before{content:"Hook";position:absolute;left:8px;top:34px;font:700 11px/1 var(--lm-f);letter-spacing:.14em;text-transform:uppercase;color:var(--lm-on-band2)}
+.d2.short .desk .log li{font-size:15.5px;line-height:1.32;padding:5px 0}
+.desk .log li{line-height:1.32}
+.tg{overflow:hidden}
+.tg>span{text-overflow:ellipsis}
+.d2.short .band>.kick{display:none}
+.d2.short h1{margin-top:0}
+.d2.short .tg{--tagh:56px;padding:11px 2px 2px}
+.d2.short .tg>b{font-size:13px}
+.d2.short .tg>span{margin-top:2px;line-height:1.05}
+.d2.short .wall::before{top:30px}
+.dk .sw .steam{background:radial-gradient(circle at 20% 30%,rgb(255 255 255/.07) 0 2px,transparent 3px) 0 0/23px 19px,radial-gradient(circle at 60% 70%,rgb(255 255 255/.08) 0 1.6px,transparent 2.6px) 0 0/17px 23px,linear-gradient(rgb(120 108 94/.86),rgb(96 86 74/.9))}
+/* light layers sit behind words: on the wall (band) and on the block's ground, never over text */
+.d2 .band>*{position:relative;z-index:1}
+.d2 .band>.bl,.d2 .band>.sw2{position:absolute;z-index:0}
+.blk>.bl,.blk>.sw2{position:absolute;z-index:0;border-radius:16px}
+.blk>.r2{position:relative;z-index:1}
+.bl{inset:0;pointer-events:none;background:repeating-linear-gradient(-58deg,transparent 0 30px,color-mix(in oklab,var(--lm-light) 34%,transparent) 36px 52px,transparent 58px 92px)}
+.sw2{top:0;bottom:0;width:60%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--lm-light) 40%,transparent) 50%,transparent)}
+.blk>.bl{background:repeating-linear-gradient(-58deg,transparent 0 30px,color-mix(in oklab,var(--lm-light) 26%,transparent) 36px 52px,transparent 58px 92px)}
+.pool{background:radial-gradient(110% 60% at 6% 0%,color-mix(in oklab,var(--pool) 22%,transparent),transparent 62%)}
+.d2 .band>.clock{position:absolute;z-index:2}
+/* poster v2: big title, board in the 1:1 centre, clock left in the band, desk card right */
+.d2.d2p.short .band>.kick{display:block;margin-top:2px}
+.d2.d2p.short .band .hookline{display:block;font-size:20px;max-width:34ch;margin-top:12px}
+.d2.d2p.short h1{font-size:96px;margin-top:6px;line-height:.92}
+.d2.d2p.short h1 em{display:block;font-size:.46em;margin:4px 0 0}
+.d2.d2p.short .band{padding-bottom:calc(var(--lap) + 24px)}
+.d2.d2p .band>.clock{width:132px;height:132px;right:auto;left:120px;top:96px}
+.d2.d2p .clock i.hr{height:34px;width:5px;margin-left:-2.5px}.d2.d2p .clock i.mn{height:48px;width:3px;margin-left:-1.5px}
+.d2.d2p .clock b{width:9px;height:9px;margin:-4.5px}
+.d2.d2p .clock::after{inset:12px}
+.d2.d2p .main{display:grid;grid-template-columns:260px 450px 260px;gap:40px;justify-content:center;padding:0}
+.d2.d2p{--lab2:104px}
+.d2.d2p .bcol .tg{--tagh:44px}
+.d2.d2p .bcol .tabs{margin-top:8px}.d2.d2p .bcol .tabs span{min-height:38px}
+.d2.d2p .bcol .q2{--cellh:36px}
+.d2.d2p .bcol .r2 .nm{font-size:15px}
+.d2.d2p .deskcol{margin-top:22px;padding:14px 16px 6px;align-self:start}
+.d2.d2p .deskcol .log li{font-family:var(--fv);font-size:16px;line-height:1.32;padding:6px 0}
 
 </style></head><body>
 <div class="doc"><h1>Marrowby Lost Property · D2 · The Small Hours</h1><p>Inside the office at three in the morning: a hook wall with paper tags over category tabs, the logbook split below, a steamed window an owner wipes clear, first light through the blind.</p><p>Static mock, no game logic. Built on direction-c2 showcase tokens (derive), shell look and story kit. Add <code>?only=&lt;frame id&gt;</code> to render one frame at its real size.</p></div>
@@ -312,8 +379,8 @@ const CK=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg
 const R=S1.rows;
 function clock(hh,mm){const hr=((hh%12)+mm/60)*30,mn=mm*6;
   return el('div',{class:'clock',role:'img','aria-label':'Station clock, '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')},el('i',{class:'hr',style:'transform:rotate('+hr+'deg)'}),el('i',{class:'mn',style:'transform:rotate('+mn+'deg)'}),el('b'));}
-function band(o){
-  return el('header',{class:'band'},
+function band(o){const sv=o.solve||{};
+  return el('header',{class:'band'},sv.blind?el('i',{class:'bl',style:'opacity:'+sv.blind}):null,sv.sweep!=null?el('i',{class:'sw2',style:'left:'+sv.sweep+'%;opacity:'+(sv.sweepO||0)}):null,
     el('div',{class:'mast'},el('span',{class:'mark',html:MARK+'@puzzle'}),el('button',{class:'btn ib','aria-label':'Contents'},ico('menu'))),
     el('div',{class:'kick',text:'Night shift 1 · The seed tray'}),
     el('h1',{},'Marrowby',el('em',{text:'Lost Property'})),
@@ -331,13 +398,14 @@ function wall(o){
     T.append(t);
   }
   W.append(T);
-  const hk=el('div',{style:'position:absolute;left:6px;right:6px;top:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px'});for(let h=0;h<5;h++)hk.append(el('div',{style:'position:relative'},el('i',{class:'hk2',style:'left:50%'})));W.append(hk);
+  const hk=el('div',{class:'hkrow',style:'position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 6px'});for(let h=0;h<5;h++)hk.append(el('div',{style:'position:relative'},el('i',{class:'hk2',style:'left:50%'})));W.append(hk);
   return W;
 }
 function tabs(o){const n=k=>o.marks[k].filter(r=>r.includes(2)).length;
   return el('div',{class:'tabs',role:'tablist'},...KEYS.map(k=>el('span',{class:k===o.tab?'on':'',role:'tab','aria-selected':String(k===o.tab)},TEXT.rows[k],el('small',{text:n(k)+'/5'}))));}
 function blk(o){
-  const B=el('div',{class:'blk',role:'tabpanel'}),m=o.marks[o.tab];
+  const B=el('div',{class:'blk',role:'tabpanel'}),m=o.marks[o.tab],sv=o.solve||{};
+  if(sv.blind)B.append(el('i',{class:'bl',style:'opacity:'+sv.blind}));if(sv.sweep!=null)B.append(el('i',{class:'sw2',style:'left:'+(sv.sweep-10)+'%;opacity:'+(sv.sweepO||0)}));
   R[o.tab].forEach((name,v)=>{const cells=el('div',{class:'cells'});
     for(let h=0;h<5;h++){const x=m[v][h],c=el('span',{class:'q2'+(x===1?' x':x===2?' y':'')+((o.hint&&o.hint[0]===v&&o.hint[1]===h)?' hint':'')});if(x===2)c.append(CK());cells.append(c);}
     B.append(el('div',{class:'r2'},el('span',{class:'nm',text:name}),cells));});
@@ -352,13 +420,11 @@ function desk(o){
   D.append(ol,el('i',{class:'fade'}));return D;
 }
 function screen(fr,o){
-  const d=el('div',{class:'d2'+(o.w===360?' w360':''),style:o.w===360?'--tagh:62px;--cellh:44px;--lap:40px':''}),pg=el('div',{class:'pg'});
-  const room=el('div',{style:'position:relative;flex:none;display:flex;flex-direction:column'});
+  const d=el('div',{class:'d2'+(o.w===360?' w360 short':'')}),pg=el('div',{class:'pg'});
+  const room=el('div',{class:'room',style:'position:relative;flex:none;display:flex;flex-direction:column'});
   room.append(band(o),wall(o),tabs(o),blk(o));
   const sv=o.solve||{};
   if(!o.noPool)room.append(el('i',{class:'pool',style:'opacity:'+(sv.pool==null?1:sv.pool)}));
-  if(sv.blind)room.append(el('i',{class:'blind',style:'opacity:'+sv.blind}));
-  if(sv.sweep!=null)room.append(el('i',{class:'sweepb',style:'left:'+sv.sweep+'%;opacity:'+(sv.sweepO||0)}));
   pg.append(room,desk(o.desk||{}));d.append(pg);
   if(o.toast)d.append(o.toast);
   if(o.sheet)d.append(o.sheet);
@@ -432,9 +498,9 @@ const first=(fr)=>screen(fr,{w:W,marks:B,tab:'item',tagsBlank:true,desk:{}});
 F('a-lt',{w:W,h:H,mode:'light',label:'first frame'},first);
 F('a-dk',{w:W,h:H,mode:'dark',label:'first frame'},first);
 function poster(fr){
-  const d=el('div',{class:'d2 d2p'}),pg=el('div',{class:'pg'});
-  const main=el('div',{class:'main'},el('div',{},wall({marks:B,tab:'item',tagsBlank:true}),tabs({marks:B,tab:'item'}),blk({marks:B,tab:'item'})),
-    el('div',{class:'deskcol'},el('p',{class:'kick',text:'Logbook · O. Marsh'}),el('div',{class:'log'},el('li',{},el('b',{text:'i'}),prose(S1.lines[0])),el('li',{},el('b',{text:'ii'}),prose(S1.lines[1])))));
+  const d=el('div',{class:'d2 d2p short'}),pg=el('div',{class:'pg'});
+  const main=el('div',{class:'main'},el('div',{class:'lcol'}),el('div',{class:'bcol'},wall({marks:B,tab:'item',tagsBlank:true}),tabs({marks:B,tab:'item'}),blk({marks:B,tab:'item'})),
+    el('div',{class:'deskcol'},el('p',{class:'kick',text:'Logbook · O. Marsh'}),el('ol',{class:'log'},el('li',{},el('b',{text:'i'}),prose(S1.lines[0])),el('li',{},el('b',{text:'ii'}),prose(S1.lines[1])))));
   pg.append(band({}),main,el('i',{class:'pool',style:'opacity:.9'}));d.append(pg);fr.append(d);
 }
 F('b-lt',{w:1200,h:630,mode:'light',label:'gallery poster'},poster);

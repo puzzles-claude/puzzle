@@ -1,23 +1,17 @@
-/* PZ.config: checks CONFIG/CONTENT with readable messages, shows an error overlay instead of a blank page,
- * and owns the QA page contract (window.__qa, html[data-ready], html[data-state]).
- *
+/* PZ.config: checks CONFIG with readable messages, shows an error overlay instead of a blank page, and owns the QA
+ * contract (window.__qa, html[data-ready], html[data-state]). Contract: core/API.md §3.1.
  * API
- *   PZ.config.check(value, spec, {name='CONFIG', strict}) -> {ok, value, errors, warnings}  value: frozen copy, defaults filled
- *     spec = {field: rule} or one rule (it has a type). Rule keys: type (string|number|int|bool|array|object|color|any), required,
- *     default, min, max, enum, pattern, hint, items, props, unique (true|'key'), label, example,
- *     check(v, root) -> 'must ...'|undefined (runs when nothing else is wrong; the path goes in front)
- *   PZ.config.remix({content='puzzles', item, min=1, max=500, text, rules, more}) -> spec for the REMIX F3 shape:
- *     {lang, text, theme: {light, dark, radius, font, hue, ground}, rules, <content>: [{id, ...item}], story}
- *   PZ.config.load(value, spec, {name, strict, title, app, story}) -> frozen value; on errors fail() and throw STOP.
- *     With PZ.story loaded and a story in the value, check() adds story: PZ.story.check(value, opts.story); load() puts
- *     story errors in __qa.errors and plays on (a story never stops play)
- * Messages: "CONFIG.path problem. Fix: ..." or "CONFIG.path must be <what>. It is <value>." (the fix comes first)
- *   PZ.config.fail(errorsOrError, {title, app, details})   overlay before ready(), banner after; each message once
- *   PZ.config.guard(fn) -> fn()   sync, async and window errors go to fail(); STOP is swallowed
- *   PZ.config.empty(el, {title, text, action: {label, run}}) -> HTMLElement
- *   PZ.config.qa(patch) -> window.__qa ; PZ.config.ready(state = 'playing') ; STOP, TEXT, version
- *   PZ.config.near(word, list) -> ' Did you mean "x"?' or ''   the closest spelling within 2 edits
- *
+ *   check(value, spec, {name='CONFIG', strict}) -> {ok, value (frozen, defaults filled), errors, warnings}
+ *     spec = {field: rule} or one rule. Rule: type (string|number|int|bool|array|object|color|any), required, default, min,
+ *     max, enum, pattern, hint, items, props, unique (true|'key'), label, example, check(v, root) -> 'must ...'|undefined
+ *   remix({content='puzzles', item, min=1, max=500, text, rules, more}) -> spec for {lang, text, theme: {band, tile, ink,
+ *     fill, glow, hue, ground, light, dark, radius, font}, rules, <content>: [{id, ...item}], story}
+ *   load(value, spec, {name, strict, title, app, story}) -> frozen value; on errors fail() and throw STOP
+ *     (with PZ.story and a story, story errors go to __qa.errors and play goes on)
+ *   fail(errors, {title, app, details}): overlay before ready(), banner after; guard(fn) -> fn(), errors go to fail()
+ *   empty(el, {title, text, action}) -> HTMLElement; qa(patch) -> window.__qa; ready(state = 'playing')
+ *   near(word, list) -> ' Did you mean "x"?' or ''; STOP, TEXT, version
+ * Messages read "CONFIG.path must be <what>. It is <value>." or "CONFIG.path problem. Fix: ...".
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: core/API.md §3.1; research/engineering/qa-automation.md §3-4; procedural-theming.code.js validate();

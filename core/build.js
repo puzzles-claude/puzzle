@@ -57,7 +57,8 @@ const STORY_GATE = STORY.gate;
 // The other optional blocks (kits) work the same way: their own banner, hash and gate; bytes count in the game part.
 const KITS = [STORY,
   { id: 'words', name: 'pz-words', mark: 'WORDS', gate: { warn: 12 * KiB, fail: 16 * KiB }, section: '§3.10', who: 'only word games (the page calls PZ.words)' },
-  { id: 'sound', name: 'pz-sound', mark: 'SOUND', gate: { warn: 10 * KiB, fail: 12 * KiB }, section: '§3.9', who: 'only pages with sound (off until the player turns it on)' }];
+  { id: 'sound', name: 'pz-sound', mark: 'SOUND', gate: { warn: 10 * KiB, fail: 12 * KiB }, section: '§3.9', who: 'only pages with sound (off until the player turns it on)' },
+  { id: 'progress', name: 'pz-progress', mark: 'PROGRESS', gate: { warn: 8 * KiB, fail: 10 * KiB }, section: '§3.11', who: 'only pages with transfer codes, a days-played count or cell encodings (PZ.progress)' }];
 
 // Load order of the core block. `needs` only matters for --only subset builds (engine test pages); every game page
 // carries all of these. PZ.story is not here: it is the optional second block (STORY).
@@ -295,7 +296,8 @@ function safeVersion(src, id) {
 const BEGIN = (v, sha, inline) => `== CORE pz-core ${v} ${inline ? 'inline ' : ''}sha256:${sha} ==`;
 const BEGIN_KIT = (k, v, sha, inline) => `== ${k.mark} ${k.name} ${v} ${inline ? 'inline ' : ''}sha256:${sha} ==`;
 const BEGIN_STORY = (v, sha, inline) => BEGIN_KIT(STORY, v, sha, inline);
-const END = { core: '/* == END CORE == */', story: '/* == END STORY == */', words: '/* == END WORDS == */', sound: '/* == END SOUND == */' };
+const END = { core: '/* == END CORE == */', story: '/* == END STORY == */', words: '/* == END WORDS == */', sound: '/* == END SOUND == */',
+  progress: '/* == END PROGRESS == */' };
 const SEPARATOR = (id) => `/* ---- core/src/${id}.js ---- */\n`;
 // opts.inline: use each module's stripped form (results[i].inline, or strip the file now). opts.kit (or opts.story):
 // an optional block (no coreVersion line; its own banner and end mark).

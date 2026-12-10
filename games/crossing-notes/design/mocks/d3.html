@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" data-pz-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossing Notes · Slack Water · creative direction mock</title>
+<!-- Static mock for one creative direction of Crossing Notes (games/crossing-notes/design/DIRECTIONS.md). No game logic.
+     Shell look and colour derivation are copied from research/design-system/direction-c2/showcase.html (C2, "Light as material").
+     Grids are real cn:g1 layouts from engine.js (layoutSeed 1). Open without a hash for the index of frames, or with
+     #f=<frame>&m=light|dark for one frame at its own size. Fonts: Google Fonts, SIL OFL 1.1. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style id="base">
+/* == MOCK BASE == Crossing Notes creative directions. Shell look copied from direction-c2/showcase.html (#shell, #kit-word,
+   #kit-story), re-expressed for fixed frames (one frame = one viewport). --lm-* tokens come from C2's derive(), ported in base.js. */
+:root{--f:"Archivo",system-ui,sans-serif;--fv:"Newsreader",Georgia,serif;--fm:"IBM Plex Mono",ui-monospace,monospace;
+--lap:52px;--r:14px;--out:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--lm-page);color:var(--lm-ink);font:400 16px/1.45 var(--f);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.fr{position:relative;width:100vw;height:100vh;overflow:hidden;background:var(--lm-page)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* band (C2 .lm-band) */
+.band{position:relative;z-index:0;isolation:isolate;background:var(--lm-band);color:var(--lm-on-band);text-align:center;padding:4px 14px calc(var(--lap) + 14px)}
+.art{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:var(--lm-art)}
+.art svg{position:absolute;display:block}
+.mast{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}
+.mark{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:15px}.mark svg{width:16px}
+.mast-r{display:flex;align-items:center;gap:4px}
+.ico{display:inline-grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:inherit;padding:0}
+.ico svg,.btn svg,.pill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill{display:inline-flex;align-items:center;gap:6px;height:36px;margin:4px 0;padding:0 12px 0 10px;border-radius:18px;border:1.5px solid color-mix(in oklab,var(--lm-on-band) 45%,transparent);background:transparent;color:var(--lm-on-band);font:650 14px/1 var(--f)}
+.pill svg{width:18px;height:18px}
+.kick{margin:2px 0 4px;font:650 12.5px/1.3 var(--f);letter-spacing:.13em;text-transform:uppercase;color:var(--lm-on-band2)}
+.title{margin:0;font-family:var(--tf,var(--f));font-weight:var(--tw,800);font-style:var(--ti,normal);font-size:var(--ts,44px);line-height:var(--tlh,.95);
+font-stretch:var(--tx,100%);letter-spacing:var(--tl,0);text-transform:var(--tc,none);font-variation-settings:var(--tv,normal);text-wrap:balance}
+.hook{margin:8px auto 0;max-width:31ch;font:italic 400 17px/1.35 var(--fv);color:var(--lm-on-band2);text-wrap:balance}
+/* board (C2 .pz-grid/.pz-cell, crossword cells from Wide Awake) */
+.stage{position:relative;z-index:1;margin-top:calc(-1*var(--lap));padding:0 12px}
+.board{container-type:inline-size;position:relative;margin:0 auto;padding:5px;border-radius:var(--r);background:var(--lm-board);
+box-shadow:0 18px 36px -18px rgb(0 0 0/.5);display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2px}
+.c{position:relative;z-index:2;aspect-ratio:1;border-radius:4px;background:var(--lm-tile);color:var(--lm-ink);display:grid;place-items:center;
+padding-top:12%;font:720 calc(56cqi/var(--cols))/1 var(--f);font-stretch:92%;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--lm-edge) 35%,transparent)}
+.c.blk{background:transparent;box-shadow:none}
+.c[data-n]::before{content:attr(data-n);position:absolute;top:2px;left:3px;font:600 12px/1 var(--f);font-stretch:78%;color:var(--lm-ink2);letter-spacing:-.02em}
+.c.word{background:var(--lm-mark)}
+.c.cur{background:var(--lm-fill);color:var(--lm-on-fill);box-shadow:inset 0 0 0 2px var(--lm-ink)}
+.c.cur[data-n]::before{color:var(--lm-on-fill)}
+.c.bad{box-shadow:inset 0 0 0 2px var(--lm-bad);outline:2px dashed var(--lm-bad);outline-offset:-2px;color:var(--lm-bad)}
+.c.bad>span{text-decoration:underline 2px;text-underline-offset:2px}
+.c.cur.bad{color:var(--lm-on-fill)}
+.board .fxl{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.board .fxl.under{z-index:1}.board .fxl.over{z-index:4}
+/* play bar: the band folded to one row after the first tap */
+.pbar{position:relative;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;height:56px;padding:0 6px 0 4px;background:var(--lm-band);color:var(--lm-on-band)}
+.pbar .pt{min-width:0;text-align:left;line-height:1.1}
+.pbar .pt b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:700 16px/1.2 var(--f)}
+.pbar .pt small{display:flex;align-items:center;gap:7px;margin-top:4px;font:600 12.5px/1 var(--f);color:var(--lm-on-band2);font-variant-numeric:tabular-nums}
+.pbar .tools{display:flex;gap:2px}
+.meter{position:relative;flex:none;width:58px;height:6px;border-radius:3px;background:color-mix(in oklab,var(--lm-on-band) 22%,transparent);overflow:hidden}
+.meter i{position:absolute;inset:0;background:var(--lm-light);transform-origin:0 50%;transform:scaleX(var(--m,0))}
+.meter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),color-mix(in oklab,var(--lm-band) 70%,transparent) calc(10% - 1px) 10%)}
+.play .stage{margin-top:8px;padding:0 8px}
+.scroller{position:absolute;left:0;right:0;top:56px;overflow:hidden}
+.scroller.fade::before{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:18px;background:linear-gradient(var(--lm-page),transparent)}
+/* dock: clue bar + letters (C2 kit-word) with B's keycap skirt */
+.dock{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:4px 6px 8px;background:var(--lm-page);box-shadow:0 -1px 0 var(--lm-rule),0 -16px 24px -18px rgb(0 0 0/.35)}
+.status{display:flex;align-items:center;justify-content:center;gap:6px;min-height:22px;margin:0 0 3px;font:500 14px/1.2 var(--f);color:var(--lm-ink2);text-align:center}
+.status.on{color:var(--lm-ink)}
+.cluebar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:center}
+.cluebar .t{min-height:52px;border:0;border-radius:12px;background:var(--lm-mark);color:var(--lm-ink);text-align:left;padding:6px 12px;font:500 16px/1.25 var(--cf,var(--f))}
+.cluebar .t b{display:block;font:750 12px/1.3 var(--f);letter-spacing:.08em;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;min-width:44px;padding:0 16px;border-radius:12px;border:1px solid var(--lm-line);background:var(--lm-surf);color:var(--lm-ink);font:650 15px/1 var(--f);box-shadow:0 2px 0 var(--lm-line)}
+.btn.ico2{width:44px;padding:0}
+.btn.pri{border:0;background:var(--lm-band);color:var(--lm-on-band);box-shadow:0 3px 0 color-mix(in oklab,var(--lm-band),#000 35%)}
+.btn.ghost{background:transparent;box-shadow:none}
+.keys{display:grid;gap:6px;margin-top:7px}
+.keys>div{display:flex;gap:4px;justify-content:center}
+.key{flex:1 1 0;max-width:44px;min-width:0;height:46px;border-radius:8px;background:var(--lm-well);color:var(--lm-ink);font:700 17px/1 var(--f);display:grid;place-items:center;
+box-shadow:0 3px 0 var(--lm-line),inset 0 1px 0 color-mix(in oklab,var(--lm-surf) 60%,transparent)}
+.key.wide{max-width:66px;flex-grow:1.55}.key svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.key.dim{opacity:.45}
+/* below the board on the first frame */
+.below{display:flex;flex-direction:column;align-items:center;gap:10px;margin:18px auto 0;padding:0 16px;text-align:center}
+.below p{margin:0;font-size:15px;color:var(--lm-ink2)}
+/* sheets and cards (C2 win sheet + story kit) */
+.sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;padding:16px 18px 16px;border-radius:20px 20px 0 0;background:var(--lm-surf);color:var(--lm-ink);box-shadow:0 -18px 50px -20px rgb(0 0 0/.55)}
+.sheet h2,.card h2{margin:0 0 6px;font:800 22px/1.15 var(--f);font-stretch:85%}
+.lmk{margin:0 0 6px;font:700 12px/1.25 var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--lm-ink2)}
+.line{margin:0 0 10px;font:italic 400 16px/1.4 var(--fv)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acts .btn{flex:1 1 auto}
+.stats{display:flex;gap:22px;margin:4px 0 0;font-variant-numeric:tabular-nums}
+.stats div{display:flex;flex-direction:column}.stats dt{font-size:13px;color:var(--lm-ink2)}.stats dd{margin:0;font:800 22px/1.1 var(--f);font-stretch:85%}
+.curve{display:block;width:100%;height:56px;border-radius:12px;margin:2px 0 10px}
+.share{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--lm-well);font:500 14px/1.45 var(--fm);white-space:pre-wrap;color:var(--lm-ink)}
+.drop p:first-of-type::first-letter{float:left;font:600 3.1em/.8 var(--fv);margin:.06em .08em 0 0}
+.story p{margin:0 0 10px;font:400 18px/1.5 var(--fv)}
+.colo{margin-top:12px;padding-top:9px;border-top:1px solid var(--lm-line);font:500 13px/1.45 var(--fm);color:var(--lm-ink2)}
+/* forms for the maker (world CSS restyles) */
+.lab{display:block;margin:0 0 6px;font:700 12px/1.25 var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--lm-ink2)}
+.warn{display:flex;gap:6px;align-items:flex-start;margin:6px 0 0;font:500 14px/1.35 var(--f);color:var(--lm-bad)}
+.warn svg{flex:none;width:16px;height:16px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.note{font:500 13px/1.4 var(--f);color:var(--lm-ink2)}
+.toast{position:absolute;z-index:9;left:12px;right:12px;bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--lm-ink);color:var(--lm-page);font:500 14px/1.35 var(--f)}
+.toast .btn{min-height:40px;background:transparent;border-color:color-mix(in oklab,var(--lm-page) 40%,transparent);color:var(--lm-page);box-shadow:none}
+/* desktop poster (1200 x 630): C2's three-column layout under a spanning band */
+.wide .band{padding:4px 28px calc(var(--lap) + 18px)}
+.wide .cols{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;gap:40px;margin-top:calc(-1*var(--lap));padding:0 28px}
+.wide .side{padding-top:calc(var(--lap) + 18px);min-width:0}
+.wide .side.l{text-align:left}.wide .side.r{text-align:left}
+.wide .board{width:var(--bw)}
+/* crossing clue under the board (play, when there is room) */
+.xclue{display:block;max-width:34rem;margin:14px auto 0;padding:10px 14px;border-radius:12px;border:1px dashed var(--lm-line);font:500 15px/1.35 var(--f);color:var(--lm-ink2)}
+.xclue b{display:block;margin-bottom:2px;font:750 12px/1.3 var(--f);letter-spacing:.08em;text-transform:uppercase}
+.pbar.done .tools{opacity:.38}
+.above{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);display:inline-flex;gap:6px;align-items:center;padding:5px 12px;border-radius:14px;background:var(--lm-surf);color:var(--lm-ink);font:600 13px/1 var(--f);box-shadow:0 0 0 1.5px var(--lm-bad),0 6px 14px -6px rgb(0 0 0/.5)}
+.btn.is-done{opacity:.95}
+.note.copied{margin:8px 0 0;color:var(--lm-ink)}
+/* short phones: a compact dock so the board keeps the room (keys stay 44 px tall) */
+@media (max-height:700px){.dock{padding:3px 6px 6px}.status{min-height:18px;margin:0 0 2px;font-size:13.5px}.cluebar .t{min-height:48px;padding:4px 10px}.keys{gap:5px;margin-top:5px}.key{height:44px}}
+
+/* == MOCK COMMON: giver and opener surfaces (worlds restyle the paper, the tiles and the note) == */
+.band.slim{padding:4px 14px 16px;text-align:left}
+.band.slim .title.mk{font-size:30px;line-height:1.05;margin:2px 0 0 2px}
+.mk-body{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;padding:0 10px}
+.maker .band.slim{position:relative}
+.maker .mk-body{position:relative;top:auto;bottom:auto;margin-top:-6px;padding-bottom:20px}
+.paper{position:relative;padding:16px 16px 18px;border-radius:16px;background:var(--lm-surf);box-shadow:0 1px 0 var(--lm-line),0 14px 30px -18px rgb(0 0 0/.45)}
+.dear,.sign{margin:0 0 12px;font:italic 400 26px/1.2 var(--mf,var(--fv))}
+.sign{margin:14px 0 12px;font-size:22px}
+.fill-in{display:inline-block;min-width:4.5ch;padding:0 4px 1px;border-bottom:2px solid var(--lm-ink2);font-style:normal;font-weight:600;font-family:var(--f);font-size:.82em}
+.mhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 6px}
+.mhead .lab{margin:0}
+.count{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--f);color:var(--lm-ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wlist{list-style:none;margin:0;padding:0}
+.wrow{display:grid;grid-template-columns:20px 1fr;gap:6px;padding:10px 0 10px;border-bottom:1px solid var(--lm-rule)}
+.wn{font:600 13px/24px var(--f);color:var(--lm-ink2);font-variant-numeric:tabular-nums}
+.tiles{display:inline-flex;gap:2px}
+.tiles i{display:grid;place-items:center;width:24px;height:26px;border-radius:4px;background:var(--lm-tile);box-shadow:inset 0 0 0 1px var(--lm-line);font:720 15px/1 var(--f);font-style:normal;color:var(--lm-ink)}
+.wclue{margin:5px 0 0;font:italic 400 17px/1.3 var(--mf,var(--fv));color:var(--lm-ink)}
+.wclue.caret::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-3px;background:var(--lm-focus)}
+.wrow.is-edit{margin:0 -8px;padding:10px 8px;border-radius:12px;background:var(--lm-well);border-bottom-color:transparent}
+.btn.add{margin-top:12px;width:100%;justify-content:center;border-style:dashed;box-shadow:none;background:transparent}
+.btn.wide{width:100%}
+.pv{margin:0 0 14px}
+.pv .board{width:100%}
+.band-note{margin:8px 0 0;font:500 14px/1.35 var(--f);color:var(--lm-ink2)}.band-note b{color:var(--lm-ink)}
+.msg-in{position:relative;margin:0 0 4px;padding:8px 12px 24px;border-radius:12px;background:var(--lm-tile);box-shadow:inset 0 0 0 1px var(--lm-line)}
+.msg-in p{margin:0;font:italic 400 17px/1.45 var(--mf,var(--fv))}
+.mcount{position:absolute;right:10px;bottom:5px;font:600 12.5px/1 var(--f);color:var(--lm-ink2);font-variant-numeric:tabular-nums}
+.code{margin:12px 0 8px;padding:10px 12px;border-radius:12px;background:var(--lm-well)}
+.code .lab{margin-bottom:4px}
+.code code{display:block;font:500 13px/1.45 var(--fm);word-break:break-all;color:var(--lm-ink)}
+.paste{min-height:120px;padding:12px;border-radius:12px;background:var(--lm-tile);box-shadow:inset 0 0 0 2px var(--lm-focus);margin:0 0 8px}
+.paste p{margin:0;font:500 14px/1.45 var(--fm);word-break:break-all;white-space:pre-wrap}
+.gift-card{margin-top:16px;padding:16px;border-radius:16px;background:var(--lm-band);color:var(--lm-on-band)}
+.gift-card .lmk{color:var(--lm-on-band2)}
+.gift-card h2{margin:0 0 4px;font:600 24px/1.15 var(--tf,var(--f));font-style:var(--ti,normal)}
+.gift-card p{margin:0 0 12px;font:500 14px/1.35 var(--f);color:var(--lm-on-band2)}
+.gift-card .btn{width:100%;background:var(--lm-on-band);color:var(--lm-band);border:0;box-shadow:0 3px 0 color-mix(in oklab,var(--lm-band),#000 40%)}
+
+</style>
+<style id="world">
+/* == WORLD CSS D3: SLACK WATER == a pale morning band (slate at night), the crossing seen side on, the ferry meter, the ripple */
+[data-world=d3] .band{padding-bottom:calc(var(--lap) + 70px)}
+[data-world=d3] .wide .band{padding-bottom:calc(var(--lap) + 66px)}
+[data-world=d3] .wide .title{font-size:58px}
+[data-world=d3] .wide .hook{max-width:44ch}
+[data-world=d3] .hook{font-size:17.5px}
+[data-world=d3] .kick{font-stretch:112%}
+[data-world=d3] .title{margin-top:2px}
+.d3-scene{position:absolute;display:block;overflow:visible}
+.d3-scene .wl,.d3-scene .jetty{fill:none;stroke:var(--lm-art);stroke-width:1.5;stroke-linecap:round}
+.d3-scene .jetty{stroke-width:2.2}
+.d3-scene .land{fill:var(--lm-art);opacity:.5}
+.d3-scene .rip{fill:none;stroke:var(--lm-art);stroke-width:1.2;stroke-linecap:round;opacity:.55}
+.d3-scene .br{fill:none;stroke:var(--lm-art);stroke-width:1.1;opacity:.7}
+.d3-scene .br .crane{stroke-width:1}
+.d3-scene .ferry{fill:var(--lm-on-band)}
+.d3-scene .ferry .win{fill:var(--lm-band)}
+.d3-scene .ferry .mast{fill:none;stroke:var(--lm-on-band);stroke-width:1.4}
+.d3-scene .bellg .post{fill:none;stroke:var(--lm-on-band2);stroke-width:1.6}
+.d3-scene .bellg .bell{fill:var(--lm-on-band2)}
+.d3-scene .bellg.rung .bell{fill:var(--lm-glow)}
+.d3-scene .snd{fill:none;stroke:var(--lm-glow);stroke-width:1.6;stroke-linecap:round}
+[data-pz-mode=dark] .d3-scene .bellg.rung .bell,[data-pz-mode=dark] .d3-scene .snd{fill:var(--lm-light)}
+[data-pz-mode=dark] .d3-scene .snd{fill:none;stroke:var(--lm-light)}
+.d3-scene.lapw .rip{opacity:.45}
+/* play bar: the crossing as a 16 px strip along its foot; the ferry is the meter */
+[data-world=d3] .pbar{height:68px;align-items:start;padding-top:5px}
+[data-world=d3] .scroller{top:68px}
+.d3-strip{position:absolute;left:0;right:0;bottom:0;height:16px;pointer-events:none}
+.d3-strip .d3-scene{left:0;top:0}
+/* the ripple: rings under the tiles, a tint over each tile it passes (an overlay's opacity, so only opacity animates) */
+.d3-rings circle{fill:none;stroke:var(--lm-light)}
+[data-world=d3] .c>span{position:relative;z-index:1}
+[data-world=d3] .c.rip::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--lm-light);opacity:var(--rip,0)}
+[data-world=d3] .c.cur.rip::after{display:none}
+/* the note comes ashore from the far side */
+.d3-msg{padding-top:18px}
+.d3-msg::before{content:"";position:absolute;left:18px;right:18px;top:7px;height:3px;border-radius:2px;background:var(--lm-glow);opacity:.9}
+.d3-note p{margin:0 0 6px;font:italic 400 20px/1.42 "Newsreader",Georgia,serif}
+.d3-note .sig{margin:8px 0 6px;text-align:right;font-size:22px}.d3-note .sig::before{content:"— "}
+.d3-meta{margin:6px 0 0;font:600 14px/1.3 var(--f);color:var(--lm-ink2);font-variant-numeric:tabular-nums}
+.d3-msg .acts{margin-top:12px}
+.d3-msg.full .stats{margin:10px 0 8px}
+[data-world=d3] .btn.pri{background:var(--lm-fill);color:var(--lm-on-fill);box-shadow:0 3px 0 color-mix(in oklab,var(--lm-fill),#000 40%)}
+/* week 6: the chapter end */
+.d3-chap h2{font:760 23px/1.08 var(--f);font-stretch:112%;margin-bottom:10px;text-wrap:balance}
+.d3-chap .story p{font:400 18px/1.5 "Newsreader",Georgia,serif}
+.d3-chap .drop p:first-of-type::first-letter{color:var(--lm-glow)}
+.d3-chap-art{position:relative;height:54px;margin:-4px 0 8px}
+.d3-chap-art .d3-scene{position:absolute;left:0;top:0;width:100%;height:54px}
+.d3-chap-art .d3-scene .ferry,.d3-chap-art .d3-scene .ferry .mast{fill:var(--lm-ink);stroke:var(--lm-ink)}
+.d3-chap-art .d3-scene .ferry .win{fill:var(--lm-surf)}
+.d3-chap-art .d3-scene .bellg .bell{fill:var(--lm-light)}.d3-chap-art .d3-scene .bellg .post{stroke:var(--lm-ink2)}
+.d3-chap-art .d3-scene .wl,.d3-chap-art .d3-scene .jetty,.d3-chap-art .d3-scene .rip,.d3-chap-art .d3-scene .br{stroke:var(--lm-ink2)}
+.d3-chap-art .d3-scene .land{fill:var(--lm-ink2);opacity:.35}
+.d3-chap-art .shut{position:absolute;right:0;top:0;padding:3px 8px;border-radius:8px;background:var(--lm-well);font:600 12px/1.2 var(--f);color:var(--lm-ink2)}
+.d3-pg{margin-left:8px;font:600 13px/1 var(--f);color:var(--lm-ink2)}
+.d3-howto{max-width:30ch}.d3-how{margin:0;font:italic 400 18px/1.4 "Newsreader",Georgia,serif;color:var(--lm-ink2)}
+/* giver: a small crossing line fills with letters */
+.d3-mini{position:relative;display:inline-block;width:34px;height:2px;border-radius:1px;background:var(--lm-line)}
+.d3-mini::after{content:"";position:absolute;top:-3px;left:calc(var(--p) * 100% - 4px);width:8px;height:8px;border-radius:50%;background:var(--lm-fill)}
+[data-world=d3] .maker .band.slim{padding-bottom:22px}
+[data-world=d3] .band.slim .title.mk{font-size:28px;font-stretch:118%}
+/* opener: a ferry ticket */
+.d3-ticket{margin-top:16px}
+.tk{position:relative;display:grid;grid-template-columns:1fr 78px;margin-bottom:12px;border-radius:14px;background:var(--lm-band);color:var(--lm-on-band);
+-webkit-mask:radial-gradient(circle 9px at calc(100% - 78px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at calc(100% - 78px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+mask:radial-gradient(circle 9px at calc(100% - 78px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at calc(100% - 78px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.tk-main{padding:16px 14px 16px 16px}
+.tk-main .lmk{color:var(--lm-on-band2)}
+.tk-main h2{margin:0 0 6px;font:760 23px/1.1 var(--f);font-stretch:118%}
+.tk-sub{margin:0;font:500 14px/1.35 var(--f);color:var(--lm-on-band2)}
+.tk-stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-left:2px dashed color-mix(in oklab,var(--lm-on-band) 35%,transparent);font:700 12px/1 var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--lm-on-band2)}
+.tk-ferry{width:44px;height:22px}.tk-ferry .ferry,.tk-ferry .mast{fill:var(--lm-on-band);stroke:var(--lm-on-band)}.tk-ferry .win{fill:var(--lm-band)}
+[data-world=d3] .pv .board{width:82%}
+@media (forced-colors:active){.d3-rings{display:none}[data-world=d3] .c.rip::after{display:none}}
+
+</style>
+<script id="data">window.MOCK_DATA={"demo":{"cols":10,"rows":9,"sol":"..TENT...P..R......APIANO....NU.I..ATTICD.N.K....AD...I....KLIGHTHOUSEE...E.W..S......L...","num":[0,0,1,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"entries":[{"id":"1a","num":1,"dir":"across","answer":"TENT","clue":"Leaked on night one; we laughed till two","len":4,"cells":[2,3,4,5]},{"id":"3a","num":3,"dir":"across","answer":"PIANO","clue":"Out of tune in the hall, played anyway","len":5,"cells":[20,21,22,23,24]},{"id":"4a","num":4,"dir":"across","answer":"ATTIC","clue":"Where we found the box of old photos","len":5,"cells":[35,36,37,38,39]},{"id":"6a","num":6,"dir":"across","answer":"LIGHTHOUSE","clue":"We climbed every step and counted out loud","len":10,"cells":[60,61,62,63,64,65,66,67,68,69]},{"id":"1d","num":1,"dir":"down","answer":"TRAIN","clue":"Missed it, and found the best café instead","len":5,"cells":[2,12,22,32,42]},{"id":"2d","num":2,"dir":"down","answer":"PANCAKES","clue":"Sunday breakfast you always flipped too early","len":8,"cells":[9,19,29,39,49,59,69,79]},{"id":"3d","num":3,"dir":"down","answer":"PUDDLE","clue":"You jumped in it in your new boots","len":6,"cells":[20,30,40,50,60,70]},{"id":"5d","num":5,"dir":"down","answer":"KITE","clue":"What we lost to the big oak on the hill","len":4,"cells":[44,54,64,74]},{"id":"7d","num":7,"dir":"down","answer":"OWL","clue":"What we heard every night at the cottage","len":3,"cells":[66,76,86]}]},"morning-boat":{"cols":9,"rows":9,"sol":"K........E..J..D..TIDE.OARST..T..W..LANTERN..E..Y.O.G......P.U.....BELL........L.","num":[1,0,0,0,0,0,0,0,0,0,0,0,2,0,0,3,0,0,4,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,0,0,0,0,0,0,0,0,0],"entries":[{"id":"4a","num":4,"dir":"across","answer":"TIDE","clue":"Comes in twice a day without a ticket","len":4,"cells":[18,19,20,21]},{"id":"5a","num":5,"dir":"across","answer":"OARS","clue":"Spare pair under the bench, just in case","len":4,"cells":[23,24,25,26]},{"id":"6a","num":6,"dir":"across","answer":"LANTERN","clue":"Hung at the bow until the sun takes over","len":7,"cells":[36,37,38,39,40,41,42]},{"id":"9a","num":9,"dir":"across","answer":"BELL","clue":"Rung once before the boat pushes off","len":4,"cells":[67,68,69,70]},{"id":"1d","num":1,"dir":"down","answer":"KETTLE","clue":"On in the hut before the first passenger","len":6,"cells":[0,9,18,27,36,45]},{"id":"2d","num":2,"dir":"down","answer":"JETTY","clue":"Wooden walkway where the queue forms","len":5,"cells":[12,21,30,39,48]},{"id":"3d","num":3,"dir":"down","answer":"DAWN","clue":"When the first boat leaves, more or less","len":4,"cells":[15,24,33,42]},{"id":"7d","num":7,"dir":"down","answer":"ROPE","clue":"Thrown ashore and looped round a post","len":4,"cells":[41,50,59,68]},{"id":"8d","num":8,"dir":"down","answer":"GULL","clue":"Loud bird with plans for your sandwich","len":4,"cells":[52,61,70,79]}]},"tea-hatch":{"cols":7,"rows":10,"sol":"..LEMON....U....SUGAR..C....SPOON....N.A...TEAPOT....K.R....I.A..HONEY","num":[0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,5,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0],"entries":[{"id":"1a","num":1,"dir":"across","answer":"LEMON","clue":"Sharp yellow slice, for those who take it","len":5,"cells":[2,3,4,5,6]},{"id":"3a","num":3,"dir":"across","answer":"SUGAR","clue":"Two lumps for the boatman, none for the goose","len":5,"cells":[16,17,18,19,20]},{"id":"4a","num":4,"dir":"across","answer":"SPOON","clue":"Missing today, so everyone stirs with a pencil","len":5,"cells":[28,29,30,31,32]},{"id":"6a","num":6,"dir":"across","answer":"TEAPOT","clue":"Wears a knitted coat all winter","len":6,"cells":[43,44,45,46,47,48]},{"id":"8a","num":8,"dir":"across","answer":"HONEY","clue":"Golden and slow, from the hives upriver","len":5,"cells":[65,66,67,68,69]},{"id":"2d","num":2,"dir":"down","answer":"MUG","clue":"Big cup with a chip on its handle","len":3,"cells":[4,11,18]},{"id":"3d","num":3,"dir":"down","answer":"SCONE","clue":"Argued over: jam first, or cream first","len":5,"cells":[16,23,30,37,44]},{"id":"5d","num":5,"dir":"down","answer":"NAPKIN","clue":"Paper square for jammy fingers","len":6,"cells":[32,39,46,53,60,67]},{"id":"7d","num":7,"dir":"down","answer":"TRAY","clue":"Carries four cups and one wobble","len":4,"cells":[48,55,62,69]}]},"night-crossing":{"cols":9,"rows":10,"sol":"....T........O.....STARS....H..C.....ANCHOR...D.A.W...MOON.LAMP.W.D........L.......HERON..","num":[0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,4,0,5,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0],"entries":[{"id":"2a","num":2,"dir":"across","answer":"STARS","clue":"Counted by passengers who lose count","len":5,"cells":[19,20,21,22,23]},{"id":"3a","num":3,"dir":"across","answer":"ANCHOR","clue":"Heavy hook that stops the boat wandering","len":6,"cells":[37,38,39,40,41,42]},{"id":"6a","num":6,"dir":"across","answer":"MOON","clue":"Lays a silver path across the water","len":4,"cells":[54,55,56,57]},{"id":"7a","num":7,"dir":"across","answer":"LAMP","clue":"Hung at the bow; green tonight, for once","len":4,"cells":[59,60,61,62]},{"id":"8a","num":8,"dir":"across","answer":"HERON","clue":"Grey fisher that stands still for hours","len":5,"cells":[83,84,85,86,87]},{"id":"1d","num":1,"dir":"down","answer":"TORCH","clue":"Its beam finds the landing step","len":5,"cells":[4,13,22,31,40]},{"id":"2d","num":2,"dir":"down","answer":"SHADOW","clue":"Follows you onto the boat and off again","len":6,"cells":[19,28,37,46,55,64]},{"id":"4d","num":4,"dir":"down","answer":"CANDLE","clue":"Burns in the hut window until the boat is in","len":6,"cells":[39,48,57,66,75,84]},{"id":"5d","num":5,"dir":"down","answer":"OWL","clue":"Asks one question from the boathouse roof","len":3,"cells":[41,50,59]}]},"high-water":{"cols":9,"rows":11,"sol":"...P....W...U..P.A...M..A.D...PUDDLE......D.R...G..L.S..BUCKET....T...O.BOOTS..W....E...E...DRIZZLE","num":[0,0,0,1,0,0,0,0,2,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,6,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,0,0],"entries":[{"id":"4a","num":4,"dir":"across","answer":"PUDDLE","clue":"Small lake where the path dips","len":6,"cells":[30,31,32,33,34,35]},{"id":"6a","num":6,"dir":"across","answer":"BUCKET","clue":"Bails out the boat, then holds the crabs","len":6,"cells":[56,57,58,59,60,61]},{"id":"8a","num":8,"dir":"across","answer":"BOOTS","clue":"Rubber pair by the door, one with a leak","len":5,"cells":[72,73,74,75,76]},{"id":"9a","num":9,"dir":"across","answer":"DRIZZLE","clue":"Fine rain that soaks you while you deny it","len":7,"cells":[92,93,94,95,96,97,98]},{"id":"1d","num":1,"dir":"down","answer":"PUMP","clue":"Coughs twice, then empties the hut floor","len":4,"cells":[3,12,21,30]},{"id":"2d","num":2,"dir":"down","answer":"WADERS","clue":"Waterproof trousers up to your chest","len":6,"cells":[8,17,26,35,44,53]},{"id":"3d","num":3,"dir":"down","answer":"PADDLE","clue":"Single blade for when the motor sulks","len":6,"cells":[15,24,33,42,51,60]},{"id":"5d","num":5,"dir":"down","answer":"GUTTER","clue":"Runs along the roof edge, full of leaves","len":6,"cells":[48,57,66,75,84,93]},{"id":"7d","num":7,"dir":"down","answer":"TOWEL","clue":"Hangs by the stove, never quite dry","len":5,"cells":[61,70,79,88,97]}]},"stress":{"cols":10,"rows":12,"sol":".THUNDER....A.....T.MARMALADE...B.....A.SNOW........U..B......RADIO........C.........Y.....POSTCARD...W..L......L.KETTLE","num":[0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0,0,0,0,0],"entries":[{"id":"1a","num":1,"dir":"across","answer":"THUNDER","len":7,"cells":[1,2,3,4,5,6,7]},{"id":"4a","num":4,"dir":"across","answer":"MARMALADE","len":9,"cells":[20,21,22,23,24,25,26,27,28]},{"id":"5a","num":5,"dir":"across","answer":"SNOW","len":4,"cells":[40,41,42,43]},{"id":"7a","num":7,"dir":"across","answer":"RADIO","len":5,"cells":[62,63,64,65,66]},{"id":"8a","num":8,"dir":"across","answer":"POSTCARD","len":8,"cells":[91,92,93,94,95,96,97,98]},{"id":"10a","num":10,"dir":"across","answer":"KETTLE","len":6,"cells":[114,115,116,117,118,119]},{"id":"2d","num":2,"dir":"down","answer":"HARBOUR","len":7,"cells":[2,12,22,32,42,52,62]},{"id":"3d","num":3,"dir":"down","answer":"TEA","len":3,"cells":[18,28,38]},{"id":"6d","num":6,"dir":"down","answer":"BICYCLE","len":7,"cells":[55,65,75,85,95,105,115]},{"id":"9d","num":9,"dir":"down","answer":"OWL","len":3,"cells":[92,102,112]}]},"demoCode":"CN1-0JF14YK60N49J49AY0T40M942CCS3CR220KK826MDYGCDCGGBNM33SKQA92605720GT0MKT03BH00EPBCV8V7C74NP1W11W26SNNWWN5K9BJMY3MSA8F0H7AQ304NF3H4DXKD8DKP3JAVF4A9DN498Z30DAZ0HN4C5SY58AG4N4DNK8W1NDN62F4A4NB3R3JV66XNG9A8Y3M7T15930NY744620P5R7Q6VJ6TSME09CNWF4AAKC8F44C2AJ43YGG8F0Z759PNAGDH31MM130JMHV7W0SFG381592NY66AJEE5TY8XNHBWDTS875PC5RV5WS3FGZNT6W4CR2PV3KJMR5FGDRD08FRN8387YY6RHGQ7RN6W4FHG2DKCN6TMV26RHQDKHE2AJ7CVX06VGV2WENB4D759SDK3WZ7NX3E3R1T0Y0WPSV10XGXK69759P4D63XFCDR7Q6VJ4M7M2RQ38V711Q1PD0RDKQSADBSJDREKT1CBHQDKHE2AJ7CCM38QFZR1W98AVWN3CT0VE2CW23R1592NE67M7B1F4VGP77CQKJMVAN86RHAAVBGFEDQ48FRN82M15938S25W3J4ZZMJ","message":"Nine small things from our year. Some still make me laugh at the wrong moment. Thank you for the kite, the leaky tent and every wrong train. Here is to the next nine."};</script>
+<script id="base-js">
+/* == MOCK BASE JS == static frames only (no game logic). Tokens: C2's derive() (direction-c2/showcase.html #shell-js), ported
+   unchanged except one line marked ART for light bands. Frames are chosen by the hash: #f=<frame>&m=light|dark. */
+(function(){
+'use strict';
+const M=Math,H=document.documentElement;
+// ---------------------------------------------------------------- colour (C2 shell, unchanged maths)
+const enc=c=>(c<=.0031308?12.92*c:1.055*M.pow(c,1/2.4)-.055),dec=c=>(c<=.04045?c/12.92:M.pow((c+.055)/1.055,2.4));
+function lin([L,C,h]){const t=c=>{const a=c*M.cos(h*M.PI/180),b=c*M.sin(h*M.PI/180),l=(L+.3963378*a+.2158038*b)**3,m=(L-.1055613*a-.06385417*b)**3,s=(L-.08948418*a-1.291486*b)**3;
+  return [4.076742*l-3.307712*m+.2309699*s,-1.268438*l+2.609757*m-.3413194*s,-.004196086*l-.7034186*m+1.707615*s];};
+  const out=v=>v.some(x=>x<-1e-4||x>1.0001);let v=t(C);if(out(v)){let lo=0,hi=C;for(let k=0;k<14;k++){const mid=(lo+hi)/2;out(t(mid))?(hi=mid):(lo=mid);}v=t(lo);}
+  return v.map(x=>M.min(1,M.max(0,x)));}
+const hex=c=>'#'+lin(c).map(x=>M.round(enc(x)*255).toString(16).padStart(2,'0')).join('');
+const Y=c=>{const [r,g,b]=lin(c);return .2126*r+.7152*g+.0722*b;};
+const cr=(a,b)=>(M.max(Y(a),Y(b))+.05)/(M.min(Y(a),Y(b))+.05);
+const fit=(c,bg,min)=>{const d=Y(bg)<.18?.01:-.01,x=c.slice();for(let k=0;k<100&&cr(x,bg)<min&&x[0]>0&&x[0]<1;k++) x[0]=M.min(1,M.max(0,x[0]+d));return x;};
+const soft=(c,bg,min)=>{let lo=0,hi=1;const at=t=>[c[0]+(bg[0]-c[0])*t,c[1]+(bg[1]-c[1])*t,c[2]];for(let k=0;k<16;k++){const t=(lo+hi)/2;cr(at(t),bg)>=min?(lo=t):(hi=t);}return at(lo);};
+const best=(bg,...cs)=>cs.reduce((p,c)=>(cr(c,bg)>cr(p,bg)?c:p));
+function derive(I,dark){
+  const [band0,tile0,ink0,fill0,light0]=['band','tile','ink','fill','light'].map(k=>I[k].slice()),h=band0[2];
+  const white=[.995,.004,tile0[2]],black=[.17,.02,ink0[2]];
+  let page,band,tile,ink,fill,light,board,surf;
+  if(dark){page=[.165,M.min(.03,band0[1]*.3),h];band=[M.min(.33,band0[0]),band0[1]*.85,h];tile=[.255,M.min(.02,M.max(.012,tile0[1]*.4)),tile0[2]];
+    ink=[.955,.01,ink0[2]];fill=[M.max(.74,fill0[0]),fill0[1],fill0[2]];light=[M.max(.8,light0[0]),light0[1],light0[2]];board=[.12,band0[1]*.35,h];surf=[.225,.02,h];}
+  else{page=[.972,M.min(.014,tile0[1]),tile0[2]];band=band0;tile=tile0;ink=ink0;fill=fill0;light=light0;board=[.27,band0[1]*.55,h];surf=white;}
+  const sh=(d,c)=>[page[0]+(dark?d:-d),c,page[2]];
+  const onBand=fit(best(band,white,black),band,4.5);
+  let focus=dark?light:band;if(cr(focus,page)<3||cr(focus,tile)<3) focus=fit(focus,page,3.2);if(cr(focus,tile)<3) focus=ink;
+  const T={page,band,tile,ink,fill,light,board,surf,focus,'on-fill':fit(best(fill,black,white,ink),fill,4.5),'on-band':onBand,'on-band2':soft(onBand,band,4.6),
+    ink2:soft(ink,dark?surf:page,4.6),edge:fit([tile[0]+(dark?.2:-.2),tile[1],tile[2]],tile,3),bad:fit([dark?.72:.5,.19,27],tile,4.5),
+    glow:fit(light,page,3),well:sh(.068,page[1]+.01),tick:sh(.2,.01),line:sh(.15,.015),rule:sh(.095,.015),
+    art:band[0]>.6?[band[0]-.3,band[1]+.02,h]:[band[0]+(dark?.1:.12),band[1],h], // ART: a pale band draws its art darker (one-line shell change)
+    mark:[dark?.38:.92,light0[1]*.6,light0[2]]};
+  T['fill-edge']=cr(fill,tile)<3?ink:fill;
+  const report=[['on-fill','fill',4.5],['ink','tile',4.5],['ink','page',4.5],['ink2','page',4.5],['ink2','surf',4.5],['ink','mark',4.5],['on-band','band',4.5],['on-band2','band',4.5],
+    ['fill','tile',3],['edge','tile',3],['focus','page',3],['focus','tile',3],['glow','page',3],['bad','tile',4.5]].map(([a,b,min])=>({pair:a+'/'+b,ratio:+cr(T[a],T[b]).toFixed(2),min}));
+  const raw={};for(const k in T){raw[k]=T[k];T[k]=hex(T[k]);}
+  return {T,raw,report};
+}
+// ---------------------------------------------------------------- DOM helpers
+const el=(tag,a,...kids)=>{const e=document.createElement(tag);for(const k in a||{}) if(a[k]!=null&&a[k]!==false){if(k==='class') e.className=a[k];else if(k==='text') e.textContent=a[k];else if(k==='html') e.innerHTML=a[k];else if(k==='style') e.style.cssText=a[k];else e.setAttribute(k,a[k]);}
+  e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e;};
+const svgs=(box,inner,attrs)=>{const d=document.createElement('div');d.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'" aria-hidden="true" '+(attrs||'')+'>'+inner+'</svg>';return d.firstChild;};
+const I={menu:'M4 7h16M4 12h16M4 17h10',undo:'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4',hint:'M9 18h6m-5 3h4m1-7c.2-1 .7-1.7 1.5-2.5a6 6 0 1 0-9 0c.8.8 1.3 1.5 1.5 2.5',
+  check:'M5 12.5l4.5 4.5L19 7.5',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',del:'M9 6h11v12H9l-6-6zM12 9l5 6M17 9l-5 6',gift:'M3 7h18v13H3zM3 7l9 7 9-7',
+  pen:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',copy:'M8 8h11v12H8zM5 16V4h11',plus:'M12 5v14M5 12h14',warn:'M12 8v5M12 16.5v.5',turn:'M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a5 5 0 1 0 1 6',x:'M6 6l12 12M18 6L6 18',
+  paste:'M9 4h6v3H9zM7 5H5v15h14V5h-2'};
+const icon=(k,s)=>svgs('0 0 24 24','<path d="'+I[k]+'"/>',s?'style="width:'+s+'px;height:'+s+'px"':'');
+const markSvg=()=>svgs('0 0 16 16','<rect x=".75" y=".75" width="14.5" height="14.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="3" width="5" height="5" rx="1" fill="currentColor"/>');
+// ---------------------------------------------------------------- crossword helpers
+const DATA=window.MOCK_DATA;
+function lay(name){const L=DATA[name];return Object.assign({},L,{n:L.cols*L.rows});}
+// fill: 'all' | array of entry ids fully filled | {cell:ch} overrides
+function fillOf(L,spec){
+  const f=new Array(L.n).fill('');
+  const put=e=>e.cells.forEach((i,k)=>{f[i]=e.answer[k];});
+  if(spec==='all') L.entries.forEach(put);
+  else if(spec&&spec.words) L.entries.filter(e=>spec.words.includes(e.id)).forEach(put);
+  if(spec&&spec.cells) for(const k in spec.cells) f[+k]=spec.cells[k];
+  if(spec&&spec.clear) spec.clear.forEach(i=>{f[i]='';});
+  return f;
+}
+const entry=(L,id)=>L.entries.find(e=>e.id===id);
+function board(L,o){
+  o=o||{};
+  const f=o.fill||new Array(L.n).fill(''),w=o.word?entry(L,o.word):null,cells=[];
+  const b=el('div',{class:'board'+(o.cls?' '+o.cls:''),role:'grid','aria-label':'Crossword, '+L.cols+' by '+L.rows,style:'--cols:'+L.cols+';--rows:'+L.rows+(o.style?';'+o.style:'')});
+  if(o.under) b.append(o.under);
+  for(let i=0;i<L.n;i++){
+    const ch=L.sol[i],blk=ch==='.';
+    const c=el('div',{class:'c'+(blk?' blk':'')+(w&&w.cells.includes(i)?' word':'')+(o.cur===i?' cur':'')+(o.bad&&o.bad.includes(i)?' bad':'')+(o.cellCls&&o.cellCls[i]?' '+o.cellCls[i]:''),
+      'data-n':!blk&&L.num[i]>0?L.num[i]:null,'data-i':i},blk?null:el('span',{text:f[i]||''}));
+    cells.push(c);b.append(c);
+  }
+  if(o.over) b.append(o.over);
+  b.cellsEls=cells;return b;
+}
+// geometry of a cell inside a board of width bw (px): returns centre x,y and size in board px
+function geo(L,bw){const pad=5,gap=2,cs=(bw-2*pad-(L.cols-1)*gap)/L.cols;return {cs,pad,gap,bh:2*pad+L.rows*cs+(L.rows-1)*gap,at:i=>{const r=M.floor(i/L.cols),c=i%L.cols;return {x:pad+c*(cs+gap)+cs/2,y:pad+r*(cs+gap)+cs/2,r,c};}};}
+// ---------------------------------------------------------------- shell pieces
+function mast(o){
+  o=o||{};
+  return el('div',{class:'mast'},el('span',{class:'mark'},markSvg(),'@puzzle'),
+    el('span',{class:'mast-r'},o.pill===false?null:el('button',{class:'pill',type:'button'},icon(o.pillIcon||'gift'),o.pill||'Open a gift'),el('button',{class:'ico',type:'button','aria-label':'Contents'},icon('menu'))));
+}
+function keyboard(o){
+  o=o||{};const k=el('div',{class:'keys',role:'group','aria-label':'Letters'});
+  for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫']){const r=el('div');for(const ch of row) r.append(ch==='⌫'?el('span',{class:'key wide','aria-label':'Delete'},icon('del')):el('span',{class:'key'+(o.dim?' dim':''),text:ch}));k.append(r);}
+  return k;
+}
+function cluebar(num,dir,clue,o){
+  o=o||{};
+  return el('div',{class:'cluebar'},el('button',{class:'btn ico2',type:'button','aria-label':'Previous clue'},icon('prev')),
+    el('button',{class:'t',type:'button'},el('b',{text:num+' '+dir+(o.len?' · '+o.len:'')}),el('span',{text:clue})),
+    el('button',{class:'btn ico2',type:'button','aria-label':'Next clue'},icon('next')));
+}
+function dock(o){
+  return el('div',{class:'dock'+(o.cls?' '+o.cls:'')},el('p',{class:'status'+(o.status?' on':''),text:o.status||''}),cluebar(o.num,o.dir,o.clue,o),keyboard(o));
+}
+function pbar(o){
+  const tools=el('div',{class:'tools'},...['undo','hint','check'].map(k=>el('button',{class:'ico',type:'button','aria-label':k[0].toUpperCase()+k.slice(1)},icon(k))));
+  return el('header',{class:'pbar'},el('button',{class:'ico',type:'button','aria-label':'Contents'},icon('menu')),
+    el('div',{class:'pt'},el('b',{text:o.title}),el('small',{},o.meterEl||el('span',{class:'meter',style:'--m:'+(o.m||0)},el('i')),el('span',{text:o.read||''}))),tools);
+}
+function curveSvg(vals){
+  const p=[0].concat(vals).map((v,k)=>k*30+' '+(58-v*46).toFixed(1)),d='M'+p.join('L');
+  return svgs('0 0 300 64','<rect width="300" height="64" style="fill:var(--lm-band)"/><path d="'+d+'L300 64L0 64Z" style="fill:var(--lm-art);opacity:.55"/><path d="'+d+'" style="fill:none;stroke:var(--lm-on-band);stroke-width:2.5;stroke-linejoin:round"/>','class="curve" preserveAspectRatio="none"');
+}
+const bars=v=>v.map(x=>'▁▂▃▄▅▆▇█'[M.round(x*7)]).join('');
+// ---------------------------------------------------------------- timeline: a static frame at time t (ms)
+const ease=p=>1-M.pow(1-p,3);
+const prog=(t,start,dur)=>M.max(0,M.min(1,(t-start)/dur));
+// ---------------------------------------------------------------- router
+const MOCK={el,svgs,icon,mast,keyboard,cluebar,dock,pbar,board,geo,lay,fillOf,entry,curveSvg,bars,ease,prog,derive,hex,cr,DATA,markSvg};
+window.MOCK=MOCK;
+function tokens(W){
+  const L=derive(W.inputs.light,false),D=derive(W.inputs.dark,true);
+  const css=s=>Object.entries(s.T).map(([k,v])=>'--lm-'+k+':'+v).join(';');
+  const st=document.createElement('style');st.id='lm-tokens';
+  st.textContent=':root,:root[data-pz-mode=light]{'+css(L)+'}\n:root[data-pz-mode=dark]{'+css(D)+'}';
+  document.head.append(st);
+  const fails=[];[['light',L],['dark',D]].forEach(([n,s])=>s.report.forEach(r=>{if(r.ratio<r.min) fails.push(n+' '+r.pair+' '+r.ratio+' < '+r.min);}));
+  window.__contrast={light:L.report,dark:D.report,fails};
+  if(fails.length) console.warn('[mock] '+W.name+': colour pairs below their minimum: '+fails.join('; '));
+}
+function boot(){
+  const W=window.WORLD;tokens(W);
+  for(const [k,v] of Object.entries(W.type||{})) H.style.setProperty('--'+k,v);
+  H.dataset.world=W.id;
+  const q=new URLSearchParams(location.hash.slice(1)),f=q.get('f'),m=q.get('m')||'light';
+  H.dataset.pzMode=m;
+  if(!f||!W.frames[f]){index(W);return;}
+  const root=el('div',{class:'fr '+(W.frames[f].cls||'')});document.body.append(root);
+  const post=W.frames[f].render(root,m,MOCK);
+  document.fonts.ready.then(()=>requestAnimationFrame(()=>{if(typeof post==='function') post();requestAnimationFrame(()=>requestAnimationFrame(()=>{H.dataset.ready='1';}));}));
+}
+function index(W){
+  document.body.style.cssText='padding:20px;background:#1b1b1f;color:#eee;font:14px/1.4 system-ui';
+  document.body.append(el('h1',{style:'font:700 20px system-ui;margin:0 0 4px',text:W.name+' · mock frames'}),el('p',{style:'margin:0 0 16px;color:#aaa',text:'Static frames; open one with #f=<frame>&m=light|dark. Light and dark shown where the brief asks for both.'}));
+  const wrap=el('div',{style:'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start'});
+  for(const [k,F] of Object.entries(W.frames)) for(const m of F.modes||['light']){
+    const s=F.w>600?.5:.6;
+    wrap.append(el('figure',{style:'margin:0'},el('figcaption',{style:'margin:0 0 6px;color:#bbb',text:k+' · '+F.w+'×'+F.h+' · '+m}),
+      el('iframe',{src:'#f='+k+'&m='+m,style:'width:'+F.w+'px;height:'+F.h+'px;border:0;border-radius:8px;transform:scale('+s+');transform-origin:0 0;margin-right:'+(-F.w*(1-s))+'px;margin-bottom:'+(-F.h*(1-s))+'px;background:#000'})));
+  }
+  document.body.append(wrap);
+  addEventListener('hashchange',()=>location.reload());
+}
+window.addEventListener('DOMContentLoaded',boot);
+})();
+
+</script>
+<script id="common-js">
+/* == MOCK COMMON FRAMES == the parts every direction shares; worlds decorate through hooks (W.art, W.pbarStrip, W.copy...) */
+(function(){
+'use strict';
+const X=window.MOCK,{el,icon,mast,board,lay,fillOf,entry,dock,pbar,keyboard,cluebar}=X;
+const C={};
+// The week's house crossing on the first frame, and the demo gift in play (real layouts from engine.js cn:g1, layoutSeed 1).
+C.week=()=>lay('morning-boat');
+C.gift=()=>lay('demo');
+C.stress=()=>lay('stress');
+C.letters=L=>L.sol.split('').filter(c=>c!=='.').length;
+C.typed=(L,f)=>f.filter(Boolean).length;
+// mid-play state for the gift: five words in, LIGHTHOUSE half typed, one wrong letter in PUDDLE that nothing shows
+C.giftPlay=L=>{
+  const by=a=>L.entries.find(e=>e.answer===a);
+  const f=fillOf(L,{words:['TENT','TRAIN','PIANO','PANCAKES','PUDDLE'].map(a=>by(a).id)});
+  const lh=by('LIGHTHOUSE'),pd=by('PUDDLE');
+  if(lh){'LIGH'.split('').forEach((ch,k)=>{f[lh.cells[k]]=ch;});}
+  if(pd) f[pd.cells[3]]='L';
+  return {f,cur:lh.cells[4],word:lh.id};
+};
+C.firstFrame=function(root,W,m){
+  const L=C.week(),band=el('section',{class:'band','aria-label':'Crossing Notes'},el('div',{class:'art'}),mast(W.mast),
+    el('p',{class:'kick',text:W.copy.kick}),el('h1',{class:'title',text:W.copy.title||'Crossing Notes'}),el('p',{class:'hook',text:W.copy.hook}));
+  if(W.bandExtra) W.bandExtra(band,{kind:'first',m});
+  const b=board(L,{});
+  root.append(band,el('main',{class:'stage'},b),el('div',{class:'below'},el('button',{class:'btn',type:'button'},icon('pen'),W.copy.write||'Write a crossing for someone')));
+  if(W.art) W.art(band.querySelector('.art'),{kind:'first',m,band,board:b,L});
+};
+C.poster=function(root,W,m){
+  root.classList.add('wide');
+  const L=C.week(),band=el('section',{class:'band','aria-label':'Crossing Notes'},el('div',{class:'art'}),mast(W.mast),
+    el('p',{class:'kick',text:W.copy.kick}),el('h1',{class:'title',text:W.copy.title||'Crossing Notes'}),el('p',{class:'hook',text:W.copy.hook}));
+  if(W.bandExtra) W.bandExtra(band,{kind:'poster',m});
+  const b=board(L,{style:'--bw:'+(W.posterBoard||392)+'px'});
+  const left=el('div',{class:'side l'},W.posterLeft?W.posterLeft():null),right=el('div',{class:'side r'},W.posterRight?W.posterRight():
+    el('div',{style:'display:flex;flex-direction:column;gap:10px;align-items:flex-start'},el('button',{class:'btn',type:'button'},icon('pen'),W.copy.write||'Write a crossing for someone')));
+  root.append(band,el('div',{class:'cols'},left,el('div',{},b),right));
+  if(W.art) W.art(band.querySelector('.art'),{kind:'poster',m,band,board:b,L});
+};
+// play: band folded into the bar, board, dock. o: {L,f,cur,word,status,bad,boardOpts,m,clue,num,dir,top}
+C.play=function(root,W,o){
+  root.classList.add('play');
+  const L=o.L,tot=C.letters(L),typed=C.typed(L,o.f);
+  const meter=Math.min(.92,typed/tot*.92);
+  const bar=pbar({title:o.title||W.copy.giftTitle,m:o.m!=null?o.m:meter,read:(o.read||(typed+' of '+tot+' letters')),meterEl:W.meterEl?W.meterEl(o.m!=null?o.m:meter):null});
+  if(W.pbarStrip) W.pbarStrip(bar,{m:o.m!=null?o.m:meter,o});
+  const e=entry(L,o.word)||entry(L,o.dockWord||'6a')||L.entries[0];
+  const b=board(L,Object.assign({fill:o.f,cur:o.cur,word:o.word,bad:o.bad},o.boardOpts||{}));
+  const stage=el('main',{class:'stage'},b);
+  const sc=el('div',{class:'scroller'+(o.scroll?' fade':''),style:'bottom:'+(o.dockH||0)+'px'},stage);
+  if(o.scroll) stage.style.transform='translateY('+(-o.scroll)+'px)';
+  const d=o.noDock?null:dock({status:o.status,num:e.num,dir:e.dir==='across'?'Across':'Down',clue:o.clue||e.clue,len:e.len+' letters'});
+  if(o.cross){const x=L.entries.find(q=>q.answer===o.cross);stage.append(el('div',{class:'xclue'},el('b',{text:'Crossing · '+x.num+' '+(x.dir==='across'?'Across':'Down')}),el('span',{text:x.clue})));}
+  root.append(bar,sc);if(d) root.append(d);
+  return {bar,board:b,stage,dock:d,scroller:sc};
+};
+C.check=function(root,W){
+  const L=C.stress(),f=X.fillOf(L,'all');
+  const pc=L.entries.find(e=>e.answer==='POSTCARD'),mm=L.entries.find(e=>e.answer==='MARMALADE'),bi=L.entries.find(e=>e.answer==='BICYCLE');
+  const bad=[pc.cells[5],mm.cells[4]];f[bad[0]]='O';f[bad[1]]='E';
+  bi.cells.slice(4).forEach(i=>{f[i]='';});f[bi.cells[4]]='C';
+  const kt=L.entries.find(e=>e.answer==='KETTLE');kt.cells.slice(1).forEach(i=>{f[i]='';});
+  const clues={BICYCLE:'Yellow, borrowed, never given back'};
+  const v=C.play(root,W,{L,f,cur:bi.cells[5],word:bi.id,bad,status:'2 letters need another look.',title:W.copy.stressTitle||'Twelve summers',clue:clues.BICYCLE,dockH:0,scroll:0});
+  // fit: the board scrolls inside its region so the whole active word clears the dock by 8 px
+  return ()=>{
+    const dh=v.dock.getBoundingClientRect().height,top=v.bar.getBoundingClientRect().height;v.scroller.style.top=top+'px';
+    v.scroller.style.bottom=dh+'px';
+    const room=innerHeight-dh-top,cells=bi.cells.map(i=>v.board.cellsEls[i].getBoundingClientRect()),need=cells[cells.length-1].bottom-top+8-room;
+    if(need>0){v.stage.style.transform='translateY('+(-need)+'px)';v.scroller.classList.add('fade');
+      const hidden=bad.filter(i=>v.board.cellsEls[i].getBoundingClientRect().top<top+4).length;
+      if(hidden) v.scroller.append(el('span',{class:'above'},el('b',{text:'↑'}),hidden+' marked above'));}
+    window.__stress={room,need,cell:cells[0].height,dock:dh,key:v.dock.querySelector('.key').getBoundingClientRect().height};
+    if(W.afterCheck) W.afterCheck(v);
+  };
+};
+// ---------------------------------------------------------------- giver journey
+C.MAKE=[['KITE','What we lost to the big oak on the hill'],['PANCAKES','Sunday breakfast you always flipped too early'],['TENT','Leaked on night one; we laughed till two'],
+  ['ATTIC','Where we found the box of old photos'],['PIANO','The piano in the hall, played anyway']];
+C.tiles=(word,cls)=>el('span',{class:'tiles '+(cls||''),'aria-label':word},...word.split('').map(ch=>el('i',{text:ch})));
+C.wordRow=(a,c,o)=>{o=o||{};return el('li',{class:'wrow'+(o.cls?' '+o.cls:'')},el('span',{class:'wn',text:String(o.n)}),el('div',{class:'wbody'},C.tiles(a),el('p',{class:'wclue'+(o.caret?' caret':''),text:c}),
+  o.warn?el('p',{class:'warn'},icon('warn'),o.warn):null));};
+C.make=function(root,W){
+  root.classList.add('maker');
+  const band=el('section',{class:'band slim'},el('div',{class:'art'}),mast({pill:false}),el('h1',{class:'title mk',text:W.copy.makeTitle||'Write a crossing'}));
+  const rows=C.MAKE.map(([a,c],k)=>C.wordRow(a,c,{n:k+1,cls:k===4?'is-edit':'',caret:k===4,warn:k===4?W.copy.giveaway||'The clue for PIANO gives the answer away. Try “Out of tune in the hall, played anyway”.':null}));
+  const card=el('div',{class:'paper'},
+    el('p',{class:'dear'},el('span',{text:W.copy.dear||'Dear'}),' ',el('span',{class:'fill-in',text:'Rosa'}),','),
+    el('div',{class:'mhead'},el('span',{class:'lab',text:W.copy.listLab||'Words only Rosa would get'}),el('span',{class:'count'},W.counterEl?W.counterEl(.47):null,el('span',{text:'28 of 60 letters'}))),
+    el('ol',{class:'wlist'},...rows),
+    el('button',{class:'btn add',type:'button'},icon('plus'),W.copy.add||'Add a word'));
+  root.append(band,el('div',{class:'mk-body'},card));
+  if(W.makeDeco) W.makeDeco(root,{band,card});
+};
+C.send=function(root,W){
+  root.classList.add('maker');
+  const L=C.gift();
+  const band=el('section',{class:'band slim'},el('div',{class:'art'}),mast({pill:false}),el('h1',{class:'title mk',text:W.copy.sendTitle||'Your crossing'}));
+  const b=board(L,{fill:X.fillOf(L,'all'),cls:'preview'});
+  const msg=X.DATA.message;
+  const card=el('div',{class:'paper'},
+    el('div',{class:'pv'},b,el('p',{class:'band-note'},el('b',{text:'Friendly'}),' · plenty of crossings · fits a phone')),
+    el('span',{class:'lab',text:W.copy.noteLab||'The note at the end'}),
+    el('div',{class:'msg-in'},el('p',{text:msg}),el('span',{class:'mcount',text:msg.length+' of 280'})),
+    el('p',{class:'sign'},el('span',{text:W.copy.sign||'With love,'}),' ',el('span',{class:'fill-in',text:'Kit'})),
+    W.copied?el('button',{class:'btn pri wide is-done',type:'button'},icon('check'),'Copied'):el('button',{class:'btn pri wide',type:'button'},icon('copy'),W.copy.copyBtn||'Copy the gift'),
+    W.copied?el('p',{class:'note copied',text:W.copied}):null,
+    el('div',{class:'code'},el('span',{class:'lab',text:'Gift code · '+X.DATA.demoCode.length+' characters'}),el('code',{text:X.DATA.demoCode.replace(/^CN1-/,'CN1-').slice(0,210)+'…'})),
+    el('p',{class:'note',text:W.copy.privacy||'Anyone with this code can read it. Leave out addresses and phone numbers.'}));
+  root.append(band,el('div',{class:'mk-body'},card));
+  if(W.sendDeco) W.sendDeco(root,{band,card,board:b});
+};
+C.open=function(root,W){
+  root.classList.add('maker','opener');
+  const band=el('section',{class:'band slim'},el('div',{class:'art'}),mast({pill:false}),el('h1',{class:'title mk',text:W.copy.openTitle||'Open a gift'}));
+  const pasted='I made you a crossword. Open Crossing Notes, tap Open a gift and paste this:\n'+X.DATA.demoCode;
+  const card=el('div',{class:'paper'},
+    el('label',{class:'lab',text:'Paste what you were sent'}),
+    el('div',{class:'paste'},el('p',{text:pasted.slice(0,190)+'…'})),
+    el('p',{class:'note',text:'Words around the code are fine. Nothing leaves this device.'}),
+    W.openCard?W.openCard():null);
+  root.append(band,el('div',{class:'mk-body'},card));
+  if(W.openDeco) W.openDeco(root,{band,card});
+};
+window.COMMON=C;
+})();
+
+</script>
+<script id="world-js">
+/* == WORLD D3: SLACK WATER == the daytime crossing, seen side on. The ferry is the meter (letters typed, stops short of the
+   far jetty); at the solve it docks, the bell rings, and the ring travels out across your grid from your last square.
+   New primitive: ripple() (rings under the tiles, a tint over each tile as the ring passes it; opacity and transform only). */
+(function(){
+'use strict';
+const X=window.MOCK,C=window.COMMON,{el,icon,board,entry,fillOf,prog,ease,curveSvg,bars,svgs}=X;
+const M=Math;
+function rng(seed){let s=seed>>>0||1;return()=>((s=(s*16807)%2147483647)/2147483647);}
+const f1=n=>(+n).toFixed(1);
+// the ferry: hull, cabin, one window; drawn at x (its bow), sitting on the waterline y
+function ferry(x,y,s){
+  return '<g class="ferry" transform="translate('+f1(x)+' '+f1(y)+') scale('+s+')"><path d="M-17 -6H17L13 0H-13Z"/><path d="M-9 -6V-13H6L9 -6Z"/><rect class="win" x="-6" y="-11.5" width="4" height="3.5" rx=".6"/><rect class="win" x="0" y="-11.5" width="4" height="3.5" rx=".6"/><path class="mast" d="M-13 -6V-17" /></g>';
+}
+// the bell on the far jetty, and (once rung) two arcs of sound
+function bell(x,y,s,rung){
+  return '<g class="bellg'+(rung>0?' rung':'')+'" transform="translate('+f1(x)+' '+f1(y)+') scale('+s+')"><path class="post" d="M0 0V-16M-5 -16H5"/><path class="bell" d="M-3.6 -8.5C-3.6 -12.6 -2 -14.2 0 -14.2S3.6 -12.6 3.6 -8.5L4.6 -7.2H-4.6Z"/>'+
+    (rung>0?'<path class="snd" style="opacity:'+rung.toFixed(2)+'" d="M7 -14A7 7 0 0 1 7 -4M10.5 -16.5A11 11 0 0 1 10.5 -1.5M-7 -14A7 7 0 0 0 -7 -4M-10.5 -16.5A11 11 0 0 0 -10.5 -1.5"/>':'')+'</g>';
+}
+// the scene: near bank (left), water, far bank (right), the bridge being built upstream (faint, unfinished in week 1)
+function scene(w,h,o){
+  o=o||{};
+  const strip=!!o.strip,wl=strip?h-4.5:h*.7,s=strip?.62:1;
+  const bl=strip?22:M.max(30,w*.06),br=w-bl;
+  let d='';
+  if(o.bridge){
+    // a viaduct upstream: arches between piers; in week 1 one span is missing and a crane stands at the gap
+    const by=h*.3,x0=w*.12,x1=w*.88,n=7,sw=(x1-x0)/n,gk=o.gap!=null?o.gap:4,cy=2*(by+2.5)-wl;let p='';
+    for(let k=0;k<n;k++){if(k===gk) continue;const a=x0+k*sw,b=a+sw;
+      p+='M'+f1(a)+' '+f1(by)+'H'+f1(b)+'M'+f1(a)+' '+f1(wl-1)+'Q'+f1(a+sw/2)+' '+f1(cy)+' '+f1(b)+' '+f1(wl-1);}
+    let cr='';if(gk>=0){const a=x0+gk*sw;cr='<path class="crane" d="M'+f1(a+3)+' '+f1(wl-1)+'V'+f1(by-h*.2)+'M'+f1(a-sw*.25)+' '+f1(by-h*.2)+'H'+f1(a+sw*.8)+'M'+f1(a+sw*.65)+' '+f1(by-h*.2)+'V'+f1(by-h*.04)+'"/>';}
+    d+='<g class="br"><path d="'+p+'"/>'+cr+'</g>';
+  }
+  // land: a low bank each side with a jetty
+  d+='<path class="land" d="M0 '+f1(wl-(strip?3:7))+'H'+f1(bl-8)+'C'+f1(bl-2)+' '+f1(wl-(strip?3:7))+' '+f1(bl)+' '+f1(wl)+' '+f1(bl+4)+' '+f1(wl+3)+'V'+h+'H0Z"/>';
+  d+='<path class="land" d="M'+w+' '+f1(wl-(strip?3:7))+'H'+f1(br+8)+'C'+f1(br+2)+' '+f1(wl-(strip?3:7))+' '+f1(br)+' '+f1(wl)+' '+f1(br-4)+' '+f1(wl+3)+'V'+h+'H'+w+'Z"/>';
+  d+='<path class="wl" d="M'+f1(bl+2)+' '+f1(wl)+'H'+f1(br-2)+'"/>';
+  if(!strip){const r=rng(o.seed||5);let rp='';for(let k=0;k<(o.rips||14);k++){const x=bl+12+r()*(br-bl-40),y=wl+4+r()*(h-wl-6),l=6+r()*16;rp+='M'+f1(x)+' '+f1(y)+'h'+f1(l);}d+='<path class="rip" d="'+rp+'"/>';}
+  d+='<path class="jetty" d="M'+f1(bl-6)+' '+f1(wl-(strip?2.5:6))+'H'+f1(bl+(strip?10:16))+'M'+f1(br+6)+' '+f1(wl-(strip?2.5:6))+'H'+f1(br-(strip?10:16))+'"/>';
+  d+=bell(br+(strip?4:6),wl-(strip?2.5:6),s,o.rung||0);
+  const fx=o.fx!=null?o.fx:(bl+20*s)+(br-bl-40*s)*(o.m||0);
+  d+=ferry(fx,wl+(strip?.5:1),s*(strip?1:1.05));
+  return svgs('0 0 '+w+' '+h,d,'class="d3-scene'+(o.cls?' '+o.cls:'')+'" preserveAspectRatio="none" width="'+w+'" height="'+h+'"');
+}
+function art(a,ctx){
+  const P=ctx.kind==='poster',w=P?1200:innerWidth,h=P?60:58;
+  const sc=scene(w,h,{bridge:true,m:P?.34:0,rips:P?30:12,seed:P?9:5});
+  sc.style.cssText='left:0;bottom:calc(var(--lap) + 4px)';a.append(sc);
+  // the water runs on under the board's lap
+  const r=rng(11);let rp='';const n=P?60:16,lw=w,lh=40;for(let k=0;k<n;k++){const x=r()*lw,y=6+r()*(lh-8),l=6+r()*16;rp+='M'+f1(x)+' '+f1(y)+'h'+f1(l);}
+  const lap=svgs('0 0 '+lw+' '+lh,'<path class="rip" d="'+rp+'"/>','class="d3-scene lapw" preserveAspectRatio="none"');
+  lap.style.cssText='left:0;width:100%;height:calc(var(--lap) - 6px);bottom:0';a.append(lap);
+}
+// the bar keeps a 16 px strip of the crossing along its foot; the ferry is the letter meter
+function pbarStrip(bar,ctx){
+  const w=innerWidth,m=ctx.m;
+  bar.append(el('div',{class:'d3-strip'},scene(w,16,{strip:true,m:M.min(1,m),rung:(ctx.o&&ctx.o.rung)||0,cls:'s'})));
+}
+// ripple: rings travel under the tiles (seen in the gutters and the open water squares); each tile takes a rose tint and a
+// 2 px lift as the ring passes, then settles. Speed 45 ms per cell step from the last square typed.
+const STEP=45,R0=200;
+function ripple(b,L,origin,t,o){
+  o=o||{};
+  const w=b.getBoundingClientRect().width,g=X.geo(L,w),c0=g.at(origin),pxms=(g.cs+g.gap)/STEP;
+  const dark=document.documentElement.dataset.pzMode==='dark',peak=dark?.6:.72,rest=dark?.22:.26;
+  let rings='';
+  for(let k=0;k<3;k++){const st=R0+k*110,age=t-st;if(age<=0) continue;const r=age*pxms,op=.85*M.max(0,1-age/760);if(op<=0) continue;
+    rings+='<circle cx="'+f1(c0.x)+'" cy="'+f1(c0.y)+'" r="'+f1(r)+'" style="opacity:'+op.toFixed(3)+';stroke-width:'+(3-k*.6).toFixed(1)+'"/>';}
+  if(rings){const s=svgs('0 0 '+w+' '+g.bh,rings,'class="fxl under d3-rings" preserveAspectRatio="none"');s.style.cssText='width:100%;height:100%';b.prepend(s);}
+  b.cellsEls.forEach((c,i)=>{if(L.sol[i]==='.') return;const p=g.at(i),dist=M.hypot(p.r-c0.r,p.c-c0.c),tw=R0+dist*STEP;
+    const up=ease(prog(t,tw,120)),down=prog(t,tw+120,420),v=o.settled?rest:(up<1?up*peak:peak-(peak-rest)*ease(down));
+    if(v>0){c.classList.add('rip');c.style.setProperty('--rip',v.toFixed(3));const lift=o.settled?0:-2*M.sin(M.PI*prog(t,tw,300));c.style.transform='translateY('+lift.toFixed(2)+'px)';}
+  });
+}
+function solveAt(root,t,o){
+  o=o||{};
+  const L=C.gift(),f=fillOf(L,'all'),lh=entry(L,'6a'),last=lh.cells[8];
+  const dockP=ease(prog(t,120,300)),rung=t>=200?M.max(0,1-prog(t,200,700))*.95+.05:0;
+  const m=.92+.08*dockP;
+  const v=C.play(root,W,{L,f,cur:t<120?last:null,word:t<120?'6a':null,m,read:'42 of 42 letters',title:W.copy.giftTitle,dockWord:'6a',rung});
+  root.classList.add('solving');
+  if(t>=120) v.bar.classList.add('done');
+  const st=v.dock.querySelector('.status');
+  st.textContent=t>=120&&t<640?'Solved. The boat is in.':'';
+  const dk=prog(t,640,140);v.dock.style.opacity=(1-dk).toFixed(3);
+  const sp=ease(prog(t,760,180));
+  let sheet=null;
+  if(sp>0){sheet=message(o.full);sheet.style.opacity=sp.toFixed(3);sheet.style.transform='translateX('+(32*(1-sp)).toFixed(1)+'px)';root.append(sheet);}
+  return ()=>{if(o.after) o.after(v,sheet);ripple(v.board,L,last,t);};
+}
+function message(full){
+  const msg=X.DATA.message,curve=[.07,.16,.22,.31,.42,.5,.63,.74,.85,1];
+  return el('section',{class:'sheet d3-msg'+(full?' full':''),'aria-label':'Kit’s note'},
+    el('p',{class:'lmk',text:'From Kit · at the jetty'}),
+    el('div',{class:'d3-note'},el('p',{text:msg}),el('p',{class:'sig',text:'Kit'})),
+    full?el('dl',{class:'stats'},...[['Time','6:12'],['Checks','1'],['Hints','0']].map(([a,b])=>el('div',{},el('dt',{text:a}),el('dd',{text:b})))):el('p',{class:'d3-meta',text:'9 words · 6:12 · no hints'}),
+    full?curveSvg(curve):null,
+    el('div',{class:'acts'},el('button',{class:'btn pri',type:'button'},icon('pen'),'Write one back'),el('button',{class:'btn',type:'button'},icon('copy'),'Copy a note to Kit')),
+    full?el('p',{class:'share',text:'Solved your crossing in 6:12, no hints.\n'+bars(curve)+'\nCrossing Notes · @puzzle'}):null);
+}
+const W={
+  id:'d3',name:'D3 · Slack Water',
+  inputs:{
+    light:{band:[.885,.022,222],tile:[.955,.028,75],ink:[.24,.03,40],fill:[.5,.13,18],light:[.8,.12,14]},
+    dark:{band:[.30,.035,225],tile:[.26,.014,60],ink:[.95,.012,75],fill:[.76,.11,16],light:[.82,.12,14]},
+  },
+  type:{tf:'"Archivo",system-ui,sans-serif',tw:'760',tx:'125%',ts:'clamp(40px,13.4vw,60px)',tl:'-.012em',tlh:'.94',mf:'"Newsreader",Georgia,serif'},
+  copy:{kick:'Merrin Reach · Week 1',hook:'The first boat leaves at six. The bell is missing.',giftTitle:'Our year in nine words',
+    write:'Write a crossing for someone',makeTitle:'A crossing for Rosa',sendTitle:'Ready to sail',openTitle:'Open a gift',dear:'Dear',listLab:'Words only Rosa would get',
+    noteLab:'Waiting at the jetty',sign:'With love,',copyBtn:'Copy the gift',stressTitle:'Twelve summers'},
+  art,pbarStrip,
+  meterEl:()=>el('span',{hidden:''}),
+  counterEl:p=>el('i',{class:'d3-mini',style:'--p:'+p}),
+  posterBoard:378,
+  posterLeft:()=>el('div',{class:'d3-howto'},el('p',{class:'lmk',text:'How it works'}),el('p',{class:'d3-how',text:'Every clue is a moment you share. Fill the grid; the boat comes in, the bell rings, and a note comes ashore.'})),
+  posterRight:()=>el('div',{style:'display:flex;flex-direction:column;gap:10px;align-items:flex-start'},el('button',{class:'btn',type:'button'},icon('pen'),'Write a crossing for someone'),el('p',{class:'note',style:'margin:0;max-width:30ch',text:'Or take this week’s, from the ferry hut at Merrin Reach.'})),
+  openCard:()=>el('div',{class:'d3-ticket'},
+    el('div',{class:'tk'},el('div',{class:'tk-main'},el('p',{class:'lmk',text:'Admit one · Rosa'}),el('h2',{text:'Our year in nine words'}),el('p',{class:'tk-sub',text:'From Kit · 9 words · one crossing'})),
+      el('div',{class:'tk-stub'},el('span',{text:'Single'}),svgs('0 0 44 22',ferry(22,18,1),'class="tk-ferry"'))),
+    el('button',{class:'btn pri wide',type:'button',text:'Cross over'})),
+  copied:'Copied. Paste it into any message to Rosa.',
+  frames:{}
+};
+const F=W.frames;
+F['first-390']={w:390,h:844,modes:['light','dark'],render:(r,m)=>C.firstFrame(r,W,m)};
+F['poster']={w:1200,h:630,modes:['light','dark'],render:(r,m)=>C.poster(r,W,m)};
+F['play-390']={w:390,h:844,modes:['light'],render:(r,m)=>{const L=C.gift(),s=C.giftPlay(L);C.play(r,W,{L,f:s.f,cur:s.cur,word:s.word,title:W.copy.giftTitle,cross:'KITE'});}};
+[0,220,420,620,1000].forEach((t,k)=>{F['solve-'+k]={w:390,h:844,modes:['dark'],t,render:r=>solveAt(r,t)};});
+F['card-390']={w:390,h:844,modes:['light'],render:r=>solveAt(r,1400,{full:true,after:v=>{v.stage.style.transform='translateY(-170px)';}})};
+F['story-390']={w:390,h:844,modes:['dark'],render:r=>{
+  const L=X.lay('high-water'),f=fillOf(L,'all');
+  const v=C.play(r,W,{L,f,cur:null,word:null,m:1,rung:.6,read:'All 9 words',title:'Week 6 · High Water',noDock:true,boardOpts:{style:'width:74%'}});
+  v.bar.classList.add('done');
+  const sb=scene(354,54,{bridge:true,gap:-1,m:.5,rips:10,seed:3,cls:'d3-bw'});
+  r.append(el('section',{class:'sheet d3-chap'},el('div',{class:'d3-chap-art'},sb,el('span',{class:'shut',text:'Bridge shut · high water'})),el('p',{class:'lmk',text:'Week 6 · High Water'}),el('h2',{text:'Everyone crosses the old way'}),
+    el('div',{class:'story drop'},el('p',{text:'Forty people come down to the step: the surveyors, the market, a boy with a blue umbrella, the goose. The bridge will open in spring. Today everyone crosses the old way, eight at a time, and Yuki rings the bell for each boat.'})),
+    el('p',{class:'colo',text:'Tide: over the step. · Teodor, the ferry hut'}),
+    el('div',{class:'acts'},el('button',{class:'btn',type:'button'},'The timetable',el('small',{class:'d3-pg',text:'6 of 6'})),el('button',{class:'btn pri',type:'button'},icon('pen'),'Write one'))));
+  return ()=>ripple(v.board,L,0,0,{settled:true});
+}};
+F['make-360']={w:360,h:780,modes:['light'],render:r=>C.make(r,W)};
+F['send-360']={w:360,h:780,modes:['light'],render:r=>C.send(r,W)};
+F['open-360']={w:360,h:780,modes:['dark'],render:r=>C.open(r,W)};
+F['check-360']={w:360,h:640,modes:['dark'],render:r=>C.check(r,W)};
+window.WORLD=W;
+})();
+
+</script>
+</head>
+<body></body>
+</html>

@@ -1,10 +1,10 @@
-/* PZ.rng: seeded randomness with the same output in every browser, node and time zone; daily seeds,
- * share codes, #hash routes, share links, off-thread generation. Full contract: core/API.md §3.2.
+/* PZ.rng: seeded randomness with the same output in every browser, node and time zone; daily seeds and off-thread
+ * generation. Puzzle codes, #routes and share links: PZ.codes (the pz-codes block). Contract: core/API.md §3.2.
  * API
  *   create(seed) -> {seed, next, int, range, chance, pick, shuffle, sample, weighted, fork, save}
- *   restore(saved), hash(str) -> uint32, seed(gameId, gen, ...parts) -> 'id:g2:a:b', link(base, route)
- *   daily.key/number/fromNumber/seed/msToNext; code.make/parse/format/toInt/fromInt
- *   route.parse/format/get/set/clear/subscribe/RESERVED/MAX (payload <= 120 chars, else null); offThread(fn, input, opts) -> Promise & {cancel}
+ *   restore(saved), hash(str) -> uint32, seed(gameId, gen, ...parts) -> 'id:g2:a:b'
+ *   daily.key(d, {utc}) / number(key) / fromNumber(n) / seed(id, gen, key, extra) / msToNext(now, {utc})
+ *   offThread(fn | function*, input, {scripts, worker, timeoutMs = 8000, onProgress}) -> Promise & {cancel}
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-runtime.md §5-6 */
@@ -103,86 +103,6 @@
     },
   });
 
-  // Share codes: Crockford base32 (no I, L, O, U) + a check char = sum(value * (2i + 1)) mod 32.
-  // Odd weights are invertible mod 32, so every single-character typo is caught.
-  const A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', lenOk = (n) => isInt(n) && n >= 2 && n <= 10;
-  const check = (body) => A[[...body].reduce((s, ch, i) => s + A.indexOf(ch) * (2 * i + 1), 0) % 32];
-  let lcg = 0;
-  function rand5() { // unseeded: crypto, else an LCG seeded from the clock; never Math.random
-    try { return crypto.getRandomValues(new Uint32Array(1))[0] >>> 27; } catch (e) {
-      return (lcg = Math.imul(lcg || (globalThis.performance || Date).now() * 1e3 | 1, 1664525) + 1013904223 >>> 0) >>> 27;
-    }
-  }
-  const code = Object.freeze({
-    make(len = 6) {
-      if (!lenOk(len)) throw err('code.make', 'len must be 2 to 10', len);
-      let b = '';
-      while (b.length < len - 1) b += A[rand5()];
-      return b + check(b);
-    },
-    parse(text, len) { // drops spaces and hyphens; ASCII a-z only to upper ('ß' is 'SS'); O -> 0, I/L -> 1
-      if (len != null && !lenOk(len)) throw err('code.parse', 'len must be 2 to 10', len);
-      const t = String(text ?? '').replace(/[\s-]/g, '').replace(/[a-z]/g, (ch) => ch.toUpperCase())
-        .replace(/O/g, '0').replace(/[IL]/g, '1');
-      const reason = !t ? 'empty'
-        : [...t].some((ch) => !A.includes(ch)) ? 'chars'
-        : (len == null ? !lenOk(t.length) : t.length !== len) ? 'length'
-        : check(t.slice(0, -1)) !== t.slice(-1) ? 'check' : null;
-      return { ok: !reason, code: reason ? null : t, reason };
-    },
-    format(c, group = 3) { // 'K7M2QX' -> 'K7M-2QX'
-      if (typeof c !== 'string') throw err('code.format', 'code must be a string', c, TypeError);
-      if (!(isInt(group) && group > 0)) throw err('code.format', 'group must be an integer above 0', group);
-      return (c.match(RegExp('.{1,' + group + '}', 'g')) || []).join('-');
-    },
-    toInt(c) { const p = code.parse(c); return p.ok ? [...p.code.slice(0, -1)].reduce((n, ch) => n * 32 + A.indexOf(ch), 0) : null; },
-    fromInt(n, len = 6) {
-      if (!lenOk(len) || !(isInt(n) && n >= 0 && n < 32 ** (len - 1))) throw err('code.fromInt', 'need 0 <= n < 32^(len-1)', n);
-      let b = '';
-      for (let i = 1; i < len; i++, n = Math.floor(n / 32)) b = A[n % 32] + b;
-      return b + check(b);
-    },
-  });
-
-  // Routes: only a plain #name survives the viewer: letters, digits, single hyphens, and a name claude.ai does not
-  // reserve. The viewer drops a hash over 128 characters (probe-runtime §5; emulator-qa §5); a payload over MAX = 120
-  // is refused with null, so the caller falls back to a text code (SYNTHESIS C4). The first segment is the name:
-  // '#p-K7M2QX' -> {name: 'p', arg: 'K7M2QX'}.
-  const RESERVED = Object.freeze(['settings', 'sidebar', 'customize', 'upgrade', 'downloads', 'comment']), MAX = 120;
-  function parse(hash) {
-    const raw = String(hash ?? '').replace(/^#/, ''), [name, ...arg] = raw.split('-');
-    const ok = raw.length <= MAX && /^[a-z0-9]+(-[a-z0-9]+)*$/i.test(raw) && !RESERVED.includes(name.toLowerCase());
-    return ok ? { name, arg: arg.join('-'), raw } : null;
-  }
-  function format(name, arg) {
-    if (typeof name !== 'string' && typeof name !== 'number') return null; // never '#undefined'
-    const h = '#' + name + (arg == null || arg === '' ? '' : '-' + arg), p = parse(h);
-    return p && p.name === String(name) ? h : null;
-  }
-  const loc = () => typeof location !== 'undefined', echoes = [], subs = new Set();
-  const listen = () => typeof addEventListener === 'function' && addEventListener('hashchange', onHash);
-  function onHash(e) { // our own set() comes back as an echo: skip it once
-    const h = (/#.+/.exec(e.newURL || location.href) || [''])[0], i = echoes.indexOf(h);
-    if (i >= 0) return void echoes.splice(i, 1);
-    subs.forEach((fn) => { try { fn(parse(h)); } catch (x) { report(x); } });
-  }
-  function go(h) { try { listen(); echoes.push(h); location.hash = h; return true; } catch (e) { echoes.pop(); return false; } }
-  const route = Object.freeze({
-    RESERVED, MAX, parse, format,
-    get: () => loc() ? parse(location.hash) : null,
-    set(name, arg) { const h = format(name, arg); return !!h && loc() && (location.hash === h || go(h)); }, // adds a history entry
-    clear() { if (loc() && location.hash) go(''); },
-    subscribe(fn) {
-      if (typeof fn !== 'function') throw err('route.subscribe', 'fn must be a function', fn, TypeError);
-      listen(); subs.add(fn);
-      return () => { subs.delete(fn); };
-    },
-  });
-  function link(base, r) { // base is CONFIG.shareUrl: the frame cannot know its public URL
-    const p = typeof r === 'string' ? parse(r) : r ? parse(format(r.name, r.arg)) : null;
-    try { const u = new URL(base); u.hash = ''; return p && u.protocol === 'https:' ? u.href + '#' + p.raw : null; } catch (e) { return null; }
-  }
-
   // drive() runs fn(input), stepping a generator, and posts {p: progress} (<= 10/s), {d: result} or {e: message}.
   // later(step) slices it on the main thread. Self-contained, because offThread also sends its source to the worker.
   function drive(fn, input, post, later) {
@@ -260,5 +180,5 @@
   }
 
   const restore = (saved) => build(saved.seed, ...saved.state), hash = (str) => xmur3(String(str))();
-  PZ.rng = Object.freeze({ version: '0.2.0-pre', create, restore, hash, seed, daily, code, route, link, offThread });
+  PZ.rng = Object.freeze({ version: '0.2.0-pre', create, restore, hash, seed, daily, offThread });
 })(globalThis.PZ = globalThis.PZ || {});

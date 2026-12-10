@@ -1,27 +1,17 @@
-/* PZ.input: the accessible board (APG grid) for mouse, touch, keyboard and screen readers, a pointer binder for
- * other boards, the live-region announcer, and pure key and line helpers. Contract: core/API.md §3.5.
+/* PZ.input: the accessible board (APG grid) for mouse, touch, keys and screen readers, a pointer binder, keycap
+ * travel, the announcer, the CSS injector and pure key and line helpers. Contract: core/API.md §3.5.
  * API
- *   grid(host, {rows, cols, label, cell(r, c) -> view, onAction, drag, ...}) -> Grid
- *     Grid: el, cursor, moveTo(r, c, {announce, focus}), focus(), refresh(cells?), cellEl(r, c), canvas, ctx(),
- *           act(name, value?), command(name), setOption(name, value), resize(rows, cols), destroy()
+ *   grid(host, {rows, cols, label, cell(r, c) -> view, onAction, drag, ...}) -> {el, cursor, moveTo(r, c, o), focus,
+ *     refresh(cells?), cellEl(r, c), canvas, ctx(), act(name, value?), command(name), setOption(k, v), resize(r, c), destroy}
  *   pointer(el, {cellAt | rows+cols, four, onDown, onTap, onLongPress, onDragStart, onDrag, onDragEnd, onCancel,
- *                longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
+ *     longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
+ *   press(root, {selector}) -> {clear, destroy}: .is-down while held (pointer or Space/Enter), kept through a refresh
+ *   style(id, css, doc?): '@layer pz{css}' once per id; $name in css is var(--pz-name, a system colour)
  *   announce(text, priority = 'polite'); mirror(el | null)
- *   press(root, {selector}) -> {clear, destroy}   sets .is-down on the pressed element from pointer and key events
- *     (pointerdown/up/cancel/leave, Space/Enter); :active alone never fired under emulated touch. A leave caused by
- *     pointer capture (the pointer still on the element) keeps it; a grid refresh keeps it too.
- *   style(id, css, doc?)   injects '@layer pz{css}' once per id; $name in css is var(--pz-name, a system colour)
- *   pure: keyIntent(ev, {values, keys}), moveCursor({r, c}, to, {rows, cols}), coordText(r, c),
- *         cellLabel(view, r, c, {coords}), lineSummary(views, {name}), cellsOnLine(r0, c0, r1, c1, four),
- *         extendPath(path, cell, {four, backtrack}), helpText({values, keys, drag, tap, commands}) -> string[]
- *   TEXT, DEFAULT_KEYS
- * Notes: taps act on pointerup and the click that follows is swallowed; a click with no pointer press in the last second
- *   is a screen-reader or switch tap. A held key moves on every repeat but acts, reads and cues once. Board CSS vars:
- *   --pz-cols, --pz-rows, --pz-cell-size (px, measured), and --pz-gap, --pz-cell-max (read only: set them anywhere,
- *   e.g. :root). Overlay mode has no gaps, so cell (r, c) is drawn at (c * cell, r * cell).
+ *   pure: keyIntent(ev, {values, keys}), moveCursor(at, to, {rows, cols}), coordText(r, c), cellLabel(view, r, c, o),
+ *     lineSummary(views, o), cellsOnLine(r0, c0, r1, c1, four), extendPath(path, cell, o), helpText(o) -> string[]
+ *   TEXT, DEFAULT_KEYS. Board CSS vars: --pz-cols, --pz-rows, --pz-cell-size (measured), --pz-gap, --pz-cell-max.
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Forced colours: the board's rules sit in @layer pz with !important, so no game CSS can make a filled cell look empty
- *   or hide the board in Windows High Contrast (layered important beats unlayered). Overlay boards draw their own.
  */
 /* Sources: research/engineering/accessibility.grid.js + accessibility.md §3, §5, §8; html5-puzzle-engineering.dom.js
  *   (bindBoardPointer), .code.js (cellsOnLine, extendPath), .md §3; research/platform/probe-runtime.md §6;

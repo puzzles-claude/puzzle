@@ -1,20 +1,15 @@
-/* PZ.theme: the house colours, "Light as material": five world inputs (band, tile, ink, fill, glow) or a hue give every
- * --pz-* token for light, dark and high contrast, in @layer pz. One derivation, made in OKLCH and judged on the final
- * hex: a token that fails its §2.7 pair moves in lightness only, and a moved owner colour is a note (console and
- * __qa.warnings, never the page). The mode follows the platform's data-theme, then prefers-color-scheme; no in-page
- * theme switch. High contrast follows the Colours setting or prefers-contrast: more. Contract: core/API.md §3.4, §2.7.
+/* PZ.theme: the house colours, "Light as material". Five world inputs (band, tile, ink, fill, glow), or a hue, give
+ * every --pz-* token for light, dark and high contrast in one OKLCH derivation, judged on the final hex: a token that
+ * fails its pair (API.md §2.7) moves in lightness, and a moved owner colour is a note in __qa.warnings. The mode follows
+ * the platform's data-theme, then the OS; high contrast follows the Colours setting or prefers-contrast. §3.4.
  * API
  *   init({prefs, seed, hue, ground, pieces, regions, theme, tokens}) -> {palette, mode, notes}
- *     theme = CONFIG.theme: {band, tile, ink, fill, glow, hue, ground, light: Mode, dark: Mode, radius: 0-30, font};
- *     a colour is '#rrggbb', 'oklch(L C h)' or [L, C, h]; Mode = {input or TOKENS name: colour} for that mode only.
- *     Missing inputs come from the hue (else the seed's hue); dark derives from the light inputs.
- *   palette({seed, hue, ground, pieces, regions, inputs, world: {light, dark}}) -> {seed, hue, inputs, light, dark,
- *     contrast, weak, audit, notes}   pure; weak.light/dark: the fill is pale on the tiles, so filled tiles get an ink edge
- *   css(palette) -> string; mode() -> 'light'|'dark'; color(name, mode?) -> hex; tokens(mode?) -> {name: hex}
- *   reducedMotion() -> bool; highContrast() -> bool; subscribe(fn({mode, colors, motion})) -> unsubscribe; TOKENS, INPUTS
- *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens) -> {ok, failures}
- * Game CSS is unlayered and wins over @layer pz: restyle there, and set --pz-dur/--pz-dur-fast only inside
- * :root:not([data-pz-motion=reduce]), or reduced motion stops working.
+ *     theme = CONFIG.theme {band, tile, ink, fill, glow, hue, ground, light, dark, radius: 0-30, font}; a colour is
+ *     '#rrggbb', 'oklch(L C h)' or [L, C, h]; light/dark: {input or TOKENS name: colour} for that mode
+ *   palette({seed, hue, ground, pieces, regions, inputs, world}) -> {seed, hue, inputs, light, dark, contrast, weak, audit, notes}
+ *   css(palette); mode(); color(name, mode?) -> hex; tokens(mode?); reducedMotion(); highContrast(); subscribe(fn) -> off
+ *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens); TOKENS, INPUTS
+ * Game CSS is unlayered and wins over @layer pz.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design-system/direction-c2/DESIGN.md §6 (derive, the 14 pairs, pink and lemon), jury-2/VERDICT.md;

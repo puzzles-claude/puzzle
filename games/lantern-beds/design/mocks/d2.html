@@ -188,7 +188,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-sw-dot{width:8px;height:8px;margin:0 7px;border-radius:50%;background:currentColor}
 .lm-seg label:has(:checked) .lb-sw-lan{box-shadow:0 0 0 2px var(--lm-page)}
 /* the gallery poster (1200 x 630): a deeper lap, so the board sits in the band ground and clears the bottom edge */
-@media (min-width:1180px) and (max-height:700px){:root{--lm-lap:150px;--pz-cell-max:clamp(44px,calc((100svh - 292px) / var(--lm-rows)),88px)}}
+@media (min-width:1180px) and (max-height:700px){:root{--lm-lap:250px;--pz-cell-max:clamp(44px,calc((100svh - 252px) / var(--lm-rows)),88px)}.lm-band .lm-hook{max-width:64ch;margin-top:2px}.lm-band .pz-head h1{font-size:clamp(40px,6.4vw,80px)}}
 /* the bottom sheet as a plain element in the mock (the real one is shell.win's dialog) */
 .lb-sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;margin:0 auto;box-shadow:0 -10px 40px -12px rgb(0 0 0/.45)}
 /* loupe: on boards whose squares are under 44 px, a touch shows the square under the finger, doubled, above it */
@@ -231,9 +231,9 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lm-band .pz-sub{letter-spacing:.06em;font-weight:500}
 .lm-hook{font:400 18px/1.35 var(--pl-hand);color:var(--lm-on-band);max-width:26ch}
 /* washes: pencil hatch at three angles and one plain wash; pigment pools along every bed wall (an edge cue that is not colour) */
-.lb-board .pz-cell{--pool:color-mix(in oklab,var(--lb-bg),var(--lm-ink) 30%);box-shadow:inset 0 var(--pt,0px) var(--pt,0px) calc(var(--pt,0px)*-.45) var(--pool),inset 0 calc(-1*var(--pb,0px)) var(--pb,0px) calc(var(--pb,0px)*-.45) var(--pool),inset var(--pl,0px) 0 var(--pl,0px) calc(var(--pl,0px)*-.45) var(--pool),inset calc(-1*var(--pr,0px)) 0 var(--pr,0px) calc(var(--pr,0px)*-.45) var(--pool)}
+.lb-board .pz-cell{--pool:color-mix(in oklab,var(--lb-bg),var(--lm-ink) 30%)}
 [data-pz-mode=dark] .lb-board .pz-cell{--pool:color-mix(in oklab,var(--lb-bg),#000 40%)}
-.lb-board .wt{--pt:7px}.lb-board .wb{--pb:7px}.lb-board .wl{--pl:7px}.lb-board .wr{--pr:7px}
+.lb-board .wt{--gt:linear-gradient(to bottom,var(--pool),transparent 7px)}.lb-board .wb{--gb:linear-gradient(to top,var(--pool),transparent 7px)}.lb-board .wl{--gl:linear-gradient(to right,var(--pool),transparent 7px)}.lb-board .wr{--gr:linear-gradient(to left,var(--pool),transparent 7px)}.lb-board .pz-row .pz-cell.pz-cell::before{content:"";position:absolute;inset:0;width:auto;aspect-ratio:auto;border:0;border-radius:0;opacity:1;pointer-events:none;background:var(--gt,none),var(--gb,none),var(--gl,none),var(--gr,none)}
 .lb-board .t0{background-image:repeating-linear-gradient(45deg,var(--lb-pc) 0 1px,transparent 1px 6px)}
 .lb-board .t1{background-image:repeating-linear-gradient(-45deg,var(--lb-pc) 0 1px,transparent 1px 6px)}
 .lb-board .t2{background-image:repeating-linear-gradient(0deg,var(--lb-pc) 0 1px,transparent 1px 5px)}
@@ -255,7 +255,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .pl-on.g0{--g:var(--lb-g0)}.pl-on.g1{--g:var(--lb-g1)}.pl-on.g2{--g:var(--lb-g2)}.pl-on.g3{--g:var(--lb-g3)}
 .lb-lan.is-lit{color:#1d1a14;box-shadow:0 0 0 2px #1d1a14}
 .lb-lan.is-lit.g0{background:var(--lb-g0)}.lb-lan.is-lit.g1{background:var(--lb-g1)}.lb-lan.is-lit.g2{background:var(--lb-g2)}.lb-lan.is-lit.g3{background:var(--lb-g3)}
-.pl-pool{stroke:none;opacity:.2}.pl-pool.g0{fill:var(--lb-g0)}.pl-pool.g1{fill:var(--lb-g1)}.pl-pool.g2{fill:var(--lb-g2)}.pl-pool.g3{fill:var(--lb-g3)}
+.lb-over{overflow:hidden}.pl-pool{stroke:none}.pl-ring{fill:none;stroke-width:1.2px;vector-effect:non-scaling-stroke;opacity:.6}.pl-ring.g0{stroke:var(--lb-g0)}.pl-ring.g1{stroke:var(--lb-g1)}.pl-ring.g2{stroke:var(--lb-g2)}.pl-ring.g3{stroke:var(--lb-g3)}
 /* band: a drawing-sheet border with zone ticks; at the solve a "LIT" stamp lands on the title block */
 .pl-frame{position:absolute;inset:5px 5px 0;border:1px solid color-mix(in oklab,var(--lm-on-band2) 70%,transparent);border-bottom:0;border-radius:3px 3px 0 0}
 .lm-art .pl-ticks{position:absolute;inset:0 0 auto;width:100%;height:12px}
@@ -263,8 +263,8 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .pl-scale{position:absolute;left:24px;bottom:calc(var(--lm-lap) + 18px);font:500 12px/1 var(--lm-fm);color:var(--lm-on-band2);display:none}
 .pl-scale i{display:block;width:96px;height:6px;margin-top:5px;background:repeating-linear-gradient(90deg,var(--lm-on-band2) 0 24px,transparent 24px 48px);box-shadow:inset 0 0 0 1px var(--lm-on-band2)}
 [data-wide] .pl-scale{display:block}
-.pl-stamp{position:absolute;left:50%;top:44px;translate:-50% 0;padding:4px 10px 2px;border:3px solid var(--lm-light);border-radius:8px;color:var(--lm-light);font:700 20px/1 var(--lm-fm);letter-spacing:.12em;transform:rotate(-9deg);opacity:0}
-.pl-stamp small{display:inline;margin-left:8px;font:500 13px/1 var(--lm-fm);letter-spacing:.04em}
+.pl-stamp{position:absolute;left:50%;top:21px;translate:-50% 0;padding:3px 8px 2px;border:2.5px solid var(--lm-light);border-radius:7px;color:var(--lm-light);font:700 16px/1 var(--lm-fm);letter-spacing:.12em;transform:rotate(-5deg);opacity:0}
+.pl-stamp small{display:inline;margin-left:7px;font:500 12px/1 var(--lm-fm);letter-spacing:.04em}
 .pl-stamp.is-on{opacity:1}
 [data-wide] .pl-stamp{top:40px}
 .pl-stamped .lm-band .pz-sub{opacity:0}
@@ -282,7 +282,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .pl-block span{padding:5px 7px;border:1px solid var(--lm-line)}.pl-block b{display:block;font-weight:600;color:var(--lm-ink2);text-transform:uppercase}
 .lb-week .pl-n{font:500 12px/1 var(--lm-fm);color:var(--lm-ink2)}
 .lb-offer p.pl-hand{font:400 18px/1.35 var(--pl-hand)}
-@media (forced-colors:active){.pl-cloud{stroke:CanvasText}.pl-beam{stroke:GrayText}.lb-lan{background:Canvas;color:CanvasText;box-shadow:0 0 0 2px CanvasText}.lm-fx,.pl-stamp{display:none}}
+@media (forced-colors:active){.lb-board .pz-row .pz-cell.pz-cell::before{display:none}.pl-cloud{stroke:CanvasText}.pl-beam{stroke:GrayText}.lb-lan{background:Canvas;color:CanvasText;box-shadow:0 0 0 2px CanvasText}.lm-fx,.pl-stamp{display:none}}
 </style>
 <style id="mock">html[data-index] body{background:#1c1b1f;color:#eee;font:14px system-ui;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}html[data-index] #pz-app{display:contents}.ix-h{width:100%;margin:0;font-size:18px}.ix-f{margin:0}.ix-f figcaption{margin-bottom:4px;color:#bbb}</style>
 </head>
@@ -553,7 +553,8 @@ transition:transform .42s var(--lm-spring);touch-action:none}
     if (ms >= 500) {
       dusk(n); lit(n);
       S.B.over.querySelectorAll('.pl-beam').forEach((c) => c.remove());
-      let p = ''; lan.forEach((i) => { const [x, y] = center(n, i); p += '<circle class="pl-pool g' + tint(i) + '" cx="' + x + '" cy="' + y + '" r="1.42"/>'; });
+      let p = '<defs>' + [0, 1, 2, 3].map((g) => '<radialGradient id="plg' + g + '"><stop offset="0" style="stop-color:var(--lb-g' + g + ');stop-opacity:.46"/><stop offset=".55" style="stop-color:var(--lb-g' + g + ');stop-opacity:.18"/><stop offset="1" style="stop-color:var(--lb-g' + g + ');stop-opacity:0"/></radialGradient>').join('') + '</defs>';
+      lan.forEach((i) => { const [x, y] = center(n, i), g = tint(i); p += '<circle class="pl-pool" fill="url(#plg' + g + ')" cx="' + x + '" cy="' + y + '" r="1.42"/><circle class="pl-ring g' + g + '" cx="' + x + '" cy="' + y + '" r="1.42"/>'; });
       S.B.over.insertAdjacentHTML('afterbegin', p);
     }
     if (ms >= 800) { S.art.querySelector('.pl-stamp').classList.add('is-on'); document.documentElement.classList.add('pl-stamped'); }

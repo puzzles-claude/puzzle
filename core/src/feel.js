@@ -1,26 +1,15 @@
-/* PZ.feel: game feel inside the sandbox: sound through the optional pz-sound block (off by default), opt-in haptics,
- * motion tokens, micro-animations, light events, the standard win sequence, the idle demo and a fair play timer.
- * Contract: core/API.md §3.6.
+/* PZ.feel: motion tokens, micro-animations, the light events, the win sequence, the idle demo, haptics and a fair
+ * play timer. Sound is the optional pz-sound block (off by default). Contract: core/API.md §3.6.
  * API
- *   init({prefs, sounds}); play(name, {step, redo, delay}) -> bool; sound.unlock/state/define/names: PZ.sound (the
- *     optional pz-sound block) when the page carries it, else silence (play -> false, state -> 'unavailable')
- *   haptic(pattern = 10) -> bool; MOTION; EASE; reduced() -> bool; motion(kind) -> {ms, easing, kind}
- *   pop(el), shake(el, {px, ms}), pulse(el, {ms}) -> Animation|null; rippleDelays(rows, cols, from, {metric, stepMs, maxTotalMs})
- *   light: {ignite(els, {step, max, dur, from, cls, delay}), expose(els, o), douse(els, {step, dur, delay}),
- *     sweep(layer, {dur, delay, cls}), stars(layer, [[x, y, r]], [[i, j]], {step, max})} -> ms until done
- *     each sets its end state at once (class is-on / is-out) and animates into it; skip = finish, idle = nothing running
- *   fx(grid, rows, cols) -> {layer, cells, clear()}   a light layer of one <i> per cell over a board
- *   still(compose(light))   end states with no motion; solve(compose, {cardAt = 760, hold = 300, breath = 120})
- *     -> Promise<skipped>: a held breath, then compose(light); resolves at cardAt (at most 800); reduced motion holds
- *     still for hold ms; any tap or key finishes every event at once and is swallowed (never lands on Undo or the board)
- *   win({cellEl, rows, cols, from, cardMs = 760, compose}) -> Promise<skipped>: solve() with the solve sound, a buzz and
- *     the board lit from the last move (or the game's compose)
- *   demo(play(light) -> cleanup?, {after = 4500, again = 15000, times = 2}) -> {stop, shown}: the idle demo; any input
- *     cancels it in the same frame and it never returns
- *   idle({after = 3000, onChange}) -> {idle, poke, off}: html[data-pz-idle] after `after` ms without input or while
- *     hidden; CSS animations on .pz-ambient / [data-pz-ambient] pause. loop(step(dt)) -> {stop}: rAF only while awake
- *     (check 46: zero rAF while idle). No motion animates filter.
- *   timer({now, idleMs}) -> {start pause resume input complete elapsed running completed toJSON restore dispose}; formatTime(ms, {long})
+ *   init({prefs, sounds}); play(name, o) -> bool; sound.unlock/state/define/names (silent without PZ.sound); haptic(ms)
+ *   MOTION, EASE, reduced(), motion(kind); pop(el), shake(el, o), pulse(el, o); rippleDelays(rows, cols, from, o)
+ *   light: ignite(els, o), expose(els, o), douse(els, o), sweep(layer, o), stars(layer, points, links, o) -> ms;
+ *     each sets its end class (is-on / is-out) at once and animates into it
+ *   fx(grid, rows, cols) -> {layer, cells, clear}; still(compose(light)): end states, no motion
+ *   solve(compose, {cardAt = 760, hold, breath = 120}) -> Promise<skipped>: a held breath, then the events; a tap or key
+ *     skips to the end and is swallowed; reduced motion holds still
+ *   win({cellEl, rows, cols, from, cardMs, compose}) -> Promise<skipped>; demo(play, {after, again, times = 2}) -> {stop, shown}
+ *   idle({after, onChange}) -> {idle, poke, off}; loop(step) -> {stop}; timer({now, idleMs}); formatTime(ms, {long})
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design/game-feel-and-ux.{md,sfx.js,ux.js}, visual-art-direction.kit.js; platform/probe-runtime.md;

@@ -1,5 +1,5 @@
-/* PZ.state: everything that remembers. Undo/redo with strokes, saves (account, device, memory) that never throw,
- * migrations, boot order, the prefs settings bus, transfer codes, streaks, cell encodings. Contract: core/API.md §3.3.
+/* PZ.state: everything that remembers: undo/redo with strokes, saves that never throw (account, device, memory),
+ * migrations, boot order and the prefs bus. Transfer codes and streaks: PZ.progress. Contract: core/API.md §3.3.
  * API
  *   history(apply, initial, {limit=1000, freeze}) -> {state, initial, canUndo, canRedo, inStroke, moves, last, dispatch,
  *     beginStroke, endStroke, cancelStroke, undo, redo, restart, reset, log, redoLog, replay(acts, redo), subscribe}
@@ -7,8 +7,7 @@
  *     flush(), clear(), connect({timeoutMs=15000}), subscribe(fn('status'|'remote', payload))}
  *   boot({store, start(data, source), snapshot, isPristine, connect}) -> {source, status}
  *   PREFS, prefs(app, defaults) -> {get, set, all, reset, subscribe}; storage {ok, get, set, remove, keys, clear}
- *   migrate(env, {app, version, migrations}); exportCode(data, {app, version}); importCode(code, opts) -> {ok, data, reason}
- *   streak(record, dayNo, {look, ...}) -> {record, event, played: days played in the last 30}; cells.encode/decode; freeze(obj); TEXT, version
+ *   migrate(env, {app, version, migrations}) -> {status, data}; freeze(obj); TEXT, version
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-persistence.md §4-6;
@@ -363,72 +362,5 @@
     });
   }
 
-  // ---- transfer codes: storage is partitioned per site and view-tier viewers can't write an account ----
-  const fnv = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(36); };
-  function exportCode(data, { app, version = 1 } = {}) {
-    checkApp('exportCode', app);
-    let bin = '';
-    for (const b of new TextEncoder().encode(JSON.stringify({ app, v: version, data }))) bin += String.fromCharCode(b);
-    const body = 'PZ1.' + app + '.' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return body + '.' + fnv(body);
-  }
-  function importCode(code, { app, version = 1, migrations = {} } = {}) {
-    checkApp('importCode', app);
-    const fail = (reason) => ({ ok: false, data: null, reason });
-    const m = /^PZ1\.([a-z0-9-]{2,32})\.([\w-]+)\.([0-9a-z]+)$/.exec(String(code).replace(/\s+/g, ''));
-    if (!m) return fail('format');
-    if (fnv('PZ1.' + m[1] + '.' + m[2]) !== m[3]) return fail('checksum');
-    if (m[1] !== app) return fail('foreign');
-    let env;
-    try {
-      const bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/'));
-      env = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    } catch (e) { return fail('corrupt'); }
-    const r = migrate(env, { app, version, migrations });
-    return isLoaded(r.status) ? { ok: true, data: r.data, reason: '' } : fail(r.status === 'empty' ? 'corrupt' : r.status);
-  }
-
-  // ---- streak over day numbers (PZ.rng.daily.number). The headline is `played`, the days played in the last 30
-  // (SYNTHESIS C5, PSY): "You have played 12 of the last 30 days." current/best/freezes/repair are for games that opt
-  // in to a run count; "broken" is an event name, never copy: no "streak lost" anywhere. look: true only counts.
-  const inLast30 = (days, d) => days.filter((x) => x > d - 30 && x <= d);
-  function streak(record, dayNo, { maxFreezes = 2, earnFreezeEvery = 7, repairDays = 0, look = false } = {}) {
-    if (!Number.isInteger(dayNo)) throw err('streak', 'dayNo must be a whole number', dayNo);
-    const r = { current: 0, best: 0, last: null, freezes: 0, earned: 0, repair: null, ...record };
-    if (r.repair) r.repair = { ...r.repair };
-    r.days = Array.isArray(r.days) ? r.days.filter(Number.isInteger) // a v0.1 record: its current run, at most 30 days
-      : r.last == null ? [] : Array.from({ length: Math.min(r.current, 30) }, (_, i) => r.last - Math.min(r.current, 30) + 1 + i);
-    const out = (event) => ({ record: r, event, played: inLast30(r.days, dayNo).length });
-    if (look || r.last === dayNo) return out(look ? 'look' : 'already');
-    if (r.last != null && dayNo < r.last) return out('past'); // the clock went back: ignore
-    let event = 'extend';
-    const missed = r.last == null ? -1 : dayNo - r.last - 1;
-    if (missed < 0) { r.current = 1; event = 'start'; } else if (missed === 0) r.current++;
-    else if (missed <= r.freezes) { r.freezes -= missed; r.current++; event = 'frozen'; } else {
-      r.repair = repairDays > 0 && r.current > 1 ? { from: r.current, days: 0 } : null; // a new break cancels an older repair
-      r.current = 1; r.earned = 0; event = 'broken';
-    }
-    if (r.repair && ++r.repair.days >= repairDays && event !== 'broken') {
-      r.current = r.repair.from + r.repair.days; r.repair = null; event = 'repaired';
-    }
-    if (earnFreezeEvery > 0 && ++r.earned >= earnFreezeEvery) { r.earned = 0; r.freezes = Math.min(maxFreezes, r.freezes + 1); }
-    r.best = Math.max(r.best, r.current); r.last = dayNo; r.days = inLast30([...r.days, dayNo], dayNo);
-    return out(event);
-  }
-
-  // ---- cell encodings: one base-36 character per cell (values 0..35), run-length on top ----
-  const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
-  const cells = Object.freeze({
-    encode: (values) => Array.from(values, (v) => {
-      if (!(Number.isInteger(v) && v >= 0 && v < 36)) throw err('cells.encode', 'values must be whole numbers 0 to 35', v, RangeError);
-      return B36[v];
-    }).join(''),
-    decode(s, length) {
-      if (typeof s != 'string' || (length != null && s.length !== length)) throw err('cells.decode', 'need a string of length ' + length, s, RangeError);
-      return Array.from(s, (ch) => { const v = B36.indexOf(ch); if (v < 0) throw err('cells.decode', 'not a cell character', ch, RangeError); return v; });
-    },
-  });
-
-  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, history, store, boot, prefs, storage, migrate, exportCode, importCode,
-    streak, cells, freeze });
+  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, history, store, boot, prefs, storage, migrate, freeze });
 })(globalThis.PZ = globalThis.PZ || {});
