@@ -26,8 +26,9 @@ Call this skill's folder `$CK` and the sibling `$SK`. Node 22, no installs.
 - **Cite evidence for every verdict:** a tool row (`check-page #52: …`), a screenshot path, or `index.html:LINE` with the
   code you read. "Looks fine" is not evidence.
 - **Unknown is not pass.** If you could not test something, mark it OWED and say who or what must test it.
-- **Known core-side failure:** check 58's core-block sub-item fails on every page until the core ships its inline build
-  (SYNTHESIS §4.3 C3/C10). Mark it FAIL, label it `core-side`, and do not count it against the page's own work (below).
+- **Core-side failures:** core 0.2.0 ships the inline build and passes the 160 KiB gate, so check 58's core-block
+  sub-item should PASS. If a core-owned item fails (core block, an optional kit's own budget), mark it FAIL, label it
+  `core-side`, and do not count it against the page's own work (below).
 
 ## 1. Set up
 
@@ -97,8 +98,9 @@ from the 390 shot (C33: if you can name one, it fails)? Is there a direction car
 material, one light, ≤10 colours, ≤6 type sizes, display face only on title and result)? Any machine-default look
 (cream + serif + rust, pale blue-grey + timid blue, navy + amber, purple gradient, glassmorphism, emoji icons)? Are
 states distinct in greyscale and forced colours? Dark mode re-solved, not inverted? Is there ONE signature moment? The
-design system is not chosen yet (see `$SK/reference/design-language.md`): judge against its "whatever the direction"
-rules, not against a direction.
+house style is C2 "Light as material" (core 0.2.0; `$SK/reference/design-language.md`): judge against its rules, its
+world inputs, its light-event vocabulary and "light never leaks correctness", and check the world differs from the
+band colours and light moments that file lists as taken.
 
 ### 3.3 STORY EDITOR (S): does the text earn its place?
 
