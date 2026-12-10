@@ -230,7 +230,7 @@
       btn(T.continue, 'go', ' is-primary');
       if (slot) slot.replaceWith(el); else lede.append(el);
       slot = el;
-      if (b.on !== 'start') PZ.input.announce((who ? who.name + ': ' : '') + plain(b.text)); // the start card is read in place
+      if (b.on !== 'start') sh.announce((who ? who.name + ': ' : '') + plain(b.text)); // the start card is read in place
     }
     const draw = (b) => (o.show || !sh ? o.show && o.show(b) : b.kind === 'inline' ? sh.announce(plain(b.text)) : card(b));
     const cards = () => (it.beats || []).filter((b) => b && TRIGGERS[b.on] !== 'inline').length;

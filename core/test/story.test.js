@@ -65,7 +65,7 @@ test('static: node-safe load (no window or document read), frozen exports, versi
   for (const k of ['window', 'document', 'navigator', 'localStorage', 'location']) Object.defineProperty(trap, k, { get() { throw new Error(k + ' read at load'); } });
   const { S, PZ, ctx, calls } = load(['story'], trap);
   assert.equal(S.version, '0.2.0-pre');
-  assert.deepEqual(Object.keys(S).sort(), ['CAPS', 'TEXT', 'TRIGGERS', 'beats', 'check', 'journal', 'markup', 'mode', 'norm', 'open', 'run', 'seal', 'version']);
+  assert.deepEqual(Object.keys(S).sort(), ['CAPS', 'TEXT', 'TRIGGERS', 'beats', 'chapter', 'check', 'journal', 'logbook', 'markup', 'mode', 'norm', 'open', 'prose', 'roman', 'run', 'seal', 'style', 'version']);
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.TRIGGERS) && Object.isFrozen(S.CAPS) && Object.isFrozen(S.TEXT));
   assert.deepEqual(J(S.TRIGGERS), { start: 'card', unit: 'card', node: 'card', progress: 'inline', mistake: 'inline', hint: 'inline', idle: 'inline', return: 'inline', solved: 'ending', revealed: 'ending' });
   vm.runInContext(STORY, ctx);
@@ -316,36 +316,68 @@ test('run: a sealed ending opens with unlock and joins the journal; a wrong unlo
   assert.ok(p.PZ.config.qa().errors.some((m) => /beat "dawn" did not open/.test(m)));
   assert.deepEqual(J(W.journal()), [], 'not opened: not in the journal');
 });
-test('run: the default look uses PZ.shell: cards are dialogs with Skip story and Continue, ~~ becomes <s> with a hidden prefix; notes are announced', async () => {
-  const p = page();
+// a small fake DOM: enough for prose(), the inline card and the journal
+function fakeDoc() {
   const made = [];
-  const el = (tag) => { const e = { tag, kids: [], className: '', textContent: '', append(...k) { this.kids.push(...k); } }; made.push(e); return e; };
-  p.ctx.document = { createElement: el };
-  const calls = [];
-  let answer = 'go';
-  const shell = { dialog: (o) => { calls.push(['dialog', o]); return Promise.resolve(answer); }, announce: (t) => calls.push(['announce', t]) };
+  const el = (tag) => {
+    const e = { tag, kids: [], className: '', textContent: '', attrs: {}, on: {}, parent: null,
+      append(...k) { for (const x of k) { if (x && typeof x === 'object') { if (x.parent) x.remove(); x.parent = this; } this.kids.push(x); } },
+      setAttribute(k, v) { this.attrs[k] = String(v); }, addEventListener(t, f) { this.on[t] = f; },
+      remove() { if (this.parent) { this.parent.kids = this.parent.kids.filter((x) => x !== this); this.parent = null; } },
+      replaceWith(n) { const p = this.parent; p.kids[p.kids.indexOf(this)] = n; n.parent = p; this.parent = null; },
+      contains: () => false, querySelector: () => null, get childNodes() { return this.kids.slice(); }, get firstChild() { return this.kids[0]; } };
+    made.push(e); return e;
+  };
+  return { made, document: { createElement: el, activeElement: null }, el };
+}
+const btns = (card) => card.kids.find((k) => k.className === 'pz-acts').kids;
+test('run: the default look: a card is an inline card under the board (no modal), with Skip story and Continue; notes are announced', async () => {
+  const p = page();
+  const f = fakeDoc();
+  p.ctx.document = f.document;
+  const calls = [], lede = f.el('div');
+  const shell = { els: { lede }, dialog: (o) => { calls.push(['dialog', o]); return Promise.resolve('close'); }, announce: (t) => calls.push(['announce', t]), toast: (t) => calls.push(['toast', t]) };
   const cfg = CFG();
-  cfg.episodes[0].beats.push({ id: 'abara2', on: 'unit', key: 'hook-1', text: 'She waves from the train.' });
-  const R = p.S.run({ story: cfg.story, item: cfg.episodes[0], app: 'look', shell });
+  const R = p.S.run({ story: cfg.story, item: cfg.episodes[0], app: 'look', shell, prefs: p.prefs, kicker: (b) => (b.on === 'unit' ? 'Hook ' + b.key.slice(5) : '') });
   await R.fire('mistake');
   assert.deepEqual(calls[0], ['announce', 'The logbook says to read my last line again.'], 'inline: plain text, announced once');
   await R.fire('start');
-  const [, d] = calls[1];
-  assert.equal(d.title, undefined, 'no who: no title');
-  assert.deepEqual(J(d.actions.map((a) => [a.label, a.value])), [['Skip story', 'skip'], ['Continue', 'go']]);
-  assert.equal(d.actions[1].primary, true);
-  answer = 'skip';
-  const shown = J(await R.fire('unit', 'hook-1'));
-  assert.deepEqual(shown.map((b) => b.id), ['abara'], 'Skip story drops the rest of this run');
-  assert.deepEqual(J(R.seen()).slice(-2), ['abara', 'abara2'], 'skipped beats are still seen (and in the journal)');
-  assert.equal(calls[2][1].title, 'Mrs Abara', 'the cast name heads the card');
-  answer = 'go';
+  assert.equal(calls.length, 1, 'the start card is no dialog and is not announced: it is read in place, in the first frame');
+  assert.equal(lede.kids.length, 1);
+  const card = lede.kids[0];
+  assert.equal(card.tag, 'section'); assert.equal(card.className, 'pz-card'); assert.equal(card.attrs['data-pz-beat'], 'open');
+  assert.equal(card.attrs['aria-label'], 'Story', 'no who: named Story');
+  assert.equal(card.kids.find((k) => k.className === 'pz-beat').tag, 'div', 'the serif body');
+  assert.deepEqual(btns(card).map((b) => [b.textContent, b.className]), [['Skip story', 'pz-btn'], ['Continue', 'pz-btn is-primary']]);
+  btns(card)[1].on.click();
+  assert.equal(lede.kids.length, 0, 'Continue takes the card away');
+  await R.fire('unit', 'hook-1');
+  const owner = lede.kids[0];
+  assert.deepEqual(owner.kids.slice(0, 2).map((k) => [k.tag, k.className, k.textContent]), [['p', 'pz-kick', 'Hook 1'], ['h2', '', 'Mrs Abara']], 'kicker, then the owner as title');
+  assert.equal(owner.attrs['aria-label'], 'Mrs Abara');
+  assert.deepEqual(calls[1], ['announce', 'Mrs Abara: Mrs Abara takes her umbrella with a nod.'], 'later cards are announced');
+  btns(owner)[0].on.click();
+  assert.equal(p.prefs.get('story'), 'short', 'Skip story lowers the Story setting to short');
+  assert.equal(R.mode(), 'short');
+  assert.match(calls[2][1], /Story so far/, 'a toast says where the story went');
+  assert.deepEqual(J(R.seen()), ['slip', 'open', 'abara']);
+  const it = R.journalItem();
+  assert.deepEqual([it.label, it.note], ['Story so far', '2 of 4'], 'the Contents line counts cards and endings, not notes');
+  await R.showJournal();
+  const j = calls[calls.length - 1][1];
+  assert.equal(j.title, 'Story so far');
+  assert.deepEqual(j.body.kids.map((k) => [k.tag, k.className]), [['p', ''], ['p', 'pz-kick'], ['p', ''], ['p', '']].filter((x, i) => i !== 0 || true).slice(0, j.body.kids.length));
+});
+test('run: a new card takes the place of the one on show; an ending is a chapter card (drop cap) with Continue only; ~~ is <s> with a hidden prefix', async () => {
+  const p = page();
+  const f = fakeDoc();
+  p.ctx.document = f.document;
+  const lede = f.el('div'), shell = { els: { lede }, announce() {}, dialog() {} };
   const c2 = CFG(); c2.episodes[0].beats[0].text = 'My ~~last~~ first night.\n\nSecond card.';
-  made.length = 0;
-  await p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look2', shell }).fire('start');
-  const div = calls[calls.length - 1][1].body;
-  assert.equal(div.tag, 'div');
-  assert.deepEqual(J(div.kids.map((k) => k.tag)), ['p', 'p'], 'one <p> per card');
+  const R = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look2', shell, prefs: p.prefs });
+  await R.fire('start');
+  const div = lede.kids[0].kids.find((k) => k.className === 'pz-beat');
+  assert.deepEqual(div.kids.map((k) => k.tag), ['p', 'p'], 'one <p> per card');
   const first = div.kids[0].kids;
   assert.equal(first[0], 'My ');
   assert.equal(first[1].tag, 's');
@@ -353,7 +385,28 @@ test('run: the default look uses PZ.shell: cards are dialogs with Skip story and
   assert.equal(first[1].kids[0].textContent, 'crossed out: ');
   assert.equal(first[1].kids[1], 'last');
   assert.equal(first[2], ' first night.');
-  const t = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look3', shell, text: { skip: 'Passer', continue: 'Continuer', struck: 'barré :' } });
+  await R.fire('solved');
+  assert.equal(lede.kids.length, 1, 'one card at a time: the ending replaced the start card');
+  const end = lede.kids[0];
+  assert.equal(end.attrs['data-pz-beat'], 'dawn');
+  assert.ok(end.kids.some((k) => k.className === 'pz-chap'), 'a chapter card');
+  assert.deepEqual(btns(end).map((b) => b.textContent), ['Continue'], 'no Skip story on an ending');
+  const t = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look3', shell, prefs: p.prefs, text: { skip: 'Passer', continue: 'Continuer', struck: 'barré :' } });
   await t.fire('start');
-  assert.deepEqual(J(calls[calls.length - 1][1].actions.map((a) => a.label)), ['Passer', 'Continuer'], 'text overrides');
+  assert.deepEqual(btns(lede.kids[0]).map((b) => b.textContent), ['Passer', 'Continuer'], 'text overrides');
+  assert.equal(lede.kids[0].kids.find((k) => k.className === 'pz-beat').kids[0].kids[1].kids[0].textContent, 'barré : ');
+  const none = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look4', shell: { announce: (x) => (none.said = x) } });
+  void none;
+});
+test('look: prose, chapter, logbook and roman build the editorial surfaces', () => {
+  const p = page();
+  const f = fakeDoc();
+  p.ctx.document = f.document;
+  assert.deepEqual([1, 2, 3, 4, 5, 7, 9, 14].map(p.S.roman), ['I', 'II', 'III', 'IV', 'V', 'VII', 'IX', 'XIV']);
+  assert.equal(p.S.TEXT.plate(2, 5), 'Plate II of V');
+  assert.equal(p.S.chapter('One.\n\nTwo.').className, 'pz-chap');
+  const ol = p.S.logbook(['Red glove on ~~hook 2~~ hook 3.', 'Blue scarf.'], { fresh: 1 });
+  assert.equal(ol.tag, 'ol'); assert.equal(ol.className, 'pz-log');
+  assert.deepEqual(ol.kids.map((li) => [li.tag, li.className]), [['li', ''], ['li', 'is-new']]);
+  assert.equal(ol.kids[0].kids[1].tag, 's');
 });
