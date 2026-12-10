@@ -81,7 +81,8 @@ async function solve(page) {
         label: document.querySelector('[data-pz-cell]').getAttribute('aria-label'),
       }));
       assert.equal(m.hs, false); assert.deepEqual(m.small, []); assert.equal(m.cells, 25); assert.equal(m.mode, 'light');
-      assert.ok(m.layers.length >= 4 && m.layers.every((l) => /:@layer pz/.test(l)), m.layers.join(' '));
+      // theme, shell and input add their CSS at start; feel (reduced-motion flash) and config (error box) only when needed
+      assert.ok(['theme', 'shell', 'input'].every((id) => m.layers.some((l) => l.startsWith(id + ':'))) && m.layers.every((l) => /:@layer pz/.test(l)), m.layers.join(' '));
       assert.equal(m.save, 'Progress is saved on this device only.');
       assert.match(m.sub, /^Daily #\d+ · Shade tiles until every number is right$/);
       assert.match(m.label, /^(\d, )?blank, row 1, column 1$/);

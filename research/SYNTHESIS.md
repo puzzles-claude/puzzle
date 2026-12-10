@@ -489,14 +489,21 @@ _The first draft of this sample, `aabb/aabb/ccdd/ccdd`, had **two** solutions, s
 - **Lanes:** Relaxed 6×6 T1–T2, Standard 7×7 T3, Tricky 8×8 T4, Expert 8×8 T5 (practice only; 9×9 T4–T5 with pinch zoom; 10×10 is desktop-only "big garden").
 - Target solve rates per lane: 0.92 / 0.80 / 0.60 (PSY lanes), checked in playtests. SRL's own 8×8 mix differs (T3 52%, T4 27%), so tier clamps are measured per size, never assumed.
 
-**Onboarding / tutorial (wordless first five, linted with `lintProgression`, PDT §7).**
-1. 4×4, three lanterns already lit: place the last one (teaches the goal).
-2. 5×5, one bed fits only one square (T1).
-3. 6×6, a bed confined to one column clears that column (T2).
-4. 6×6, a twist where the no-touch rule decides (diagonal neighbour).
-5. A normal Relaxed board.
+**Onboarding / tutorial (wordless first five, linted with `lintProgression`, PDT §7). Built and verified (GF2 §6; re-run here).** Each board is unique from its beds alone and with its givens, sits in its tier, and is two-sided:
 
-Then the daily. Each level reuses its concept at least twice later (PDT §7). The first puzzle must be solvable in under 60 s (§7 check 47).
+| # | id | Size, grade | `beds` | `givens` | What it teaches |
+|---|---|---|---|---|---|
+| 1 | first-light | 4×4, T1 | `abbb/aabb/ccdd/ccdd` | `..*./*.../...*/....` | The goal. Three lanterns are lit, and under the halo the only open square is row 4, column 2. |
+| 2 | lone-bed | 5×5, T1 | `aaaaa/aabbb/acccc/ccccd/ccedd` | — | A one-square bed (bed e) starts a chain of singles. No step needs the diagonal rule. |
+| 3 | long-bed | 6×6, T2 | `baadcc/badddc/dddddc/eeedff/eeffff/efffff` | — | Confinement. Bed b lies in column 1, so the rest of column 1 is cleared. |
+| 4 | corner-light | 6×6, T2 | `aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd` | — | The diagonal twist. Bed c's lantern closes bed b's diagonal square, so bed b's lantern must go at row 2, column 1. |
+| 5 | first-garden | 6×6, T2 | `aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff` | — | A normal Relaxed board: practice seed `lantern:g1:practice:19:relaxed`, rebuilt byte for byte |
+
+Tutorials run with `autoDots` off and the halo on, so the diagonal in tutorial 4 is seen, not auto-marked.
+
+`lintProgression` uses concepts read from each trace. On the five alone it gives one structural warning: a concept first used in level 4 can be reused only once. With the next three Relaxed boards included it is clean. Each level reuses its concept at least twice later (PDT §7). The first puzzle must be solvable in under 60 s (§7 check 47).
+
+Bed tints are 0123, 12031, 122031, 230312 and 210013, from `bedColouring` with corners.
 
 **Hint ladder** (from the solver trace; GFX §8–10; one Hint button; a 3-hint cache refilling one per 30 s; no time penalty):
 1. **Where:** "Look at bed C."
