@@ -25,7 +25,7 @@ Probe: `probes/keyboard/index.html` (one file, no dependencies). Harness records
    - 11 cols × 11 rows in compact chrome (frame 592);
    - 11×11 again in min chrome (frame 551).
 
-   At a 32 px floor the limit is 10×10; at 36 px it is 9 cols × 8–10 rows. At 390×844 the 28 px floor gives 12 cols and 14–20 rows. Full tables are in §4. **H** (E3)
+   At a 32 px floor the limit is 10×10; at 36 px it is 9 cols × 7–10 rows. At 390×844 the 28 px floor gives 12 cols and 14–20 rows. Full tables are in §4. **H** (E3)
 6. **Recommended phone lane: an 11×11 board with at most 55 letters**, replacing 10×12 with 60 letters.
 
    | Context | Cell size |
