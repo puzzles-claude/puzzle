@@ -355,6 +355,24 @@ test('guard(): returns the value, catches sync throws, rejected promises, swallo
   assert.equal(C.qa().errors.at(-1), 'Unknown error', 'unprintable throws do not crash fail()');
 });
 
+test('an early SyntaxError gets the usual cause (remix-architecture F5); other early errors are copied as they are', () => {
+  const dataset = {};
+  const window = {
+    document: { documentElement: { dataset }, body: null, addEventListener() {} },
+    addEventListener() {},
+    __pzErrors: ["line 91: Uncaught SyntaxError: Unexpected identifier 'found'", 'line 92: Uncaught SyntaxError: missing ) after argument list. Check the comma.', 'ReferenceError: CONFIG is not defined'],
+  };
+  const { C, restore } = fresh({ window, document: window.document });
+  try {
+    C.guard(() => {});
+    assert.deepEqual(window.__qa.errors, [
+      "line 91: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket near that line.",
+      'line 92: Uncaught SyntaxError: missing ) after argument list. Check the comma.',
+      'ReferenceError: CONFIG is not defined',
+    ]);
+  } finally { restore(); }
+});
+
 test('fake window without body: data-state/data-ready mirror, early-trap copy, window error and rejection routing', () => {
   const listeners = {};
   const dataset = {};

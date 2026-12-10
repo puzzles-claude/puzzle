@@ -1,4 +1,4 @@
-/*! == CORE pz-core 0.1.0 sha256:f83f98a650af8c27 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
+/*! == CORE pz-core 0.1.0 sha256:53f884fcc11f3294 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
  * @puzzle core 0.1.0, built 2026-12-10. Modules (load order): config 0.1.0, rng 0.1.0, state 0.1.0, theme 0.2.0, input 0.1.0, feel 0.2.0, shell 0.1.0.
  * Contract: core/API.md. Each module starts with a header comment that lists its API.
  * ENGINE: games call this API; change CONFIG in the game, not this code
@@ -33,6 +33,7 @@
     details: 'Technical details', retry: 'Try again', fresh: 'Start fresh',
     banner: 'Something went wrong. Reloading may fix it.', reload: 'Reload', dismiss: 'Dismiss',
     empty: 'Nothing to play yet', emptyText: 'Add puzzles to CONTENT at the top of the file.',
+    syntax: 'This is usually a missing comma, quote or bracket near that line.',
   });
   const STOP = Object.freeze(Object.assign(new Error('PZ.config stopped; the overlay says why'), { code: 'pz-stop' }));
   const isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v);
@@ -169,7 +170,8 @@
     last = fn;
     if (w && !hooked) { // once: copy the early trap's errors (the overlay lists them first), then route window errors to fail()
       hooked = true;
-      qa().errors.push(...(early = news([].concat(w.__pzErrors || []).map(String))));
+      const hint = (m) => (/SyntaxError/.test(m) && !/comma/i.test(m) ? m + ' ' + TEXT.syntax : m); // remix-architecture F5: a typo names its likely cause
+      qa().errors.push(...(early = news([].concat(w.__pzErrors || []).map(String).map(hint))));
       const route = (e, x) => { if (x === STOP) e.preventDefault(); else fail(x); }; // STOP outside guard: no "Uncaught" noise
       w.addEventListener('error', (e) => /ResizeObserver loop/.test(e.message) || route(e, e.error || e.message));
       w.addEventListener('unhandledrejection', (e) => route(e, e.reason));

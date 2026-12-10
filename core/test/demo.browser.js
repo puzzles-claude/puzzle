@@ -149,9 +149,10 @@ async function solve(page) {
       await page.waitForSelector('dialog[data-pz-dialog=win][open]', { timeout: 5000 });
       const w = await page.evaluate(() => {
         const d = document.querySelector('dialog[data-pz-dialog=win]');
-        return { h: d.querySelector('h2').textContent, dl: d.querySelector('dl').textContent, text: d.textContent, focus: document.activeElement.textContent, state: __qa.state };
+        return { h: d.querySelector('h2').textContent, dl: d.querySelector('dl').textContent, text: d.textContent, focus: document.activeElement.textContent, state: __qa.state, moves: __qa.moves };
       });
       assert.equal(w.h, 'Solved!'); assert.equal(w.state, 'solved');
+      assert.equal('Moves' + w.moves, w.dl.match(/Moves\d+/)[0], '__qa.moves counts the winning move too');
       assert.match(w.dl, /Time\d+:\d\dMoves\d+Hints1/);
       assert.match(w.text, /Shade count #\d+ · \d+:\d\d · \d+ moves · 1 hint/);
       assert.match(w.text, /[⬜\u{1F7E9}\u{1F7E8}]{5}/u, 'a share grid of squares');
