@@ -85,7 +85,7 @@
 
   // ---- CSS through PZ.input.style ($name is var(--pz-name, a system colour)); game CSS is unlayered and always wins
   const W = '.pz-dlg[data-pz-dialog=win]', SH = '.pz-dlg:is([data-pz-dialog=win],.is-sheet)', R = '.pz-root[data-pz-density=';
-  const CSS = ':root:not([data-pz-mode]){color-scheme:light dark}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
+  const CSS = ':root{color-scheme:light dark}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
     '.pz-root{container:pz/inline-size;min-height:100%;--pz-lap:52px;--pz-chrome:370px}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;' +
     'margin:0 auto;display:grid;align-content:start;padding:0 16px 8px;grid-template:"band" "stage" "lede" "meter" "cap" "tools" "ctrl" "side" "foot"/minmax(0,1fr)}' +
     '.pz-l,.pz-r{display:contents}' +
