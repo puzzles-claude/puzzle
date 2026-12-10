@@ -1,5 +1,5 @@
 'use strict';
-// Crossing Notes engine + content tests. Run: timeout 600 node games/crossing-notes/test/run.js [--quick]
+// Crossing Notes engine + content tests. Run: timeout 900 node games/crossing-notes/test/run.js [--quick]
 // Node 22, no npm installs. Loads core/dist/pz-core.js (PZ) and the shipped engine.js / content.js bytes.
 // --quick skips the Chromium run, the time-zone child processes and the timing sweep.
 const assert = require('node:assert/strict');

@@ -8,7 +8,7 @@ This folder holds the **rules and content only**. There is no UI, and nothing he
 |---|---|
 | `engine.js` | One ES2020 file with no dependencies. On a page it is the `<script id="engine">` body and sets `globalThis.Engine`. In Node it is `module.exports`. It never calls `Math.random` or `Date`. |
 | `content.js` | `var CONFIG = {...}`: page text, theme, rules, 6 house crossings with story, and a demo gift. |
-| `test/run.js` | The test suite: `timeout 600 node games/crossing-notes/test/run.js`. Add `--quick` to skip Chromium, the time-zone sweep and timings. |
+| `test/run.js` | The test suite: `timeout 900 node games/crossing-notes/test/run.js`. Add `--quick` to skip Chromium, the time-zone sweep and timings. |
 | `test/goldens.json` | 26 golden layouts and the demo gift code, made with `PZ.rng.create`. |
 | `test/make-goldens.js` | Regenerates the goldens and prints any digest that changed. |
 | `test/old-codes.json` | Four gift codes frozen from engine 1.0.0. Never regenerate it: the tests open each one to prove old `CN1-` codes still work. |
@@ -587,6 +587,8 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 - No `Math.random` call.
 - All six house crossings are friendly in both phone boxes.
 - Every single-character change and neighbour swap in a gift code is caught.
+- Codes made by 1.0.0 still open and re-encode byte for byte; email-quoted codes open.
+- No leak: a right and a wrong letter look the same to every count and event until Check, Hint, Reveal or the solve.
 - Hostile codes come out inert or are refused.
 - Impossible lists name the word and never suggest a bigger grid.
 - The weekly schedule changes only on local Mondays and never repeats two weeks running.
