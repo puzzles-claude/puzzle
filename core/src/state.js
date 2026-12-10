@@ -37,7 +37,7 @@
           for (let i = 0; queue.length; i++) {
             if (i === 1e4) { queue.length = 0; report(new Error('PZ.state: subscribers keep raising new events; stopped after 10000')); break; }
             const x = queue.shift();
-            for (const f of [...fns]) try { f(...x); } catch (e) { report(e); }
+            for (const f of [...fns]) if (fns.has(f)) try { f(...x); } catch (e) { report(e); } // one removed meanwhile gets nothing
           }
         } finally { busy = false; }
       },

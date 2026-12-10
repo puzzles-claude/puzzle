@@ -1110,6 +1110,17 @@ test('regression: booting the same store twice replaces the first boot (one star
   assert.deepEqual(starts, ['a:fresh', 'b:fresh', 'b:tab']);
 });
 
+test('regression: a subscriber removed by an earlier subscriber in the same event is not called with it', () => {
+  // core/demo: on the winning move the game unbinds the shell from its history; the shell must not then re-enable Undo
+  const p = load(), h = p.S.history(toy, { cells: [0, 0, 0] }), seen = [];
+  let offB = null;
+  h.subscribe((s, why) => { seen.push('a:' + why); if (offB) { offB(); offB = null; } });
+  offB = h.subscribe((s, why) => seen.push('b:' + why));
+  h.dispatch(set(0, 1));
+  h.dispatch(set(1, 1));
+  assert.deepEqual(seen, ['a:do', 'a:do']);
+});
+
 // ------------------------------------------------ tripwire ------------------------------------------------
 test('Math.random is never touched across a full session (vm tripwire)', async () => {
   const claude = fakeClaude();

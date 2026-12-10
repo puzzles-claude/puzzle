@@ -1,6 +1,6 @@
 # SYNTHESIS: the @puzzle publishing plan
 
-_Decision document · 2026-12-10 · Built from the eight digests in `research/synthesis/`, the original reports where cited, `core/API.md` and `YOL-HARITASI.md`. It makes decisions. Where sources disagree, it picks one answer and says why (Appendix A)._
+_Decision document · 2026-12-10 · Built from the eight digests in `research/synthesis/`, the original reports where cited, `core/API.md` and `YOL-HARITASI.md`, then **finalized with the four gap-fills** (`research/synthesis/gap-1.md` … `gap-4.md`, each with its own code and logs). It makes decisions. Where sources disagree, it picks one answer and says why (§10 for contradictions the gap-fills raised, Appendix A for the earlier ones). What is still open is in §11._
 
 **Confidence labels.** **H** = measured, re-run or read from a primary source. **M** = interpreted, strong secondary source, or an editorial score. **L** = inference or a snippet. **[D]** marks a decision this document makes. Every matrix score is an editorial judgement (M) built on the evidence in its "Basis" cell.
 
@@ -19,7 +19,7 @@ _Decision document · 2026-12-10 · Built from the eight digests in `research/sy
 | LM, WT, SV, BC | atlas: logic-math, word-trivia, spatial-visual-memory, board-card-classics | CAL | product/content-strategy-calendar.md |
 | PM, SM, NM, KE | atlas: physics…, social-multiplayer, narrative-meta-progression, kids-education | USE | product/use-cases-workplace-education-gifts.md |
 | API | core/API.md | GRO, GAL, AIN, ANA | product/creator-growth, ai-galleries-landscape, ai-native-games-2026, analytics-feedback |
-| YOL | YOL-HARITASI.md (roadmap) | | |
+| YOL | YOL-HARITASI.md (roadmap) | GF1–GF4 (gap-fills; not the CAL gates G0–G9) | synthesis/gap-1.md (crossword layout builder), gap-2.md (Lantern Beds solver kit), gap-3.md (in-page keyboard and phone layout budget), gap-4.md (page and core size budget) |
 
 ---
 
@@ -30,8 +30,8 @@ _Decision document · 2026-12-10 · Built from the eight digests in `research/sy
 **Why.** The public audience gets no platform capabilities (no `sample`, `db` writes, `room` or `tts`), and only a single `index.html` started for signed-out viewers in the emulator. So the game itself is the product, and "Make your own" is the AI moment (Findings 1–2, 5). Demand sits in tiny daily logic grids and "my list in, puzzle out" makers (Findings 6, 14). The 2026 glut punishes reskins and AI branding (Findings 9–10).
 
 **What we build first [D].** Two pipeline proofs:
-- **Lantern Beds — a star-placement grid** (LOGIC; matrix #1, 89.0). It proves the grid engine, the stored daily, the solver-driven hint ladder and the phone layout.
-- **Crossing Notes — a crossword from your own words** (WORD; matrix #9, 81.0, and the top workplace/classroom/gift use case). It proves the on-screen keyboard, list-to-layout generation, word-pack validation and paste-able puzzle codes.
+- **Lantern Beds — a star-placement grid** (LOGIC; matrix #1, 92.0). It proves the grid engine, the stored daily, the solver-driven hint ladder and the phone layout. Its solver kit now exists and is tested: step trace, hint sentences, repair messages, givens and five verified tutorial boards (GF2).
+- **Crossing Notes — a crossword from your own words** (WORD; matrix #5, 84.0, and the top workplace/classroom/gift use case). It proves the on-screen keyboard, list-to-layout generation, word-pack validation and paste-able puzzle codes. Its layout builder now exists: 0 validator failures in 22,400 builds (GF1). The keyboard and phone layout were measured in the frame emulator (GF3).
 
 Both are built Dec 14–27 2026, soft-launched privately Dec 28–Jan 3, and published from **Mon Jan 4 2027**.
 
@@ -53,20 +53,21 @@ Cadence is R1 (1–2 releases a week) for weeks 1–6. From week 7 it becomes R2
 
 **Six engines** carry 53 of the 57 scored concepts: E1 Grid Logic, E2 Path & Line, E3 Move & Slide, E4 Pieces/Cards/Images, E5 Word, E6 Case/Campaign/Deck. All six are proven in the first 12 releases, so later work is mostly 2–4 h Variants and 1–2 h Drops (§4).
 
-**Release bar.** 68 testable checks in 10 groups (§7). This becomes the `puzzle-critic` rubric.
+**Release bar.** 68 testable checks in 10 groups (§7). This becomes the `puzzle-critic` rubric. The gap-fills changed 15 of the checks (9, 17–19, 23, 24, 30, 35, 37–40, 47, 58, 65) but added none.
 
 **Top risks.**
 - Discovery is curated and needs an Ultra profile.
 - Production-frame behaviour is known only from the emulator: multi-file, hash, copies, `ui` claims.
-- `core/src` is 164,384 bytes raw against its own 66 KB hard limit.
+- Page size. `core/src` was 180,458 bytes raw at 13:14Z (it was 164,384 that morning). No build reaches the old 66 KB / 150 KB limits. The budget is now set by what a remixer's Claude has to read: page ≤300 KiB, core inline build ≤160 KiB (GF4). Whether remixes still pass on a ~250 KiB page has not been tested.
 - No trademark search has been run on our coined names.
-- Nothing has been timed on a real phone (§8).
+- Nothing has been timed on a real phone. Every phone figure is CDP CPU throttling, and that throttling does not reach Workers (GF2) (§8).
+- Crossing Notes capacity is a letter budget: about 55 letters on a phone (11×11), 72 with zoom (13×13). Some lists cannot be laid out at any size (GF1, GF3).
 
 **Next 10 working days [D].**
-1. Fix core gaps C1–C7 (§4.3).
+1. Fix core gaps C1–C11 (§4.3), including the inline build and its banner (C3, C10) and shell density modes (C8).
 2. Run G0 name searches for all 12 working titles and log them.
-3. Build Lantern Beds, then Crossing Notes, against §6 and §7.
-4. Run the fresh-Claude remix test on both.
+3. Port the GF2 kit and the GF1 builder into the two prototypes. Regenerate every golden with `PZ.rng.create`, not the research `makeRng` (GF1 E11). Build Lantern Beds, then Crossing Notes, against §6 and §7.
+4. Run the fresh-Claude remix test on both. Include the base-versus-full-page A/B from GF4 §7 Q1.
 5. Decide the Ultra account and username by Dec 21.
 6. Start the Valentine's Seasonal Variant spec by Dec 20, the CAL 8-week rule for date-locked work.
 
@@ -86,11 +87,11 @@ Cadence is R1 (1–2 releases a week) for weeks 1–6. From week 7 it becomes R2
 | 8 | **Retention without accounts has a known recipe.** A local-date daily, then "done for today". "Days played in the last 30" as the headline. Autosave with Continue first. Lanes that start at Relaxed. Hints offered, never forced. An opt-in spoiler-free share. No streak-loss copy, no brain claims. | Build it into core (`state`, `shell`) and the quality bar (§7 OB, MD). | PSY Impl A; NM §3; KE TL;DR | M–H |
 | 9 | **Craft is the moat.** About 1% of 2026 puzzle Show HNs reached 100 points, and 0 of 75–89 with AI in the title did. 144 HN stories linking Claude artifacts had a median of 2 points; the best (73 points) was called "a tech demo". | No volume play. Apply the QB1–QB28 release bar. Launch posts are hand-written. Show HN only for a new mechanic. | GRO §3, §10; GAL §2.3; BIC §11; digest-product TL;DR 4, 9 | H |
 | 10 | **Players punish AI they believe in.** Steam recommends gen-AI-disclosed games at 68.4% vs 86.3% for procedural ones. Players can't spot AI levels (53%, chance level), yet rate levels they *believe* are AI-made as less fun. | "Code decides, Claude describes." Never market "AI-generated puzzles". AI only rewords hints and drafts text, and code verifies it. | AIN §3; NF F1; DED TL;DR | H |
-| 11 | **Verified generators exist for about 20 families.** One pipeline: seed → plant → clues → uniqueness (counter capped at 2) → thin → two-sided tier check. 24 test runs passed. Generation takes ≤ ~50 ms on desktop for the sudoku family, nonogram, no-guess mines, one-star placement, pair paths, loops, toggles, mazes, packing, beams, merge, block-fit, logic grids, the code-breaker and seven word mechanics. | The matrix weights generator readiness at 15. The first nine slate items all have tested generators or validators. | ALG TL;DR 1–3, §5 | H (Node, desktop) |
+| 11 | **Verified generators exist for about 20 families.** One pipeline: seed → plant → clues → uniqueness (counter capped at 2) → thin → two-sided tier check. 24 test runs passed. Generation takes ≤ ~50 ms on desktop for the sudoku family, nonogram, no-guess mines, one-star placement, pair paths, loops, toggles, mazes, packing, beams, merge, block-fit, logic grids, the code-breaker and seven word mechanics. | The matrix weights generator readiness at 15. The first nine slate items all have tested generators or validators. Rare tier bands cost more than "~50 ms" suggests: Lantern Beds Expert (8×8, T5) needs about 100 attempts, with p95 98.7 ms on desktop and 454 ms at 4× throttle (GF2 §8). So rare bands run off-thread with a stored fallback. | ALG TL;DR 1–3, §5; GF2 §8 | H (Node, desktop) |
 | 12 | **Naive generation and clue-count grading fail.** 16–28% of random nonograms are ambiguous, and ~1% are unique but beyond line logic. Sudoku givens correlate with solve time at r ≈ 0.25–0.27; the hardest technique needed reaches 0.70–0.86. Minimum moves predicts traffic-jam time (0.90) but not box pushing (0.41). No tier has been calibrated on players. | Check uniqueness and no-guess separately. Grade by technique. Calibrate tiers with playtests (§6 DoD). | PDT §4, §9.2; NLS §5.2; PLC §1.2 | H |
 | 13 | **Names and looks carry the legal risk, not rules.** *Tetris v. Xio* (2012) found a same-rules, same-look clone infringing. NYT holds marks and won its WORLDLE opposition on 4 Nov 2026. A Dutch court held "net als in Memory" infringing. Tatham's puzzle names are other parties' marks. There are six look traps. | Coined name plus a generic subtitle, searched the same day. No third-party names on any surface. For trade-dress genres, change the presentation **and** add a rule. | LEG §1–§4, §7 | H/M |
 | 14 | **Outside the gallery, the core demand is "my list in, puzzle out".** Classrooms work teacher-device-first, workplaces through org copies, and gifts sell the reveal plus a keepsake. The top scored concepts are the Word-List Puzzle Studio, the Escape Kit and the Personal Crossword Gift (100 each). | Every content template ships an in-page builder. Crossing Notes is a prototype. Lockbox Trail is in the slate. | USE §2, §11 | M |
-| 15 | **Phones decide the board, and nothing has been timed on a phone.** 328 px is usable at 360 px wide: 44 px cells fit 7 columns, 24 px cells fit 13. Per-cell `pointerenter` painted 1 of 10 cells under touch. Every timing is Node or headless desktop Chrome. | Phone lanes use ≤8 columns. One capture listener per board. One real-device timing pass before public launch (§9 U5). | HPE §2.2, §3; A11Y §7; ALG TL;DR 9; digest-engineering TL;DR 10 | H (geometry); gap (phones) |
+| 15 | **Phones decide the board, and nothing has been timed on a phone.** 328 px is usable at 360 px wide: 44 px cells fit 7 columns, 24 px cells fit 13. Per-cell `pointerenter` painted 1 of 10 cells under touch. The artifact frame is shorter than the window, and it changes after load: at 360×640 it is 592 px, and on an anon first visit it shrinks to 551 px about 0.35 s after ready, when a 41 px banner appears (GF3). With a 144 px in-page keyboard, height limits the cell size, not width. Every timing is Node or headless desktop Chrome. | Phone lanes use ≤8 columns for tap boards. Letter-entry boards use 11×11 at 29 px. One capture listener per board. Layout re-fits on every `resize`. One real-device timing pass before public launch (§9 U5). | HPE §2.2, §3; A11Y §7; ALG TL;DR 9; digest-engineering TL;DR 10; GF3 TL;DR 1–7 | H (geometry, emulator); gap (phones) |
 
 ---
 
@@ -124,35 +125,35 @@ All names are **working titles**. Each is an own coinage plus a generic subtitle
 
 | # | Concept (working title — generic subtitle) | Mechanic family | Closest generic genre | Engine | Dem | Wow | Rmx | Gen | Leg | Eff | Nat | Tier | Rep | **Total** | Basis |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | **Lantern Beds** — star-placement grid | placement under row/column/region + no-touch constraints | star placement (one per row, column, region) | E1 | 5 | 4 | 3 | 5 | 4 | 5 | 4 | 5 | 5 | **89.0** | starbattle.js unique+T1-T5; MKT §6-7 one-per-region grid #7 Nov 2026 |
+| 1 | **Lantern Beds** — star-placement grid | placement under row/column/region + no-touch constraints | star placement (one per row, column, region) | E1 | 5 | 4 | 4 | 5 | 4 | 5 | 4 | 5 | 5 | **92.0** | starbattle.js unique+T1-T5; gap-2 lantern-kit: trace, hint rungs, suggestRepair/autoRepair, givens, 5 verified tutorials; MKT §6-7 one-per-region grid #7 Nov 2026 |
 | 2 | **Loom Logic** — picture-logic grid with draw-your-own | line clues -> shaded picture | nonogram | E1 | 4 | 4 | 4 | 5 | 5 | 4 | 4 | 5 | 5 | **89.0** | nonogram.js line-solvable, minimalGivens, adaptPicture; 10x10 picture fits a 128-char hash |
 | 3 | **Snapshot Shuffle** — your photo as a tile puzzle | swap or slide tiles to rebuild an image | photo jigsaw / sliding tiles | E4 | 3 | 5 | 4 | 5 | 5 | 4 | 5 | 5 | 3 | **85.0** | NF F9 rank #1 (240), file input works signed out; tiles.js parity; jigsaw.js |
 | 4 | **Word Orchard** — a word search from your list | find listed words in a letter grid | word search | E5 | 4 | 2 | 5 | 5 | 5 | 5 | 3 | 5 | 3 | **85.0** | makeWordSearch fixed in WP VL; remix-mini word hunt: 2/3 author-run remixes passed first time (REMIX F10) |
-| 5 | **Trailmark** — a number-trail path | one path through every cell, numbers in order | number trail (Hamiltonian path) | E2 | 5 | 3 | 3 | 5 | 4 | 4 | 3 | 5 | 5 | **84.0** | numberpath.js unique (capped DFS), 6x6 ~2 ms; ZIP is a LinkedIn mark (legal §3) |
-| 6 | **Casebook Grid** — a logic-grid case | attribute matching from clues | logic grid (zebra) | E6 | 4 | 3 | 4 | 5 | 4 | 3 | 4 | 5 | 5 | **83.0** | generateZebra 1.7 ms unique+irreducible, gradePuzzle, hintFor (DED §1) |
-| 7 | **Nine Rooms** — a number-place grid | Latin square with boxes | sudoku-style number place | E1 | 5 | 2 | 3 | 5 | 4 | 4 | 4 | 5 | 5 | **83.0** | sudoku.js technique tiers; crowded; "Number Place" for Japan-facing text |
-| 8 | **Beam Garden** — a mirrors-and-light puzzle | place or rotate mirrors to route beams | laser/mirror puzzle | E1 | 3 | 5 | 3 | 5 | 5 | 4 | 3 | 5 | 4 | **82.0** | beam.js rotate <1 ms, place 8x8 6 ms, unique |
-| 9 | **Crossing Notes** — a crossword from your own words | answer entry with crossing letters | freeform (criss-cross) crossword | E5 | 5 | 4 | 5 | 3 | 5 | 3 | 4 | 4 | 3 | **81.0** | USE §11 #3=100; checkWordPack, clueRuleViolations ready; layout described only (WP §2.4) |
+| 5 | **Crossing Notes** — a crossword from your own words | answer entry with crossing letters | freeform (criss-cross) crossword | E5 | 5 | 4 | 5 | 4 | 5 | 3 | 4 | 4 | 3 | **84.0** | USE §11 #3=100; gap-1 cn:g1 builder: 0 validator failures in 22,400 builds, letter-budget lanes; gap-3 keyboard measured; clue uniqueness not provable |
+| 6 | **Trailmark** — a number-trail path | one path through every cell, numbers in order | number trail (Hamiltonian path) | E2 | 5 | 3 | 3 | 5 | 4 | 4 | 3 | 5 | 5 | **84.0** | numberpath.js unique (capped DFS), 6x6 ~2 ms; ZIP is a LinkedIn mark (legal §3) |
+| 7 | **Casebook Grid** — a logic-grid case | attribute matching from clues | logic grid (zebra) | E6 | 4 | 3 | 4 | 5 | 4 | 3 | 4 | 5 | 5 | **83.0** | generateZebra 1.7 ms unique+irreducible, gradePuzzle, hintFor (DED §1) |
+| 8 | **Nine Rooms** — a number-place grid | Latin square with boxes | sudoku-style number place | E1 | 5 | 2 | 3 | 5 | 4 | 4 | 4 | 5 | 5 | **83.0** | sudoku.js technique tiers; crowded; "Number Place" for Japan-facing text |
+| 9 | **Beam Garden** — a mirrors-and-light puzzle | place or rotate mirrors to route beams | laser/mirror puzzle | E1 | 3 | 5 | 3 | 5 | 5 | 4 | 3 | 5 | 4 | **82.0** | beam.js rotate <1 ms, place 8x8 6 ms, unique |
 | 10 | **Hedge Maze** — a seeded shape maze | find the path | maze | E2 | 3 | 3 | 4 | 5 | 5 | 5 | 3 | 5 | 3 | **81.0** | maze.js 8 algorithms, perfect by construction |
 | 11 | **Kindred Cards** — a match-pairs game with a true par | flip two, keep pairs | match pairs (face-down pairs) | E4 | 4 | 3 | 5 | 4 | 4 | 5 | 2 | 5 | 3 | **81.0** | exact perfect-memory par DP (SV H1, verify.js memory); "matching" 48% of 50+ is a broad category incl. tile games (MKT §4); KE G3 Match-Up fit 5 |
 | 12 | **Parcel Pack** — a polyomino packing puzzle | fit every piece into a region | polyomino packing | E4 | 3 | 4 | 4 | 5 | 5 | 3 | 3 | 5 | 4 | **81.0** | polyomino.js unique packing <=8 pieces, region painter verdicts (STP §3) |
-| 13 | **Ribbon Pairs** — a pair-paths puzzle | connect matching ends without crossing | pair paths (numberlink) | E2 | 4 | 4 | 3 | 5 | 3 | 4 | 3 | 5 | 5 | **81.0** | pairs.js frontier-DP unique; avoid neon pipes on black, not "Color Link" |
+| 13 | **Ribbon Pairs** — a pair-paths puzzle | connect matching ends without crossing | pair paths | E2 | 4 | 4 | 3 | 5 | 3 | 4 | 3 | 5 | 5 | **81.0** | pairs.js frontier-DP unique; avoid neon pipes on black, not "Color Link" |
 | 14 | **Means and Motive** — a mystery case file | pick the culprit with means, motive and opportunity | single-case mystery | E6 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 5 | 4 | **80.0** | generateCaseFile, checkAccusation (DED §3.5); Murdle is a mark |
 | 15 | **Rooftop Lines** — a towers puzzle | Latin square + sightline clues | skyscrapers / towers | E1 | 3 | 3 | 3 | 5 | 5 | 4 | 3 | 5 | 5 | **80.0** | variants.js generateSkyscraper <=5x5 live |
 | 16 | **Sum Cellar** — a cage-math grid | Latin square + arithmetic cages | cage arithmetic (Mathdoku) | E1 | 4 | 3 | 3 | 5 | 3 | 4 | 4 | 5 | 5 | **80.0** | cages.js tested; Tatham-provenance notice unresolved (legal conflict 9) |
 | 17 | **Lockbox Trail** — an escape-room kit | answer-gated locks feeding a final meta | escape room / puzzle hunt | E6 | 5 | 4 | 5 | 3 | 5 | 2 | 4 | 5 | 2 | **79.0** | USE §11 #2=100; NM verify.js DAG engine; PBKDF2 locks; template not built |
 | 18 | **Sounding Field** — a no-guess mine grid | number clues locate hidden mines | mine deduction | E1 | 4 | 3 | 3 | 5 | 3 | 4 | 3 | 5 | 5 | **79.0** | minesweeper.js no-guess verified; avoid grey bevel and smiley (legal §3.3) |
 | 19 | **Twelve Doors** — a countdown puzzle calendar | one small puzzle per day, date-unlocked | puzzle calendar | E6 | 3 | 4 | 5 | 4 | 5 | 4 | 3 | 5 | 2 | **79.0** | any generator + local date; 12 not 25 (CAL §F) |
-| 20 | **Code Hunch** — a bulls-and-cows code-breaker | deduce a code from hit/near counts | bulls and cows | E6 | 3 | 2 | 3 | 5 | 4 | 5 | 3 | 5 | 5 | **78.0** | knuthTree, consistentCodes (DED §2); not "Codebreaker" or Mastermind |
+| 20 | **Code Hunch** — a bulls-and-cows deduction game | deduce a code from hit/near counts | bulls and cows | E6 | 3 | 2 | 3 | 5 | 4 | 5 | 3 | 5 | 5 | **78.0** | knuthTree, consistentCodes (DED §2); not "Codebreaker" or Mastermind |
 | 21 | **Lamplighter Toggle** — a lights-off grid | toggle a cell and its neighbours | lights out | E1 | 3 | 3 | 3 | 5 | 4 | 5 | 3 | 5 | 4 | **78.0** | toggle.js exact minimum presses |
-| 22 | **Lesser Rows** — an inequality grid | Latin square + < > signs | inequality grid (futoshiki) | E1 | 3 | 2 | 3 | 5 | 5 | 4 | 3 | 5 | 5 | **78.0** | variants.js generateInequality <=6x6 1.4 ms |
+| 22 | **Lesser Rows** — an inequality grid | Latin square + < > signs | inequality grid | E1 | 3 | 2 | 3 | 5 | 5 | 4 | 3 | 5 | 5 | **78.0** | variants.js generateInequality <=6x6 1.4 ms |
 | 23 | **Step Words** — a word ladder | change one letter per step | word ladder (doublets) | E5 | 3 | 2 | 3 | 5 | 5 | 4 | 3 | 5 | 5 | **78.0** | ladderBFS + path counts (WP §2.6); Carroll 1879 public domain |
 | 24 | **Courtyard Shuffle** — a sliding-block escape | slide blocks to free a target | sliding-block unblock | E3 | 4 | 3 | 3 | 5 | 3 | 4 | 3 | 5 | 4 | **77.0** | slide.js BFS par, makeCodec; avoid red car on grey 6x6 (legal §7.4) |
 | 25 | **Pixel Decoder** — a colour-by-code picture | decode cells to reveal a picture | colour by number | E1 | 3 | 4 | 4 | 4 | 5 | 4 | 2 | 5 | 3 | **77.0** | KE F5; trivial verification; kids positioning rule (KE R36) |
-| 26 | **Daily Mini Crossing** — a daily mini crossword | fill a 5x5 from clues | mini crossword | E5 | 4 | 3 | 3 | 4 | 5 | 3 | 3 | 5 | 4 | **76.0** | fillCrossword 27 ms blocked 5x5; clues need authoring + blind solve |
-| 27 | **Jar Sort** — a colour-sorting puzzle | pour to sort colours | colour/ball sort | E3 | 5 | 4 | 3 | 2 | 4 | 4 | 2 | 5 | 5 | **76.0** | not built (BFS easy); sort +100-176% (MKT §7); needs glyphs |
-| 28 | **Letter Grid Hunt** — an adjacent-letter word hunt | trace words through neighbours | letter grid | E5 | 3 | 3 | 3 | 5 | 3 | 4 | 3 | 5 | 5 | **76.0** | trie+DFS <0.3 ms; Boggle dice-tray trap |
-| 29 | **Letter Lock** — positional letter deduction | guess a hidden word from letter feedback | hidden-word guessing | E5 | 5 | 2 | 3 | 5 | 2 | 3 | 3 | 5 | 5 | **76.0** | scoreGuess two-pass; WORDLE registered, 4 look elements must change |
+| 26 | **Jar Sort** — a colour-sorting puzzle | pour to sort colours | colour/ball sort | E3 | 5 | 4 | 3 | 2 | 4 | 4 | 2 | 5 | 5 | **76.0** | not built (BFS easy); sort +100-176% (MKT §7); needs glyphs |
+| 27 | **Letter Grid Hunt** — an adjacent-letter word hunt | trace words through neighbours | letter grid | E5 | 3 | 3 | 3 | 5 | 3 | 4 | 3 | 5 | 5 | **76.0** | trie+DFS <0.3 ms; Boggle dice-tray trap |
+| 28 | **Letter Lock** — positional letter deduction | guess a hidden word from letter feedback | hidden-word guessing | E5 | 5 | 2 | 3 | 5 | 2 | 3 | 3 | 5 | 5 | **76.0** | scoreGuess two-pass; WORDLE registered, 4 look elements must change |
+| 29 | **Pocket Crossing** — a daily mini crossword | fill a 5x5 from clues | mini crossword | E5 | 4 | 3 | 3 | 4 | 5 | 3 | 3 | 5 | 4 | **76.0** | fillCrossword 27 ms blocked 5x5; clues need authoring + blind solve |
 | 30 | **Hands Up Quiz** — a projector quiz show | host reveals questions; room answers | quiz show | E6 | 4 | 2 | 5 | 3 | 4 | 4 | 3 | 5 | 3 | **75.0** | USE §11 #8; deck engine; no device needed (T0) |
 | 31 | **Split Clues** — a pass-the-phone logic case | each seat holds clues the others need | co-op deduction | E6 | 3 | 3 | 4 | 4 | 5 | 3 | 4 | 4 | 4 | **75.0** | generateZebra + split check (SM A2, R17); T1 via seed codes |
 | 32 | **Line Clear** — an endless block-placement game | place blocks to clear lines | block placement | E4 | 5 | 3 | 3 | 4 | 2 | 3 | 2 | 5 | 5 | **74.0** | blockfit.js fair dealer; Tetris/Block Blast traps (legal §7.4) |
@@ -163,10 +164,10 @@ All names are **working titles**. Each is an own coinage plus a generic subtitle
 | 37 | **Free Cells** — open-card solitaire | move cards to foundations | patience | board | 4 | 3 | 2 | 4 | 4 | 3 | 2 | 5 | 5 | **72.0** | dealCols matches FreeCell Solver 1-32,000 (BC C1) |
 | 38 | **Old Words Cipher** — a quote cryptogram | crack a letter substitution | cryptogram | E5 | 3 | 2 | 4 | 4 | 4 | 4 | 3 | 5 | 3 | **72.0** | derangedKey ready; PD quote corpus missing (WT gaps) |
 | 39 | **Tile Pairing** — stacked tile-matching solitaire | remove free matching tiles | tile-matching solitaire | E4 | 5 | 4 | 3 | 2 | 3 | 3 | 2 | 5 | 5 | **72.0** | not built (BC C14); "Mahjong" name unchecked |
-| 40 | **Two-Tone Rows** — a binary puzzle | two symbols, balance and no-three rules | binary puzzle (takuzu) | E1 | 4 | 3 | 3 | 2 | 4 | 4 | 3 | 5 | 5 | **72.0** | not built (SRL gaps); Tango styling to avoid |
+| 40 | **Two-Tone Rows** — a binary puzzle | two symbols, balance and no-three rules | binary puzzle | E1 | 4 | 3 | 3 | 2 | 4 | 4 | 3 | 5 | 5 | **72.0** | not built (SRL gaps); Tango styling to avoid |
 | 41 | **Crate Shift** — a box-pushing puzzle | push crates onto targets | box pushing | E3 | 3 | 3 | 3 | 4 | 3 | 4 | 3 | 5 | 4 | **71.0** | boxes.js <=3 boxes live, exact pushes; Sokoban is a mark |
-| 42 | **Fence Line** — an edge-loop puzzle | draw one loop around number clues | edge loop (slitherlink) | E2 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 5 | 5 | **71.0** | loop.js tier 1 live; counter checked <=7x7; Tatham pipeline notice |
-| 43 | **Gallery Lamps** — a lamp-grid puzzle | lights cover the floor, numbered walls | light up (akari) | E1 | 3 | 3 | 3 | 2 | 5 | 4 | 3 | 5 | 5 | **71.0** | not built; "Lamp Grid" clear* (legal §3) |
+| 42 | **Fence Line** — an edge-loop puzzle | draw one loop around number clues | edge loop | E2 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 5 | 5 | **71.0** | loop.js tier 1 live; counter checked <=7x7; Tatham pipeline notice |
+| 43 | **Gallery Lamps** — a lamp-grid puzzle | lights cover the floor, numbered walls | lamp grid | E1 | 3 | 3 | 3 | 2 | 5 | 4 | 3 | 5 | 5 | **71.0** | not built; "Lamp Grid" clear* (legal §3) |
 | 44 | **Sum Slide** — a merge-tiles puzzle | slide to merge equal tiles to a target | merge tiles | E3 | 4 | 3 | 3 | 4 | 2 | 4 | 2 | 5 | 4 | **71.0** | merge.js BFS par; 2048 trap needs a new rule + look |
 | 45 | **Domino Ledger** — a domino-placement grid | place dominoes to meet region conditions | domino placement | E1 | 4 | 4 | 3 | 2 | 3 | 3 | 3 | 5 | 5 | **70.0** | not built; Pips 612M plays 2025 (MKT §3); NYT common-law name |
 | 46 | **Peg Board Designer** — peg solitaire with a board designer | jump to remove pegs | peg solitaire | E3 | 3 | 3 | 4 | 3 | 4 | 4 | 2 | 5 | 3 | **70.0** | atlas facts only (LM F5, BC F1) |
@@ -174,15 +175,20 @@ All names are **working titles**. Each is an own coinage plus a generic subtitle
 | 48 | **Near Enough** — an estimation quiz | guess numbers; closest wins | estimation quiz | E6 | 3 | 2 | 5 | 2 | 4 | 4 | 3 | 5 | 3 | **69.0** | needs facts with asOf/source (WT R14) |
 | 49 | **Meta Hunt Kit** — a mini puzzle hunt | solve feeders, then a meta | puzzle hunt | E6 | 3 | 3 | 5 | 3 | 5 | 2 | 3 | 4 | 2 | **68.0** | NM DAG engine verified; same shell as Lockbox Trail |
 | 50 | **Pipe Turn** — a rotate-the-tiles network | rotate tiles to join every pipe | pipe rotation | E2 | 3 | 4 | 3 | 2 | 3 | 4 | 2 | 5 | 5 | **68.0** | not built; Infinity Loop / Pipe Mania traps |
-| 51 | **Ferry Lines** — an island-links puzzle | bridge counts between islands | bridges (hashiwokakero) | E2 | 3 | 3 | 3 | 2 | 4 | 3 | 3 | 5 | 5 | **67.0** | not built; BRIDGES is a Big Duck mark |
+| 51 | **Ferry Lines** — an island-links puzzle | bridge counts between islands | island links | E2 | 3 | 3 | 3 | 2 | 4 | 3 | 3 | 5 | 5 | **67.0** | not built; BRIDGES is a Big Duck mark |
 | 52 | **Liar's Row** — a truth-tellers puzzle | who lies, from their statements | knights and knaves | E6 | 3 | 2 | 3 | 2 | 5 | 4 | 3 | 5 | 4 | **67.0** | not built (SAT/brute force small) |
-| 53 | **Tide Islands** — an islands-and-walls puzzle | shade water around numbered islands | nurikabe | E1 | 2 | 3 | 3 | 2 | 4 | 4 | 3 | 5 | 5 | **66.0** | not built |
-| 54 | **Seven Shards** — a seven-piece dissection | fill a silhouette with seven pieces | tangram | E4 | 3 | 4 | 4 | 2 | 4 | 2 | 2 | 5 | 3 | **65.0** | not built; polygon clipping needed |
+| 53 | **Tide Islands** — an islands-and-walls puzzle | shade water around numbered islands | islands and walls | E1 | 2 | 3 | 3 | 2 | 4 | 4 | 3 | 5 | 5 | **66.0** | not built |
+| 54 | **Seven Shards** — a seven-piece dissection | fill a silhouette with seven pieces | seven-piece dissection | E4 | 3 | 4 | 4 | 2 | 4 | 2 | 2 | 5 | 3 | **65.0** | not built; polygon clipping needed |
 | 55 | **Second Look** — spot the differences | find edits between two scenes | spot the difference | E4 | 3 | 4 | 3 | 2 | 5 | 2 | 2 | 5 | 3 | **64.0** | SG-EDIT not built; salience floors are guesses (SV OQ) |
 | 56 | **Robot Recipe** — an instruction-slot robot puzzle | program moves to reach a goal | programming puzzle | other | 2 | 3 | 3 | 2 | 4 | 2 | 2 | 5 | 4 | **59.0** | PM F1 not built; Lightbot is a mark |
-| 57 | **Marble Drop** — a gravity marble run | place parts so a marble reaches the cup | physics contraption | other | 3 | 5 | 2 | 2 | 4 | 1 | 2 | 4 | 3 | **57.0** | physics_sweep partial; 26.5% knife-edge failures (PM experiment) |
+| 57 | **Cup Chute** — a gravity marble run | place parts so a marble reaches the cup | physics contraption | other | 3 | 5 | 2 | 2 | 4 | 1 | 2 | 4 | 3 | **57.0** | physics_sweep partial; 26.5% knife-edge failures (PM experiment) |
 
-_The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`. It checks that the weights sum to 100 and that every score is 1–5._
+_The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synth-final/matrix.js` (the final copy; the first version is `…/synthesis-doc/matrix.js`). It checks that the weights sum to 100 and that every score is 1–5. Scratch paths do not survive a reboot, so the table above is the record._
+
+**Score changes after the gap-fills [D]** (all other scores unchanged):
+- **Crossing Notes, Gen 3 → 4** (81.0 → 84.0, #9 → #5). The layout builder `cn:g1` now exists with an independent validator: 0 validator failures and 0 malformed errors in 22,400 builds, and 39/39 tests re-run green here (GF1 E3, E5). It is not 5, for three reasons. It is not yet ported into a page. Its goldens must be regenerated with the shipped rng. And a clue-based puzzle can't be proved unique by code.
+- **Lantern Beds, Rmx 3 → 4** (89.0 → 92.0). Hand-made content is now validated *and* repairable. `suggestRepair` fixes every one-slip board with a one-square move (300/300). `autoRepair` fixes 79% of free-hand 8×8 paintings. A `givens` field exists, and the corrected CONFIG sample is unique (GF2 §5–6; re-checked here with `starbattle.countSolutions`). It is not 5, because a free-hand painting is rarely one move from unique: `autoRepair` changes a median of 13 squares at 8×8.
+- **Renamed after the name check (§3.5):** Daily Mini Crossing → **Pocket Crossing**, Marble Drop → **Cup Chute**. Code Hunch's subtitle changed from "code-breaker" to "deduction game".
 
 **Engines shared across rows:**
 
@@ -192,19 +198,21 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 | **E2** (7) | Trailmark, Hedge Maze, Ribbon Pairs, Single Stroke, Fence Line, Pipe Turn, Ferry Lines |
 | **E3** (6) | Courtyard Shuffle, Jar Sort, Crate Shift, Sum Slide, Peg Board Designer, Arrow Exit |
 | **E4** (7) | Snapshot Shuffle, Kindred Cards, Parcel Pack, Line Clear, Tile Pairing, Seven Shards, Second Look |
-| **E5** (9) | Word Orchard, Crossing Notes, Step Words, Daily Mini Crossing, Letter Grid Hunt, Letter Lock, Sort Four, Spoke Words, Old Words Cipher |
+| **E5** (9) | Word Orchard, Crossing Notes, Step Words, Pocket Crossing, Letter Grid Hunt, Letter Lock, Sort Four, Spoke Words, Old Words Cipher |
 | **E6** (10) | Casebook Grid, Means and Motive, Lockbox Trail, Twelve Doors, Code Hunch, Hands Up Quiz, Split Clues, Near Enough, Meta Hunt Kit, Liar's Row |
 | **board** (deferred) | Mate Finder, Free Cells |
-| **other** (Lab only) | Robot Recipe, Marble Drop |
+| **other** (Lab only) | Robot Recipe, Cup Chute |
 
 ### 3.3 Sensitivity check (re-weighted with the same scores; H, computed)
 
 | Weighting | Top 5 | Slate items ranked outside the top 15 |
 |---|---|---|
-| **Chosen** (above) | Lantern Beds, Loom Logic, Snapshot Shuffle, Word Orchard, Trailmark | Lockbox Trail 17, Courtyard Shuffle 24 |
-| Equal weights | Lantern Beds, Loom Logic, Snapshot Shuffle, Beam Garden, Casebook Grid | Kindred Cards 17, Lockbox Trail 20, Courtyard Shuffle 24 |
-| YOL-like (Dem 20, Rmx 20, Nat 15, Eff 10, Leg 10, Rep 10) | Crossing Notes, Lantern Beds, Loom Logic, Word Orchard, Lockbox Trail | Parcel Pack 26, Beam Garden 33, Courtyard Shuffle 34 |
-| Demand-heavy (Dem 30) | Lantern Beds, Loom Logic, Trailmark, Nine Rooms, Crossing Notes | Courtyard Shuffle 20, Parcel Pack 23 |
+| **Chosen** (above) | Lantern Beds, Loom Logic, Snapshot Shuffle, Word Orchard, Crossing Notes | Lockbox Trail 17, Courtyard Shuffle 24 |
+| Equal weights | Lantern Beds, Loom Logic, Snapshot Shuffle, then a six-way tie at 82.2 (Beam Garden, Casebook Grid, Crossing Notes, Nine Rooms, Trailmark, Word Orchard) | Kindred Cards 17, Lockbox Trail 20, Courtyard Shuffle 24 |
+| YOL-like (Dem 20, Rmx 20, Nat 15, Eff 10, Leg 10, Rep 10) | Lantern Beds, Crossing Notes, Loom Logic, Word Orchard, Lockbox Trail | Parcel Pack 25, Beam Garden 33, Courtyard Shuffle 34 |
+| Demand-heavy (Dem 30) | Lantern Beds, Loom Logic, Crossing Notes, Trailmark, Nine Rooms | Courtyard Shuffle 20, Parcel Pack 22 |
+
+_Re-run after the score changes in §3.2 (`synth-final/sens.js`). Ties are broken alphabetically, as in the scorer._
 
 **How to read it.**
 - Seven of the first eight slate items rank in the top 12 under every weighting. They are robust. Kindred Cards falls to 17 under equal weights; it holds slot 6 because it introduces E4, serves the classroom match-up use (KE G3) and lands before Valentine's.
@@ -214,12 +222,38 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 
 ### 3.4 Why some high scorers are not in the first 12 [D]
 
-- **Nine Rooms** (#7) sits in the most crowded genre on the web and gives the weakest thumbnail (Wow 2). It adds no new engine. It is the slot 11 fallback and the first E1 Variant after week 12.
+- **Nine Rooms** (#8) sits in the most crowded genre on the web and gives the weakest thumbnail (Wow 2). It adds no new engine. It is the slot 11 fallback and the first E1 Variant after week 12.
 - **Hedge Maze** (#10) has shallow depth and looks kid-only. It becomes an E2 Variant later.
 - **Ribbon Pairs** (#13) carries trade-dress risk (Leg 3). It becomes the second E2 template after Trailmark proves the path layer.
 - **Means and Motive** (#14) overlaps Casebook Grid. It is a later E6 Variant.
 - **Rooftop Lines** (#15) is a crowded Latin-square genre. It is an E1 Variant.
 - **Sum Cellar** (#16) is blocked until the Tatham-provenance notice for `cages.js` is resolved (LEG conflict 9). It gets the Pi Day slot in 2028 if needed.
+
+### 3.5 Name check against LEG (final pass)
+
+**Method.** LEG §6's `markHits` lint was copied verbatim from the report (lines 391–427) and run with `timeout 60 node` over four things:
+- all 57 titles with their subtitles;
+- the mechanic and genre columns;
+- §5;
+- the two briefs.
+
+Each title was then read by hand against the LEG §3 tables.
+
+**Result.**
+- **Titles and subtitles: 0 lint hits.**
+- **Genre column: 2 hits, now fixed.** "takuzu" and "slitherlink" were in the closest-genre column. That column now uses only LEG's safe generic names. The same edit removed other names with live marks in some register: numberlink, akari, futoshiki, hashiwokakero, nurikabe and tangram became pair paths, lamp grid, inequality grid, island links, islands and walls, and seven-piece dissection.
+- **§5: 1 hit, reviewed and kept.** It is "Memory" inside "perfect-memory par", a technical term in an internal table and not a surface. It is a false positive that LEG flags on purpose.
+- **Briefs §6.1 and §6.2: 0 hits.**
+
+**Manual review, three changes [D]:**
+
+| Was | Now | Why |
+|---|---|---|
+| Daily Mini Crossing | **Pocket Crossing** — a daily mini crossword | LEG §3.1 lists NYT's "The Mini" as a medium risk (common law) and gives "Mini Crossword" as the safe generic. "Daily Mini" in the *coined* part sat too close. The generic subtitle keeps "mini crossword". |
+| Marble Drop | **Cup Chute** — a gravity marble run | "Marble Drop" is, to our recollection, the title of a 1997 Maxis puzzle game. That is from memory and was not searched (**L**), but a coined name costs nothing. |
+| Code Hunch — a bulls-and-cows code-breaker | Code Hunch — a bulls-and-cows **deduction game** | LEG §3.5 says to avoid "Codebreaker", a Minnesota Public Radio mark. Check 11 adds it to the lint, and "code-breaker" is a hyphen variant the lint would miss. |
+
+The Basis cells still name third-party marks, but only as trap warnings ("ZIP is a LinkedIn mark", "avoid red car on grey 6×6"). They are internal and must never be copied to a surface (check 11). **No title has been searched yet** (G0, check 10, U13). The table above is a screen, not a clearance.
 
 ---
 
@@ -227,19 +261,28 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 
 ### 4.1 Shared skeleton for every engine [D]
 
-- **Page.** One `index.html` in this order: `<title>` → `claude:search` → REMIX GUIDE → `var CONFIG` (REMIX F3) → inlined `pz-core` between a versioned sha256 banner → ENGINE (pure core with `apply(state, action)`, HPE §1.1) → engine kit → content data.
-- **Core.** Every game uses `PZ.config.check/guard/ready/qa`, `PZ.rng.seed/daily/code/route`, `PZ.state.history/store/prefs/boot`, `PZ.theme.init/tokens/audit`, `PZ.input.announce`, `PZ.feel.win/ripple/play` and `PZ.shell.init/win/shareText` (API §3).
-- **Out of core** (API §6): generators, solvers, uniqueness checks, hint caches, zoom beyond 13×13, AI, fonts and textures. These live in the six **engine kits** below. The skill vendors each kit from `research/` once, adapted to take `rng` as a parameter.
+- **Page.** One `index.html` in this order: `<title>` → `claude:search` → REMIX GUIDE → `var CONFIG` (REMIX F3) → inlined `pz-core` → ENGINE (pure core with `apply(state, action)`, HPE §1.1) → engine kit → content data.
+  - The core block is the release's **inline build**: module headers kept, in-body comments stripped. It sits in `<script id="pz-core">` between GF4 R-6's `== CORE pz-core <ver> inline sha256:<12 hex> ==` and `== END CORE ==` banners.
+  - Keeping CONFIG before the core keeps CONFIG error line numbers exact. GF4 E6 found the error box byte-identical between the bare page and the full page.
+  - Every REMIX GUIDE gains two lines: "skip the core when reading, never edit it", and "use a whole CONFIG line as `old_text`, because bare keys such as `title:` also occur inside the core" (GF4 §3.2, R-6).
+- **Core.** Every game uses `PZ.config.check/guard/ready/qa`, `PZ.rng.seed/daily/code/route`, `PZ.state.history/store/prefs/boot`, `PZ.theme.init/tokens/audit`, `PZ.input.announce`, `PZ.feel.win/ripple/play` and `PZ.shell.init/win/shareText` (API §3). GF4 §1 found both prototypes need all seven modules, so **every template ships one identical core build**.
+- **Out of core** (API §6): generators, solvers, uniqueness checks, hint caches, zoom beyond 13×13, AI, fonts and textures. These live in the six **engine kits** below.
+  - The skill vendors each kit from `research/` once, adapted to take `rng` as a parameter.
+  - **Golden trap (GF1 E11).** `PZ.rng.create` discards 15 warm-up draws, but the research `makeRng` discards 12. The same seed string therefore gives a different stream: only 4 of 19 crossword goldens matched. Every kit's goldens must be regenerated with `PZ.rng.create` before its `GEN` is frozen.
+- **Content and capabilities (REMIX F6, NF TL;DR 12) [D].**
+  - Content ships in CONFIG, never in `db`. Progress lives in `PZ.state.store`. A fresh copy, a view-only visitor and a signed-out visitor all get the full game.
+  - The gallery edition declares no capabilities (check 8). Team features stay behind a documented `rules.teamFeatures: false` switch (NF's `TEAM_FEATURES`): `db` leaderboards, `room` co-op and `assets`. A copier's Claude turns it on and declares the capabilities in that copy.
+  - No custom artifact type (REMIX F8): types lose `claude:search`, thumbnails, desktop install and copying from outside the org.
 
 ### 4.2 The six engines
 
 | Engine | Covers (matrix ranks) | Game-side kit to build (from research code) | Needs from core | First proven by |
 |---|---|---|---|---|
-| **E1 Grid Logic.** Square-cell state grids with regions, clues and cycles (empty → mark → fill) | Lantern Beds 1, Loom Logic 2, Nine Rooms 7, Beam Garden 8, Rooftop Lines 15, Sum Cellar 16, Sounding Field 18, Lamplighter 21, Lesser Rows 22, Pixel Decoder 25, Two-Tone Rows 40, Gallery Lamps 43, Domino Ledger 45, Tide Islands 53 | Region-border renderer (thick borders where regions meet). Cell-state cycle with a Mark-mode toggle. Per-unit rule checker with a conflict notch plus one sentence. Hint adapter that turns a solver step trace into the Where/Why/Which/What rungs. Generators: `shading-region/starbattle.js`, `nonogram.js`, `minesweeper.js`; `number-latin-square/sudoku.js`, `variants.js`, `cages.js`; `spatial-tile-physics/beam.js`; `path-loop-connection-sliding/toggle.js` | `input.grid` (APG grid, `cellLabel`, `keyIntent`, `moveCursor`, `lineSummary`, `cellsOnLine`); `input.pointer` (drag-paint, long-press, right-click); `state.history` with strokes; `state.cells` encodings; `theme` `region-1..8` and `piece-1..6` tokens; `rng.offThread` for >50 ms generation | Lantern Beds (week 1) |
+| **E1 Grid Logic.** Square-cell state grids with regions, clues and cycles (empty → mark → fill) | Lantern Beds 1, Loom Logic 2, Nine Rooms 7, Beam Garden 8, Rooftop Lines 15, Sum Cellar 16, Sounding Field 18, Lamplighter 21, Lesser Rows 22, Pixel Decoder 25, Two-Tone Rows 40, Gallery Lamps 43, Domino Ledger 45, Tide Islands 53 | Region-border renderer (thick borders where regions meet). Cell-state cycle with a Mark-mode toggle. Per-unit rule checker with a conflict notch plus one sentence. Hint adapter that turns a solver step trace into the Where/Why/Which/What rungs. The model is GF2's `synthesis/gap-2/lantern-kit.js` (`traceSolve`, `hintText`, `nextHint`, `suggestRepair`/`autoRepair`, `givens`, `bedColouring`); other E1 games copy its step schema. Generators: `shading-region/starbattle.js`, `nonogram.js`, `minesweeper.js`; `number-latin-square/sudoku.js`, `variants.js`, `cages.js`; `spatial-tile-physics/beam.js`; `path-loop-connection-sliding/toggle.js` | `input.grid` (APG grid, `cellLabel`, `keyIntent`, `moveCursor`, `lineSummary`, `cellsOnLine`); `input.pointer` (drag-paint, long-press, right-click); `state.history` with strokes; `state.cells` encodings; `theme` `region-1..8` and `piece-1..6` tokens; `rng.offThread` for >50 ms generation | Lantern Beds (week 1) |
 | **E2 Path & Line.** Paths through cells or along edges, drawn by drag or tap | Trailmark 5, Hedge Maze 10, Ribbon Pairs 13, Single Stroke 33, Fence Line 42, Pipe Turn 50, Ferry Lines 51 | Edge/vertex geometry, an SVG path overlay above a DOM grid (HPE §2.1), backtrack-on-drag, and path announcements ("path 12 cells, ends at row 3 column 4"). `numberpath.js`, `pairs.js`, `maze.js`, `loop.js` (notice unresolved) | `input.extendPath`, `input.pointer` with capture and coalesced events, `input.announce`, `state.history` strokes (a whole drag is one undo step) | Trailmark (week 8) |
 | **E3 Move & Slide.** Discrete moves with verified par | Courtyard Shuffle 24, Jar Sort 27, Crate Shift 41, Sum Slide 44, Peg Board 46, Arrow Exit 47 | BFS/IDA* par solver run off-thread or precomputed (PLC §12), move animation ≤150 ms, level codec (`slide.js makeCodec`), "moves / par" readout with par proven (QB10). `slide.js`, `boxes.js`, `merge.js`, `tiles.js` | `input.pointer` (drag with axis lock, tap-to-select then tap-to-move), `input.keyIntent`, `state.history`, `rng.offThread`, `feel.pop` | Courtyard Shuffle (week 11) |
 | **E4 Pieces, Cards & Images.** Pieces that move, flip, rotate or are sliced from an image | Snapshot Shuffle 3, Kindred Cards 11, Parcel Pack 12, Line Clear 32, Tile Pairing 39, Seven Shards 54, Second Look 55 | Piece model with rotations and snapping. Tap-tap alternative to every drag. Rotate key (R) and button. Image slicing from a local file input (never uploaded). DLX packing (`spatial-tile-physics/dlx.js`, `polyomino.js`); `tiles.js` parity; `jigsaw.js`; perfect-memory par (SV H1); `blockfit.js` | `input.pointer`, `shell` dialogs, `theme` piece tokens, `feel.flip/pop`, `state.store` (images are never stored, only their settings) | Kindred Cards (week 5) |
-| **E5 Word.** Letter grids, entries and lists | Word Orchard 4, Crossing Notes 9, Step Words 23, Daily Mini Crossing 26, Letter Grid Hunt 28, Letter Lock 29, Sort Four 34, Spoke Words 35, Old Words Cipher 38 | **On-screen keyboard** (not in core). Word-data loader (ENABLE as gzip+base64, only when acceptance needs it). Blocklist scan and re-roll (WP TL;DR 7). `normAnswer`, `checkWordPack`, `sanitizeGift`, `encodeGift`/`decodeGift` (USE code). `makeWordSearch` (fixed `findOccurrences`), `fillCrossword`, `clueRuleViolations`, `dailyPick` (WP code). The crossword layout builder (§6.2, to be built) | `input.grid` (crossword cells, word-search selection), `input.announce`, `rng.daily` (local date), `state.store`, `shell.copy`, `shell.dialog` ("Open a code") | Crossing Notes (week 1) |
+| **E5 Word.** Letter grids, entries and lists | Word Orchard 4, Crossing Notes 9, Step Words 23, Daily Mini Crossing 26, Letter Grid Hunt 28, Letter Lock 29, Sort Four 34, Spoke Words 35, Old Words Cipher 38 | **On-screen keyboard** (not in core). Word-data loader (ENABLE as gzip+base64, only when acceptance needs it). Blocklist scan and re-roll (WP TL;DR 7). `normAnswer`, `checkWordPack`, `sanitizeGift`, `encodeGift`/`decodeGift` (USE code). `makeWordSearch` (fixed `findOccurrences`), `fillCrossword`, `clueRuleViolations`, `dailyPick` (WP code). The crossword layout builder `synthesis/gap-1/crossing-layout.js` (`cn:g1`: `layoutCrossword`, `buildCrossword` lanes, `validateLayout`, `friendliness`, `checkEntries`). `sanitizeGift` must first be fixed: it drops the layout, turns Café into CAF, keeps 2-letter answers and silently truncates at 15 (GF1 E12). Keyboard input rules from GF3 R5: one capture `pointerdown`, commit on press, no `isPrimary` filter, one click consumed per press | `input.grid` (crossword cells, word-search selection), `input.announce`, `rng.daily` (local date), `rng.offThread` (the builder: up to 338 ms at 6× throttle), `state.store`, `shell.copy`, `shell.dialog` ("Open a code"), shell density modes `full`/`compact`/`min` re-fitted on every resize (C8) | Crossing Notes (week 1) |
 | **E6 Case, Campaign & Deck.** Multi-part content with gates, clues or presenter decks | Casebook Grid 6, Means and Motive 14, Lockbox Trail 17, Twelve Doors 19, Code Hunch 20, Hands Up Quiz 30, Split Clues 31, Near Enough 48, Meta Hunt Kit 49, Liar's Row 52 | DAG campaign engine (`narrative-meta-progression.verify.js`). PBKDF2→AES-GCM answer locks (deterrence, not security; NM §4.3). NFD answer normaliser. Hint tokens. Story-beat slots. Split-clue seat check (SM A2). Presenter/projector mode. Logic-grid UI with a per-pair tab view on phones. `generateZebra`, `gradePuzzle`, `hintFor`, `generateCaseFile`, `knuthTree` (DED code) | `shell.dialog`, `state.store` (per-lock progress), `rng.code` (seat and team codes), `input.grid` for grid-of-grids, `feel.win` | Casebook Grid (week 4) |
 
 **Deferred engines.**
@@ -250,13 +293,17 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 
 | # | Request | Why | Source |
 |---|---|---|---|
-| C1 | Resolve API §8 Q6: `PZ.config.check` validates the **REMIX F3** shape, `{lang, text, theme{light,dark,radius,font}, rules, <one content array between /*PUZZLES*/ markers>}`, with messages of the form "CONFIG.path: problem; fix". | The two specs diverged, and REMIX now exists. | API §8 Q6; REMIX F3, F5 |
+| C1 | Resolve API §8 Q6: `PZ.config.check` validates the **REMIX F3** shape, `{lang, text, theme{light,dark,radius,font}, rules, <one content array between /*PUZZLES*/ markers>}`. Every message starts with the CONFIG path, states the problem and ends with the fix. Core's custom-rule style counts: core prefixes the path to the phrase a rule returns, as in "CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b." (§10 row 11). | The two specs diverged, and REMIX now exists. | API §8 Q6, §3.1; REMIX F3, F5; GF2 §5 |
 | C2 | `PZ.theme.init` accepts `CONFIG.theme` (5 hex per mode: bg, ink, board, accent, line) as a token override, runs `audit()` on it, and nudges lightness until it passes. Warnings go to owners only. Failing contrast never ships. | Reskinning is the most common remix. PTH requires judging the shipped hex. | PTH TL;DR 8; REMIX F3 |
-| C3 | **Size.** `core/src` is 164,384 bytes raw (shell 35.7 KB, input 35.2 KB, state 27.2 KB…) against the API §4 target of 60 KB and hard limit of 66 KB. Trim to the hard limit: move long comments into API.md and build per game with `--only`. The page stays ≤150 KB raw. | REMIX F4 assumes core <48 KiB so a core swap fits one 64 KiB edit. A remixer's Claude reads the whole page. | API §4; REMIX F4 #6–7; measured `wc -c` 2026-12-10 |
+| C3 | **Size (rewritten after GF4).** Inline one identical core build in every page: module headers kept, in-body comments stripped. That build was 154.7 KiB at 12:40Z against 175.5 KiB of source; `core/src` was 180,458 B at 13:14Z. It passes all 256 core tests that the source passes. Land API.md §3's "cut first" items (about 9.5 KB) to get under the 150 KiB warning. **Do not build per game**: function-level subsets save only 3.5–7.7%, per-module `--only` saves nothing (both prototypes need all seven modules), and per-game cores would break the banner hash as a release id. **Do not minify**: it saves 44% of bytes but only 26–35% of tokens, and it puts the core on one 100,671-character line. Budget: inline build warns above 150 KiB and fails above 160 KiB; each module fails above 60 KiB; the page fails above 300 KiB (check 58). | No build reaches the old 66 KB / 150 KB figures. The smallest, a terser-minified subset, is 94.2 KiB. What binds is the tokens a remixer's Claude reads, not a platform cap. | GF4 TL;DR 1–5, 11, §5, R-1–R-3, R-8 |
 | C4 | `PZ.rng.route/link` refuse payloads >120 chars and return `null`. The caller falls back to a text code. | Hash limit (Finding 3). | ROOM H2–H3 |
 | C5 | `PZ.state.streak` makes "days played in the last 30" the headline. No loss copy anywhere. | Retention recipe (Finding 8). | PSY Impl A |
 | C6 | A Mark-mode toggle as a standard `shell` toolbar control, wired to the input's secondary action. | Secondary action without a context menu. | BIC QB13; A11Y |
 | C7 | `shell.shareGrid` defaults to the `contrast` glyph set. `shareText` defaults to no URL. | Spoiler-free, colour-blind-safe, opt-in sharing. | GFX calm bundle; PSY |
+| C8 | `shell` density modes `full` / `compact` / `min`, chosen by a fit function on **every `resize`**. Stage height comes from the fit, not from `.pz-stage{min-height:18rem}`. The toolbar can move into a Menu sheet, and the status line into a hidden live region. In `min`, the h1 is visually hidden, not `display:none`. Fallback: a scrolling, pinch-zoomable stage. | The anon first-visit frame shrinks 592 → 551 px about 0.35 s after ready. With a 144 px keyboard and a 46 px clue bar, full chrome leaves a 196–237 px board at 360×640. | GF3 TL;DR 1, 3, 8; R3 |
+| C9 | `theme.audit` compares **all** `region-*` pairs a game uses, not only N with N+1. A graph colouring can put tints 1 and 3 side by side. | Lantern Beds tints come from a 4-colouring of the bed graph. With `regions: 4`, all six pairs measured ΔE_OK ≥ 0.038 against a 0.03 floor. | GF2 §7 |
+| C10 | `core/build.js` (it does not exist yet) does five things. It writes `dist/pz-core.js` and `dist/pz-core.inline.js`. It computes the banner sha256. It refuses `</script` and `<!--`. It runs the C3 size gates. It checks that both outputs export identical key sets. `--only` stays for engine test pages only. | One release id per core; the critic recomputes the hash (check 58). | GF4 R-6, R-8 |
+| C11 | API.md §4 and core/README.md: replace "60 KB target / 66 KB hard limit" and the per-module 4–14 KB budgets with the C3 budget. Replace "Minification is not used … than 25 KB" with the measured price: 77 KiB of bytes, 26–35% of tokens. | Today's budgets are 2.1–3.9× exceeded, so they guide nothing. | GF4 R-8 |
 
 ---
 
@@ -268,8 +315,8 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 
 | # | Template | Engine | Publish | Series / collection | Why this slot |
 |---|---|---|---|---|---|
-| 1 | **Lantern Beds** — a star-placement grid | E1 | Mon Jan 4 | Flagship · Daily Logic | Matrix #1. Strongest 2026 demand signal (one-per-region grids, Finding 6). 8×8 fits a 360 px phone. Proves E1, the stored daily and the hint ladder. January is the month for start-of-year routines (CAL §F). |
-| 2 | **Crossing Notes** — a crossword from your own words | E5 | Wed Jan 6 | Flagship · Make & Give | WORD pipeline proof (§6.2). Top use case (Finding 14). Must be live well before its Valentine's Seasonal Variant (Feb 1). |
+| 1 | **Lantern Beds** — a star-placement grid | E1 | Mon Jan 4 | Flagship · Daily Logic | Matrix #1 (92.0). Its solver kit, tutorials and repair messages are built and verified (GF2). Strongest 2026 demand signal (one-per-region grids, Finding 6). 8×8 fits a 360 px phone. Proves E1, the stored daily and the hint ladder. January is the month for start-of-year routines (CAL §F). |
+| 2 | **Crossing Notes** — a crossword from your own words | E5 | Wed Jan 6 | Flagship · Make & Give | Matrix #5 (84.0). WORD pipeline proof (§6.2); the builder (GF1) and the keyboard layout (GF3) are measured. Top use case (Finding 14). Must be live well before its Valentine's Seasonal Variant (Feb 1). |
 | 3 | **Loom Logic** — a picture-logic grid with draw-your-own | E1 | Wed Jan 13 | Flagship · Weekend Challenge | Tied for #1. Reuses E1, so it's cheap. A drawn 10×10 picture fits a ~26-char hash, so "draw one for a friend" works for signed-out viewers. |
 | 4 | **Word Orchard** — a word search from your list | E5 | Wed Jan 20 | Flagship · Daily Words | Reuses the word kit from slot 2. Cheapest high scorer. Hosts the first visible AI moment: T2 themed packs (NF F2), with every word checked by code. |
 | 5 | **Casebook Grid** — a logic-grid case | E6 | Wed Jan 27 | Flagship · Weekend Challenge | Deduction reviews best on Steam (MKT). `generateZebra` is ready. Introduces E6, which Lockbox Trail needs. A pass-the-phone split-clue mode serves groups for signed-out viewers (SM T0/T1). Lands before National Puzzle Day (Fri Jan 29). |
@@ -290,8 +337,8 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 ### 5.2 Calendar (CAL rhythms R1 → R2; 2027 dates from CAL §F)
 
 **Pre-launch (private).**
-- **Dec 14–20.** Core fixes C1–C7. Build Lantern Beds. G0 searches and log for all 12 titles. Valentine's Variant spec starts (date-locked work must start ≥8 weeks ahead).
-- **Dec 21–27.** Build Crossing Notes. Lantern Beds through G2–G6 and the remix test. Decide on the Ultra account and username.
+- **Dec 14–20.** Core fixes C1–C11 (C3, C8 and C10 first). Build Lantern Beds on the GF2 kit, with goldens regenerated on `PZ.rng.create`. G0 searches and log for all 12 titles. Valentine's Variant spec starts (date-locked work must start ≥8 weeks ahead).
+- **Dec 21–27.** Build Crossing Notes on the GF1 builder and the GF3 keyboard rules, after fixing `sanitizeGift`. Lantern Beds through G2–G6 and the remix test, plus GF4's base-versus-full-page remix A/B. Decide on the Ultra account and username.
 - **Dec 28–Jan 3.** **Private soft launch** of both to the early-access ring (GRO checklist); fix the top 5 issues. Loom Logic and Word Orchard reach READY. Run the real-phone timing pass (§9 U5).
 
 **Public weeks.** Dailies launch with 150 days of stored puzzles. A Drop in the last full week of each month adds 30 days, so the runway never falls below 90 days (CAL).
@@ -319,10 +366,26 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 
 ### 5.3 Native features per viewer tier
 
+NF ranks nine native features by wow × reliability × reach × ease:
+
+| Rank | Feature | Score |
+|---|---|---|
+| 1 | Photo-to-jigsaw | 240 |
+| 2 | Hint ladder | 192 |
+| 3 | Seed-code challenges | 180 |
+| 4 | Daily with streaks | 180 |
+| 5 | Live co-op | 60 |
+| 6 | AI themed puzzles | 45 |
+| 7 | Printable sheet | 32 |
+| 8 | Spoken riddles | 32 |
+| 9 | AI game master | 30 |
+
+The top four give every tier the core experience, so they carry the T0 column. The rest are T2 extras behind `rules.teamFeatures` or a null-checked `use()` (NF TL;DR 2, 12).
+
 | # | T0 signed out | T1 signed-in outsider / Explore | T2 owner · org · "Make your own" copy owner |
 |---|---|---|---|
-| 1 Lantern Beds | Daily (local date), practice seeds, `PZ-…` challenge codes in the hash, device save, days-played-in-30, painted boards via hash | Same as T0 (no `db` write, no `sample`) | Claude rewords hint rungs 1–2 (`createHintClient`, `quick`); account save if `db` rules are declared; printable sheet via `downloads` |
-| 2 Crossing Notes | House weekly crossing; builder → play locally → text "puzzle code"; open a code | Same | Claude drafts clues for your words (checked by `clueRuleViolations` and the leak check); "Save into this page"; printable PNG/PDF keepsake via `downloads` |
+| 1 Lantern Beds | Daily (local date), practice seeds, `PZ-…` challenge codes in the hash, device save, days-played-in-30, painted boards via hash | Same as T0 (no `db` write, no `sample`) | Claude rewords hint rungs 1–2 (`createHintClient`, `quick`), with `nextHint`'s `{where, why}` as the fact base; account save if `db` rules are declared; team leaderboard `scores/<uid>` with `{self}` rules in org copies (NF F4); printable sheet via `downloads` |
+| 2 Crossing Notes | House weekly crossing; builder → play locally → text "puzzle code" carrying entries and solved layout; open a code | Same | Claude drafts clues for your words (checked by `clueRuleViolations` and the leak check); "Save into this page"; printable PNG/PDF keepsake via `downloads` |
 | 3 Loom Logic | Daily and weekend pictures; draw a 10×10 → hash link | Same | Claude proposes a picture for a word → `adaptPicture` + line-solvable check; print |
 | 4 Word Orchard | Daily themed list; own list → grid (hash if short, else code) | Same | AI themed packs (NF F2): `sample` list → `checkWordPack` + blocklist → generator; printable worksheet |
 | 5 Casebook Grid | Weekly case; split-clue seats via seed codes (T1-style, no network) | Same | Claude writes flavour text around a generated case; it never decides the logic |
@@ -342,7 +405,7 @@ _The scorer is `/tmp/claude-0/s/745098434361/scratchpad/synthesis-doc/matrix.js`
 
 **Pitch.** A night garden is divided into irregular flower beds. Light exactly one lantern in every row, every column and every bed, and no two lanterns may touch, not even at the corners. A three-lane daily (Relaxed, Standard, Tricky) takes 2–10 minutes, with unlimited practice and a painter for making your own garden. Every board has exactly one solution, reachable by reasoning alone, and the hint button explains the next step in plain words. It is built for the 2026 taste for one-per-region grids, with an original night-garden look and none of the crown, pastel or cat styling of the brands in that space (LEG §7).
 
-**Rules (shown text, ≤120 words, QB3).** "Place one lantern in every row, every column and every garden bed. Lanterns never touch each other, not even diagonally. Tap a square once to mark it 'no lantern' (a dot), twice for a lantern. Every garden has exactly one solution, and you never need to guess." A validated 4×4 worked example sits beside the text.
+**Rules (shown text, ≤120 words, QB3).** "Place one lantern in every row, every column and every garden bed. Lanterns never touch each other, not even diagonally. Tap a square once to mark it 'no lantern' (a dot), twice for a lantern. Every garden has exactly one solution, and you never need to guess." A validated 4×4 worked example sits beside the text: tutorial 1 below, unique and graded T1 with its givens.
 
 **CONFIG fields (REMIX F3 shape).**
 ```js

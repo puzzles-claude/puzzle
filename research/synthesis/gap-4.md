@@ -25,7 +25,7 @@ Code: `research/synthesis/gap-4/` (MIT; Node 22). Experiment IDs E1–E7 are lis
    - Two units, `shell.init` (21,363 B) and `input.grid` (17,103 B), are 21% of the core. Every grid game needs both.
    - **H** (E2)
 3. **Comments are 17% of the core, so C3's "move comments to API.md" plan reaches 145.4 KiB, still 2.2× the 66 KB hard limit.**
-   - All comments total 30,784 B. Module headers are 9,510 B of that, and in-body comments 21,267 B.
+   - Stripping all comments removes 30,784 B. Keeping the seven module headers (9,510 B) and stripping the rest removes 21,267 B.
    - Gzip: 60.8 KiB raw, 47.3 KiB once comments are stripped. **H** (E1)
 4. **Readability costs 77 KiB of bytes, but only 26–35% of the tokens a reader pays for.**
    - terser 5.51.4 gives 98.3 KiB (−44%). Gzip goes from 60.8 to 38.3 KiB.
@@ -47,12 +47,14 @@ Code: `research/synthesis/gap-4/` (MIT; Node 22). Experiment IDs E1–E7 are lis
    - **H** (E3)
 6. **Inlining the core does not hurt boot or the error box.**
    - The "fat" page (remix-mini + full core after CONFIG between banners) is 208,477 B and 2,895 lines; the core is 86% of it.
-   - In the emulator (owner, 360 px, 10 loads per cell, two runs), against the bare template:
+   - In the emulator (owner, 360 px, 10 loads per cell, two runs), against the bare template (difference in medians):
 
-     | CPU | `domInteractive` | `__qa.ready` |
-     |---|---|---|
-     | 1× | +3.0–3.3 ms | +1.1–1.4 ms |
-     | 4× | +25–28 ms | +4.9–10.3 ms |
+     | CPU | Measure | Full core | All three fat variants |
+     |---|---|---|---|
+     | 1× | `domInteractive` | +3.0–3.3 ms | +2.7–4.5 ms |
+     | 1× | `__qa.ready` | +1.1–1.4 ms | +0.8–3.2 ms |
+     | 4× | `domInteractive` | +25–28 ms | +25–29 ms |
+     | 4× | `__qa.ready` | +4.9–10.3 ms | +3.6–13.8 ms |
 
    - The error box text was **identical** for owner and anon in both fault fixtures, including "line 100" for a missing comma.
    - All 7 modules still load when CONFIG fails to parse.
@@ -72,7 +74,7 @@ Code: `research/synthesis/gap-4/` (MIT; Node 22). Experiment IDs E1–E7 are lis
    | Fat page, inline build | 46.8k | 63.4k | 58.9k |
    | Prototypes (estimated, about 250 KiB) | about 64k | about 87k | — |
 
-   - chars/4 under-counts this code by 23–35% against both proxies.
+   - Both proxies count 23–32% more tokens than chars/4 on the core and the fat page, 28–40% more on ENGINE code, and 43–74% more on minified code.
    - No offline tokenizer exists for current Claude models, and `count_tokens` needs a key this run does not have.
    - **M** for relative numbers, **L** for absolute ones (E4)
 9. **None of the platform's hard limits binds.**
@@ -226,6 +228,7 @@ The build refuses any core that contains `</script` or `<!--`. Today's core cont
   - `domInteractive`: all inline scripts parsed and run;
   - `readyAt`: the first rAF poll that sees `__qa.ready === true`.
 - 10 samples per cell: 2 rounds × 5, with the variant order reversed in round 2.
+- "Median" is the lower median, the 5th of the 10 sorted samples, as the harness prints it. Run 2 samples are in `results/emu-boot.json`. Run 1 figures are from the harness printout; its raw file was overwritten by run 2.
 
 Medians, in ms, are shown as "run 1 / run 2" (run 2 used the final banner text):
 
@@ -239,7 +242,7 @@ Medians, in ms, are shown as "run 1 / run 2" (run 2 used the final banner text):
 **Reading the timings.**
 - Parsing and running 180 KB of core costs about 3 ms at 1× and 25–28 ms at 4×.
 - The mini's own `ready` path, about 100 ms after `domInteractive`, hides most of that cost.
-- Minified and readable builds cannot be told apart: medians within 7 ms, and the 4× p90s spread from 118 to 191 ms.
+- Minified and readable builds cannot be told apart. In each run, the three fat variants' medians lie within 4 ms of each other for `domInteractive` and within 11 ms for `readyAt`, with no consistent order. Their 4× `readyAt` p90s range from 157 to 191 ms.
 - Check 59 (ready within 1 s on desktop) is unaffected. Real phones are still §9 U5.
 - The emulator serves the frame document uncompressed: `transferSize` ≈ `decodedBodySize`. It also injects about 42.5 KB of runtime (base page decoded 70,909 B against 28,349 B on disk). The frame document is therefore always larger than the page, and production compression is unknown.
 
@@ -274,9 +277,9 @@ Medians, in ms, are shown as "run 1 / run 2" (run 2 used the final banner text):
 | banner lines `== CORE pz-core`, `== END CORE` | 1 and 1 | 1 and 1 | 1 and 1 |
 
 **Real remixes.** `remix-anchors.js` replays the three recorded remixes (`r1-space`, `r2-spanish`, `r3-timer`). It takes each diff hunk's old lines as the smallest `old_text` such a remix could send:
-- **59 of 59 hunks** and **191 of 191 distinct old lines** are unique in the template and stay unique in all four fat variants.
+- **59 of 59 hunks** and **all 191 old lines** (distinct within each remix: 59, 75, 57) are unique in the template. They stay unique in all three fat variants and in the Lantern Beds subset page.
 
-The strings `window.__qa` (4→7) and `REMIX GUIDE` (2→3) also become more frequent. They are search terms, not edit anchors.
+The string `window.__qa` goes from 4 occurrences in the template to 6–7 in the fat pages. `REMIX GUIDE` stays at 2. Both are search terms, not edit anchors.
 
 ## 4. Tokens a remixer must read (E4)
 
@@ -287,9 +290,9 @@ No offline tokenizer exists for current Claude models. The claude-api reference 
 
 | Text | Chars | chars/token (legacy / o200k) | chars/4 | Legacy | o200k |
 |---|---|---|---|---|---|
-| REMIX GUIDE | 2,454 | 3.81 / 3.94 | 614 | 644 | 623 |
-| CONFIG | 2,404 | 3.34 / 3.36 | 601 | 720 | 716 |
-| ENGINE (template) | 18,353 | 2.87 / 3.12 | 4,588 | 6,403 | 5,882 |
+| REMIX GUIDE (template lines 8–38) | 2,462 | 3.81 / 3.93 | 616 | 647 | 626 |
+| CONFIG (lines 93–137) | 2,422 | 3.33 / 3.35 | 606 | 727 | 722 |
+| ENGINE (lines 138–304) | 18,371 | 2.87 / 3.12 | 4,593 | 6,410 | 5,888 |
 | core, readable | 179,653 | 3.05 / 3.25 | 44,913 | 58,852 | 55,349 |
 | core, inline build | 158,404 | 2.95 / 3.17 | 39,601 | 53,640 | 49,979 |
 | core, terser | 100,641 | 2.30 / 2.80 | 25,160 | 43,777 | 35,971 |
@@ -297,7 +300,13 @@ No offline tokenizer exists for current Claude models. The claude-api reference 
 | core as base64 of gzip | 82,968 | 1.42 / 1.47 | 20,742 | 58,451 | 56,580 |
 
 **Reading the token table.**
-- **chars/4 under-counts code by 23–35%** against both proxies, and by 42–74% for minified or encoded text. Do not set budgets in chars/4.
+- **chars/4 under-counts code.** Both proxies count:
+  - 23–32% more tokens than chars/4 on the readable core and the fat pages;
+  - 28–40% more on ENGINE;
+  - 43–74% more on minified code;
+  - 173–182% more on base64.
+
+  Prose in the guide is close: 2–5%. Do not set budgets in chars/4.
 - Base64 storage of a compressed core costs as many tokens as the readable core, and is opaque. Reject it.
 - The inline build saves about 5.2k legacy tokens per read.
 - Minifying saves about another 10k, but loses readability and runs into the single-line issue (§2).
@@ -350,7 +359,7 @@ No offline tokenizer exists for current Claude models. The claude-api reference 
 | Page with the full readable core instead | ≈ 272.6 KiB | ≈ 268.7 KiB | warns |
 | Page with the smallest core measured (terser subset) | ≈ 191 KiB | ≈ 186 KiB | still over the old 150 KB |
 
-## 6. Recommendations, and what each one changes
+## 6. Implications for @puzzle: recommendations, and what each one changes
 
 **R-1. SYNTHESIS §7 check 58 (★), replace the line with:**
 
