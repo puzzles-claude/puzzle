@@ -80,8 +80,12 @@ async function decodeGift(route) {
 // run the blocklist over it, and label the page "made by a visitor, not by @puzzle".
 function sanitizeGift(obj, { maxEntries = 30, maxText = 140 } = {}) {
   if (!obj || typeof obj !== 'object' || !Array.isArray(obj.e)) return null;
-  const clip = s => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, maxText);
-  const noLinks = s => s.replace(/\b(?:https?:\/\/|www\.)\S+/gi, '[link removed]');
+  // Verification fix (2026-12-10): also strip zero-width and bidi-override characters, which can
+  // reorder text on screen or slip a word past the blocklist.
+  const clip = s => String(s ?? '').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/g, ' ').slice(0, maxText);
+  // Verification fix: bare domains such as "evil.com/x" are replaced too, not only http(s):// and www.
+  const noLinks = s => s.replace(/\b(?:https?:\/\/|www\.)\S+/gi, '[link removed]')
+    .replace(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|uk|us|me|ly|app|xyz|info|biz|gg|tv|link|click|site|online|shop|ru|cn|top)\b(?:\/\S*)?/gi, '[link removed]');
   return {
     v: 1, t: clip(obj.t).slice(0, 8), title: noLinks(clip(obj.title)), msg: noLinks(clip(obj.msg)),
     e: obj.e.slice(0, maxEntries).map(p => [clip(Array.isArray(p) ? p[0] : '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 15),
@@ -98,12 +102,29 @@ function normAnswer(s) {
 function parseLine(line) {
   const t = line.trim();
   if (!t || t.startsWith('#')) return null;
+  // Verification fix: "SUN:a star" and "WORD -clue" (no space after the separator) used to be
+  // misread as the answers "SUNA" and "WORD" + clue "-clue".
   let m = /^([^\t]+)\t+(.*)$/.exec(t) ||                   // TSV first: answers may contain spaces
-          /^(.+?)(?:\s+[-–—]|\s*:)\s+(.*)$/.exec(t) ||     // "ICE CREAM - cold dessert", "SUN: a star"
+          /^(.+?)(?:\s+[-–—]+\s*|\s*:\s*)(.*)$/.exec(t) || // "ICE CREAM - cold dessert", "SUN: a star", "SUN:a star"
           /^(\S+)\s+(.*)$/.exec(t) ||                      // "OCEAN a big body of water"
           /^(\S+)$/.exec(t);
   return { display: m[1].trim(), clue: (m[2] || '').trim() };
 }
+
+// Verification fix: the old check stripped spaces from the clue, so "ART" was "found" in
+// "a sTARTing point" and "TEN" in "writTEN". Now the answer must be a whole clue word, a
+// simple inflection of one ("cats", "painted"), or a run of clue words ("ice cream" -> ICECREAM).
+function clueGivesAway(ans, clue) {
+  const w = clue.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  for (let i = 0; i < w.length; i++) {
+    if (w[i] === ans || (w[i].startsWith(ans) && /^(S|ES|D|ED|ING|ER|ERS|LY)$/.test(w[i].slice(ans.length)))) return true;
+    let s = w[i];
+    for (let j = i + 1; j < w.length && s.length < ans.length; j++) { s += w[j]; if (s === ans) return true; }
+  }
+  return false;
+}
+
+const reverseStr = s => [...s].reverse().join('');
 
 function checkWordPack(text, opts = {}) {
   const o = Object.assign({ minLen: 3, maxLen: 15, minCount: 5, maxCount: 40,
@@ -120,16 +141,22 @@ function checkWordPack(text, opts = {}) {
     if (block.has(ans)) errors.push(`line ${n}: "${p.display}" is on the blocklist`);
     if (o.needClues && !p.clue) errors.push(`line ${n}: "${p.display}" has no clue`);
     if (p.clue.length > o.maxClue) warnings.push(`line ${n}: clue is ${p.clue.length} characters; long clues wrap badly on 360 px phones`);
-    if (p.clue && normAnswer(p.clue).includes(ans) && ans.length >= 3)
+    if (p.clue && ans.length >= 3 && clueGivesAway(ans, p.clue))
       warnings.push(`line ${n}: the clue for "${p.display}" contains the answer`);
     if (/[0-9]/.test(p.display)) warnings.push(`line ${n}: digits in "${p.display}" were dropped from the grid answer`);
     seen.set(ans, n);
     entries.push({ answer: ans, display: p.display, clue: p.clue, line: n });
   });
   // Word-search ambiguity: a short answer hidden inside a longer one can be "found" twice.
-  for (const a of entries) for (const b of entries)
-    if (a !== b && b.answer.length > a.answer.length && b.answer.includes(a.answer))
+  for (const a of entries) for (const b of entries) {
+    if (a === b || b.answer.length < a.answer.length) continue;
+    const r = reverseStr(a.answer);
+    if (b.answer.length > a.answer.length && b.answer.includes(a.answer))
       warnings.push(`"${a.display}" is inside "${b.display}"; in a word search it may be found in the wrong place`);
+    // Verification fix: with backwards words allowed, "RAT" hides in "TAR" and "PAN" in "SNAP".
+    else if (r !== a.answer && b.answer.includes(r) && (b.answer.length > a.answer.length || a.line < b.line))
+      warnings.push(`"${a.display}" appears backwards in "${b.display}"; if backwards words are on, a word search may show it twice`);
+  }
   if (entries.length < o.minCount) errors.push(`only ${entries.length} entries; need at least ${o.minCount}`);
   if (entries.length > o.maxCount) errors.push(`${entries.length} entries; the limit is ${o.maxCount}`);
   return { entries, errors, warnings };
@@ -172,6 +199,20 @@ if (typeof process === 'object' && process.argv && process.argv.includes('--test
     assert.ok(r.errors.some(e => /"QI" has no clue/.test(e)));
     assert.ok(r.warnings.some(w => /"SEA" is inside "SEASHELL"/.test(w)));
     assert.ok(r.warnings.some(w => /contains the answer/.test(w)));
+    // Verification regression tests (2026-12-10)
+    assert.deepStrictEqual(parseLine('SUN:a star'), { display: 'SUN', clue: 'a star' });
+    assert.deepStrictEqual(parseLine('WORD -a clue'), { display: 'WORD', clue: 'a clue' });
+    assert.deepStrictEqual(parseLine('T-REX - big dinosaur'), { display: 'T-REX', clue: 'big dinosaur' });
+    const fp = checkWordPack(['ART - a starting point', 'TEN - a number written as 10', 'RAT - rodent',
+      'TAR - black road surface', 'CAT - two cats are better', 'ICECREAM - ice cream, a cold dessert', 'PAN - you fry in it',
+      'SNAP - quick photo'].join('\n'));
+    assert.ok(!fp.warnings.some(w => /"ART" contains|"TEN" contains/.test(w)), 'no substring false positives');
+    assert.ok(fp.warnings.some(w => /"CAT" contains/.test(w)) && fp.warnings.some(w => /"ICECREAM" contains/.test(w)));
+    assert.strictEqual(fp.warnings.filter(w => /"RAT" appears backwards in "TAR"/.test(w)).length, 1);
+    assert.ok(fp.warnings.some(w => /"PAN" appears backwards in "SNAP"/.test(w)));
+    const s2 = sanitizeGift({ title: 'go to evil.com/win now', msg: 'a‮b​c', e: [['OK', 'fine']] });
+    assert.strictEqual(s2.title, 'go to [link removed] now');
+    assert.strictEqual(s2.msg, 'a b c');
     console.log('wordpack ok');
   })().catch(e => { console.error(e); process.exit(1); });
 }

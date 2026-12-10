@@ -12,16 +12,16 @@ Brand names below are **evidence only**. They must never name, skin or describe 
 
 1. **Free users can make their own copy but can't share it by link.** The share matrix gives "Share with anyone who has the link" to Pro, Max, Ultra, Team and Enterprise, not Free [S1] (H). "Make your own" works on any plan [S3] (H). So a Free-plan teacher, couple or gift-giver can customize a copy but has no link to send. **Every "make it for someone" template therefore needs a second route that needs no copy:** an in-page builder on @puzzle's *public* original that packs the content into a `#name` hash link (§2.3, code tested).
 2. **The core demand is "my list in, puzzle out".** Crossword Labs, a free, no-login maker, reports "over one million crossword puzzles made" [S24] (vendor claim, M). In Gallup's 2025 survey, 33% of US public-school teachers used AI at least monthly to make worksheets or activities [S20] (H). RAND finds teachers regularly use about five supplemental materials, and nearly half use curriculum material they made themselves [S17] (H). The template that turns a pasted list into several puzzle types is the backbone of the education, party and gift segments.
-3. **School student devices increasingly block AI sites; teachers' devices don't.** In September 2026 LAUSD blocked generative AI on district-issued devices for every grade, using Lightspeed category filtering. It did so shortly after New York City schools announced a ban on student-facing AI. Teachers keep access [S21] (H). Filter vendors offer one-click "Artificial Intelligence Tools" categories [S22] (H). **Classroom templates must work from the teacher's device:** projector view, printing and spoken or written completion codes. Student links are a bonus where the network allows them.
+3. **School student devices increasingly block AI sites; teachers' devices don't.** LAUSD now blocks generative AI, including AI features inside Google Workspace, on school-issued student devices at every grade, using its firewall and Lightspeed category filtering. The block took effect at the start of the 2026–27 school year, was reported on Sept 4, 2026, and is described as temporary (corrected in verification: the report first said it was imposed "in September 2026"). It came shortly after New York City schools announced a ban on student-facing AI. Teachers keep access [S21] (H). Filter vendors offer one-click "Artificial Intelligence Tools" categories [S22] (H). **Classroom templates must work from the teacher's device:** projector view, printing and spoken or written completion codes. Student links are a bonus where the network allows them.
 4. **Workplace demand comes in two shapes with clear prices.**
    - (a) **A weekly async quiz in the chat tool.** About **$1 per participant per month**, 10 free-response questions a week, results posts that include "the funniest answers", and leaderboards [S8, S9] (H; vendor pricing).
    - (b) **A live 45–60-minute team event.** A printable kit costs **$29** plus printing [S12]. A hosted virtual escape room starts at **$850** [S11]. In-person escape rooms cost **$40.95–$61.95 per person** [S13] (all H as listed).
    - Remote and hybrid work is structural: 54% of remote-capable US employees are hybrid and 25% fully remote (Aug 2026) [S6] (H).
-5. **Branding is a paid gate elsewhere, and @puzzle can include it free.** In Kahoot! 360, custom logo and colours first appear on Pro Max ($55/month billed annually, list $79) [S10]. PuzzleMe charges $99/month for commercial use and lead generation [S37]. Teacher's Corner charges to remove ads and raise its line limit [S27] (all H). A "brand kit" block (name, logo, palette, font) belongs in every template.
+5. **Branding is a paid gate elsewhere, and @puzzle can include it free.** Kahoot! 360's feature matrix ticks "Add your logo" on every paid Pro plan from Pro Start ($12/month billed annually). Custom theme colours start at Pro Plus ($35/month billed annually), and full "immersive" branding (logo, backgrounds, colours, 120 fonts) starts at Pro Max ($55/month billed annually, list $79) [S10] (corrected in verification: the report first said logo and colours first appear on Pro Max). PuzzleMe charges $99/month for commercial use and lead generation [S37]. Teacher's Corner charges to remove ads and raise its line limit [S27] (all H). A "brand kit" block (name, logo, palette, font) belongs in every template.
 6. **Gifts are bought for the reveal and the keepsake.** Prices for comparison:
    - personalised crossword prints: **£22.50–£45** [S30];
    - custom photo jigsaws: **$15.45–$64.39** on sale [S31];
-   - hand-cut wooden proposal puzzles: **$125–$525**, sized to be solved in "about 1 hour" [S32] (H as listed).
+   - hand-cut wooden proposal puzzles: **$125–$1,125**, with the most popular sizes at $160–$375. Most proposers want to solve them in "about 1 hour" [S32] (H as listed; corrected in verification from $125–$525).
    Digital photo-jigsaw makers are free and share by link [S35] (H). The template must deliver a **surprise-safe** preview, a reveal moment and a downloadable keepsake. Vistaprint warns that its box shows the finished picture, which spoils proposals and announcements [S33] (H).
 7. **Event crosswords are a mass behaviour.** Crossword Labs' title-slug counters reached `wedding-11335`, `christmas-24751`, `vocabulary-22593` and `happy-birthday-7650` (measured; roughly half of sampled numbers still resolve) [S26] (M). That points to thousands of user-made wedding crosswords on one free site.
 8. **Long gift links make dense QR codes.** A realistic 12-clue wedding crossword packed into a hash gives an 810-character URL and a **version 20–23 QR code (97–109 modules)**. A short seed route needs only version 5 (measured [S48]). For table cards and printed programmes, use a copy's short link (paid plan) or a short seed. Keep long gift links for messaging apps.
@@ -69,9 +69,9 @@ Brand names below are **evidence only**. They must never name, skin or describe 
 
 | Step | Free | Pro / Max / Ultra | Team / Enterprise |
 |---|---|---|---|
-| "Make your own" copy of a public template | ✓ ("Anyone with a Claude account, on any plan") [S3] | ✓ | ✓, if allowed to create artifacts [S3] |
+| "Make your own" copy of a public template | ✓ ("Anyone with a Claude account, on any plan") [S3, S54] | ✓ | ✓, if allowed to create artifacts [S3, S54] |
 | Share the copy with "Anyone with the link" | **✗** (new artifacts) [S1] | ✓ [S1] | ✓ only if External sharing is on (off by default unless the Team was upgraded from a personal plan) [S1] |
-| Invite named people by email (beta) | ✗ | ✓; up to 50 outside people per artifact [S5] | ✓ within org policy [S1] |
+| Invite named people by email (beta) | ✗ | ✓; up to 50 outside people per artifact [S1, S5] | ✓ within org policy (on by default on Team, off on Enterprise) [S1] |
 | Share with the whole organisation / "Your org" Explore | n/a | n/a | ✓ [S1, S3] |
 | Recipient needs an account? | Most link-shared artifacts open signed out [S1] | same | Org shares need org sign-in [S1] |
 | What a link recipient from outside gets | Page runs; Claude and connector parts don't; no comments; saved data readable only when signed in, never writable [S1] | same | same |
@@ -101,7 +101,7 @@ Three consequences (H for the rules, M for the inference):
 3. Encode it as **lowercase Crockford base32**, giving letters and digits only.
 4. Append a 4-character checksum: `g1-<data>-<chk>`.
 
-`decodeGift` rejects bad characters, wrong checksums, truncation and corrupt streams. `sanitizeGift` clips every string, strips control characters and replaces anything that looks like a URL. All three were measured in Node 22 [S48].
+`decodeGift` rejects bad characters, wrong checksums, truncation and corrupt streams. `sanitizeGift` clips every string, strips control, zero-width and bidi-override characters, and replaces web addresses (http/https, www. and bare domains on common top-level domains; the last two were added in verification). All three were measured in Node 22 [S48].
 
 **Measured sizes** [S48]. The URL assumes a placeholder base of 70 characters, because the real artifact URL format was not checked.
 
@@ -109,9 +109,15 @@ Three consequences (H for the rules, M for the inference):
 |---|---|---|---|---|---|
 | 6-entry birthday crossword, short clues | 223 chars | 295 | 367 | 12 / 15 | 65 / 77 |
 | 12-entry wedding crossword, realistic clues | 691 bytes | 738 | 810 | **20 / 23** | 97 / 109 |
-| Seed only (`#class-k7m2p`) | — | 11 | 83 | — / 5 | — / 37 |
+| Seed only (`#class-k7m2p`) | — | 11 | 83 | 5 / 5 | 37 / 37 |
+
+(Seed row corrected in verification: at level L an 83-character URL also needs version 5, because version 4 holds only 78 bytes.)
+
+**Independent check (verification, 2026-12-10).** A different 12-entry wedding payload (734 bytes of JSON) gave a 791-character route and an 862-character URL, which needs QR version 21 (L) or 24 (M) by the ISO/IEC 18004 byte-mode capacity table. So the route is about 1.07 × the JSON size, and every ~50–70 extra characters costs about one QR version at this size. The author's 691 → 738 figure fits that ratio (H for the arithmetic).
 
 Computed: a version-23 code printed 3 cm wide, with its 4-module quiet zone on each side, gives modules of about 0.26 mm. Test real phones before printing at that size (editorial).
+
+**Possible saving (added in verification; computed, not tested on the platform).** Lowercase letters force QR byte mode (8 bits per character). If the hash used uppercase base32 (letters, digits and `-` are all in the QR alphanumeric set) and the QR library encoded it as a separate alphanumeric segment (5.5 bits per character), the 810-character URL would need about version 16 (L) or 19 (M) instead of 20/23. This only works if the platform keeps uppercase in `#name` routes and the page lowercases the route before decoding. Probe it before relying on it.
 
 **Rules for gift links** (editorial, from [S2], [S5]):
 
@@ -136,7 +142,7 @@ Computed: a version-23 code printed 3 cm wide, with its 4-module quiet zone on e
 | Format | Example price (list, 2026-12-10) | Unit | Group size | Duration | Source |
 |---|---|---|---|---|---|
 | Weekly async quiz in Slack/Teams | $10/mo (≤10 people), $25 (11–25), $50 (26–50), $100 (51–100), $250 (101–250); annual 25% off; schools and non-profits 50% off | per participant tier | ≤250, then enterprise | 10 questions a week | [S9] (H) |
-| Live quiz platform for meetings and training | $12–$79/mo billed annually per presenter (list $12–$99); participant caps 50 / 200 / 1,000 / 2,000 / 5,000; custom branding from Pro Max | per presenter licence | 50–5,000 | live or self-paced | [S10] (H) |
+| Live quiz platform for meetings and training | $12–$79/mo billed annually per presenter (list $12–$99); participant caps 50 / 200 / 1,000 / 2,000 / 5,000; logo on every Pro plan, custom theme colours from Pro Plus, "immersive" branding with custom fonts from Pro Max (corrected in verification) | per presenter licence | 50–5,000 | live or self-paced | [S10] (H) |
 | Hosted virtual escape room | "starting at $850"; custom rooms "using your organization's content and branding" | per event | any | 60 min (example game) | [S11] (H) |
 | Printable escape kit | "$29 + printing"; printing about $8 per team of 4 | per kit, unlimited copies | "1 copy of the game for every 4 players"; a 200-person conference used 50 printouts | about 45–60 min | [S12] (vendor claim, H for price) |
 | In-person escape room | $61.95 (2 players), $50.95 (3–4), $40.95 (5+) per person, fees included | per person | 2+ | ~1 h | [S13] (H) |
@@ -181,7 +187,7 @@ Computed: a version-23 code printed 3 cm wide, with its 4-module quiet zone on e
 
 #### 4.1 Demand evidence
 
-- **Teachers mix and modify materials constantly.** Between 2019 and 2024, 40–50% of teachers used a new instructional material each year. Teachers regularly used on average "two curriculum materials and five supplemental materials". "Nearly one-half of teachers reported using a curriculum material that they created themselves", and "nearly all teachers reported modifying" their materials [S17] (H).
+- **Teachers mix and modify materials constantly.** RAND's survey covers K–12 English language arts, maths and science teachers (scope added in verification). Between 2019 and 2024, 40–50% of them used a new instructional material each year. Teachers regularly used on average "two curriculum materials and five supplemental materials". "Nearly one-half of teachers reported using a curriculum material that they created themselves", and "nearly all teachers reported modifying" their materials [S17] (H).
 - **Search and marketplaces are where they look.** In American Teacher Panel data (2018), more than 90% of teachers used Google, and more than 70% used Teachers Pay Teachers and Pinterest, to find lessons [S18] (H for the statement; older data).
 - **Teachers pay out of pocket.** The average was **$895** in 2024–25 (from $600 in 2015). The median school supply budget is $200, and 97% say it is not enough (n = 3,700) [S19] (H as survey results).
 - **AI is already part of worksheet-making.** In 2024–25, 60% of teachers used an AI tool for work. Among the tasks, 37% used AI at least monthly to prepare to teach, **33% to make worksheets or activities** and 28% to modify materials. Weekly users estimate they save 5.9 hours a week (n = 2,232, RAND panel, ±2.5 points) [S20] (H).
@@ -190,7 +196,7 @@ Computed: a version-23 code printed 3 cm wide, with its 4-module quiet zone on e
   - Crossword Labs has "over 1 million puzzles made" since 2011 [S24, S25] (vendor claim, M).
   - Its slug counters for classroom titles reached `vocabulary-22593` (measured) [S26] (M).
   - Discovery Education's Puzzlemaker offers ten free generators for "teachers, students and parents": word search, criss-cross, double puzzles, fallen phrases, math squares, mazes, letter tiles, cryptograms, number blocks and hidden message [S23] (H).
-- **Escape formats have a school market.** Breakout EDU sells "1,000+ games and activities", standards-aligned, with "Build custom games" and "Daily bell ringers". It costs **$99/year** for one classroom (one educator, 60 students) or **$1,499/year** per school [S29] (H).
+- **Escape formats have a school market.** Breakout EDU sells "1,000+ games and activities", standards-aligned, with "Build custom games" and "Daily bell ringers". Prices start at **$99/year** for one classroom (one educator, from 60 students) and at **$1,499/year** for a school [S29] (H; "starting at" added in verification).
 
 #### 4.2 Tools teachers use today and their pain points
 
@@ -201,14 +207,14 @@ Computed: a version-23 code printed 3 cm wide, with its 4-module quiet zone on e
 | Discovery Education Puzzlemaker | Ten generators, "using your own word lists", print | Print-first; no interactive play shown on the page (M: page read, not used) | [S23] (H/M) |
 | Teachers Pay Teachers | Ready-made, curriculum-themed | Pay per item ($1.25–$7.99 sampled); not editable to one class's list unless the seller offers it | [S28] (M) |
 | Live quiz platforms | Participants join with a PIN and need no account | Per-presenter licences; feature gates (e.g., typed answers not on the cheapest plan) | [S10] (H) |
-| Breakout EDU | Standards alignment, LMS integration, "FERPA & COPPA Compliant", no prep | $99–$1,499/year | [S29] (H) |
+| Breakout EDU | Standards alignment, LMS integration, "FERPA & COPPA Compliant", no prep | From $99/year (classroom) and from $1,499/year (school) | [S29] (H) |
 | Crossword Compiler (Windows) | Vocabulary crosswords and word searches "from your own words"; a teacher testimonial says "at least a couple of times a week" | Windows-only desktop software | [S42] (H) |
 
 #### 4.3 Classroom constraints (in addition to kids atlas §6–7 [S4])
 
 1. **No student logins.** Claude accounts are 18+ (kids atlas [S4]). Link-shared artifacts open signed out [S1], so students *can* play a public template, but nothing they do can be stored server-side for them [S1, S2].
 2. **School networks may block claude.ai for students.**
-   - LAUSD's filter blocks "categories of online content on student devices, including AI", and officials note sites "can be miscategorized or contain embedded content" [S21] (H).
+   - LAUSD's filter blocks "categories of online content on student devices, including AI", and officials note sites "can be miscategorized or contain embedded content" [S21] (H). The district also blocks AI features embedded in Google Workspace for students [S21] (added in verification).
    - GoGuardian's "Artificial Intelligence Tools" category is a single toggle [S22] (H).
    - Whether claude.ai artifact pages fall into these categories is untested. Assume they often do.
    - **Design for the teacher's machine first:** projector view, printables and verbal completion codes.
@@ -242,7 +248,7 @@ Computed: a version-23 code printed 3 cm wide, with its 4-module quiet zone on e
 | Personalised word-search cushion | £35.96 (was £39.95) | Names in a word search | [S30] (H) |
 | Custom photo jigsaw | $15.45–$64.39 on sale (from $20.60–$85.85); 1,014-piece 11-photo collage $64.39; collages up to 42 photos | Photos, names, text | [S31] (H) |
 | Photo puzzle (print shop) | 48 / 500 / 1,000 pieces | Photo | [S33] (H) |
-| Hand-cut wooden proposal puzzle | **$125–$525**, by piece count (50–500 offered) and image size (8"×10" up to 20"×30") | Photo, plus "dates and words", custom-shaped pieces | [S32] (H) |
+| Hand-cut wooden proposal puzzle | **$125–$1,125** by piece count (50–500 offered) and image size (8"×10" up to 20"×30"). The starred "most popular" options are 75–150 pieces at $160–$375, and the maker's average solve times for those piece counts run from 30–45 minutes (75 pieces) to 75–120 minutes (150 pieces) (corrected in verification: the report first gave $125–$525, which is the small-image column only up to 300 pieces) | Photo, plus "dates and words", custom-shaped pieces | [S32] (H) |
 | Free online photo jigsaw | $0, ad-supported; "turns any photo into a playable jigsaw in under a minute … no signup, sharable with a link"; 9–50 pieces | Photo | [S35] (H) |
 | Printable party escape kit | $29 + printing; "Over 82,496 kits sold"; kids' birthday and 16th-birthday uses | Editable kit option | [S12] (vendor claims, M) |
 
@@ -280,7 +286,7 @@ Computed: a version-23 code printed 3 cm wide, with its 4-module quiet zone on e
 | Photo puzzle (jigsaw, slide, reveal) | Not shareable. A photo can't fit in a link, and Free can't share copies [S1]. Local-only play (the recipient picks a file) is not a gift | R2 copy with the photo as one of the artifact's own files, or an `assets` upload. Outsiders "may be refused an asset" (probe) [S2]. An uploaded file "still being checked or [that] didn't pass the check" blocks "Anyone with the link" [S1] |
 | Printed card with QR code | QR of a long gift link is dense (v20–23) [S48]; print it at least 4–5 cm (editorial) | QR of the copy's short link |
 
-QR generation in the page: `qrcode-generator` 2.0.4 is MIT and served by cdnjs. Its notice says "The word 'QR Code' is registered trademark of DENSO WAVE INCORPORATED" [S47] (H). Keep that notice in the credits panel.
+QR generation in the page: `qrcode-generator` 2.0.4 is MIT and served by cdnjs. Its notice says "The word 'QR Code' is registered trademark of DENSO WAVE INCORPORATED" [S47] (H). Keep that notice in the credits panel. Prefer inlining (vendoring) it over a cdnjs `<script>` tag in templates meant to be shared by link: the Help Center says "artifacts that connect to other websites" can't use "Anyone with the link", and whether a CDN script counts is untested [S1, S3] (added in verification).
 
 ### 6. Events: weddings, showers, parties
 
@@ -338,12 +344,12 @@ QR generation in the page: `qrcode-generator` 2.0.4 is MIT and served by cdnjs. 
 |---|---|---|---|
 | No ads, reliable printing, bigger lists | Teacher's Corner premium tier [S27] | Ad-free by construction; PNG/PDF via `downloads` in copies | Yes; pdf may be disabled [S2] |
 | Hidden or private puzzles, protected answer key | Crossword Labs membership $9.95 [S25] | Private copies; "spoiler protection" hashing | Partly: HTML is readable by every viewer [S2] |
-| Custom branding | Kahoot Pro Max $55/mo annual [S10] | `brand` block in `content.json` | Yes |
+| Custom branding | Kahoot logo from Pro Start $12/mo; full branding with custom fonts on Pro Max $55/mo (both billed annually) [S10] (corrected in verification) | `brand` block in `content.json` | Yes |
 | Commercial use, lead generation | PuzzleMe $99/mo [S37] | — | **No** (public visitors can't write data [S1]) |
 | Participant scale | Kahoot 50 → 5,000; quiz tiers to 250 [S9, S10] | T0/T1 unlimited (no server); T2 `room` ~256 peers per room [S5] | Mostly |
 | Vendor-made custom content | Custom escape rooms, from $850 standard [S11] | Claude in the copy drafts content; validators check it | Yes, with a quality risk |
 | Standards alignment, LMS, privacy compliance | Breakout EDU $99–$1,499/yr [S29] | Standard *codes* as tags; collect-nothing privacy (kids atlas [S4]) | Partly (no LMS) |
-| Physical keepsake | £22.50–£45 prints, $15–$525 jigsaws [S30–S32] | PNG/PDF keepsake | No physical product |
+| Physical keepsake | £22.50–£45 prints, $15–$1,125 jigsaws [S30–S32] (range corrected in verification) | PNG/PDF keepsake | No physical product |
 | Editable kits | LPS editable escape kit [S12] | Every template is editable by asking Claude | Yes, our core advantage |
 
 ### 10. The customization contract
@@ -368,11 +374,12 @@ Every template exposes **one** content block, either a `content.json` file in mu
 
 Validation the page must run (the first three are implemented and tested in the companion file [S48]):
 
-1. **`checkWordPack(text, opts)`** parses "ANSWER⇥clue", "ANSWER - clue", "ANSWER: clue" or "ANSWER clue". It normalises to A–Z (accents stripped) and reports:
+1. **`checkWordPack(text, opts)`** parses "ANSWER⇥clue", "ANSWER - clue", "ANSWER: clue" (also without the space, "SUN:a star") or "ANSWER clue". It normalises to A–Z (accents stripped) and reports:
    - errors: duplicates, too short or too long for the grid, missing clues, blocklisted entries, list too short or too long;
-   - warnings: a clue that contains its answer, a short answer hidden inside a longer one (a word-search ambiguity), very long clues.
+   - warnings: a clue that gives away its answer (as a whole word, a simple inflection such as "cats", or a run of words such as "ice cream" for ICECREAM), a short answer hidden inside a longer one, an answer that appears backwards in another (both are word-search ambiguities), very long clues.
+   - (Corrected in verification: the first version matched the answer anywhere in the space-stripped clue, so it falsely warned on "ART" in "a starting point" and "TEN" in "written". It also read "SUN:a star" as the answer "SUNA" and missed backwards overlaps such as RAT/TAR. All three are fixed and covered by regression tests in the companion file.)
 2. **`encodeGift` / `decodeGift`** handle the hash link of §2.3, with a checksum and a fallback when `CompressionStream` is unavailable.
-3. **`sanitizeGift`** handles visitor-made content: caps, no control characters, URLs replaced.
+3. **`sanitizeGift`** handles visitor-made content: caps, no control characters, URLs replaced. (Verification added stripping of zero-width and bidi-override characters, and replacement of bare domains such as `evil.com/x`. The URL filter is a heuristic and still misses unusual top-level domains.)
 4. Per-generator checks (not in the companion file): the grid fits; a crossword fill exists; the answer is unique (from the algorithm reports); Flesch–Kincaid grade for kids (kids atlas §5 [S4]).
 
 Remix prompts to put in the page's "Make it yours" panel and in `claude:search`:
@@ -488,7 +495,7 @@ Customization surface per concept (what each **must** expose):
 - [S7] Microsoft 365 Blog, "Build connections with Games for Work, a new Microsoft Teams app" (2022-11-16; update 2024-05-24) — https://www.microsoft.com/en-us/microsoft-365/blog/2022/11/16/build-connections-with-games-for-work-a-new-microsoft-teams-app/ — four games, 2–250 players, Enterprise/Education only, Work Trend Index 40% statistic, pilot no longer available — read: full (via WebFetch)
 - [S8] Slack Marketplace, "Water Cooler Trivia" — https://slack.com/marketplace/AQ2T399BN-water-cooler-trivia — weekly 10 free-response questions, funniest answers, leaderboards, ~$1 per participant per month, 4-week trial, data retention — read: full (curl)
 - [S9] Water Cooler Trivia, Pricing — https://www.watercoolertrivia.com/pricing — tier prices $10–$250/month, annual 25% off, 50% off for schools/non-profits, participant definition — read: full
-- [S10] Kahoot!, "Kahoot! 360 plans and pricing" — https://kahoot.com/pricing/ — Pro Start–Ultra prices, participant caps, custom branding on Pro Max, participants need no account, per-presenter licences — read: full
+- [S10] Kahoot!, "Kahoot! 360 plans and pricing" — https://kahoot.com/pricing/ — Pro Start–Ultra prices, participant caps, branding by plan (feature matrix: "Add your logo" on all five Pro plans, "Custom theming" from Pro Plus, "Immersive branding" from Pro Max; Pro Max plan card: "Custom branding, present with your own logo and colors"), typed answers not on Pro Start, participants need no account, per-presenter licences — read: full (re-read in verification, 2026-12-10)
 - [S11] Wildly Different, Virtual Escape Room page — https://www.wildlydifferent.com/virtual-escape-room — app on own devices plus video call, 60-minute game, per-player versions, custom rooms with org content and branding, "starting at $850" — read: full
 - [S12] Lock Paper Scissors, home page — https://lockpaperscissors.co/ — "Over 82,496 kits sold", $29 + printing, ~$8 per team of 4, 1 copy per 4 players, 200-person conference, editable kits, customer uses — read: full
 - [S13] Puzzle Break Seattle (powered by PanIQ), home page — https://puzzlebreak.us/ — per-person prices $61.95/$50.95/$40.95 by group size — read: full
@@ -499,7 +506,7 @@ Customization surface per concept (what each **must** expose):
 - [S18] Education Next, "EdStat: … More than 90 Percent of Teachers Reported Using Google to Find Lessons" (2018) — https://www.educationnext.org/edstat-according-american-teacher-panel-data-90-percent-teachers-reported-using-google-find-lessons/ — >90% Google, >70% TpT and Pinterest — read: full
 - [S19] AdoptAClassroom.org, "2025 Teacher Spending Survey" — https://www.adoptaclassroom.org/2025/06/09/2025-teacher-survey-spending-stats-classroom-needs/ — $895 average, $200 median budget, 97% insufficient, 3,700 respondents — read: full
 - [S20] Gallup, "Three in 10 Teachers Use AI Weekly, Saving Six Weeks a Year" (2025) — https://news.gallup.com/poll/691967/three-teachers-weekly-saving-six-weeks-year.aspx — 60% used AI; 33% monthly for worksheets/activities; 5.9 h/week; n = 2,232 — read: full
-- [S21] GovTech (TNS), "LAUSD Temporarily Bans Generative AI on School-Issued Devices" (Sept 4, 2026) — https://govtech.com/education/k-12/lausd-temporarily-bans-generative-ai-on-school-issued-devices — block across grades via Lightspeed category filtering; NYC ban on student-facing AI; teachers keep access — read: full
+- [S21] GovTech (TNS), "LAUSD Temporarily Bans Generative AI on School-Issued Devices" (Sept 4, 2026) — https://govtech.com/education/k-12/lausd-temporarily-bans-generative-ai-on-school-issued-devices — block across grades via firewall and Lightspeed category filtering, in effect since the start of the school year and described as temporary; also blocks AI features in Google Workspace; NYC ban on student-facing AI; teachers keep access — read: full
 - [S22] GoGuardian, "New AI Filtering Category" (Aug 2, 2023) — https://www.goguardian.com/product-update/new-ai-filtering-category — "Artificial Intelligence Tools" category toggle — read: full
 - [S23] Discovery Education, Puzzlemaker — https://puzzlemaker.discoveryeducation.com/ — ten generator types, "using your own word lists", free, for teachers, students and parents — read: full
 - [S24] Crossword Labs, home page — https://crosswordlabs.com/ — "Over one million crossword puzzles made", no ads/watermarks/registration, share URL, embed, exports, passcode answer key, public/hidden/private — read: full
@@ -510,7 +517,7 @@ Customization surface per concept (what each **must** expose):
 - [S29] Breakout EDU, Pricing — https://www.breakoutedu.com/pricing — $99/yr single classroom, $1,499/yr school, 1,000+ games, standards-aligned, FERPA & COPPA claim, LMS integrations, custom games — read: full
 - [S30] notonthehighstreet.com, search "personalised crossword" (snapshot) — https://www.notonthehighstreet.com/search?term=personalised+crossword — crossword prints £22.50–£45, teacher print £27.50, word-search cushion £35.96 — read: full
 - [S31] Zazzle, Puzzles category (snapshot) — https://www.zazzle.com/c/puzzles — custom photo jigsaw sale prices $15.45–$64.39 — read: full
-- [S32] MGC Puzzles, "Wedding Proposal Pricing" — https://mgcpuzzles.com/mgcpuzzles/occasions/wedding_proposal_pricing.htm — $125–$525 by pieces and size; most want to solve "in about 1 hour" — read: full
+- [S32] MGC Puzzles, "Wedding Proposal Pricing" — https://mgcpuzzles.com/mgcpuzzles/occasions/wedding_proposal_pricing.htm — $125–$1,125 by pieces (50–500) and three image-size ranges; "most popular" 75–150 pieces at $160–$375; average solve times by piece count; most want to solve "in about 1 hour" — read: full (price range corrected in verification)
 - [S33] Vistaprint, Custom puzzles — https://www.vistaprint.com/photo-gifts/puzzles — 48/500/1,000 pieces; box reveals the design; propose, wedding-party ask, pregnancy announcement — read: full
 - [S34] Etsy, "2019 Valentine's Day Trends" (PDF) — https://extfiles.etsy.com/MarketplaceInsights/2019ValentineTrends.pdf — "personalized" among the most effective converting search terms (Jan 1–mid-Feb 2018); rising searches; "interactive scratch-off messages and puzzle pieces" — read: full
 - [S35] PuzzleSnap (formerly I'm a Puzzle), home page — https://im-a-puzzle.com/ — free photo-to-jigsaw "in under a minute", no signup, share by link, 9–50 pieces, ad-supported — read: full
@@ -526,10 +533,51 @@ Customization surface per concept (what each **must** expose):
 - [S45] Raw LICENSE files: robx/pzprjs `LICENSE.txt` (MIT, © Kobayashi 2011, 2014) and swaroopg92/penpa-edit `LICENSE` (MIT) — https://raw.githubusercontent.com/robx/pzprjs/master/LICENSE.txt ; https://raw.githubusercontent.com/swaroopg92/penpa-edit/master/LICENSE — read: full
 - [S46] MDN, "CompressionStream() constructor" — https://developer.mozilla.org/en-US/docs/Web/API/CompressionStream/CompressionStream — Baseline widely available since May 2023; "deflate-raw" format — read: full
 - [S47] qrcode-generator: cdnjs API (2.0.4, MIT), raw LICENSE and README — https://api.cdnjs.com/libraries/qrcode-generator ; https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE — MIT; "QR Code" trademark notice (DENSO WAVE) — read: full
-- [S48] @puzzle measurement, companion code `use-cases-workplace-education-gifts.code.js` and a QR sizing script (Node v22.23.5, 2026-12-10) — /home/user/puzzle/research/product/use-cases-workplace-education-gifts.code.js — base32 round-trips (0–199 bytes), gift route sizes 295/738 characters, QR versions 12/15 and 20/23 (L/M), seed route v5, corruption and sanitization tests, wordpack tests — read: full (own data)
+- [S48] @puzzle measurement, companion code `use-cases-workplace-education-gifts.code.js` and a QR sizing script (Node v22.23.5, 2026-12-10) — /home/user/puzzle/research/product/use-cases-workplace-education-gifts.code.js — base32 round-trips (0–199 bytes), gift route sizes 295/738 characters, QR versions 12/15 and 20/23 (L/M), seed route v5, corruption and sanitization tests, wordpack tests — read: full (own data). Verification re-ran the self-test (pass), replicated the size ratio with an independent 734-byte wedding payload (791-character route), checked QR versions against the ISO/IEC 18004 byte-mode capacity table, and fixed three `checkWordPack`/`parseLine` bugs and two `sanitizeGift` gaps with regression tests
 - [S49] @puzzle internal, `research/atlas/logic-math.md` — /home/user/puzzle/research/atlas/logic-math.md — puzz.link 245 genres; Logic Masters Deutschland 38,104 user puzzles — read: relevant sections
 - [S50] @puzzle internal, `research/legal/ip-trademarks-licensing.md` and `research/algorithms/word-puzzles.md` — /home/user/puzzle/research/legal/ip-trademarks-licensing.md — permissive-only code rule; Spread the Word(list) "Avoid" inside artifacts; GPL implications — read: relevant sections
 - [S51] @puzzle internal, `research/product/content-strategy-calendar.md` — /home/user/puzzle/research/product/content-strategy-calendar.md — NYT constructor pay $500/$750 daily (M, secondary press) — read: relevant section
 - [S52] Printful and Printify blog posts on Etsy statistics (search results) — https://printful.com/blog/etsy-statistics ; https://printify.com/blog/etsy-personalization — "around 33%" of Etsy sales personalised (not traced to Etsy) — read: snippet
 - [S53] Search-result summaries of BizBash, CourseHorse and TeamBuilding.com virtual escape room listings — https://www.bizbash.com/production-strategy/programming-entertainment/article/21248143/8-virtual-escape-rooms-for-your-next-teambuilding-session ; https://coursehorse.com/groups/events/remote-team-building-games — $15–$69 per person, $399 for up to 15 — read: snippet (BizBash redirected to an index page; TeamBuilding.com returned 403)
+- [S54] Claude Help Center, "Use Explore to find and make your own artifacts" (read 2026-12-10, added in verification) — https://support.claude.com/en/articles/18944521-use-explore-to-find-and-make-your-own-artifacts — "Anyone with a Claude account, on any plan, can make their own version"; Everyone collection is "a small collection that Anthropic picked"; on Everyone visitors can't ask Claude, download files, save changes or comment; signed-out visitors can't see saved information; a copy "starts with no tasks"; "Some uploaded files may not be copied"; Explore not available in Claude Mobile — read: full
+- [S55] Verification re-reads, 2026-12-10 (curl through the session proxy, full pages): Gallup hybrid-work indicator [S6], Microsoft Games for Work post [S7], Water Cooler Trivia pricing and Slack listing [S8, S9], Kahoot pricing [S10], Wildly Different [S11], Lock Paper Scissors [S12], Puzzle Break Seattle [S13], RAND RR-A134-30 summary [S17], AdoptAClassroom [S19], Gallup teacher-AI article [S20], GovTech [S21], GoGuardian [S22], Puzzlemaker [S23], Crossword Labs home and about [S24, S25] plus `/view/` slug probes [S26], Teacher's Corner [S27], TpT search [S28], Breakout EDU [S29], notonthehighstreet [S30], Zazzle [S31], MGC [S32], Vistaprint [S33], PuzzleSnap [S35], Amuse Labs pricing [S37], Crosshare [S40], CrossFire [S41], Spread the Word(list) [S44], MDN CompressionStream [S46]; nytimes.com returned 403 — read: full
 
+
+## Gaps
+
+Found in verification (2026-12-10). None of these overturns the ranking, but each is part of the brief and is thin here:
+
+1. **Maths puzzles for teachers.** The brief names "vocabulary/maths puzzles". Maths evidence is limited to Puzzlemaker's "Math Squares" and "Number Blocks" [S23], Breakout EDU [S29] and maths kits on the Lock Paper Scissors menu [S12]. No usage data for maths-worksheet or maths-puzzle generators was gathered, and no maths-specific template concept is ranked (Escape Kit and Projector Quiz Show can carry maths locks and questions).
+2. **Birthday treasure hunts.** Demand rests on printable escape-kit customer quotes [S12]. The only other price seen was an £11.99 (was £15.99) Easter-egg-hunt set of scratch-off clue cards with optional personalisation on notonthehighstreet (seen in the [S30] search results, not analysed). Concept 9's D = 3 is therefore generous.
+3. **Onboarding and training games.** No vendor, price or survey specific to onboarding games was read. Evidence is indirect: Kahoot's "Bite-size training, courses, certificates" on Pro Plus [S10], Wildly Different's custom rooms with "learning objectives" [S11] and Microsoft's in-house puzzle events [S14].
+4. **Teams-specific weekly puzzles.** Slack is covered [S8], but no Microsoft Teams app-store listing for a weekly quiz was read. The Teams evidence is the retired Games for Work pilot [S7].
+5. **Brand-marketing demand data.** The only numbers are PuzzleMe's prices [S37, S38] and a 2006 report quoted on Wikipedia [S39]. There is no current advergame market data.
+
+## Verification log
+
+Adversarial check, 2026-12-10. Every primary page below was re-fetched in full with `curl` and read as text, with tables parsed from the HTML where cell positions mattered. Code was run with Node v22.23.5.
+
+| # | Claim (as first written) | Verdict | Evidence and sources |
+|---|---|---|---|
+| 1 | Help Center share matrix ticks "Share with anyone who has the link" for Pro, Max, Ultra, Team and Enterprise but not Free. Email invitations (beta) are not on Free. "Make your own" works on any plan | **Confirmed** | Table cells parsed from the HTML: Free cell empty for both rows. "Invite people by email: Available in beta on Pro, Max, Ultra, Team, and Enterprise plans." Explore article: "Anyone with a Claude account, on any plan, can make their own version" [S1, S54] |
+| 2 | Outsiders on "Anyone with the link" read saved information only when signed in and can't change it. Signed-out visitors can't see it. Uploaded files still being checked or failed block link sharing | **Confirmed** | Verbatim in [S1] ("People who only have the link see less", "Artifacts that can't be shared outside your organization"). [S1] also bars "artifacts that connect to other websites" from link sharing; a note about vendoring the QR library was added to §5.4 |
+| 3 | Water Cooler Trivia: $10 / $25 / $50 / $100 / $250 tiers; annual 25% off; 50% off for schools and non-profits; Slack listing says ~$1 per participant per month, one weekly contest of 10 free-response questions | **Confirmed** | Pricing page table (annual $90–$2,250) and Slack listing text [S8, S9] |
+| 4 | Kahoot! 360: custom branding (logo and colours) first appears on Pro Max at $55/month billed annually ($660/yr; list $79), up to 2,000 participants; PIN participants need no account or licence | **Corrected** | Prices, the 2,000 cap and the no-account rule are right. But the feature matrix ticks "Add your logo" on all five Pro plans (checkmark SVG in every `data-plan-index` 0–4 cell), "Custom theming" (custom colours) from Pro Plus, and "Immersive branding" (custom fonts) from Pro Max. The summary row reads "Logo & colors" for Start, Standard and Plus and "Custom" for Max and Ultra. Fixed in TL;DR 5, §3.2, §9 and [S10] |
+| 5 | Wildly Different "starting at $850"; Lock Paper Scissors "$29 + printing" (~$8 per team of 4), "Over 82,496 kits sold"; Puzzle Break Seattle $61.95 / $50.95 / $40.95 for 2 / 3–4 / 5+ | **Confirmed** | Verbatim on all three pages; Puzzle Break prices include $2 / $1 / $1 fees [S11, S12, S13] |
+| 6 | Gallup–Walton 2025, n = 2,232, March 18–April 11, 2025: 60% used AI; 33% monthly for worksheets or activities; weekly users save 5.9 h/week | **Confirmed** | Verbatim, including ±2.5 points and RAND American Teacher Panel recruitment [S20] |
+| 7 | GovTech/TNS, Sept 4, 2026: LAUSD blocks generative AI on district-issued student devices at all grade levels via firewall and Lightspeed; teachers keep access; shortly after NYC's ban | **Confirmed, wording corrected** | All facts are in [S21]. The block "took effect this school year, but was little publicized until this week", is called temporary, and also covers AI features in Google Workspace. TL;DR 3 said "In September 2026 LAUSD blocked…", which is now fixed |
+| 8 | Crossword Labs "over one million" puzzles; no registration; no grading workflow (screenshot or photo); $9.95 membership; slugs wedding-11335, christmas-24751, vocabulary-22593 | **Confirmed** | Home and about pages verbatim [S24, S25]. All three slugs returned HTTP 200, and the next numbers probed (+1, +9 and higher) returned 404 [S26]. That the suffix counts puzzles with the same title remains an inference (M) |
+| 9 | Breakout EDU $99/year single classroom (1 educator, 60 students); from $1,499/year per school; 1,000+ games; FERPA/COPPA | **Confirmed, nuance added** | Both prices are "Starting at", and the classroom plan is "Access starting at 60 Students". Wording fixed in §4.1 and §4.2 [S29] |
+| 10 | notonthehighstreet crossword prints £22.50–£45; MGC proposal puzzles $125–$525, "about 1 hour"; Zazzle photo jigsaws $15.45–$64.39 on sale | **Partly corrected** | NOTHS confirmed; all five crossword prints are from one seller [S30]. Zazzle confirmed: 60 listings, sale $15.45–$64.39, originals $20.60–$85.85 [S31]. **MGC corrected**: the price table runs $125–$1,125 across three image-size columns, and $525 is only the small-size 300-piece price. "About 1 hour" is verbatim [S32] |
+| 11 | Node 22: 12-entry wedding crossword (691 bytes) → 738-character route, ~810-character URL, QR v20 (L) / v23 (M); seed route v5; CompressionStream Baseline since May 2023 | **Confirmed; minor table fix** | Self-test passes. An independent 734-byte payload gave a 791-character route (same ~1.07 ratio). The byte-mode capacity table gives 810 → v20 (L, 858) / v23 (M, 857) and 367 → v12 / v15. The 83-character seed URL is v5 at **both** L and M, and the table's L cell was blank (fixed). MDN: "available across browsers since May 2023" [S46, S48] |
+| 12 | PuzzleMe free tier "Personal Use Only"; commercial use and lead generation from $99/month ($90 annual); Enterprise from $500/month; Spread the Word(list) CC BY-NC-SA 4.0, 302,841 answers; CrossFire $50 with lifetime updates | **Confirmed** | Verbatim [S37, S44, S41]. PuzzleMe's free tier also caps monthly game loads at 1,000 (not used in the report) |
+| 13 | Gallup: Aug 2026, 54% hybrid, 25% remote, 21% on-site; Nov 2025 preferences 61 / 33 / 6 | **Confirmed** | Verbatim [S6] |
+| 14 | Microsoft Games for Work: 2–250 players, Enterprise and Education only, 40% Work Trend Index statistic; "no longer available" note dated May 24, 2024 | **Confirmed** | Verbatim [S7] |
+| 15 | AdoptAClassroom: $895 average out of pocket, $200 median budget, 97% insufficient, n = 3,700 | **Confirmed** | Verbatim. Respondents include public, private and charter teachers, so this is not a public-school-only sample [S19] |
+| 16 | RAND: 40–50% new material yearly; 2 curriculum + 5 supplemental; nearly half self-created; nearly all modify | **Confirmed, scope added** | Verbatim. Scope is K–12 ELA, maths and science teachers, now stated in §4.1 [S17] |
+| 17 | Crosshare: over 400,000 solves last month (+23% YoY); donations down ~10% | **Confirmed** | Verbatim banner [S40] |
+| 18 | Teacher's Corner: 10 lines with an ad blocker, 30 with ads, 50 premium; print and ad-blocker FAQ | **Confirmed** | Verbatim [S27] |
+| 19 | Vistaprint: the box reveals the complete design; deliver to yourself first if proposing, asking the wedding party or announcing a pregnancy | **Confirmed** | Verbatim FAQ [S33] |
+| 20 | TpT "100,000+ results", first-page prices $1.25–$7.99; PuzzleSnap free, no signup, link sharing, 9–50 pieces | **Confirmed** | [S28, S35] |
+| 21 | Companion code is correct | **Corrected** | (a) The "clue contains the answer" check stripped spaces, so it falsely flagged ART in "a starting point" and TEN in "written". (b) `parseLine` read "SUN:a star" as the answer SUNA. (c) Backwards overlaps (RAT/TAR, PAN in SNAP) went unflagged although backwards words are an offered difficulty. (d) `sanitizeGift` kept bidi-override and zero-width characters and missed bare domains. All are fixed with regression tests, and `node … --test` passes [S48] |
+| 22 | NYT pays $500–$750 per daily crossword [S51] | **Unverifiable here** | nytimes.com returned HTTP 403. It stays M, from a secondary source |
