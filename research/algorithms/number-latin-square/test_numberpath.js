@@ -17,3 +17,18 @@ for (const [w, h, mode, runs] of [[5, 5, 'orth', 20], [6, 6, 'orth', 20], [7, 7,
   t.sort((a, b) => a - b); clueCounts.sort((a, b) => a - b);
   console.log(`${w}x${h} ${mode}: median ${t[runs >> 1].toFixed(1)}ms max ${t[runs - 1].toFixed(1)}ms | clues median ${clueCounts[runs >> 1]} of ${w * h}`);
 }
+
+// Sampling check (added in verification): on a 3x3 grid all 20 undirected Hamiltonian paths
+// (Oberdorf et al. 2006, Fig. 3) should come out about equally often. The uncorrected backbite
+// move over-samples paths whose ends sit in the interior roughly 2:1.
+{
+  const g = P.makeGrid(3, 3, 'orth'), rng = makeRng('np-uniform'), counts = new Map(), T = 20000;
+  for (let t = 0; t < T; t++) {
+    const p = P.randomHamiltonianPath(g, rng, 60), a = p.join(','), b = p.slice().reverse().join(',');
+    const key = a < b ? a : b; counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const v = [...counts.values()];
+  assert.strictEqual(counts.size, 20, 'all 20 paths reachable');
+  assert(Math.max(...v) / Math.min(...v) < 1.25, `path sampling not uniform: ${Math.min(...v)}..${Math.max(...v)}`);
+  console.log(`3x3 backbite sampling: 20 paths, counts ${Math.min(...v)}..${Math.max(...v)} (expected ${T / 20} each)`);
+}

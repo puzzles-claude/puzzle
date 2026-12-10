@@ -14,16 +14,16 @@ Measurement labels: **[M1]** input tests (mouse, CDP touch, keyboard), **[M2]** 
 ## TL;DR
 
 1. **Split every template into a pure core plus thin I/O layers**, following Simon Tatham's split: *params* (CONFIG), *description* (givens), *state* (undoable), *ui* (cursor, mode, counters; not undoable) and *drawstate* (renderer cache) [S1] H. Every move is a small serialisable action applied by one pure `apply(state, action)`, so undo, saves, replays, hints and Worker solvers share one code path [S1][S27][S29] H.
-2. **Undo is a stack of immutable states; the save is an action log.** A 50×50 copy-on-write took 0.6 to 2.4 µs. 1,000 snapshots took 20.1 MB as plain arrays but 2.5 to 2.7 MB as strings or `Uint8Array`s [M6] H. Group a drag into one step, make Restart undoable [S42] H, and keep mistake and hint counters outside undo [S1] H.
+2. **Undo is a stack of immutable states; the save is an action log.** A 50×50 copy-on-write took 0.6 to 2.4 µs. 1,000 snapshots took 20.1 MB as plain arrays in node but 2.5 to 2.7 MB as strings or `Uint8Array`s [M6] H. In Chrome 158, which compresses V8 pointers, the plain arrays took 10.1 MB [V7][S51] H (corrected in verification). Group a drag into one step, make Restart undoable [S42] H, and keep mistake and hint counters outside undo [S1] H. The undo limit must not trim the saved move log: the original `createHistory` did, and the bug is fixed in `code.js` (corrected in verification).
 3. **Persist the puzzle description, not only the seed.** Tatham's seeds are "not guaranteed to produce the same result" across versions [S2] H. Put a generator version in the seed string. Save `{app, v, gen, savedAt, data}`, migrate step by step, refuse newer versions, and back up unreadable saves [S28] H.
 4. **Default PRNG: `sfc32` seeded by `xmur3(string)`.** It passes PractRand and BigCrush; `mulberry32` skips about a third of 32-bit outputs [S3] H. Never shuffle with `sort(() => rng() - 0.5)`, and keep generators off `Math.sin`/`exp`/`pow`: both are implementation-defined [S46] H.
 5. **Count daily-puzzle days with `Date.UTC(y, m, d)`.** `floor((localMidnight − epoch) / 86400000)` gave 8 and 9 March 2026 the same day number in New York and skipped one in November [M6] H.
 6. **Pick the renderer by board size and per-frame churn.** Updating all cells of 50×50 at 6× CPU throttling cost 19.6 ms (DOM), 31.1 ms (SVG) and 3.1 ms (Canvas 2D) [M4] M. Use DOM up to about 15×15, SVG for lines, loops and hexes up to about 30×30, Canvas beyond, and WebGL only for 3D or shaders.
-7. **Phones force a size decision.** A 360 px phone leaves a 328 px board: 44 px cells (WCAG 2.5.5) fit up to 7×7, 24 px cells (2.5.8) up to 13×13 [S49] H [M5]. Larger boards need zoom, a magnifier or a cursor mode.
+7. **Phones force a size decision.** A 360 px phone leaves a 328 px board: 44 px cells (WCAG 2.5.5) fit up to 7×7, 24 px cells (2.5.8) up to 13×13 [S49][S52] H [M5]. Larger boards need zoom, a magnifier or a cursor mode.
 8. **One Pointer Events listener on the board plus math hit-testing.** Touch is implicitly captured by the first element touched [S5] H. Per-cell `pointerenter` painted **1 of 10** cells under touch, 10 of 10 with a mouse [M1] H. Use `setPointerCapture`, `getCoalescedEvents()` (Safari 18.2+ [S26] H) and Bresenham gap-filling.
 9. **`touch-action: none` on the board.** Without it a touch drag fired `pointercancel` and scrolled the page 254 px [M1][S6] H. Touch listeners on window, document or body default to passive and cannot `preventDefault()` [S7] H.
 10. **Unlock audio on `pointerup`, `keydown` or `click`, never touch `pointerdown`.** The HTML spec grants touch activation only at `pointerup`/`touchend` [S16] H, and the test agreed [M3] H. An `AudioContext` made at load stayed `suspended` until `resume()` ran in a tap [M2] H.
-11. **Storage can throw, be partitioned or vanish.** In a sandbox without `allow-same-origin`, `localStorage` and `indexedDB` threw `SecurityError` [M2] H. Chrome 115+ partitions third-party storage [S20] H. Safari gives cross-origin frames 10% of the main frame's quota [S18] H and ITP can wipe storage after 7 days [S19] H. Use a never-throwing store with an in-memory fallback.
+11. **Storage can throw, be partitioned or vanish.** In a sandbox without `allow-same-origin`, `localStorage` and `indexedDB` threw `SecurityError` [M2] H. Chrome 115+ partitions third-party storage [S20] H. Safari 17+ gives cross-origin frames 10% of the main frame's quota [S18] H. Since Safari 13.1, ITP deletes a site's script-writable storage after seven days of Safari use without interaction on that site [S19] H. How that rule applies to a partitioned cross-site artifact frame is not documented (M). Use a never-throwing store with an in-memory fallback.
 12. **Blocked modals fail silently.** In the sandbox `alert()` returned `undefined`, `confirm()` `false` and `prompt()` `null`, each in 0 ms; `<dialog>.showModal()` worked [M2][S21] H. Build confirmations as `<dialog>`.
 13. **Render on events, not in a perpetual loop.** Coalesce changes into one `requestAnimationFrame`, apply state at once and let visuals interpolate [S1][S35] H. Budgets: input response under 100 ms, about 10 ms of work per animation frame, tasks under 50 ms [S36][S37] H.
 14. **Generators and solvers run in a `blob:` Worker** (allowed by the platform [S48] H; inherits the page CSP [S11] H) with a timeout and cancel. Worker output matched the main thread, a runaway was killed at 301 ms, and the sliced fallback made no long tasks [M1] H.
@@ -84,20 +84,20 @@ Two classic designs exist:
 
 **For artifact puzzles the snapshot stack wins on simplicity.** Copy-on-write of a 2,500-cell board, and the memory held by 1,000 such snapshots, measured in node with `--expose-gc` [M6] H:
 
-| Cell representation | copy-on-write per move (3 runs of 10,000) | 1,000 snapshots, 50×50 | 1,000 snapshots, 15×15 | JSON-ready |
+| Cell representation | copy-on-write per move (3 runs of 10,000) | 1,000 snapshots, 50×50 (node 22) | 1,000 snapshots, 15×15 (node 22) | JSON-ready |
 |---|---|---|---|---|
 | plain `Array` of small ints | 1.6–2.4 µs | 20.1 MB | 1.9 MB | yes |
 | `Uint8Array` | 0.7–1.2 µs | 2.7 MB | 0.4 MB | no (convert in save) |
 | string, 1 char per cell (`encodeCells`) | 0.6–1.0 µs | 2.5 MB | 0.3 MB | yes |
 
-Plain arrays are fine up to about 15×15, where 1,000 snapshots take under 2 MB. For bigger boards, use strings (immutable, JSON-friendly, one byte per cell in V8) or typed arrays. `JSON.stringify` of a 2,500-cell array took 0.02 ms [M6]. PuzzleScript compresses older snapshots into `Int32Array` diffs (`consolidateDiff`) [S42] H; that only pays off for very long sessions on very large boards.
+Node 22 is built without V8 pointer compression (`process.config.variables.v8_enable_pointer_compression` is `0`), so it stores each small int in 8 bytes. Chrome compresses tagged values to 32 bits on 64-bit platforms [S51] H. The same test in Chrome 158 measured 10.05 MB for plain arrays at 50×50 (0.93 MB at 15×15), 2.62 MB for `Uint8Array` and 2.53 MB for strings [V7] H (corrected in verification: the node figures overstate browser memory for plain arrays by about 2×). Plain arrays are fine up to about 15×15, where 1,000 snapshots take under 2 MB. For bigger boards, use strings (immutable, JSON-friendly, one byte per cell in V8) or typed arrays. `JSON.stringify` of a 2,500-cell array took 0.02 ms [M6]. PuzzleScript compresses older snapshots into `Int32Array` diffs (`consolidateDiff`) [S42] H; that only pays off for very long sessions on very large boards.
 
 Patterns that matter in play (all in `createHistory`, tested in [M6]):
 
 - **No-op detection by identity.** If `apply` returns the same object, nothing is recorded, so tapping a cell that is already filled creates no undo step.
 - **Strokes.** `beginStroke()` on pointerdown, `dispatch()` for every painted cell, `endStroke()` on pointerup: one undo step. `cancelStroke()` on `pointercancel` rolls the whole stroke back.
 - **Restart is a normal, undoable action**, as in PuzzleScript's `DoRestart`, which calls `addUndoState(backupLevel())` first [S42] H.
-- **A history limit** (default 1,000) bounds memory. The undo count is capped, not the move count.
+- **A history limit** (default 1,000) bounds memory. The undo count is capped, not the move count. Actions that fall off the bottom of the undo stack move into a `trimmed` list that `log()` prepends, so the save still replays from the puzzle start. (Corrected in verification: the original `push()` discarded them, so a save after more than `limit` moves replayed only the last `limit` moves. In a 30-move test with `limit: 10` it restored 10 painted cells instead of 30 [V8]. The fix and a regression test are now in `code.js`.)
 - **Replay for loading.** The save stores `moves` (actions up to `present`) and `redo` (the redo tail). Load replays them through `apply`. An invalid move stops the replay but keeps the valid prefix, which is Tatham's corrupt-save stance [S1].
 
 ```js
@@ -106,7 +106,7 @@ dispatch(action) {
   const next = apply(present, action);
   if (next == null || next === present) return false;           // invalid or no-op: nothing recorded
   if (stroke) { stroke.actions.push(action); present = next; emit('stroke'); return true; }
-  push(present, action); present = next; emit('do'); return true;
+  push(present, action); present = next; emit('do'); return true;   // push() moves overflow into `trimmed`
 },
 beginStroke() { if (!stroke) stroke = { base: present, actions: [] }; },
 endStroke() {
@@ -226,7 +226,9 @@ Measured main-thread cost of changing **every** cell once (JS plus style recalcu
 | 30×30 | 1.0 / 4.5 / 6.6 | 1.7 / 7.3 / 10.5 | 0.2 / 0.9 / 1.4 |
 | 50×50 | 2.7 / 11.7 / 19.6 | 4.1 / 20.0 / 31.1 | 0.5 / 2.3 / 3.1 |
 
-The same benchmark animated a full-board change on every frame for 40 frames at 6× throttling. At 50×50 the median frame interval was 38.6 ms for DOM, 38.1 ms for SVG (90th percentile 62.2 ms), and 16.7 ms for both Canvas variants. At 30×30 the medians were all 16.7 to 16.9 ms, but the DOM's 90th percentile reached 23.5 ms. Changing one cell per frame kept a 16.7 ms median everywhere, at every size (90th percentile ≤ 18.2 ms) [M4] M. Alex Russell's 2024 baseline devices are the Galaxy A51 and Pixel 4a class, and he notes that JS is "at least three times more expensive, byte-for-byte" than other content [S39] H. 6× throttling of a desktop core is a common stand-in for such phones, but it is not one of them (L).
+The same benchmark animated a full-board change on every frame for 40 frames at 6× throttling. At 50×50 the median frame interval was 38.6 ms for DOM, 38.1 ms for SVG (90th percentile 62.2 ms), and 16.7 ms for both Canvas variants. At 30×30 the medians were all 16.7 to 16.9 ms, but the DOM's 90th percentile reached 23.5 ms. Changing one cell per frame kept a 16.7 ms median everywhere, at every size (90th percentile ≤ 18.2 ms) [M4] M.
+
+An independent re-run during verification, with a different harness (class toggles, `setAttribute('fill')`, `fillRect`; 720 px board), confirmed the ordering. Main-thread cost at 50×50 and 6× was 15.9 ms for DOM, 23.5 ms for SVG and 3.1 ms for Canvas [V6] M. Frame intervals depended on the canvas backing-store size. At device scale factor 1 the medians were 33.4 ms for DOM, 50.0 ms for SVG and 16.7 ms for Canvas. At device scale factor 3, a 2160×2160 backing store also made the Canvas median 33.3 ms in headless Chrome's software raster [V6] M. So "Canvas holds 60 fps" depends on the device and on backing-store size as well as on script cost (qualified in verification). Measure on real GPUs before relying on it. Alex Russell's 2024 baseline devices are the Galaxy A51 and Pixel 4a class, and he notes that JS is "at least three times more expensive, byte-for-byte" than other content [S39] H. 6× throttling of a desktop core is a common stand-in for such phones, but it is not one of them (L).
 
 Decision matrix (synthesis of [M4], [S10], [S9] and the platform rules; confidence M):
 
@@ -246,13 +248,13 @@ On a 360 px viewport with 16 px gutters the board is 328 px wide. Tested CSS (§
 |---|---|---|---|---|---|---|---|---|---|
 | cell px at 328 | 65.6 | 46.9 | 36.4 | 32.8 | 25.2 | 21.9 | 16.4 | 10.9 | 6.6 |
 
-WCAG 2.2: SC 2.5.8 (AA) requires "at least 24 by 24 CSS pixels" unless spacing or other exceptions apply. SC 2.5.5 (AAA) uses 44×44 [S49] H. So up to 7×7 meets 44 px, up to 13×13 meets 24 px, and anything bigger needs a touch strategy: pinch-zoom and pan (a two-pointer layer above `bindBoardPointer`), a magnifying lens under the finger, an on-screen d-pad cursor (Tatham's keyboard-cursor model [S1]), or nonogram-style row painting where only the start cell needs precision. With a mouse, 50×50 at 720 px gives usable 14.4 px cells.
+WCAG 2.2: SC 2.5.8 (AA) requires "at least 24 by 24 CSS pixels" unless spacing or other exceptions apply. SC 2.5.5 (AAA) uses "at least 44 by 44 CSS pixels" [S49][S52] H. So up to 7×7 meets 44 px, up to 13×13 meets 24 px, and anything bigger needs a touch strategy: pinch-zoom and pan (a two-pointer layer above `bindBoardPointer`), a magnifying lens under the finger, an on-screen d-pad cursor (Tatham's keyboard-cursor model [S1]), or nonogram-style row painting where only the start cell needs precision. With a mouse, 50×50 at 720 px gives usable 14.4 px cells.
 
 #### 2.3 Crisp Canvas: devicePixelRatio and the device-pixel content box
 
 The classic recipe (MDN) sizes the backing store to `cssSize × devicePixelRatio` and calls `ctx.scale(dpr, dpr)` [S8][S10] H. It fails at fractional sizes and ratios, because the browser "snaps fractional pixel values to integer, physical pixel values … one browser might render the element at 792px … another … at 791px", which causes blur or moiré [S9] H. `ResizeObserver` with `{box: 'device-pixel-content-box'}` reports the true device-pixel size after layout and before paint [S9] H. It is supported in Chrome 84+ and Firefox 108+, **not in Safari** [S26] H.
 
-Measured with Chrome forced to a device scale factor of 2.625: a canvas of 333.31 CSS px square got a **875×874** device-pixel box. The two axes differed because of position-dependent snapping [M1] M. So scale x and y separately:
+Measured with Chrome forced to a device scale factor of 2.625: a canvas of 333.31 CSS px square got a **875×874** device-pixel box. The two axes differed because of position-dependent snapping [M1] M. The verification re-run reproduced this. The same canvas got 875×875 at most offsets and 875×874 or 874×875 at others (for example left 4.81 px, top 14.69 px). A 200.7 px canvas got 526×527, while `round(cssW × dpr)` gives 527 for both axes [V4] H. Harness note: with `--force-device-scale-factor` alone, a default Playwright context reports `devicePixelRatio` as 1 while the device-pixel box is scaled. Set the context's `deviceScaleFactor` as well when testing the Safari fallback path. So scale x and y separately:
 
 ```js
 // from fitCanvas() in html5-puzzle-engineering.dom.js
@@ -371,7 +373,7 @@ WAI-ARIA APG grid pattern: a grid "always contains multiple focusable elements",
 Two implementations exist [S34] H:
 
 - **Roving tabindex** (DOM cells): `tabindex="0"` on the current cell and `-1` on the rest. The user agent scrolls the focused cell into view for free.
-- **`aria-activedescendant`** (one focusable container): used for Canvas and SVG boards, where the cursor is drawn and announced through a live region.
+- **`aria-activedescendant`** (one focusable container). Its value is the `id` of an element inside the container, which assistive technology treats as focused [S34] H. That suits SVG boards, whose cells are DOM elements. A bare `<canvas>` has no cell elements to reference, so a Canvas board can use it only with a parallel DOM of cells, for example a visually hidden `role="grid"`. Otherwise the drawn cursor has to be announced through a live region. (Corrected in verification: the original text listed Canvas as a direct `aria-activedescendant` case.)
 
 Clicks must update the same focus state, or switching "between pointer and keyboard" becomes confusing [S34] H.
 
@@ -390,7 +392,7 @@ Design for the strict case: show a visible "tap or click the board to play" focu
 | Pointer Events | Safari 13+, iOS included | [S24][S26] H |
 | `getCoalescedEvents()` | Safari 18.2+ only | [S26] H |
 | device-pixel-content-box | not supported in Safari | [S26] H |
-| `devicePixelRatio` on browser zoom | does not change in Safari before 26.4 | [S26] M |
+| `devicePixelRatio` on browser zoom | does not change in Safari before 26.4 (BCD note, WebKit bug 124862) | [S26] H |
 | `touch-action` | Safari 13+ (`manipulation` since iOS 9.3) | [S26] H |
 | `user-select` | iOS needs `-webkit-user-select` | [S26] H |
 | Long-press callout | `-webkit-touch-callout: none`, iOS only | [S26] H |
@@ -402,7 +404,7 @@ Design for the strict case: show a visible "tap or click the board to play" focu
 | iPad user agent | Safari on iPad sends the macOS user agent by default, so never sniff the UA for touch; use `pointerType` and `(pointer: coarse)` | [S24] H |
 | `OffscreenCanvas` 2D | Safari 16.4+ (also usable in a Worker) | [S25][S26] H |
 | `scheduler.yield()` | Chrome 129, Firefox 142, not Safari: always provide a fallback | [S26] H |
-| Storage | 7-day ITP cap; a cross-origin frame partition gets 10% of the main frame's quota | [S18][S19] H |
+| Storage | 7-day ITP cap (Safari 13.1+; its effect on a cross-site iframe partition is not documented); a cross-origin frame partition gets 10% of the main frame's quota (Safari 17+) | [S18][S19] H; iframe case M |
 
 ### 4. Animation loops and performance budgets
 
@@ -436,8 +438,8 @@ history.subscribe(requestRender);
 | Private modes may give "an empty localStorage object with a quota of zero"; feature-detect by writing a test key | [S17] H |
 | Sandboxed frame without `allow-same-origin`: `localStorage` → `SecurityError`, `indexedDB` → `SecurityError`, `origin` = `"null"` | [M2] H |
 | Chrome 115+ partitions third-party storage by (origin, top-level site) | [S20] H |
-| WebKit: a cross-origin frame's quota is 10% of the main frame origin's quota; eviction is least-recently-used per origin | [S18] H |
-| Safari ITP deletes script-writable storage (localStorage, IndexedDB…) after 7 days of Safari use without interaction on the site | [S19] H |
+| WebKit (Safari 17.0, iOS/iPadOS 17): a cross-origin frame's quota is "currently 10% of the main frame's origin quota"; eviction is least-recently-used per origin | [S18] H |
+| Safari ITP (Safari 13.1, iOS/iPadOS 13.4) deletes "all of a website's script-writable storage after seven days of Safari use without user interaction on the site" (localStorage, IndexedDB…). Home Screen web apps keep their own day counter. Whether and how it applies to a partitioned cross-site iframe such as the artifact frame is not stated | [S19] H; iframe case M |
 | Platform: browser storage "survives a republish, reaches no other viewer or device", is for "conveniences" and "may be missing or throw" | [S48] H |
 
 `createSafeStorage` probes once with set and remove, then mirrors every write into a `Map`. Reads fall back to the map, and writes report `false` on quota errors instead of throwing. It is tested for local, blocked and quota-full backends [M6], and it chose `memory` mode inside the sandboxed frame [M2] H. 2048's `fakeStorage` is the same idea [S40] H. Template copy should say progress is kept "on this device", because a "Make your own" copy is probably a different artifact with different storage (open question).
@@ -603,6 +605,8 @@ Rules of thumb:
 - [S48] @puzzle internal, `research/platform/capabilities-and-rules.md` (digest of the artifact platform's own docs, runtime contract 0.2.109) — CSP, blocked APIs, storage wording, hot snapshot boot, theme attribute, layout rules, Workers from blob: — read: relevant sections in full
 - [S49] W3C, *Understanding SC 2.5.8 Target Size (Minimum)* (WCAG 2.2) — https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html — 24×24 minimum; 2.5.5 uses 44×44 — read: full
 - [S50] MDN, *hover* media feature — https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/hover — hover-capable primary input detection — read: full
+- [S51] V8 blog, *Pointer Compression in V8* (30 Mar 2020) — https://v8.dev/blog/pointer-compression — 32-bit offsets instead of 64-bit tagged pointers in Chrome; up to 43% smaller V8 heap — read: full (added in verification)
+- [S52] W3C, *Understanding SC 2.5.5 Target Size (Enhanced)* (WCAG 2.2) — https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html — "at least 44 by 44 CSS pixels" (AAA) — read: SC text in full (added in verification)
 
 Measurements (this session, reproducible from the scratch harness described above; companion code files contain the code under test):
 
@@ -612,3 +616,56 @@ Measurements (this session, reproducible from the scratch harness described abov
 - [M4] Rendering benchmark: DOM grid vs SVG rects vs Canvas 2D, N = 5…50, CPU throttling 1×/4×/6×, DSF 3.
 - [M5] Square-board CSS layout at 360×640, 390×844, 700×500, 1240×800, 360×300.
 - [M6] node 22.23.5: core self-test (RNG, chi-square, history, migrations, storage fallbacks, geometry, hex round-trip, path helpers, animator, encodings) in six time zones; DST comparison; copy-on-write cost and snapshot memory (`--expose-gc`) for Array, Uint8Array and string boards.
+
+Verification measurements (2026-12-10, independent harnesses written for the fact-check, same Chrome 158 / Playwright 1.63 / node 22.23.5):
+
+- [V1] User activation on a fresh page by event type: touch (CDP `Input.dispatchTouchEvent`), touch after a preceding `page.evaluate`, and mouse.
+- [V2] 10×10 DOM grid painting on per-cell `pointerenter`: CDP touch drag vs mouse drag along one row.
+- [V3] `<iframe sandbox="allow-scripts">` on an https top page: `localStorage`, `indexedDB.open`, `window.origin`, `alert`/`confirm`/`prompt` return values and timing, `<dialog>.showModal()`.
+- [V4] `devicePixelContentBoxSize` under `--force-device-scale-factor=2.625` for canvases of 333.31, 200.7 and 100.5 CSS px at many fractional offsets.
+- [V5] node `TZ=America/New_York`: naive local-midnight division vs `dayNumber(localDayKey())` for 8 and 9 March and 1 and 2 November 2026.
+- [V6] Rendering re-run: 30×30 and 50×50, CPU throttling 1× and 6×, main-thread cost (median of 25) and rAF frame intervals for full-board changes per frame, at device scale factor 1 and 3.
+- [V7] Snapshot memory in Chrome 158 (`--enable-precise-memory-info --js-flags=--expose-gc`, `performance.memory.usedJSHeapSize`) and in node 22 (`process.memoryUsage()`), 1,000 copy-on-write snapshots.
+- [V8] node: `createHistory` with `limit: 10`, 30 moves, then `log()` and `replay()`; before and after the fix. Also a browser smoke test of `bindBoardPointer` + `createHistory` (touch and mouse drags paint 10 cells and undo as one step) and of `runInWorker` (same seeded output as the main thread; a 300 ms timeout fired at 302 ms).
+
+---
+
+## Gaps
+
+The report covers every part of the brief. These smaller items are missing or thin. They are listed for a later pass and were not researched here:
+
+- No code snippet for safe-area handling (`viewport-fit=cover` plus `max(16px, env(safe-area-inset-left))` padding). §2.5 describes it only in prose.
+- No WebGL guidance beyond the decision-matrix row: no context-loss handling and no minimal three.js-from-cdnjs board.
+- No two-pointer pinch-zoom/pan layer or magnifier for boards above 13×13. §2.2 recommends one but gives no pattern or code.
+- All performance numbers come from headless desktop Chrome with CPU throttling (see Open question 4). There are no Safari/WebKit runtime measurements, and the WebKit host was not available to Playwright here.
+
+## Verification log
+
+Adversarial fact-check, 2026-12-10. The checker tried to refute each claim from primary sources or independent re-measurement, not from the author's harness.
+
+| # | Claim (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | HTML spec: `pointerdown` is activation-triggering only for mouse, `pointerup` only for non-mouse. Touch `pointerdown` gave `isActive=false`; `pointerup`, `touchend` and `click` gave `true` | **confirmed** | HTML Standard user-activation text read directly ("pointerdown", provided the event's pointerType is "mouse"; "pointerup", provided … not "mouse"; "touchend") [S16]. [V1] reproduced it: touch `pointerdown=false`, `touchstart=false`, `pointerup=true`, `touchend=true`, `click=true`. Note that `click` is not itself in the spec list; it is `true` because the earlier `pointerup`/`touchend` already activated the page |
+| 2 | Touch pointers are implicitly captured on `pointerdown`. Per-cell `pointerenter` painted 1 of 10 cells (touch) vs 10 of 10 (mouse) | **confirmed** | Pointer Events ED: direct-manipulation inputs "SHOULD behave exactly as if setPointerCapture was called on the target element just before the invocation of any pointerdown listeners" [S5]. [V2] reproduced 1 vs 10 |
+| 3 | `getCoalescedEvents()` is `[SecureContext]` and reached Safari only in 18.2 | **confirmed** | Pointer Events ED IDL: `[SecureContext] sequence<PointerEvent> getCoalescedEvents();` [S5]. BCD `api/PointerEvent.json`: Safari 18.2, iOS mirror, Chrome 58, Firefox 59 [S26] |
+| 4 | `devicePixelContentBoxSize` not in Safari; read axes separately (333.31 px → 875×874 at DSF 2.625) | **confirmed** | BCD `ResizeObserverEntry.devicePixelContentBoxSize`: Safari `false`, Chrome 84, Firefox 108 [S26]. [V4] got 875×874 and 874×875 at some offsets and 875×875 at others; naive rounding was off by one device pixel for a 200.7 px canvas. Harness caveat added in §2.3 |
+| 5 | Sandbox without `allow-same-origin`: `localStorage`/`indexedDB` throw `SecurityError`; `alert` → `undefined`, `confirm` → `false`, `prompt` → `null` in ~0 ms; `<dialog>.showModal()` works | **confirmed** (console text unverified) | [V3]: `SecurityError` ×2, origin `"null"`, `undefined`/`false`/`null` in 0 to 0.2 ms, dialog `open === true`. The "Ignored call" console messages were not captured by the verification harness (the sandboxed frame's log entries did not reach the main-target CDP session), so that detail rests on [M2] only |
+| 6 | WebKit: cross-origin frames get 10% of the main frame's quota; ITP 7-day cap; Chrome partitions third-party storage from 115 | **confirmed**, scope narrowed | WebKit blog (Aug 2023): "currently 10% of the main frame's origin quota", from Safari 17.0 [S18]. WebKit blog (Mar 2020): seven days of Safari use without interaction, Safari 13.1 / iOS 13.4 [S19]. Chrome docs: "enabled for all users on Chrome 115 and later", keyed by origin + top-level site (+ ancestor bit) [S20]. Versions added in the text; the iframe case of ITP downgraded to M |
+| 7 | bryc: sfc32 passes PractRand and BigCrush; mulberry32 skips about a third of 32-bit outputs | **confirmed** | `PRNGs.md` read directly: "passes PractRand, as well as Crush/BigCrush (TestU01)". mulberry32 "appears to skip a third of all 32-bit values", per a later comment by its author, who recommends SplitMix32 [S3]. bryc also says xmur3 is good "on paper" but "I haven't tested it thoroughly" (L for the seeding hash itself) |
+| 8 | `TZ=America/New_York`: naive day number 66 for both 8 and 9 March 2026; `Date.UTC` version 66 and 67 | **confirmed** | [V5]: naive 66/66 and 303/305 (304 skipped); `dayNumber` 66/67 and 304/305. The patched self-test also passed in New York, Lord Howe, Kiritimati, St John's and Istanbul |
+| 9 | 50×50 at 6×: DOM 19.6 ms, SVG 31.1 ms, Canvas 2D 3.1 ms; frame intervals 38.6 / 38.1 / 16.7 ms | **confirmed in order and magnitude; qualified** | [V6] with a different harness: 15.9 / 23.5 / 3.1 ms main-thread cost. Frame-interval medians were 33.4 / 50.0 / 16.7 ms at DSF 1, but Canvas fell to 33.3 ms with a 2160² backing store at DSF 3 (software raster). Caveat added to §2.1; stays M |
+| 10 | 1,000 snapshots of 2,500 cells: 20.06 MB plain arrays, 2.69 MB `Uint8Array`, 2.54 MB strings (node 22); 15×15 plain 1.86 MB | **corrected** (scope) | [V7] node reproduced 20.20 / 2.83 / 2.70 MB. Node 22 is built without pointer compression; in Chrome 158 the same test measured 10.05 / 2.62 / 2.53 MB (15×15 plain 0.93 MB) [S51]. The text now states both runtimes; the recommendation stands |
+| 11 | WCAG 2.2 SC 2.5.8 (AA) 24×24, SC 2.5.5 (AAA) 44×44; at 328 px, 44 px fits 7×7 and 24 px fits 13×13 | **confirmed** | W3C Understanding docs for 2.5.8 and 2.5.5 read directly [S49][S52]; 328/44 = 7.45 and 328/24 = 13.67 |
+| 12 | Playwright's `page.evaluate` grants transient user activation and can mask activation bugs | **confirmed** | [V1]: after one `page.evaluate(() => 1)`, touch `pointerdown` reported `isActive=true` (it was `false` on a fresh page) |
+| 13 | `createHistory`: "the undo count is capped, not the move count" | **corrected (code bug fixed)** | [V8]: with `limit: 10` and 30 moves, `log()` returned 10 moves and the replayed save had 10 painted cells instead of 30. Fixed with a `trimmed` action list in `code.js`; regression assertions added; self-test passes |
+| 14 | `aria-activedescendant` is the pattern for Canvas and SVG boards | **corrected** | APG *Developing a Keyboard Interface*: the value is "the id of the element within the container" [S34]. A bare canvas has no such element, so Canvas needs a DOM proxy or a live region. §3.4 rewritten |
+| 15 | Passive defaults for `touchstart`/`touchmove`/`wheel` on window, document, documentElement and body | **confirmed** | MDN `addEventListener` source (mdn/content): defaults to `true` for wheel, mousewheel, touchstart and touchmove on those four targets [S7] |
+| 16 | redux-persist runs ascending migrations and refuses downgrades | **confirmed** | `docs/migrations.md` sentence matches verbatim; `src/createMigrate.ts` logs "downgrading version is not supported" and returns the state unchanged [S28] |
+| 17 | ECMA-262: inconsistent comparators make sort order implementation-defined; `Math.sin` etc. are implementation-approximated | **confirmed** | tc39.es/ecma262 read: "The sort order is implementation-defined if sortCompare is not a consistent comparator"; `Math.sin` returns "an implementation-approximated Number value" [S46] |
+| 18 | Compat rows in §3.5 (`scheduler.yield` Chrome 129 / Firefox 142 / no Safari; `light-dark()` Safari 17.5; `devicePixelRatio` zoom note before Safari 26.4; `OffscreenCanvas` 2D Safari 16.4; container queries Safari 16; `Element.animate` Safari 13.1; `vibrate` notes; iOS fullscreen iPad-only; `AudioSession` Safari 16.4) | **confirmed** | BCD JSON on `main` read directly for each entry [S26]. The `devicePixelRatio` row can be raised from M to H |
+| 19 | WebKit 350 ms tap delay; `width=device-width` at initial scale and `touch-action: manipulation` remove it | **confirmed** | WebKit blog *More Responsive Tapping on iOS* read directly [S22] |
+| 20 | APG grid: one tab stop; Home/End, Ctrl+Home/End, Page Up/Down by an author-chosen number of rows | **confirmed** | APG grid pattern read directly: "Only one of the focusable elements contained by the grid is included in the page tab sequence" [S33] |
+
+Code checked: `node html5-puzzle-engineering.code.js` passes (after the fix) in six time zones. `dom.js` was loaded into headless Chrome together with `code.js` ([V8]). `bindBoardPointer` touch and mouse drags each painted 10 cells and undid as one step, and `runInWorker` matched the main thread and timed out at 302 ms for a 300 ms limit. No other defects were found in `dom.js`.
+
+Not re-verified, and kept at the author's confidence: the platform-internal [S48] statements, the cross-site focus behaviour in §3.4 (M), the `AudioContext` cross-site test [M2], the FLIP and long-press timings [M1], and the js13k postmortem quotes [S43][S45].

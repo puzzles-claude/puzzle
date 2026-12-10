@@ -100,13 +100,16 @@
   }
 
   // Bell-like chime from three harmonic partials with decreasing decay.
+  // Returns the fundamental, which decays slowest, so voice counting (onended) covers the whole sound.
+  // (Fixed in verification: it used to return the 3rd partial, which ends first.)
   function chime(ctx, out, t, freq, peak, d) {
     var parts = [[1, 1, 1], [2, 0.35, 0.6], [3, 0.12, 0.4]]; // [ratio, amplitude, decay factor]
-    var last = null;
+    var longest = null;
     for (var i = 0; i < parts.length; i++) {
-      last = tone(ctx, out, t, { freq: freq * parts[i][0], type: 'sine', peak: peak * parts[i][1], a: 0.003, d: d * parts[i][2] });
+      var v = tone(ctx, out, t, { freq: freq * parts[i][0], type: 'sine', peak: peak * parts[i][1], a: 0.003, d: d * parts[i][2] });
+      if (!longest || v.end > longest.end) longest = v;
     }
-    return last;
+    return longest;
   }
 
   // --- the recipes. Each: function(ctx, out, t, opts) -> {node, end} of its longest voice.
@@ -146,8 +149,8 @@
       var lp = ctx.createBiquadFilter();
       lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.Q.setValueAtTime(0.7, t);
       lp.connect(out);
-      tone(ctx, lp, t, { freq: 196, glideTo: 147, glideTime: 0.14, type: 'sine', peak: 0.14 * o.intensity, a: 0.005, d: 0.16, cents: o.cents });
-      return tone(ctx, lp, t, { freq: 208, glideTo: 156, glideTime: 0.14, type: 'triangle', peak: 0.06 * o.intensity, a: 0.005, d: 0.14, cents: o.cents });
+      tone(ctx, lp, t, { freq: 208, glideTo: 156, glideTime: 0.14, type: 'triangle', peak: 0.06 * o.intensity, a: 0.005, d: 0.14, cents: o.cents });
+      return tone(ctx, lp, t, { freq: 196, glideTo: 147, glideTime: 0.14, type: 'sine', peak: 0.14 * o.intensity, a: 0.005, d: 0.16, cents: o.cents }); // longer voice last
     },
     // Hint shown: a quiet three-note sparkle, high and short.
     hint: function (ctx, out, t, o) {
@@ -335,6 +338,8 @@
       var lastStop = 0;
       srcs.forEach(function (s) { assert.ok(s.started >= 0.5 && s.stopped > s.started, name + ' start/stop'); lastStop = Math.max(lastStop, s.stopped); });
       assert.ok(lastStop - 0.5 <= budgets[name], name + ' duration ' + (lastStop - 0.5).toFixed(3) + ' s within budget');
+      // The returned voice must be the last to stop, or the controller's voice cap releases early.
+      assert.ok(Math.abs(v.end - lastStop) < 1e-9 && v.node.stopped === lastStop, name + ' returns the voice that stops last');
       c.nodes.filter(function (n) { return n.kind === 'gain'; }).forEach(function (g) {
         g.gain.events.forEach(function (e) { assert.ok(e.v <= 0.3, name + ' peak gain ' + e.v + ' stays quiet'); });
       });

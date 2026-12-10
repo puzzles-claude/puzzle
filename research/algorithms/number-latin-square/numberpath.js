@@ -16,19 +16,26 @@ function makeGrid(w, h, mode = 'orth') {
   const dist = mode === 'king'
     ? (a, b) => Math.max(Math.abs(a % w - b % w), Math.abs(((a / w) | 0) - ((b / w) | 0)))
     : (a, b) => Math.abs(a % w - b % w) + Math.abs(((a / w) | 0) - ((b / w) | 0));
-  return { w, h, C, nb, dist, parity: mode !== 'king' };
+  return { w, h, C, nb, dist, parity: mode !== 'king', maxDeg: dirs.length };
 }
 
 // Random Hamiltonian path via backbite moves, starting from a serpentine ("plough") path.
+// Each step proposes one of maxDeg direction slots (4 or 8) uniformly; an off-board slot or the
+// tail's own predecessor means "stay". This makes every move and its inverse equally likely, so the
+// chain satisfies detailed balance with a uniform target (the boundary correction of Oberdorf et al.
+// 2006). Picking uniformly among on-board neighbours instead over-samples paths whose ends lie in
+// the interior (about 2:1 on a 3x3 grid; fixed in verification 2026-12-10).
 function randomHamiltonianPath(g, rng, moves = 50 * g.C) {
   const path = [];
   for (let y = 0; y < g.h; y++) for (let k = 0; k < g.w; k++) path.push(y * g.w + (y % 2 ? g.w - 1 - k : k));
   const pos = new Int32Array(g.C); path.forEach((c, i) => { pos[c] = i; });
   const reverse = (i, j) => { while (i < j) { const a = path[i], b = path[j]; path[i] = b; path[j] = a; pos[b] = i; pos[a] = j; i++; j--; } };
-  const last = g.C - 1;
+  const last = g.C - 1, slots = g.maxDeg || 4;
   for (let m = 0; m < moves; m++) {
     if (rng.next() < 0.5) reverse(0, last);           // act on a random end
-    const tail = path[last], u = rng.pick(g.nb[tail]);
+    const tail = path[last], k = rng.int(slots);
+    if (k >= g.nb[tail].length) continue;             // off-board slot: stay
+    const u = g.nb[tail][k];
     const i = pos[u];
     if (i === last - 1) continue;                      // already linked to the tail
     reverse(i + 1, last);                              // add edge tail-u, drop edge (path[i], path[i+1])

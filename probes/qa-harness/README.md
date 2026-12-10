@@ -13,6 +13,7 @@ Reference: `research/engineering/qa-automation.md` (findings, numbers, sources).
 | `experiments.js` | One-off measurements (headless modes, page.clock vs rAF, diff sensitivity, axe cost). |
 | `pipeline.js` | The gate: engine tests, then browser QA; 120 s budget. |
 | `baseline/puzzle/`, `baseline-pwt/` | Committed reference screenshots and design tokens. |
+| `verification/` | Independent probes from the fact-check of the report (init-script theme injection, isMobile overflow, CDP touch, page.clock vs rAF, pixelmatch 7 vs 8, CPU throttling). Not part of the gate. |
 
 ```bash
 npm ci                         # axe-core, fast-check, pixelmatch, pngjs, @playwright/test (browsers are preinstalled; never run `playwright install` here)

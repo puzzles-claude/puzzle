@@ -318,6 +318,22 @@
    }
   },
   {
+   "name": "forced colors: the selected cell stays marked while a pad button has focus",
+   "ok": true,
+   "detail": {
+    "outline": "dashed 2px rgba(5, 0, 73, 0.8)",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "name": "error mark on a shaded cell has at least 3:1 contrast (light, dark)",
+   "ok": true,
+   "detail": {
+    "light": 17.17,
+    "dark": 15.44
+   }
+  },
+  {
    "name": "setting: position spoken first, A1 style",
    "ok": true,
    "detail": "A1, 1, given"
@@ -464,5 +480,5 @@
   "color-contrast"
  ],
  "pageErrors": [],
- "summary": "42/42 checks passed"
+ "summary": "44/44 checks passed"
 }

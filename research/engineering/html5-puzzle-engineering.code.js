@@ -115,12 +115,16 @@ function createHistory(apply, initial, { limit = 1000 } = {}) {
   let present = initial;
   let future = [];    // [{ state, action }] : state AFTER action, nearest first
   let stroke = null;  // { base, actions } while a drag is in progress
+  // Actions that fell off the bottom of the undo stack. They can no longer be undone, but they are still part
+  // of the move log: without them a save made after more than `limit` moves would replay from the puzzle start
+  // without its first moves and load a wrong position (bug found and fixed in verification, 2026-12-10).
+  let trimmed = [];
   const listeners = new Set();
   const emit = (why) => listeners.forEach((fn) => fn(present, why));
 
   function push(before, action) {
     past.push({ state: before, action });
-    if (past.length > limit) past.shift();
+    if (past.length > limit) trimmed.push(past.shift().action);
     future = [];
   }
   return {
@@ -160,18 +164,20 @@ function createHistory(apply, initial, { limit = 1000 } = {}) {
       present = state; emit('redo'); return true;
     },
     // Moves from the start of the puzzle to `present`, plus the redo tail: this is what a save stores.
-    log() { return { moves: past.map((p) => p.action), redo: future.map((f) => f.action) }; },
+    log() { return { moves: trimmed.concat(past.map((p) => p.action)), redo: future.map((f) => f.action) }; },
     // Rebuild history by replaying saved moves. Invalid moves stop the replay (corrupt or old save).
     replay(start, moves, redo = []) {
-      past = []; future = []; stroke = null; present = start;
+      past = []; future = []; trimmed = []; stroke = null; present = start;
       let applied = 0;
       for (const a of moves) {
         const next = apply(present, a);
         if (next == null) break;
-        if (next !== present) { past.push({ state: present, action: a }); present = next; }
+        if (next !== present) {
+          past.push({ state: present, action: a }); present = next;
+          if (past.length > limit) trimmed.push(past.shift().action); // keep memory bounded during long replays
+        }
         applied++;
       }
-      if (past.length > limit) past = past.slice(past.length - limit);
       if (applied === moves.length) { // only rebuild redo if the main line replayed cleanly
         let s = present; const fut = [];
         for (const a of redo) { const n = apply(s, a); if (n == null || n === s) break; fut.push({ state: n, action: a }); s = n; }
@@ -459,7 +465,16 @@ function selfTest() {
   // limit
   const h4 = createHistory(toy, { cells: new Array(100).fill(0) }, { limit: 10 });
   for (let i = 0; i < 30; i++) h4.dispatch({ type: 'set', i, v: 1 });
+  // save/replay after more moves than the undo limit must still restore the exact position
+  const log4 = h4.log(); assert.strictEqual(log4.moves.length, 30, 'trimmed moves stay in the save log');
+  const h5 = createHistory(toy, { cells: new Array(100).fill(0) }, { limit: 10 });
+  assert.ok(h5.replay({ cells: new Array(100).fill(0) }, log4.moves, log4.redo));
+  assert.deepStrictEqual(h5.state.cells, h4.state.cells, 'replay past the limit restores the position');
+  assert.deepStrictEqual(h5.log().moves, log4.moves, 'log survives a reload');
+  let undos5 = 0; while (h5.undo()) undos5++; assert.strictEqual(undos5, 10, 'replayed undo depth is capped too');
   let undos = 0; while (h4.undo()) undos++; assert.strictEqual(undos, 10);
+  // after undoing to the floor, the log still holds the 20 trimmed moves (the redo tail holds the other 10)
+  assert.strictEqual(h4.log().moves.length, 20); assert.strictEqual(h4.log().redo.length, 10);
 
   // Storage + migrations
   const fake = new Map();

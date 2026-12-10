@@ -32,7 +32,7 @@ _Scope: polyomino and tangram packing (exact cover, Dancing Links, unique-soluti
 - **Hex grids:** store axial coordinates and use cube math (Red Blob Games). Polyhex packing reuses the same DLX with a new neighbour table and 12 symmetries [S8][M]. **H**
 - **Physics puzzles:** fixed timestep and a fresh world per simulation. Validate a level by sweeping the action space and judging the winning set (unsolvable / knife-edge / too easy). Of 150 random "drop" levels only 27% passed at 60 Hz, and only 7% kept their winning window at 120 Hz, so the timestep is part of the level [M]. matter.js has no continuous collision: a ball tunnels through a 10 px floor at 60 Hz. planck.js's continuous collision holds a 2 px floor even at 30 Hz [M]. **H**
 - **Determinism:** same-process replays are bit-identical [M]. Float determinism across browsers and CPUs is not guaranteed [S35][S36][S45]. Ship seeds and validated action windows, not state hashes. **M**
-- **Clone risk:** mechanics are ideas, which copyright excludes [S29]. But a court protected Tetris's look: the 20×10 field, ghost piece, next-piece preview, lock colour change, garbage lines and game-over fill [S27]. Another let a Triple Town claim proceed on similarity of theme and setting [S28]. Use generic names and original or abstract art, and change board geometry or rules. **H**
+- **Clone risk:** mechanics are ideas, which copyright excludes [S29]. But a court protected Tetris's look: the 20×10 field, ghost piece, next-piece preview, lock colour change, garbage lines and game-over fill. This was a summary-judgment ruling, and the court said these elements "standing alone" might not amount to infringement; what it found troubling was the "wholesale copying of the Tetris look" [S27]. Another court let a Triple Town claim survive a motion to dismiss on similarity of theme and setting [S28] (precision added in verification). Use generic names and original or abstract art, and change board geometry or rules. **H**
 
 ## Findings
 
@@ -233,7 +233,11 @@ The grader never claimed to solve any of 27 multi-solution instances [M].
 
 **Tab geometry.** Draradech's generator draws each interior edge as three cubic Béziers. Tab size defaults to 20% (slider 10–30%) and jitter to 4% (0–13%). Its RNG is the fractional part of `Math.sin(seed)*10000` [S11]. The repository is CC0, except a save function that is "probably cc-by-sa" [S12]. We reuse only the control-point layout, rewritten with a seeded RNG. **H**
 
-**Shared edges.** `makeEdges` stores one record `{flip, b, c, d, e0, e1}` per interior edge. A piece outline walks its four edges forward or reversed. Both neighbours therefore use the same numbers, and the test asserts their points are identical [M]. Padding is `ceil(max(W,H)·(3·tab + 2·jitter))`, which is 23 px for 60×50 px pieces at the defaults. 600 outlines take about 10 ms and produce 266 KiB of SVG path data [M]. **H**
+Two details found in verification (added in verification):
+- Do not keep the `Math.sin` RNG. ECMAScript defines `Math.sin` as returning an "implementation-approximated" value [S48], so the same seed may cut different pieces in different browser engines. The xmur3 + sfc32 generator in `rng.js` uses only integer operations and avoids this.
+- Draradech's generator links each edge's start-tangent jitter to the previous edge's end jitter (`a = flip == flipold ? -e : e`). Cut lines therefore pass smoothly through grid corners [S11]. Our `makeEdges` draws `e0` and `e1` independently, which leaves a small tangent kink (up to about atan(0.04/0.2) ≈ 11°) where cut lines cross. It is cosmetic only: both neighbours still share the identical curve. To match the original, set `e0 = -prevEdge.e1 · prevEdge.flip · flip` along each cut line. **H** (source code read)
+
+**Shared edges.** `makeEdges` stores one record `{flip, b, c, d, e0, e1}` per interior edge. A piece outline walks its four edges forward or reversed. Both neighbours therefore use the same numbers, and the test asserts their points are identical [M]. Padding is `ceil(max(W,H)·(3·tab + 2·jitter))`, which is 23 px for 60×50 px pieces at the defaults. 600 outlines take about 10–16 ms and produce 266 KiB of SVG path data [M]. The verification re-run measured 15.8 ms; the original text said "about 10 ms" (corrected in verification). **H**
 
 **Assembly and snapping** (`createAssembly`):
 - Pieces live in union-find groups. Each group has a translation and a quarter-turn rotation.
@@ -243,7 +247,7 @@ The grader never claimed to solve any of 27 multi-solution instances [M].
 Snapping compares identities, never shapes or pixels, so two look-alike pieces can never lock wrongly (tested) [M]. Matching ambiguous pieces is the NP-complete jigsaw problem [S10]. Showing the picture and snapping by identity turns the game into a perception task that needs no solver. **H**
 
 **Image source and privacy.**
-- Use `<input type="file" accept="image/*">` or drag-and-drop. Then call `createImageBitmap(file, {resizeWidth, resizeHeight})`. Its `imageOrientation` defaults to `from-image`, which applies EXIF orientation [S13]. For `<img>`, CSS `image-orientation: from-image` does the same [S15].
+- Use `<input type="file" accept="image/*">` or drag-and-drop. Then call `createImageBitmap(file, {resizeWidth, resizeHeight})`. Its `imageOrientation` defaults to `from-image`, which applies EXIF orientation [S13]. For `<img>`, CSS `image-orientation: from-image` does the same [S15]. Browser data lists the explicit `from-image` value from Chrome/Edge 112, Firefox 111 and Safari 16, and as Baseline from April 2023. On older engines EXIF handling may differ, so test one rotated phone photo [S49] (added in verification). **M**
 - A canvas becomes tainted only when cross-origin data without CORS approval is drawn into it. Tainting blocks `getImageData`, `toBlob` and `toDataURL`, not drawing [S14]. A local file chosen by the user is not cross-origin, so pixels stay readable, for example to estimate difficulty from edge density [L, inference].
 - Without an upload, generate art: SVG gradients, Voronoi cells, stripes, the player's initials. Render it through a `blob:` URL into an image, then a canvas [S47].
 - Keep the image in memory, or in `localStorage` only if small. It never needs to leave the device. **M**
@@ -312,8 +316,8 @@ Build these levels backwards: start from an empty board and "un-clear" runs [L, 
 
 **Clone risk (high in this genre).** Juul treats tile matching as a mechanic, not a genre [S17]. Wikipedia traces the line from Shariki (1994) to Bejeweled (2001) and Candy Crush Saga (2012) [S17].
 - Avoid those names and words like "Crush" and "Saga". Avoid gem or candy art, saga-style level maps, and the look of known special pieces.
-- King filed an express abandonment of its US "candy" trademark application in February 2014, after a backlash. Its EU "candy" mark was unaffected [S30]. The episode shows how aggressively the space is policed.
-- Spry Fox v. Lolapps let a copyright claim proceed because the clone's setting and theme were too close [S28].
+- In February 2014, during public controversy over its brand protection, King filed an express abandonment of its US "candy" trademark application (filed February 2013). King's stated reason was not the backlash. It said it had acquired the early rights to the "Candy Crusher" mark and considered those the best way to protect *Candy Crush* in the US. Its EU "candy" mark was unaffected. In the same period King opposed Stoic's "The Banner Saga" trademark [S30] (corrected in verification: the earlier wording implied the backlash caused the withdrawal). The episode shows how aggressively the space is policed.
+- Spry Fox v. Lolapps let a copyright claim survive a motion to dismiss because the clone's setting and theme were too close. That is a pleading-stage ruling, not a finding of infringement [S28].
 
 Use abstract symbols with colour plus shape (also better for colour-blind players) and your own theme. **M**
 
@@ -364,6 +368,8 @@ Fair dealing more than doubles the length of a game. It is the main difficulty d
 - squares filling the board at game over;
 - above all, the "wholesale copying of the Tetris look": bright colours, individually delineated squares, the way pieces move and rotate [S27].
 
+This was a summary-judgment opinion. The court said that "standing alone, these discrete elements might not amount to a finding of infringement" and that the wholesale copying of the look troubled it "more than the individual similarities" [S27] (precision added in verification).
+
 Our design avoids falling pieces, a 10×20 well, ghost and lock effects, and the "-tris" name. Give pieces your own palette and style. We found no case law on the drag-and-drop 8×8 sub-genre (open question). **M**
 
 ### 11. Light-beam mirror puzzles
@@ -393,7 +399,12 @@ Results, 60 seeds per row [M]:
 | Place 7×7, 4 | 100% | 4 | 4 (14) | 3,498 | 1.5 ms |
 | Place 8×8, 5 | 98% | 4 | 8 (14) | 5,898 | 6.3 ms (max 31) |
 
-Rotate mode is unique with a single target and searched in under 100 nodes: a calm, casual mode. Place mode needs 3–4 targets and often walls, and 1,000–6,000 nodes: the "hard" mode. The theory agrees that beam routing can be easy. Viglietta shows that Deflektor (rotate mirrors to route a laser) is in L, while its sequel Mindbender is NL-hard [S39]. LaserTank is NP-complete even when movement is restricted to one column with only mirrors and blocks [S40]. Difficulty comes from multiple targets, limited mirrors and side constraints [L]. **M**
+Rotate mode is unique with a single target and searched in under 100 nodes: a calm, casual mode. Place mode needs 3–4 targets and often walls, and 1,000–6,000 nodes: the "hard" mode. Theory only partly covers these rule sets (corrected in verification: the earlier text said "the theory agrees that beam routing can be easy").
+- Viglietta shows that Deflektor (rotate mirrors to route a laser) is in L [S39]. That proof rests on Deflektor's mirrors taking any of 16 directions: "the ray never needs to be reflected twice by the same mirror", because one reflection can already send it anywhere. Our two-state `/` `\` mirrors with several targets do not have that property, so the L result does not transfer to them.
+- Its sequel Mindbender is NL-hard. Even its Deflektor-like subgame is NL-complete, and Viglietta calls the full game "easily NP-hard and arguably PSPACE-complete" [S39].
+- LaserTank is NP-complete even when movement is restricted to one column with only mirrors and blocks [S40].
+
+Our measured node counts are therefore the practical guide. Difficulty comes from multiple targets, limited mirrors and side constraints [L]. **M**
 
 **Variants.**
 - Hex beams: 6 headings, mirrors every 30° (§5).
@@ -407,6 +418,7 @@ Rotate mode is unique with a single target and searched in under 100 nodes: a ca
 **Engines** (detailed in the physics atlas [S45]):
 - matter.js 0.20.0 (MIT; `matter.min.js` is 83,476 bytes on cdnjs) is the default.
 - planck.js 1.5.1 (MIT; a Box2D rewrite) is for gear, pulley, rope and motor joints and for continuous collision. **H**
+- planck.js is **not on cdnjs**: the cdnjs API answers "Library not found". Load it from the allowed jsDelivr host instead, `https://cdn.jsdelivr.net/npm/planck@1.5.1/dist/planck.min.js` (297,211 bytes, HTTP 200 on 2026-12-10). matter.js 0.20.0 is on cdnjs [S50] (added in verification). **H**
 
 **Fixed timestep, fresh world.**
 - matter.js's `Runner.delta` is "the fixed timestep size used for Engine.update calls"; the recommended value is 1000/60 ms or smaller, and that is the default [S31].
@@ -417,7 +429,7 @@ Rotate mode is unique with a single target and searched in under 100 nodes: a ca
 **Determinism.**
 - Replaying the same binary on the same machine can be exact [S35]. Our matter.js run gave bit-identical final positions for 381 drops in one process [M].
 - Across machines, one needs the same compiler and architecture or a strict IEEE mode [S35]. Box2D v3 also disables FMA and implements its own trigonometry [S36].
-- The JS engines call `Math.sin`/`Math.cos`, whose results the language does not pin down [S45].
+- The JS engines call `Math.sin`/`Math.cos`, whose results the language does not pin down. ECMA-262 specifies them as "implementation-approximated" [S45][S48].
 
 Never validate across devices with state hashes. Validate *windows* of winning actions at author time, and ship the timestep with the level. **M**
 
@@ -450,6 +462,7 @@ So random levels are rarely good, a level validated at one timestep is a differe
 - 4,500 evolved levels: 335 passed the design constraints and 123 were playable.
 - Proving a level playable took 29.8 ± 58.3 s and explored 115 nodes on average.
 - Proving a level unplayable took 210.6 ± 167.6 s and 638 nodes [S37][S38].
+- Physics ran at 60 updates per second, but the agent was asked for its next action only every 10–17 physics steps, depending on the previous action. Rope cuts were followed by 10 steps, void by 12, air-cushion and bubble by 15, and rockets by 17. This "adaptive time step" is a cheap way to shrink the search tree [S37] (added in verification).
 
 For artifacts: keep actions discrete and few (cut rope i at a coarse tick; one of K plank slots), prune with reachability rules, and search in a Worker at author time. **M**
 
@@ -470,7 +483,7 @@ For artifacts: keep actions discrete and few (cut rope i at a coarse tick; one o
 | First 6×10 solution | 10 ms | Anywhere |
 | Unique packing, 6 / 10 pieces | 4 ms / 81 ms median (max 543 ms) | Worker for k ≥ 8 |
 | Hex packing, 7 tetrahexes in a 7×4 rhombus | 2,111 nodes, <10 ms | Anywhere |
-| 600 jigsaw outlines | ~10 ms | Main thread |
+| 600 jigsaw outlines | ~10–16 ms | Main thread |
 | Match-3 board and move check | 5–11 µs | Main thread |
 | Block-fit simulated game (bot) | 2–7 ms | Anywhere |
 | Merge puzzle BFS, 6×6 | 14.8 ms | Anywhere |
@@ -565,7 +578,7 @@ For artifacts: keep actions discrete and few (cut rope i at a coarse tick; one o
 
 [S27] Tetris Holding, LLC v. Xio Interactive, Inc., Opinion (D.N.J., 30 May 2012) — https://cases.justia.com/federal/district-courts/new-jersey/njdce/3:2009cv06115/235418/61/0.pdf — protected expression: 20×10 field, garbage lines, ghost pieces, next-piece display, lock colour change, game-over fill; "wholesale copying of the Tetris look" — read: partial (facts and the expression analysis)
 
-[S28] Eric Goldman, "Recent Ruling in Triple Town/Yeti Town Game App Dispute…" (3 Oct 2012), on Spry Fox v. Lolapps, W.D. Wash. 18 Sept 2012 — https://blog.ericgoldman.org/?p=10653 — 6×6 grid "functional"; rules get thin protection; claim proceeds on similar setting and theme — read: full
+[S28] Eric Goldman, "Recent Ruling in Triple Town/Yeti Town Game App Dispute…" (3 Oct 2012), on Spry Fox v. Lolapps, No. 2:12-cv-00147-RAJ, W.D. Wash. 18 Sept 2012 — https://blog.ericgoldman.org/?p=10653 (redirects to /archives/2012/10/recent_ruling_i.htm) — ruling on a motion to dismiss; 6×6 grid "functional"; rules get thin protection; claim adequately pled on similar setting and theme. A secondary source: the order itself was not read — read: full
 
 [S29] U.S. Copyright Office, Circular 33, "Works Not Protected by Copyright" — https://www.copyright.gov/circs/circ33.pdf — exclusion of "any idea, procedure, process, system, method of operation…" — read: full
 
@@ -604,3 +617,55 @@ For artifacts: keep actions discrete and few (cut rope i at a coarse tick; one o
 [S46] @puzzle internal, "Spatial, visual and memory puzzles" atlas — research/atlas/spatial-visual-memory.md — dissection, packing and picture-assembly entries — read: partial
 
 [S47] @puzzle internal, "Platform capabilities and rules" — research/platform/capabilities-and-rules.md — images only data:/blob:/own files; file inputs and dropped files work; Workers from own files or blob: URLs; storage may throw — read: partial
+
+[S48] Ecma International, ECMA-262 (2025), §21.3.2.31 "Math.sin" — https://tc39.es/ecma262/2025/#sec-math.sin — returns "an implementation-approximated Number value", so `Math.sin`-based RNGs and trigonometry are not portable across engines (added in verification) — read: partial (that section)
+
+[S49] web-features (W3C WebDX Baseline data), `data.json` — https://unpkg.com/web-features/data.json — `pointer-events-api` (incl. `setPointerCapture`) Baseline low 2020-07-28; `createImageBitmap` `imageOrientation: "from-image"` from Chrome/Edge 112, Firefox 111, Safari 16 (Baseline low 2023-04-06) (added in verification) — read: full (those entries)
+
+[S50] cdnjs API and jsDelivr — https://api.cdnjs.com/libraries/matter-js , https://api.cdnjs.com/libraries/planck , https://cdn.jsdelivr.net/npm/planck@1.5.1/dist/planck.min.js — matter-js 0.20.0 (MIT) on cdnjs, 83,476-byte `matter.min.js`; planck "Library not found" on cdnjs; planck 1.5.1 min build on jsDelivr is 297,211 bytes (checked 2026-12-10, added in verification) — read: full
+
+## Gaps
+
+These parts of the brief are covered only partly (added in verification; the missing research is not written here):
+- **Tangram / free-angle dissections:** there is no companion code, no measured performance and no difficulty model. The raster-coverage acceptance thresholds (98–99%) are untested engineering guesses.
+- **Physics "cut" and "draw" sub-types:** only the 1-D drop sweep is implemented and measured. Polygon cutting, drawn-stroke bodies, the perturbation-robustness check and multi-step search (beyond the Ropossum summary) are not implemented or validated.
+- **Hex-grid puzzles as a family:** hex packing and hex mirrors are covered. Other hex genres and a hex-specific difficulty model are not discussed, and there is no generation or solvability measurement beyond the 7-tetrahex example.
+- **Sliding picture puzzles:** generation, solvability and difficulty are delegated to the sibling report [S44]. The interchangeable-tile parity argument is not tested in code.
+- **Jigsaw difficulty and rotation:** piece-count and rotation knobs are engineering judgement [L], with no measurement or player data.
+
+## Verification log
+
+Adversarial re-check on 2026-12-10. Primary sources were downloaded and read directly (curl plus pdftotext), and the companion code was re-run in Node 22.23. In the verification run, all 11 polyomino, 8 hex, 5 jigsaw and 12 tile-game tests passed, and so did the 4 physics tests (matter-js 0.20.0 and planck 1.5.1 installed in a scratch folder).
+
+| # | Claim | Verdict | Sources / method |
+|---|---|---|---|
+| 1 | Knuth: 6×10 with X in the upper-left quarter takes 902,631 nodes / 309,134,131 updates; without S, 28,320,810 / 4,107,105,935 | confirmed (verbatim) | arXiv cs/0011047 PDF, p. 11 [S1] |
+| 2 | Knuth: Scott's 8×8-minus-centre has exactly 1,568 rows and 65 essentially different solutions | confirmed | [S1] pp. 2–3; reproduced: `buildPlacements` gives 1,568 placements and `countDistinct` gives 65 (45,438 nodes) |
+| 3 | Wikipedia: 2,339 / 1,010 / 368 / 2 solutions for 6×10 / 5×12 / 4×15 / 3×20 | confirmed | Pentomino wikitext [S3]; Knuth also gives 2,339; `test_polyomino.js` reproduces all four; the snippet alone gives 9,356 raw 6×10 = 4 × 2,339 and 4,040 raw 5×12 = 4 × 1,010 |
+| 4 | OEIS A000105 gives 1, 1, 2, 5, 12, 35, 108, 369 and A000228 gives 1, 1, 3, 7, 22, 82, 333 | confirmed | OEIS b-files [S5][S6]; `test_polyomino.js` and `test_hex.js` reproduce them |
+| 5 | Tetris Holding v. Xio (D.N.J., 30 May 2012): the protected elements listed, and "wholesale copying of the Tetris look" | confirmed, with precision added | Opinion PDF read for those sections (signed "Dated: May 30, 2012", Wolfson J.) [S27]. Added: summary-judgment ruling; the elements "standing alone" might not suffice |
+| 6 | Spry Fox v. Lolapps (W.D. Wash., 18 Sept 2012): 6×6 grid functional, thin protection for rules, claim proceeds on setting and theme | confirmed (secondary source), with precision added | Goldman blog read in full via curl [S28]. Added: motion-to-dismiss stage. The order itself was not read |
+| 7 | matter.js: `Runner.delta` is the fixed timestep, recommended ≤ 1000/60 ms, default 1000/60; `Common._seed` LCG ×9301 + 49297 mod 233280 | confirmed | brm.io Runner docs, and matter-js 0.20.0 `src/core/Runner.js` and `src/core/Common.js` (initial `_seed = 0`) [S31][S32] |
+| 8 | Ropossum (AIIDE 2013): 4,500 → 335 → 123; 29.8 ± 58.3 s vs 210.6 ± 167.6 s; 115 vs 638 nodes; void 72.3% | confirmed (verbatim) | AAAI PDF, "Results and Analysis" [S37]. Added: adaptive time step of 10–17 physics steps per decision |
+| 9 | Viglietta: Deflektor in L, Mindbender NL-hard. Alexandersson & Restadh: LaserTank NP-complete in one column with mirrors and blocks | confirmed; the inference drawn from it was **corrected** | arXiv 1201.4995 PDF, §§ on Deflektor and Mindbender [S39]; arXiv 1908.05966 abstract [S40]. The L proof relies on 16-direction mirrors, so it does not cover our two-state rotate mode |
+| 10 | 2048: released 9 March 2014 under MIT; `game_manager.js` spawns a 2 with probability 0.9, else a 4 | confirmed | `addRandomTile`: `Math.random() < 0.9 ? 2 : 4`; LICENSE.txt "Copyright (c) 2014"; Wikipedia wikitext [S22][S23]. `merge.js` checked to merge the pair nearest the wall first, as 2048 does |
+| 11 | Draradech: CC0 except the save function ("probably cc-by-sa"); `Math.sin(seed)*10000` RNG; tab 20% (10–30), jitter 4% (0–13) | confirmed | README.md and jigsaw.html source [S11][S12]. UI tab 20% maps to t = 0.1 (= tab/200), which matches `jigsaw.js`. Added notes on `Math.sin` portability [S48] and the dropped tangent link |
+| 12 | Companion measurement: 150 drop levels → 41 accepted at 60 Hz, 10 robust at 120 Hz; 69 unsolvable / 21 too easy / 19 knife-edge | confirmed (exact re-run) | `bench.js physics` with matter-js 0.20.0 reproduced every count; 57 ms per level |
+| 13 | Unique-packing table (hint rates, tiers, solution counts) | confirmed | `bench.js packing` reproduced every count exactly. Times differ slightly (k = 9 median 28.0 ms vs 24.6 ms; k = 10 median 94.8 ms vs 81 ms, max 503 ms vs 543 ms); machine variance, as the header warns |
+| 14 | Match-3 tables: dead-board rates, cascades, dead boards in play, reshuffle tries, clear-the-board rates | confirmed | `bench.js match3` reproduced every percentage, count and rate exactly |
+| 15 | Block-fit fair dealer: median 13 → 30 (8×8), 17 → 41 (10×10); merge BFS table; beam generator table | confirmed | `bench.js blockfit/merge/beam` reproduced them; merge 4×4 no-wall histogram sums to 199/200 |
+| 16 | 600 jigsaw outlines in "about 10 ms" | **corrected** to 10–16 ms | `test_jigsaw.js` re-run: 15.8 ms |
+| 17 | King "candy" abandonment "after a backlash" | **corrected** | Game Developer article read in full [S30]. King's stated reason was the acquired "Candy Crusher" rights; the US application was filed in Feb 2013 |
+| 18 | `createImageBitmap` `imageOrientation` default `from-image` (EXIF); `setPointerCapture` Baseline since July 2020 | confirmed, with a browser-version caveat | MDN source (mdn/content) [S13]; web-features data [S49] |
+| 19 | Red Blob Games hex facts: distance, 60° rotation (q, r) → (−r, q + r), ring 6k, hexagon 1 + 3N(N+1), pointy layout basis | confirmed | redblobgames.com/grids/hexagons page text [S8]; `test_hex.js` passes |
+| 20 | Box2D v3 disables FMA and uses custom trig; Fiedler on same-machine vs cross-machine determinism | confirmed | box2d.org determinism post [S36]; gafferongames article [S35] |
+| 21 | Tangram: 13 convex shapes (Wang & Hsiung 1942); 6,500+ problems | confirmed | Tangram wikitext [S43] |
+| 22 | Tatham Undead credits David Millar ("Haunted Mirror Maze") | confirmed | Tatham manual page [S41] |
+| 23 | Gudmundsson et al.: success rate as difficulty; 800 training / 200 unseen levels; CNN beats MCTS | confirmed | PDF read [S20] (the 800 levels build the prediction model) |
+| 24 | Demaine & Demaine: jigsaw, edge-matching and packing NP-complete and inter-convertible; Walsh: Candy Crush score problem NP-hard | confirmed (abstracts only, as labelled) | erikdemaine.org abstract [S10]; arXiv 1403.1911 abstract [S18] |
+| 25 | matter.js `matter.min.js` is 83,476 bytes on cdnjs, MIT; planck 1.5.1 MIT | confirmed; added that planck is not on cdnjs | cdnjs file and API; npm registry; jsDelivr [S50] |
+
+Code review notes:
+- No functional bugs were found. The snippet output and all asserted counts reproduce.
+- One cosmetic deviation was found in `jigsaw.js` (independent end-tangent jitter, so cut lines kink at corners) and is documented in §6. The code was left unchanged, because the shared-curve guarantee and the tests are unaffected.
+- `WebFetch` could not resolve some hosts in this environment (developer.mozilla.org, blog.ericgoldman.org), so those pages were read with curl through the proxy instead. Nothing was left unverifiable for that reason.

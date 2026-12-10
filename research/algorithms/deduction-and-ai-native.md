@@ -25,11 +25,11 @@ _Scope: logic-grid/zebra generation with unique solutions and difficulty grading
    - A `maxTier ≤ 2` filter still produced 100 of 100 puzzles [M].
 
    **H** for the measurement, **M** for the human calibration.
-3. **Hints come from the solver; Claude only rewords them.** LLMs are poor at *finding* a reasoning step but good at fixing or explaining one once given its location [S37]. **H**
+3. **Hints come from the solver; Claude only rewords them.** LLMs are poor at *locating* the mistake in a reasoning chain, but correct it well once told where it is [S37]. Applying this to hint-writing (code finds the step, Claude phrases it) is our inference (corrected in verification: S37 is about finding mistakes, not finding next steps). **M**
 4. **Code-breaking.**
-   - Compute feedback with Knuth's min-count formula. Knuth's minimax strategy from first guess 1122 always wins within 5 guesses [S7]; our reproduction averages 4.476 [M].
-   - The best possible average is 4.340, with a worst case of 6 [S8].
-   - Bulls and cows is always solvable within 7 turns [S9].
+   - Compute feedback with Knuth's min-count formula. Knuth's minimax strategy from first guess 1122 always wins within 5 guesses [S7]. Its average is 5801/1296 ≈ 4.476: our reproduction [M] matches Ville's published table [S53].
+   - The best possible average is 5625/1296 ≈ 4.340, with a worst case of 6 [S8][S53].
+   - Bulls and cows is always solvable within 7 turns [S9]; the proven minimum average is 26274/5040 ≈ 5.213 [S54].
    - Call it "code-breaker": Mastermind is a brand [S8]. **H**
 5. **Structure multi-puzzle games as a dependency chart.** Design backwards from goals. Repeatedly widen to 2–3 parallel puzzles and then narrow again, ending each act in a bottleneck [S10].
    - In a survey of escape rooms, 45% were path-based (parallel chains feeding a meta) [S11].
@@ -38,21 +38,22 @@ _Scope: logic-grid/zebra generation with unique solutions and difficulty grading
 7. **LLMs are fluent but unreliable solvers and judges** (results from 2023–25 models):
    - Claude 3.5 Sonnet solved 1.0% of X-Large logic grids [S1].
    - LLMs cannot verify their own answers [S35][S36].
-   - A plain LLM kept a Hangman secret consistent only 2–12% of the time [S21].
-   - Reworded riddles drop accuracy [S25], and rebus accuracy was 42% at best [S27].
+   - A plain LLM kept a Hangman secret consistent only 2–12% of the time (open-weight GPT-OSS 20B/120B and Qwen3 32B/235B, 50 runs each) [S21].
+   - Riddle answers are inconsistent across rewordings: ChatGPT got all three versions of a sentence riddle right only 40% of the time, against 89% for humans. Its accuracy on any single version moved little (corrected in verification) [S25]. Rebus accuracy was 42% at best [S27].
 
    Late-2026 frontier systems score far higher on abstract puzzles [S45], but in-page calls run on fast tiers with seconds of budget [S52]. **H**
 8. **Every AI-generated puzzle passes a deterministic verifier before a player sees it.** At 99% per-puzzle validity, a 30-day run has a 26% chance of at least one broken puzzle. **H** (arithmetic)
-9. **The core loop is propose → verify → resample, at most 2–3 tries.** Gains come from resampling checked by a sound verifier, not from the critique text [S35][S38]. **H**
-10. **Hidden state lives in page code.** `sample` is memory-less [S52]. Give Claude parser, judge or role-play jobs with **enum or JSON outputs** that code checks.
-    - Expect about 3–12% disputable judgments [S22][S23].
+9. **The core loop is propose → verify → resample.** Gains come from resampling checked by a sound verifier, not from the critique text [S35][S38]. **H**
+   - In a page, make one `sample` call per viewer action ("Try another") and never resample from a loop [S57]. Automatic 2–3 try loops belong only in authoring-time scripts (corrected in verification; `proposeVerifyRetry` now defaults to one try).
+10. **Hidden state lives in page code.** `sample` is memory-less [S52][S57]. Give Claude parser, judge or role-play jobs with **enum or JSON outputs** that code checks.
+    - Expect about 3–20% disputable judgments from 2023–24 models. The 20-questions judge erred about 3% of the time [S22]. On English yes/no puzzles, zero-shot accuracy was 84% for Claude 3.5 Sonnet and 80% for GPT-4o; the 88% figures are for the Chinese originals [S23] (corrected in verification).
     - Memoize rulings so the same question always gets the same answer.
 
     **H**/**M**
 11. **Cost model.**
     - `sample` spends the *viewer's* usage and asks consent on the first call.
     - `quick` answers in about 1–2 s; `default` takes 5–60 s to the first text.
-    - Never call from loops or timers.
+    - Never call from loops or timers, and do not add a page-side timeout: the platform ends over-long calls itself, and a timer would also count the time the viewer spends on the consent dialog [S57]. Offer a Stop button instead.
     - Access for public-gallery outsiders is not documented [S52].
 
     So every AI feature is optional, with a deterministic fallback. **H**
@@ -183,13 +184,13 @@ Unfiltered generated puzzles [M]:
 - **Explain one easy step at a time.** Constraint-solving explanation research seeks "a sequence of simple explanations, where each explanation should aim to be as cognitively easy as possible" [S3]. **M**
 - **`nextDeduction` returns the cheapest available step**: tier, rule, clue index, item and house. `hintFor` turns it into graded text: level 1 points at a clue, level 2 states its consequence, and the last level fills the cell.
 - **Handle player mistakes first.** If the player's marks contain an error, flag the error before anything else. Then compute the next step from the clues plus the player's *correct* marks only.
-- **Claude only phrases the step.** Pass it the step and ask for a one-sentence nudge that does not name the house [S37]. **H**
+- **Claude only phrases the step.** Pass it the step and ask for a one-sentence nudge that does not name the house. This follows from [S37], which shows models correct a mistake well once given its location. The hint use is our inference. **M**
 
 #### 1.7 Text and presentation pitfalls
 
 - **Say whose "left" it is.** The 1962 original needed an added note: "right means your right" [S2]. Number the houses 1…N on screen. **H**
 - **Keep a Name attribute** [S1]. Phrase the other attributes as noun phrases ("the cocoa drinker") so every clue reads as one sentence.
-- **Never present clues in random order.** "Solvers will try to find patterns in … everything you present", and random data creates accidental red herrings [S12]. Order clues "easiest first" instead.
+- **Never present clues in random order.** "Solvers will try to find patterns in … everything you present", and random data creates accidental red herrings [S12]. Wilson recommends "some sort of order", such as alphabetical or another "totally-obvious ordering", so solvers know the order carries no meaning. For logic grids we recommend easiest-first; that is our choice, not Wilson's wording (corrected in verification).
 - **Claude may propose themed vocabulary only.** Code validates it and renders clues from templates, so no clue text exists that the solver never saw.
 
 #### 1.8 Generator skeleton (node-tested, self-contained)
@@ -313,10 +314,11 @@ Bitmasks cap N at 30. Keep N ≤ 7 for humans.
 |---|---|---|
 | Knuth (1976) minimax from 1122; prefer consistent guesses; lowest code breaks ties | always ≤ 5 guesses | [S7] |
 | Our reproduction | worst case 5; 5801/1296 = **4.4761** average; tree in 206 ms | [M] |
-| Average quoted elsewhere for Knuth's strategy | ≈ 4.478 (tie-breaking differs) | [S8, snippet via MathWorld] **L** |
-| Optimal average (Koyama & Lai 1993) | 5625/1296 ≈ 4.340, worst case 6 | [S8] |
+| Published value for Knuth's max-size strategy from 1122 | 5,801 total, 4.476 average, worst case 5 (Table 3) | [S53] **H** (verification) |
+| Average quoted elsewhere for Knuth's strategy | ≈ 4.478; Ville's own introduction also says 4.478, while his Table 3 gives 4.476 | [S53] **M** |
+| Optimal average (Koyama & Lai 1993) | 5625/1296 ≈ 4.340, worst case 6 | [S8][S53] |
 | Game value with a minimax codemaker (uniform over the 1,290 codes with ≥ 2 colors) | 5600/1290 ≈ 4.341 | [S8] |
-| Bulls and cows | always ≤ 7 turns; average 26274/5040 ≈ 5.21 | [S9] |
+| Bulls and cows | always ≤ 7 turns; proven minimum average 26274/5040 ≈ 5.213 (Tanaka 1996, exhaustive search). A Knuth-style minimax tree built during verification also has worst case 7, averaging 27139/5040 ≈ 5.385 [M] | [S9][S54] |
 | Complexity | Consistency of a scored board is NP-complete (Stuckman & Zhang); n pegs with 2 colors is NP-complete (de Bondt) | [S8] |
 
 Two design lessons from Knuth [S7] (**H**):
@@ -340,9 +342,11 @@ Two design lessons from Knuth [S7] (**H**):
 
 #### 2.4 Naming
 
-Mastermind was invented in 1970 by Mordecai Meirowitz. Invicta Plastics has held the rights since 1971 and licensed manufacture to Hasbro, with Pressman holding US rights. Since a 2025 agreement with Hasbro, Goliath is the worldwide manufacturer and distributor [S8].
+Mastermind was invented in 1970 by Mordecai Meirowitz. Invicta Plastics has held the rights since 1971 and licensed manufacture to Hasbro, with Pressman holding US rights (and Orda Industries Israeli rights) [S8]. Since a multi-year 2025 agreement with Hasbro, Goliath is the worldwide manufacturer and distributor [S56].
 
-Use "code-breaker", "bulls and cows" or an original title, and avoid the boxed game's peg-board look. **H** for the history; **M** for the legal reading (see `research/legal/`).
+The Pressman detail rests on a Wikipedia sentence citing an Invicta page accessed in 2012. It may be out of date after the 2025 Goliath deal. **M**
+
+Use "code-breaker", "bulls and cows" or an original title, and avoid the boxed game's peg-board look. **H** for the invention and the 2025 deal; **M** for the licensing chain and the legal reading (see `research/legal/`).
 
 ---
 
@@ -375,7 +379,9 @@ The same graph drives hints: point at the available node that unlocks the most.
 - **Knowledge locks invite brute force.** A 3-digit lock has only 1,000 combinations. Countermeasures:
   - a cooldown after k wrong tries;
   - answers drawn from a large space;
-  - confirming answers in batches. *Return of the Obra Dinn* validates correct fates "only in sets of three" "to deter guesswork" [S15].
+  - confirming answers in batches. *Return of the Obra Dinn* validates correct fates "only in sets of three" "to deter guesswork" [S15][S55]. Wikipedia adds that the last six fates are confirmed in sets of two [S15]. We found no second source for that detail. **L**
+
+  Batching is not airtight. Every confirmation also tells the player that each *unconfirmed* entry is wrong, so players can still "blindly fish" by cycling names [S55]. If brute force matters, combine batching with a cooldown or a cap on edits between confirmations.
 
   **M**
 - **Consumable keys can soft-lock players** when one key fits two doors. Use non-consumable keys or one specific key per lock, or search the (inventory, opened) state space for small graphs. **M**, inference.
@@ -449,10 +455,17 @@ A hunt template is therefore a dependency graph with `anyOf: {k: ⌈0.75n⌉}` o
 - **Situation ("yes/no") puzzles.** Solvers ask yes/no questions, which are answered "yes", "no" or "irrelevant" [S17].
   - "Many puzzle statements have more than one possible fitting answer". Critics note a "'guess what the author is thinking' dynamic that can frustrate solvers".
   - Design response (**M**): write the hidden story as 4–8 **key facts** and win when all are found, showing progress as "3 of 6 found". Cut details that no question could reach. **H**
-- **LLM hosts.** In TurtleBench, models judged 1,532 real player guesses. Zero-shot accuracy was 87.7% for GPT-4o and 87.5% for Claude 3.5 Sonnet; Claude reached 89.5% two-shot. The o1 models ranked lower [S23]. LatEval found LLMs weak at *asking* good lateral-thinking questions [S24]. **H**/**M**
+- **LLM hosts.** In TurtleBench, models judged 1,532 real player guesses, collected in Chinese. Zero-shot accuracy was 87.7% for GPT-4o and 87.5% for Claude 3.5 Sonnet; Claude reached 89.5% two-shot. The o1 models ranked lower [S23].
+  - On the paper's English translation, zero-shot accuracy fell to 84.3% for Claude 3.5 Sonnet and 79.6% for GPT-4o; the best was 87.0% (Llama-3.1-405B). Two-shot, Claude reached 85.2% [S23] (corrected in verification).
+  - For an English game, budget for 13–20% disputable rulings from models of that generation.
+  - LatEval found LLMs weak at *asking* good lateral-thinking questions [S24].
+
+  **H**/**M**
 - **Riddles.**
   - RiddleSense (5.7k riddles) showed a large gap to humans [S26].
-  - On BrainTeaser (1,100 puzzles), ChatGPT scored 53–63% against about 92% for humans, and did worse on reworded versions. One answer began "The question seems to be a brain teaser…", a sign of memorization [S25]. **H**
+  - On BrainTeaser (1,100 puzzles), ChatGPT scored 53–63% against about 92% for humans [S25]. **H**
+  - Rewording alone changed little: semantic rewrites cost 1–4 points, and context rewrites were usually *easier* for models and humans alike. The gap shows up in consistency. ChatGPT solved the original and both rewrites of a puzzle only 39.7% (sentence) and 29.3% (word) of the time; humans managed 88.9% and 89.6% [S25] (corrected in verification: the earlier text said it "did worse on reworded versions"). **H**
+  - One answer began "The question seems to be a brain teaser…", a sign of memorization [S25]. **H**
   - Consequences (**M**): an "original" LLM riddle may be a known one, and an LLM judge may accept a classic answer to a reworded riddle. Keep answers and aliases in code, and use the LLM only for leniency on near-misses.
 - **Rebus.**
   - On REBUS (333 puzzles), the best model scored 42%, and 7% on hard items. Models were "almost always incapable of retroactively explaining the correct answer" [S27].
@@ -472,9 +485,9 @@ The models below are the ones each study tested. Treat the results as failure-mo
 | Solve logic grids | ZebraLogic: o1 81.0%, DeepSeek-R1 78.7%, Claude 3.5 Sonnet 36.2% overall (4.0% Large, 1.0% X-Large). Majority vote of 32 lifted GPT-4o from 31.7 to 38.0; self-verification gave 31.7 → 33.0 → 32.1 [S1]. Prompting methods "do not improve performance" on GridPuzzle [S48] | Code certifies grids |
 | Self-correction | LLMs "struggle to self-correct their responses without external feedback" [S36]. GPT-4 is "no better at verifying a solution" to graph coloring; gains came from correct answers being "recognized as such by an external verifier" [S35] | Verify in code; resample instead of arguing |
 | Find vs fix errors | Models struggle to find mistakes but fix them when given the location [S37] | Hand Claude the exact step |
-| Hidden state | A chat LLM "will generate answers on the fly that are consistent with all the answers that have gone before"; regenerating the reveal can name a different object [S20]. Hangman self-consistency: plain LLM 2–12%; workflows with private memory up to 100% [S21] | Keep the secret in page JS |
+| Hidden state | A chat LLM "will generate answers on the fly that are consistent with all the answers that have gone before"; regenerating the reveal can name a different object [S20]. Hangman self-consistency: plain LLM 2–12%; workflows with private memory up to 100% (open-weight GPT-OSS and Qwen3 models, 50 runs per cell) [S21] | Keep the secret in page JS |
 | 20 questions | GPT-4 as guesser: 31% (things), 50% (celebrities). A GPT-3.5-turbo judge *given the entity* erred on 3.07% / 2.95% of answers [S22] | A schema-bound yes/no oracle is reliable enough |
-| Lateral-thinking judge | 87.5–89.5% accuracy for the best 2024 models [S23] | About 1 in 10 rulings is disputable: offer "unclear" and a re-ask |
+| Lateral-thinking judge | 87.5–89.5% accuracy for the best 2024 models on Chinese puzzles; 79.6–87.0% zero-shot on the English translation [S23] | About 1 in 10 to 1 in 5 rulings is disputable: offer "unclear" and a re-ask (corrected in verification) |
 | Word grouping | GPT-4-Turbo fully solved 29.2% of Connections puzzles [S29]. Claude 3.5 Sonnet solved 18% of 438 games; novices were marginally better and experts significantly better [S30]. An LLM pipeline generated puzzles that people found enjoyable [S31] | LLM proposes; code checks overlaps |
 | Crosswords | A QA + belief-propagation solver beat every human at ACPT 2021 [S33]. LLMs remain far from humans on cryptics [S32]. LLM-written educational clues passed human and automatic evaluation [S34] | Factual clues OK; wordplay needs review |
 | Abstract grids (ARC) | ARC-AGI-1 state of the art rose from 33% to 55.5% in 2024 [S43]. On ARC-AGI-2, o3 (Medium) scored 3.0%, while each task was solved by at least two people within two attempts (average 2.7 min) [S44]. The 2025 Kaggle winner reached 24.0% at $0.20/task [S46]. On 2026-12-10 the leaderboard lists several frontier systems at 92–96% on ARC-AGI-2. On interactive ARC-AGI-3, the best Standard-harness entry is 81.2% for a listed $21.9K run [S45][S47] | Frontier systems are strong at high cost; a 2-second `quick` call is not that |
@@ -491,14 +504,18 @@ The models below are the ones each study tested. Treat the results as failure-mo
 | Memorized "original" | Near-duplicate test against a list of classics |
 | Hidden-state drift | Secret in code; memoized rulings; LLM as parser or judge only |
 | Format drift | Schema validation; `sample.json` parses tolerantly, but "nothing is validated at run time" [S52] |
-| Judge error (3–12%) | "Unclear" option, rephrase, never end a game on one ruling |
+| Judge error (about 3–20%; corrected in verification) | "Unclear" option, rephrase, never end a game on one ruling |
 | Unsafe content from viewer themes | Model safeguards plus a page-side word filter (`word-puzzles.md`); never put it in shared spaces |
 
 #### 5.3 Robust patterns (code in the companion file)
 
 **A. Propose → verify → resample** (`proposeVerifyRetry`). Ask for a proposal with a short list of earlier rejection reasons. Verify it deterministically, and fall back to bundled content after 2–3 failures. Gains come from fresh samples checked by a sound verifier [S35].
 
-On the platform, never retry `sample` *errors* from a loop [S52]. Only a verifier rejection may trigger another call, and only behind a viewer action such as a "Try another theme" button. **H**
+On the platform, call `sample` only on a viewer action or once at load, "never from a loop or a timer", and never retry *errors* [S52][S57]. A verifier rejection may trigger another call only behind a viewer action such as a "Try another theme" button.
+- The companion function now defaults to `maxTries: 1` and takes `priorFailures`, so each click is one call that still carries earlier rejection reasons. Call errors are never retried (corrected in verification: the earlier default of 3 looped automatically).
+- Use `maxTries: 2–3` only in authoring-time scripts.
+
+**H**
 
 **B. Code holds the state; the LLM parses** (`twentyQTurn`). Claude maps the player's free-text question to a fixed schema query `{attribute, op, value}` or to `{unsupported: true}`. Code answers from the secret record, and the secret never enters the prompt, so injection cannot reveal it. `validateQuery` rejects off-schema queries.
 
@@ -506,10 +523,10 @@ When the LLM must see the answer (judging a free-text guess), restrict its outpu
 
 **C. Solver-derived hints.** `nextDeduction` produces `{clue, item, houses}`, and Claude rewrites it as one gentle sentence that names no house. Claude contributes tone, never logic. **H**
 
-**D. Gold facts → narrative.** Build the case file in code, have Claude write one chapter per fact group, then check that every fact survived. MuSR's ablations show why [S19]:
-- Writing from all facts at once kept only 62% of them.
-- Chaptering "nearly doubles" story length and raises fact recall.
-- Adding validators lifted GPT-4's murder-mystery accuracy from 60% to 84%. Low accuracy "usually indicates inconsistent narratives".
+**D. Gold facts → narrative.** Build the case file in code, have Claude write one chapter per fact group, then check that every fact survived. MuSR's ablations (Table 4, 25 examples per domain) show why [S19]:
+- Writing from all facts at once kept only 62% of them, per the paper's text. Its Table 4 prints 67% for the same row, so read it as "about two-thirds" (noted in verification).
+- Chaptering "nearly doubles" story length and raises fact recall (to 93%).
+- Adding tree validators lifted GPT-4's murder-mystery accuracy from 60% to 84%, and fact recall to 95%. Here accuracy is a proxy for dataset quality: low accuracy "usually indicates inconsistent narratives".
 
 In the page, the check is a second `quick` call that returns, per fact id, whether the text states it. **H** for MuSR, **M** for the adaptation.
 
@@ -544,8 +561,9 @@ const ok = out && ['yes', 'no', 'irrelevant', 'unclear'].includes(out.answer);
 | Input | ≤ 256 KiB | Never binding for these uses |
 | Cache | on by default, 5-min replay; `cache:false` for chat or "Try another" | `cache:false` for turns |
 | Calls | on a viewer action, or once at load; "never from a loop or a timer"; "NEVER retry any code from a loop"; "a flood rejects `rate_limited`" | One call per click; `makeAsk` aborts superseded calls |
+| Timeout | "There is no timeout option and you should not build one": the platform ends over-long calls, and a page timer would also count consent-dialog time [S57] | Stop button via `ask.cancel()`; the companion's 45 s timer was removed (corrected in verification) |
 | Tools | page functions; results ≤ 32 KB; page data "can influence which tools Claude calls next" | Read-only tools only |
-| Audience | owner and organization members with consent; public outsiders not stated; pages from outside the viewer's organization get "only a released model" | Every AI feature is a progressive enhancement |
+| Audience | owner and organization members with consent; public outsiders not stated. When a page *names a specific model* and comes from outside the viewer's organization, "only a released model answers" [S57] | Every AI feature is a progressive enhancement |
 | Errors | hide the feature on `not_granted`, `sampling_disabled`, `not_declared`, `capability_disabled`, `capability_removed`; on `rate_limited`, `refused` or `invalid_json`, tell the viewer and keep the control | `HIDE_FEATURE_CODES` |
 
 #### 6.2 Concept cards
@@ -560,7 +578,7 @@ In every card, Claude handles language around a puzzle whose truth lives in code
 2. **Situation-puzzle host.**
    - *Code:* the story, key facts, memo and progress.
    - *Claude* (`quick`, 20–40 calls): labels each question yes/no/irrelevant/unclear and lists the fact ids it touches. A fact counts as found only on a "yes".
-   - *Risk:* about 10% disputable rulings [S23]. Provide a "challenge ruling" re-ask.
+   - *Risk:* about 10–20% disputable rulings in English with 2024 models [S23] (corrected in verification). Provide a "challenge ruling" re-ask.
 3. **20 questions where code holds the secret.**
    - *Code:* an entity catalog with typed attributes.
    - *Claude* (`quick`, ≤ 20 calls): parses questions into schema queries. Off-schema questions get an honest "unclear", and the fix is a wider schema.
@@ -615,7 +633,7 @@ In every card, Claude handles language around a puzzle whose truth lives in code
 **Don't**
 - Ask an LLM to write a logic puzzle, to remember a secret, or to check its own puzzle (§5.1).
 - Award points, end a game or write shared data on the strength of one LLM ruling.
-- Call `sample` from timers, loops or automatic retries, or block first paint on it.
+- Call `sample` from timers, loops or automatic retries, wrap it in a page-side timeout, or block first paint on it [S57].
 - Put a secret in a prompt when a schema query can answer the question.
 - Use brand or personal names as titles (TL;DR 14). Present clues in random order, use unclued anagrams, or require flavor text [S12].
 
@@ -628,9 +646,9 @@ In every card, Claude handles language around a puzzle whose truth lives in code
 1. **Tier calibration.** What phone solve times do tiers 1–3 and step counts map to? This needs a playtest probe. The AIIDE 2024 paper [S6] may have data, but we saw only a snippet.
 2. **Who can call `sample`** from the public gallery (signed-in outsiders, signed-out viewers)? What do consent and per-viewer limits look like in practice [S52]?
 3. **Real `quick` and `default` latency** for 2–8 KB prompts on mobile, and how often `rate_limited` appears over 30 turns.
-4. **Today's judge accuracy.** The judge figures come from 2023–24 models [S22][S23]. An in-house eval of about 200 labeled rulings would test the "~10% disputable" assumption.
+4. **Today's judge accuracy.** The judge figures come from 2023–24 models [S22][S23]. An in-house eval of about 200 labeled English rulings would test the "10–20% disputable" assumption.
 5. **How well the cheap tier explains deductions** without solver help. No ZebraLogic-style number exists for it. It doesn't change the design, since code solves, but it bounds hint quality.
-6. **Knuth average.** We get 4.4761; a figure of about 4.478 circulates [S8, snippet]. Tie-breaking probably explains the gap. The Knuth text we read gives the tree, not the average [S7].
+6. **Knuth average (resolved in verification).** Ville's Table 3 gives 5,801 total guesses, 4.476 average and worst case 5 for Knuth's max-size strategy from 1122 [S53], matching our 4.4761. The circulating 4.478, which Ville's own introduction also uses, is probably a different tie-break or a rounding slip.
 7. **Trademarks.** The registry status of 20Q, Akinator and Murdle is unchecked.
 
 ---
@@ -649,7 +667,7 @@ Read status: **full** = whole document; **partial** = the relevant sections of t
 - [S8] "Mastermind (board game)", Wikipedia — https://en.wikipedia.org/wiki/Mastermind_(board_game) — rights history, Koyama–Lai 5625/1296, game value 5600/1290, NP-completeness — read: full (the ≈4.478 figure is from a MathWorld search snippet)
 - [S9] "Bulls and cows", Wikipedia — https://en.wikipedia.org/wiki/Bulls_and_cows — rules, MOO history, ≤ 7 turns, 26274/5040 — read: full
 - [S10] R. Gilbert, "Puzzle Dependency Charts" (Grumpy Gamer, 2014) — https://grumpygamer.com/puzzle_dependency_charts — definition, backwards design, diamonds, acts, tools — read: full
-- [S11] S. Nicholson, "Peeking Behind the Locked Door: A Survey of Escape Room Facilities" (2015) — https://scottnicholson.com/pubs/erfacwhite.pdf — structure shares, puzzle types, hint policies, red herrings, debrief, proposed modes — read: partial (design sections)
+- [S11] S. Nicholson, "Peeking Behind the Locked Door: A Survey of Escape Room Facilities" (2015) — https://scottnicholson.com/pubs/erfacwhite.pdf — structure shares, puzzle types, hint policies, red herrings, debrief, proposed modes — read: partial (design sections). During verification the host refused connections and the Internet Archive was offline, so figures were re-checked against a text copy of the same PDF saved earlier in this session.
 - [S12] D. Wilson, "Introduction to Writing Good Puzzle Hunt Puzzles" (2014) — https://www.mit.edu/~dwilson/puzzles/puzzlewriting.html — ISIS, false paths, overcluing, meta feeder share, pure vs shell metas, ordering, answer words — read: partial (§1–§6)
 - [S13] J. Dormans, "Adventures in Level Design: Generating Missions and Spaces for Action Adventure Games" (PCG Workshop 2010) — https://www.pcgworkshop.com/archive/dormans2010adventures.pdf — lock-and-key mission grammar — read: partial
 - [S14] Boris the Brave, "Lock and Key Dungeons" (2021) — https://www.boristhebrave.com/2021/02/27/lock-and-key-dungeons — key types, hard vs soft locks, mission graphs — read: partial
@@ -691,3 +709,8 @@ Read status: **full** = whole document; **partial** = the relevant sections of t
 - [S50] OWASP Gen AI Security Project, "LLM01:2025 Prompt Injection" — https://genai.owasp.org/llmrisk/llm01-prompt-injection/ — no fool-proof prevention; mitigations — read: partial
 - [S51] Pfister et al., "Gandalf the Red: Adaptive Security for LLMs" — https://arxiv.org/abs/2501.07927 — 279k attacks; defense trade-offs — read: abstract
 - [S52] @puzzle internal reference, `research/platform/capabilities-and-rules.md` §2.5 (platform documentation compiled 2026-12-10, runtime contract 0.2.109) — `sample` API, consent, latency, cache, limits, error codes, audience — read: full
+- [S53] G. Ville, "An Optimal Mastermind (4,7) Strategy and More Results in the Expected Case" (2013) — https://arxiv.org/abs/1305.1010 — Table 3: Knuth max-size strategy from 1122 = 5,801 total / 4.476 average / worst case 5; optimal 5,625 / 4.340 / 6 (Koyama & Lai) — read: partial (§1–§3, Table 3) (added in verification)
+- [S54] T. Tanaka, "The Minimum Strategy and the Strongest Strategy of the Number Guessing Game MOO" (University of Tokyo; GPW 1996) — https://www.tanaka.ecc.u-tokyo.ac.jp/ktanaka/moo/moo-en.html — exhaustive search: 26,274 total questions over 5,040 codes, average 5.213, proven minimum — read: full (added in verification)
+- [S55] "Exploring Return of the Obra Dinn's rule of three", Film Stories — https://filmstories.co.uk/features/exploring-return-of-the-obra-dinns-rule-of-three/ — fates verified "in sets of three at a time"; elimination still allows "blindly fishing" — read: full (added in verification)
+- [S56] "Goliath and Hasbro sign multi-year agreement for Mastermind", Toy World Magazine (27 May 2025) — https://toyworldmag.co.uk/goliath-and-hasbro-sign-multi-year-agreement-for-mastermind/ — Goliath becomes worldwide manufacturer and distributor — read: full (added in verification)
+- [S57] Claude artifacts platform, `sample` capability documentation and type definitions (runtime contract 0.2.109), read via the artifacts server's `describe_capabilities` tool on 2026-12-10 — viewer's usage and first-call consent, "a second or two" on `quick`, "5-60 s" first text on `default`/`complex`, 256 KiB input, "never from a loop or a timer", no page-side timeout, released-model rule for named models — read: full (added in verification)

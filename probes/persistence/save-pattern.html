@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save pattern demo</title>
+<meta name="claude:search" content="A small test page for a puzzle game's save layer: it keeps progress in the viewer's account when the page may save there, on this device when it may not, and in memory as a last resort, and says which one is in use. It also shows a top-ten score table and turns the submit button off for viewers who cannot write.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f4,#15171b);--ink:light-dark(#17191c,#e9ebee);--mute:light-dark(#5a6067,#a3aab2);--line:light-dark(#d6d8d2,#30343a);--on:light-dark(#2f6fde,#7aa7ff);--ok:light-dark(#11703a,#5fd08f);--warn:light-dark(#8a5a00,#f0c060)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:17px;margin:20px 0 6px}
+.save{display:flex;gap:8px;align-items:center;margin:8px 0 14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.save::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.save[data-mode=account]::before{background:var(--ok)}
+.save[data-mode=device]::before{background:var(--on)}
+.save[data-mode=none]::before{background:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(3,64px);gap:8px;margin:8px 0}
+.grid button{width:64px;height:64px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.grid button[aria-pressed=true]{background:var(--on);border-color:var(--on)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{color:var(--mute);font-size:14px;margin:6px 0}
+ol{margin:6px 0;padding-left:24px}
+li.me{font-weight:600}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.grid button{transition:background-color .12s}}
+</style>
+</head>
+<body>
+<main>
+<h1>Save pattern</h1>
+<p class="save" id="save" role="status" data-mode="device">Checking where progress can be kept…</p>
+<div class="grid" id="grid" aria-label="Light grid"></div>
+<div class="row"><span>Moves: <output id="moves">0</output></span><button class="btn alt" id="reset" type="button">New board</button></div>
+<h2>Top 10</h2>
+<div class="row"><button class="btn" id="submit" type="button" disabled>Submit score</button><span class="note" id="submit-note"></span></div>
+<ol id="board"></ol>
+<p class="note" id="board-note">Loading scores…</p>
+</main>
+<script>
+/* ======================= SAVE LAYER (copy from here) =======================
+   Order of preference: the viewer's account (db, data/users/<id>/save)
+   -> this device (localStorage) -> memory (lost on close).
+   The game renders at once from the device copy; the account lights up later. */
+const SAVE_KEY = "pz.demo.save.v1";   // keep keys stable across republishes
+const SAVE_DOC = "save";              // db document: data/users/<id>/save
+
+function withTimeout(p, ms, code = "timeout") {
+  let t;
+  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej({ code, message: "no answer in " + ms + " ms" }), ms); })])
+    .finally(() => clearTimeout(t));
+}
+async function useCap(name, ms = 15000) {           // null = not available in this view
+  if (!window.claude || !window.claude.use) return null; // page opened outside a Claude viewer
+  try { return await withTimeout(window.claude.use(name), ms); } catch { return null; }
+}
+function localBackend(key) {
+  try { const k = key + ".t"; localStorage.setItem(k, "1"); localStorage.removeItem(k); }
+  catch { return null; }                             // storage missing, disabled or throwing
+  return {
+    kind: "device",
+    async load() { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } },
+    async save(state) { localStorage.setItem(key, JSON.stringify(state)); },
+  };
+}
+function memoryBackend() {
+  let kept = null;
+  return { kind: "none", async load() { return kept; }, async save(state) { kept = JSON.parse(JSON.stringify(state)); } };
+}
+function cloudBackend(db, uid, docName) {
+  const ref = db.doc("data/users/" + uid + "/" + docName);
+  return {
+    kind: "account",
+    async load() { const snap = await withTimeout(ref.get(), 10000); return snap.exists ? snap.data() : null; },
+    async save(state) { await ref.set(state); },     // whole-document replace
+  };
+}
+const RETRYABLE = new Set(["unavailable", "timeout"]);
+
+function createSaveStore({ key = SAVE_KEY, doc = SAVE_DOC, onChange = () => {}, onRemote = null } = {}) {
+  const local = localBackend(key);
+  let backend = local || memoryBackend();
+  let writing = false, queued = null, lastJson = null, timer = 0, retried = false, lastSavedAt = 0, unwatch = null;
+  const info = { mode: backend.kind, reason: local ? "" : "storage-blocked", canSubmit: false, uid: null };
+  const changed = () => onChange({ ...info });
+  const downgrade = (reason) => { if (unwatch) { unwatch(); unwatch = null; } backend = backend.kind === "account" && local ? local : memoryBackend(); info.mode = backend.kind; info.reason = reason; changed(); };
+  const flushOnLeave = () => { if (queued !== null) { clearTimeout(timer); timer = 0; flush(); } };
+  addEventListener("pagehide", flushOnLeave);
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushOnLeave(); });
+
+  async function flush() {
+    if (writing || queued === null) return;
+    const state = queued; queued = null;
+    const json = JSON.stringify(state);
+    if (json === lastJson) return;                   // write only when the data changed
+    writing = true;
+    try {
+      await backend.save(state);
+      lastJson = json; retried = false;
+      if (backend.kind === "account" && local) local.save(state).catch(() => {}); // device copy as a cache
+    } catch (e) {
+      const code = (e && e.code) || (e && e.name) || "error";
+      if (backend.kind === "account" && RETRYABLE.has(code) && !retried) { retried = true; queued = queued || state; clearTimeout(timer); timer = setTimeout(() => { timer = 0; flush(); }, 2000); }
+      else { downgrade((backend.kind === "account" ? "account-save-refused:" : "device-save-failed:") + code); queued = queued || state; }
+    } finally { writing = false; }
+    if (queued !== null && !timer) flush();
+  }
+  return {
+    info,
+    load: () => backend.load(),
+    save(state, delay = 600) {
+      lastSavedAt = Math.max(lastSavedAt, state.savedAt || 0);
+      if (backend.kind === "account" && local) local.save(state).catch(() => {}); // device copy at once (sub-ms); the account write is debounced
+      queued = state; clearTimeout(timer); timer = setTimeout(() => { timer = 0; flush(); }, backend.kind === "account" ? delay : 0);
+    },
+    flushNow() { clearTimeout(timer); timer = 0; return flush(); },
+    async connect() {                                // call after the first render; never block on it
+      const [user, db] = await Promise.all([useCap("user"), useCap("db")]);
+      const uid = user ? await user.id() : null;
+      const canWrite = user ? await user.can("data.write") : null;   // true | false | null (unknown)
+      info.uid = uid;
+      info.canSubmit = !!db && !!uid && canWrite !== false;          // null: let a refused write decide
+      if (!db || !uid) { if (!db && info.mode !== "none") info.reason = "no-db"; changed(); return { user, db, uid, canWrite, remote: null }; }
+      if (canWrite === false) { info.reason = "read-only-viewer"; changed(); return { user, db, uid, canWrite, remote: null }; }
+      const cloud = cloudBackend(db, uid, doc);
+      let remote = null;
+      try { remote = await cloud.load(); }
+      catch (e) { info.reason = "account-unreadable:" + ((e && e.code) || "error"); changed(); return { user, db, uid, canWrite, remote: null }; }
+      backend = cloud; info.mode = "account"; info.reason = ""; changed();
+      if (remote) lastSavedAt = Math.max(lastSavedAt, Math.min(remote.savedAt || 0, Date.now()));
+      if (onRemote) unwatch = db.doc("data/users/" + uid + "/" + doc).onSnapshot((snap) => { // another tab or device saved
+        if (!snap.exists || snap.metadata.hasPendingWrites) return;
+        const d = snap.data();
+        if ((d.savedAt || 0) <= lastSavedAt) return;                   // our own echo, or older
+        lastSavedAt = d.savedAt; lastJson = JSON.stringify(d);
+        if (local) local.save(d).catch(() => {});
+        onRemote(d);
+      }, () => {});
+      return { user, db, uid, canWrite, remote };
+    },
+  };
+}
+const SAVE_TEXT = {
+  account: "Progress is saved to your account.",
+  device: "Progress is saved on this device only.",
+  none: "Progress isn't saved in this view. It lasts until you close the page.",
+};
+function saveText(info) {
+  if (info.mode === "device" && info.reason === "read-only-viewer") return "You can play, but this view can't save to your account. Progress is kept on this device.";
+  if (info.mode === "device" && /^account-(unreadable|save-refused):(unavailable|timeout)/.test(info.reason)) return "Couldn't reach your account. Progress is kept on this device.";
+  if (info.mode === "device" && info.reason.startsWith("account-save-refused")) return "Saving to your account was refused. Progress is kept on this device.";
+  return SAVE_TEXT[info.mode];
+}
+/* ======================= SCORES (copy from here) =======================
+   One document per player: scores/<user id>. Keep the best; never a shared counter. */
+async function submitBest(db, uid, score, extra = {}) {
+  const ref = db.doc("scores/" + uid);
+  const snap = await ref.get();
+  const prev = snap.exists ? snap.data() : null;
+  if (prev && typeof prev.best === "number" && prev.best >= score) return { written: false, best: prev.best };
+  await ref.set({ ...(prev || {}), ...extra, best: score, at: Date.now() });
+  return { written: true, best: score };
+}
+function watchTop10(db, onRows, onError) {        // subscribe once; 10 s loading limit
+  let settled = false;
+  const timer = setTimeout(() => { if (!settled) onError({ code: "timeout" }); }, 10000);
+  return db.collection("scores").orderBy("best", "desc").limit(10).onSnapshot(
+    (snap) => { settled = true; clearTimeout(timer); onRows(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); },
+    (e) => { settled = true; clearTimeout(timer); onError(e); });
+}
+/* ======================= DEMO GAME ======================= */
+{
+  const qa = window.__qa = { ready: false, mode: null, reason: null, canSubmit: false, moves: 0, cells: null, events: [], errors: [], scores: null, submit: null };
+  const log = (k, v) => { qa.events.push({ k, v, t: Math.round(performance.now()) }); };
+  const $ = (id) => document.getElementById(id);
+  const fresh = () => ({ v: 1, cells: [1, 0, 1, 0, 1, 0, 1, 0, 1], moves: 0, savedAt: 0 });
+  let state = fresh(), ctx = null;
+
+  const store = createSaveStore({ onChange(info) {
+    qa.mode = info.mode; qa.reason = info.reason; qa.canSubmit = info.canSubmit; log("mode", info.mode + (info.reason ? " (" + info.reason + ")" : ""));
+    $("save").dataset.mode = info.mode; $("save").textContent = saveText(info);
+    renderSubmit(info);
+  }, onRemote(d) { if (Array.isArray(d.cells)) { state = d; render(); log("remote", d.moves); } } });
+
+  function renderSubmit(info) {
+    const b = $("submit"), n = $("submit-note"), noDb = !!ctx && !ctx.db;
+    b.disabled = !info.canSubmit;
+    b.hidden = noDb;                                   // no scores at all here: the board note says so once
+    n.textContent = !ctx || noDb || info.canSubmit ? "" : "Scores are view-only for you here.";
+  }
+  function render() {
+    const g = $("grid");
+    if (!g.children.length) for (let i = 0; i < 9; i++) { const b = document.createElement("button"); b.type = "button"; b.dataset.i = i; b.addEventListener("click", () => move(i)); g.appendChild(b); }
+    [...g.children].forEach((b, i) => { b.setAttribute("aria-pressed", String(!!state.cells[i])); b.setAttribute("aria-label", "Light " + (i + 1) + (state.cells[i] ? ", on" : ", off")); });
+    $("moves").textContent = state.moves; qa.moves = state.moves; qa.cells = state.cells.join("");
+  }
+  function move(i) {
+    state = { ...state, cells: state.cells.map((c, j) => (j === i || (j % 3 === i % 3 && Math.abs(j - i) === 3) || (Math.floor(j / 3) === Math.floor(i / 3) && Math.abs(j - i) === 1) ? 1 - c : c)), moves: state.moves + 1, savedAt: Date.now() };
+    render(); store.save(state);
+  }
+  $("reset").addEventListener("click", () => { state = { ...fresh(), savedAt: Date.now() }; render(); store.save(state); });
+  $("submit").addEventListener("click", async () => {
+    if (!ctx || !ctx.db || !ctx.uid) return;
+    $("submit").disabled = true;
+    try { qa.submit = await submitBest(ctx.db, ctx.uid, 1000 - state.moves, { day: new Date().toISOString().slice(0, 10) }); $("submit-note").textContent = qa.submit.written ? "Score saved." : "Your best is still " + qa.submit.best + "."; }
+    catch (e) { qa.submit = { error: (e && e.code) || String(e) }; store.info.canSubmit = false; renderSubmit(store.info); $("submit-note").textContent = "Scores are view-only for you here."; }
+    finally { if (store.info.canSubmit) $("submit").disabled = false; }
+  });
+  window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => state);
+
+  async function start(hotData) {
+    const saved = (hotData && hotData.cells ? hotData : null) || (await store.load().catch(() => null));
+    if (saved && Array.isArray(saved.cells)) state = saved;
+    render(); qa.ready = true; document.documentElement.dataset.ready = "1"; log("ready", state.moves);
+    store.info.canSubmit = false; renderSubmit(store.info); $("save").dataset.mode = store.info.mode; $("save").textContent = saveText(store.info) + (store.info.mode === "none" ? "" : " Checking your account…");
+    ctx = await store.connect();
+    log("connected", { db: !!ctx.db, user: !!ctx.user, uid: !!ctx.uid, canWrite: ctx.canWrite, remote: !!ctx.remote });
+    if (ctx.remote && (ctx.remote.savedAt || 0) > (state.savedAt || 0)) { state = ctx.remote; render(); log("adopted", "account copy"); }
+    else if (store.info.mode === "account" && (state.savedAt || 0) > ((ctx.remote && ctx.remote.savedAt) || 0)) store.save(state, 0); // device copy is newer: upload it once, after the read answered
+    $("save").textContent = saveText(store.info);
+    renderSubmit(store.info);
+    if (ctx.db) {
+      watchTop10(ctx.db, (rows) => {
+        qa.scores = rows.map((r) => [r.id === ctx.uid ? "ME" : r.id, r.best]);
+        $("board").replaceChildren(...rows.map((r, k) => { const li = document.createElement("li"); li.textContent = (r.id === ctx.uid ? "You" : "Player " + (k + 1)) + " — " + r.best; if (r.id === ctx.uid) li.className = "me"; return li; }));
+        $("board-note").textContent = rows.length ? "" : "No scores yet.";
+      }, (e) => { $("board-note").textContent = "Scores couldn't load (" + ((e && e.code) || "error") + ")."; qa.scores = { error: (e && e.code) || "error" }; });
+    } else { $("board-note").textContent = "Scores aren't available in this view."; qa.scores = "no-db"; }
+    qa.connected = true;
+  }
+  const hot = window.claude && window.claude.hot;
+  (hot && hot.ready ? hot.ready((d) => start(d).catch((e) => qa.errors.push(String(e)))) : start(hot && hot.data).catch((e) => qa.errors.push(String(e))));
+}
+</script>
+</body>
+</html>

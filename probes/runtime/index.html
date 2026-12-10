@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>[probe] runtime</title>
-<meta name="claude:search" content="A test page that measures what the page runtime allows: loading a library and a web font from CDNs, browser storage, theme, screen size, frame rate, grid rendering speed, a worker, audio, clipboard and fullscreen. It shows a table of results, three small coloured 30 by 30 grids and buttons for the tests that need a click.">
+<meta name="claude:search" content="A test page that measures what the page runtime allows: loading a library and a web font from CDNs, browser storage, theme, screen size, frame rate, grid rendering speed, a worker, audio, clipboard, fullscreen, pop-ups and alert dialogs. It shows a table of results, three small coloured 30 by 30 grids and buttons for the tests that need a click.">
 <link id="gf" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap">
 <style>
 /* VOICE: a plain lab sheet, results first.
@@ -51,6 +51,8 @@ textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;
 <button id="b-full" type="button">Fullscreen</button>
 <button id="b-vib" type="button">Vibrate</button>
 <button id="b-open" type="button">window.open</button>
+<button id="b-dialogs" type="button">alert / confirm / prompt</button>
+<button id="b-lock" type="button">Pointer lock</button>
 <button id="b-confetti" type="button">Confetti</button>
 <button id="b-copyall" type="button">Copy results</button>
 </div>
@@ -70,7 +72,7 @@ textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;
 <script>
 {
 const R = [];
-const P = window.__probe = { done: false, results: R, errors: [], csp: [], themeChanges: [], hashEvents: [], visibility: [], clicks: {}, t0: performance.now() };
+const P = window.__probe = { done: false, results: R, errors: [], csp: [], themeChanges: [], hashEvents: [], visibility: [], keys: [], clicks: {}, t0: performance.now() };
 const $ = (s) => document.querySelector(s);
 const tb = $('#t tbody'), ta = $('#json');
 const round = (x) => typeof x === 'number' ? Math.round(x * 10) / 10 : x;
@@ -99,6 +101,7 @@ document.addEventListener('securitypolicyviolation', (e) => {
 });
 document.addEventListener('visibilitychange', () => { P.visibility.push({ t: round(performance.now()), state: document.visibilityState }); dump(); });
 addEventListener('hashchange', () => { P.hashEvents.push({ t: round(performance.now()), hash: location.hash }); dump(); });
+addEventListener('keydown', (e) => { if (P.keys.length < 40) P.keys.push({ t: round(performance.now()), key: e.key, target: e.target && e.target.tagName ? e.target.tagName.toLowerCase() + (e.target.id ? '#' + e.target.id : '') : '?', trusted: e.isTrusted }); dump(); });
 
 /* ---------- environment, theme, viewport (sync) ---------- */
 function envRow() {
@@ -199,6 +202,12 @@ async function libs() {
   const f2 = window.confetti;
   put('lib-jsdelivr', 'jsdelivr canvas-confetti 1.9.3 browser build', r.ok && typeof f2 === 'function' ? 'ok' : 'fail', { loaded: r.ok, how: r.how, scriptError: r.runErr, isFunction: typeof f2 === 'function', bytes: r.bytes }, r.ms);
   if (typeof f2 === 'function') confettiFn = f2;
+  delete window.confetti;
+  const UNPKG = 'https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js';
+  r = await loadScript(UNPKG);
+  const f3 = window.confetti;
+  put('lib-unpkg', 'unpkg canvas-confetti 1.9.3 browser build, extra', r.ok && typeof f3 === 'function' ? 'ok' : 'fail', { loaded: r.ok, how: r.how, scriptError: r.runErr, isFunction: typeof f3 === 'function', bytes: r.bytes }, r.ms);
+  if (typeof f3 === 'function') confettiFn = f3;
   put('confetti', 'Confetti call from a click', confettiFn ? 'wait' : 'fail', confettiFn ? 'library ready' : 'no library loaded', null, confettiFn ? 'click Confetti' : '');
 }
 async function font() {
@@ -222,6 +231,44 @@ function remoteImg() {
 async function wasm() {
   try { const m = await WebAssembly.instantiate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); put('wasm', 'WebAssembly.instantiate, extra', 'ok', 'allowed: ' + typeof m.instance); }
   catch (e) { put('wasm', 'WebAssembly.instantiate, extra', 'fail', err(e)); }
+}
+
+/* ---------- extras: smaller APIs the open questions ask about ---------- */
+async function extras() {
+  const c = {};
+  try { c.randomUUID = typeof crypto.randomUUID === 'function' ? crypto.randomUUID().length === 36 : 'absent'; } catch (e) { c.randomUUID = err(e); }
+  try { c.getRandomValues = crypto.getRandomValues(new Uint32Array(2)).length === 2; } catch (e) { c.getRandomValues = err(e); }
+  try { c.subtleSha256Bytes = crypto.subtle ? (await crypto.subtle.digest('SHA-256', new TextEncoder().encode('x'))).byteLength : 'absent'; } catch (e) { c.subtleSha256Bytes = err(e); }
+  put('crypto', 'crypto.randomUUID / getRandomValues / subtle, extra', c.randomUUID === true && c.getRandomValues === true && c.subtleSha256Bytes === 32 ? 'ok' : 'fail', c);
+  const a = { BroadcastChannel: typeof BroadcastChannel, SharedArrayBuffer: typeof SharedArrayBuffer, OffscreenCanvas: typeof OffscreenCanvas, Notification: typeof Notification === 'function' ? Notification.permission : 'absent', wakeLock: !!(navigator.wakeLock), getGamepads: typeof navigator.getGamepads === 'function', orientationLock: !!(screen.orientation && screen.orientation.lock), share: typeof navigator.share, serviceWorker: 'serviceWorker' in navigator, userActivation: navigator.userActivation ? { hasBeenActive: navigator.userActivation.hasBeenActive, isActive: navigator.userActivation.isActive } : null, hasFocus: document.hasFocus() };
+  try { if (typeof navigator.getGamepads === 'function') a.gamepads = navigator.getGamepads().length; } catch (e) { a.gamepads = err(e); }
+  try { const b = new BroadcastChannel('probe'); b.close(); a.BroadcastChannelOpen = true; } catch (e) { a.BroadcastChannelOpen = err(e); }
+  put('apis', 'Other web APIs present, extra', 'info', a);
+  const g = {};
+  for (const k of ['webgl', 'webgl2', '2d']) { try { g[k] = !!document.createElement('canvas').getContext(k); } catch (e) { g[k] = err(e); } }
+  put('webgl', 'Canvas contexts: webgl, webgl2, 2d, extra', 'info', g);
+  try {
+    const d = document.createElement('dialog'); d.textContent = 'probe'; document.body.appendChild(d); d.showModal();
+    const open = d.open, modal = d.matches(':modal'); d.close(); d.remove();
+    put('dialog-el', '<dialog>.showModal(), extra', open && modal ? 'ok' : 'fail', { open, modal });
+  } catch (e) { put('dialog-el', '<dialog>.showModal(), extra', 'fail', err(e)); }
+  let t0 = performance.now();
+  try { const r = await fetch('index.html', { cache: 'no-store' }); const txt = await r.text(); put('fetch-own', 'fetch() of the artifact\'s own file (index.html), extra', r.ok && txt.includes('__probe') ? 'ok' : 'fail', { status: r.status, type: r.headers.get('content-type'), bytes: txt.length, url: new URL(r.url).pathname }, performance.now() - t0); }
+  catch (e) { put('fetch-own', 'fetch() of the artifact\'s own file (index.html), extra', 'fail', err(e), performance.now() - t0); }
+  t0 = performance.now();
+  try { const r = await fetch('https://example.com/', { mode: 'no-cors' }); put('fetch-remote', 'fetch() to another host (expected blocked), extra', 'fail', { result: 'resolved', type: r.type }, performance.now() - t0, 'fail = not blocked'); }
+  catch (e) { put('fetch-remote', 'fetch() to another host (expected blocked), extra', 'ok', { result: err(e), cspViolations: P.csp.filter((v) => v.directive === 'connect-src').length }, performance.now() - t0, 'ok = blocked as documented'); }
+}
+
+/* ---------- click-gated APIs called WITHOUT a click (control) ---------- */
+async function noClick() {
+  const v = { userActivationBefore: navigator.userActivation ? navigator.userActivation.hasBeenActive : null };
+  try { await navigator.clipboard.writeText('probe: no click'); v.clipboardWrite = 'resolved'; } catch (e) { v.clipboardWrite = err(e); }
+  try { await document.documentElement.requestFullscreen(); v.fullscreen = 'resolved'; await document.exitFullscreen().catch(() => {}); } catch (e) { v.fullscreen = err(e); }
+  try { const AC = window.AudioContext || window.webkitAudioContext; const a2 = new AC(); const before = a2.state; const r = await Promise.race([a2.resume().then(() => 'resolved', (e) => err(e)), wait(500).then(() => 'still pending after 500 ms')]); v.audioResume = { before, result: r, after: a2.state }; a2.close().catch(() => {}); } catch (e) { v.audioResume = err(e); }
+  try { v.vibrate = typeof navigator.vibrate === 'function' ? navigator.vibrate(10) : 'absent'; } catch (e) { v.vibrate = err(e); }
+  try { const w = window.open('about:blank', '_blank'); v.windowOpen = w === null ? 'null' : typeof w; if (w) { try { w.close(); } catch (_) {} } } catch (e) { v.windowOpen = err(e); }
+  put('noclick', 'Click-gated APIs called WITHOUT a click (control)', 'info', v, null, 'shows which APIs need a user gesture');
 }
 
 /* ---------- frame rate ---------- */
@@ -337,6 +384,28 @@ $('#b-open').addEventListener('click', () => {
   try { const w = window.open('https://example.com/', '_blank'); put('open', 'window.open from a click', w ? 'ok' : 'fail', { returned: w === null ? 'null' : typeof w }); if (w) setTimeout(() => { try { w.close(); } catch (e) {} }, 800); }
   catch (e) { put('open', 'window.open from a click', 'fail', err(e)); }
 });
+$('#b-dialogs').addEventListener('click', () => {
+  mark('dialogs'); const v = {};
+  const calls = [['alert', () => alert('Runtime probe: alert')], ['confirm', () => confirm('Runtime probe: confirm?')], ['prompt', () => prompt('Runtime probe: prompt', 'default')]];
+  for (const [name, fn] of calls) {
+    const t0 = performance.now();
+    try { const r = fn(); v[name] = { returned: r === undefined ? 'undefined' : r, ms: round(performance.now() - t0) }; }
+    catch (e) { v[name] = { threw: err(e), ms: round(performance.now() - t0) }; }
+  }
+  const ignored = calls.every(([k]) => !v[k].threw && v[k].ms < 50 && (v[k].returned === 'undefined' || v[k].returned === false || v[k].returned === null));
+  put('dialogs', 'alert / confirm / prompt from a click', 'info', { ...v, ignored }, null, ignored ? 'returned at once: ignored, as documented' : 'a dialog may have shown');
+});
+$('#b-lock').addEventListener('click', async () => {
+  mark('lock'); const t0 = performance.now(); let evt = null;
+  const onErr = () => { evt = 'pointerlockerror'; }, onChg = () => { evt = evt || 'pointerlockchange'; };
+  document.addEventListener('pointerlockerror', onErr, { once: true }); document.addEventListener('pointerlockchange', onChg, { once: true });
+  try {
+    const r = cvs.requestPointerLock(); if (r && typeof r.then === 'function') await r; await wait(150);
+    const locked = document.pointerLockElement === cvs;
+    put('pointerlock', 'Pointer lock from a click, extra', locked ? 'ok' : 'fail', { locked, event: evt }, performance.now() - t0, locked ? 'released after 0.8 s' : '');
+    if (locked) setTimeout(() => document.exitPointerLock(), 800);
+  } catch (e) { put('pointerlock', 'Pointer lock from a click, extra', 'fail', { error: err(e), event: evt }, performance.now() - t0); }
+});
 $('#b-confetti').addEventListener('click', () => {
   mark('confetti');
   try { if (!confettiFn) throw new Error('no library loaded'); confettiFn({ particleCount: 80, spread: 70, origin: { y: 0.25 } }); put('confetti', 'Confetti call from a click', 'ok', 'called without error'); }
@@ -349,10 +418,13 @@ $('#b-copyall').addEventListener('click', async () => {
 
 /* ---------- run ---------- */
 envRow(); themeRow(); viewRow(); pointerRow(); miscRow();
+put('dialogs', 'alert / confirm / prompt from a click', 'wait', null, null, 'click alert / confirm / prompt');
+put('pointerlock', 'Pointer lock from a click, extra', 'wait', null, null, 'click Pointer lock');
 kv('localStorage', 'ls'); kv('sessionStorage', 'ss');
 (async () => {
   const net = Promise.all([libs().catch((e) => put('libs', 'library loading', 'fail', err(e))), font().catch((e) => put('font', 'Google Font', 'fail', err(e)))]);
-  await idb(); await wasm();
+  await noClick().catch((e) => put('noclick', 'Click-gated APIs called WITHOUT a click (control)', 'fail', err(e)));
+  await idb(); await wasm(); await extras().catch((e) => put('extras', 'extras', 'fail', err(e)));
   const f = await fps(3000);
   put('fps', 'requestAnimationFrame rate over 3 s', f.fps >= 50 ? 'ok' : 'info', f, f.seconds * 1000);
   for (const n of ['dom', 'svg', 'canvas']) { try { await board(n); } catch (e) { put('board-' + n, '30x30 board: ' + n, 'fail', err(e)); } }

@@ -18,6 +18,8 @@ Measurements made for this report (node 22.23.5; code in §9.3 and §7.4):
   | 5×5 | 5,000 | 82.7% | 16.5% | 0.8% |
   | 8×8 | 5,000 | 76.4% | 22.6% | 1.0% |
   | 10×10 | 2,000 | 71.0% | 27.8% | 1.3% (probing) |
+
+  These are sample estimates, good to about ±1–2 percentage points. An independent re-sample in verification (separate solver, other seeds) gave 5×5 82.1 / 17.4 / 0.5%, 8×8 76.1 / 22.7 / 1.2% and 10×10 (n = 4,000) 70.4 / 28.3 / 1.3%. These agree within sampling error.
 - **[M3]** A progression linter (`lintProgression`) passed its self-test.
 
 Talk quotes come from YouTube caption tracks, lightly re-punctuated.
@@ -38,12 +40,12 @@ Brand names appear only as evidence, never as names for @puzzle templates: Braid
 2. **The anatomy of a good level:** a clear goal, a catch, and a broken assumption. "The player shouldn't be figuring out what to do - just how to do it" [S5] H. Revelation beats trick [S5] H.
 3. **Fair means "reading the mind of mother nature", not the designer** [S3] H.
    - Nikoli promises no "complicated hypothesis" [S13] H.
-   - Tatham's Mines generator guarantees "you never need to guess" [S14] H.
+   - By default, Tatham's Mines generator guarantees "you never need to guess" [S14] H.
    - A level solved by flailing is "camouflaged failure" [S25] H.
 4. **Uniqueness is mandatory for deduction puzzles and optional elsewhere.**
    - Grant: "I advocate uniqueness" [S1] H. Islands of Insight grids have "one solution per puzzle, reachable with logic alone" [S2] H.
-   - Unique is not the same as no-guess. Tatham's "Unreasonable" levels are unique but need backtracking [S14] H. 1,128 of the 65,536 4×4 nonograms are unique but not line-solvable [M1].
-   - Sandbox and score puzzles deliberately "shun unique solutions" [S35] M.
+   - Unique is not the same as no-guess. Tatham's manual says Towers at "Unreasonable" needs backtracking "but the solution should still be unique". For Solo, the manual only says a guess and backtracking are needed; its source code grades a puzzle "Unreasonable" only when recursion finds exactly one solution [S14][S38] H. 1,128 of the 65,536 4×4 nonograms are unique but not line-solvable [M1] (re-measured independently in verification).
+   - Sandbox and score puzzles, such as Gage's, deliberately "shun unique solutions" [S35] M. This is the interviewer's phrase, not Gage's (corrected in verification).
 5. **Elegance means cutting noise.** Taylor defines noise as anything "that occupies the player's working memory but it doesn't contribute to the puzzle". His method: "describe the solution of the puzzle and remove anything you didn't mention" [S8] H. "Obfuscation is not the same thing as difficulty" [S15] H.
 6. **Explore a mechanic by listing its interactions, then forcing each one.**
    - Traynor: "Find an interaction and force it." He shipped 364 puzzles from over 600 unused drafts [S10] H.
@@ -51,7 +53,7 @@ Brand names appear only as evidence, never as names for @puzzle templates: Braid
    - Count the puzzles a system can yield as a test of the system [S10] H.
 7. **Difficulty has several independent axes.**
    - The GO games use four criteria: possible solutions, steps, options per moment, and prior mechanics [S5] H.
-   - In Sudoku, the number of givens correlates with solve time at only r = 0.25/0.27. A model of human solving reaches 0.84/0.95 [S17] H.
+   - In Sudoku, the number of givens correlates with solve time at only r = 0.25/0.27. A combination of four models of human solving (SFRD) reaches 0.84/0.95 [S17] H.
    - Measure challenge with at least two metrics [S26] H.
 8. **Order levels by concept, not by raw difficulty.**
    - Use prerequisites, corequisites and an introduction rate [S19] H.
@@ -60,10 +62,15 @@ Brand names appear only as evidence, never as names for @puzzle templates: Braid
 9. **Teach with the level, not with text.** "Teach controls with tutorials … mechanics with in-game examples" [S23] H. Make impossible actions obviously impossible [S5][S7] H. "Players don't learn when stressed" [S2] H.
 10. **Red herrings: almost none.**
     - Blow found that "the game got better and better the more of that stuff that I eliminated" [S3] H.
-    - Koster: "fewer red herrings than the number of mistakes it allows" [S20] H.
+    - Koster, on Connections-style grouping puzzles: "fewer red herrings than the number of mistakes it allows" [S20] H. Extending this to other genres is this report's inference [L].
     - "Match pertinence with salience" [S1] H.
-11. **Procedural generation works for rule-closed deduction genres, behind a solver and a human curator.**
-    - It fails for insight puzzles. Grant: "Our human puzzle team outperformed the generators!" Generated spot-the-difference "felt like busywork" [S2] H.
+11. **Procedural generation works where a solver or state-space analysis can tell good instances from bad, behind a human curator. It fails where an instance's value is a hand-designed idea or meaning.** (corrected in verification)
+    - Generation is not simply "good for deduction, bad for spatial". Grant rated computer generation per puzzle type [S2] H:
+      - **"Amazing"** for three spatial or mechanical types, including a sliding-piece puzzle whose generator selects instances by state-space shape;
+      - **"Great"** for five more;
+      - only **"Mediocre"** for logic grids. Of logic-grid generation he says: "Our human puzzle team outperformed the generators!"
+    - Tatham's collection shows that deduction genres can be generated well when a solver grades each instance [S14] H.
+    - Generated spot-the-difference "felt like busywork" [S2] H.
     - Randomness breaks theory-testing [S9] H.
     - The best pattern is **generate + curate** [S2] H.
 12. **Playtest with fresh, non-expert players, on video, and watch rather than listen.**
@@ -136,7 +143,7 @@ Blow and ten Bosch tie surprise to information: "surprise is sort of the same th
 | Don't allow brute force. Balance a low step count against a low chance that a random attempt is right. | Blow: "you don't want to allow brute force … because you want the player to understand what the point of the puzzle is" [S3] | H |
 | Rules come from the world, not the designer | "instead of feeling like you're trying to read the mind of the designer you're just reading the mind of like mother nature" [S3] | H |
 | No hypothesis chains | Nikoli puzzles "will not cause solvers unnecessary stress. They don't require … any complicated hypothesis" [S13] | H |
-| Generate no-guess instances | Tatham's Mines places mines "in such a way as to ensure that you never need to guess" [S14] | H |
+| Generate no-guess instances | Tatham's Mines places mines "in such a way as to ensure that you never need to guess" [S14]. This is the default "Ensure solubility" option, which players can switch off. | H |
 | Random success is failure | "Sometimes players solve a level and have no idea how … Random solution is camouflaged failure" [S25] | H |
 | Undo cuts both ways | It enables Monte Carlo play (guessing that produces no insight), yet experimentation-heavy puzzles need it. Echoplex added a time limit to force planning [S24] | H |
 | Punishing guesses blocks learning | Connections "invites you to make guesses, but punishes you for them — and a missed guess doesn't help you prune the logic space" [S20] | H |
@@ -157,7 +164,7 @@ Segree turns no-guessing into a *feature*. With procedural instances, a game can
 **Unique is not the same as no-guess.**
 
 - Tatham's Towers at Unreasonable: "some backtracking will be required, but the solution should still be unique" [S14] H.
-- Solo (Sudoku) at Unreasonable: "you will eventually have to make a guess, and then backtrack" [S14] H.
+- Solo (Sudoku) at Unreasonable: "you will eventually have to make a guess, and then backtrack" [S14] H. Uniqueness at this grade comes from the source code, not the manual. The recursive solver returns `DIFF_RECURSIVE` only when "the recursion turned up exactly one solution", and `DIFF_AMBIGUOUS` otherwise [S38] H (added in verification).
 - Measured [M1]: of all 65,536 4×4 nonograms, 20.1% are ambiguous and 1.7% are unique but not line-solvable. Every one of the latter yields to one-cell probing.
 - Measured [M2]: at 10×10, random pictures are ambiguous 27.8% of the time.
 
@@ -172,7 +179,7 @@ So a template must check *both* properties.
 **Where uniqueness is wrong.**
 
 - Zachtronics-style optimisation problems have many valid solutions. They score them against histograms instead [S36] H.
-- Gage's sandbox puzzles "often shun unique solutions". He contrasts them with a "traditional puzzle that has a unique solution and a unique path" [S35] M.
+- The interviewer writes that Gage's puzzles "often shun unique solutions". This is the article's phrase, not a quote from Gage (corrected in verification). Gage himself contrasts them with a "traditional puzzle that has a unique solution and a unique path" [S35] M.
 - Koster suggests a solver should reject Word Dad layouts that lack a range of scoring solves [S20] H.
 
 Pick one regime per template and state it.
@@ -270,6 +277,8 @@ Pelánek tested metrics against human solve time for more than 1,700 Sudoku and 
 | Refutation + dependency model (RD) | 0.74 / 0.88 |
 | Combined model (SFRD) | 0.84 / 0.95 |
 
+Data sizes: 1,089 fed-sudoku.eu puzzles, with a mean of 131 solvers each, and 731 of 1,331 sudoku.org.uk puzzles, with a mean of 1,307 solvers each. SFRD is a linear model over four computational models of human solving: Serate, Fowler's, refutation sum and dependency. Single models already reach 0.86–0.87 on sudoku.org.uk (Serate, Fowler's) [S17] H (checked in verification).
+
 Lesson: grade puzzles by modelling *human* steps, never by clue count or brute-force solver effort.
 
 **Challenge versus difficulty** [S26] H. Pusey separates challenge (player effort) from difficulty (probability of failure). Her Puzzle Challenge Analysis Tool maps a game's traits to metrics:
@@ -354,8 +363,8 @@ Grant's taxonomy [S1] H, with a verdict for @puzzle [L]:
 
 | Kind | What it is | Verdict |
 |---|---|---|
-| Dressing | Decoration that is plainly not part of the puzzle | Fine, if visibly inert |
-| Distractor | Elements that look usable but aren't | Avoid, or make them visibly inert |
+| Dressing | "Needless, non-pertinent decoration" that is salient enough for a solver to take it as pertinent (corrected in verification) | Lower its salience until it is plainly inert |
+| Distractor | An affordance you never need. Grant's example: making 35 cents with 10 coins when the quarter isn't needed. He says it is "not a red herring that's going to confuse you". (corrected in verification) | Tolerable in small numbers. Keep teaching levels free of them. |
 | Fake/ghost puzzle | Looks like a puzzle, isn't | Avoid |
 | Misdirection | Invites a wrong assumption that the solution then breaks | Good when it *is* the idea: the GMTK "assumption" [S5]; Braid's "Hunt" [S4] |
 | Dead-end approach | An approach that quickly hits a "negative confirmer" | Fine; it prunes the search |
@@ -379,10 +388,11 @@ Taylor's spectrum [S8] H:
 
 They are different products.
 
-**Where procedural works.** It works for rule-closed deduction and optimisation genres with a solver in the loop.
+**Where procedural works.** It works for rule-closed genres where a solver or state-space analysis can measure what makes an instance good, with a curator in the loop. This holds for deduction genres and for some spatial or mechanical ones. (corrected in verification: the earlier text limited this to deduction and optimisation genres)
 
 | Evidence | Source |
 |---|---|
+| Grant's per-type rating of computer generation in Islands of Insight. **Amazing:** Armillary Rings, Sentinel Stones, Shifting Mosaic. **Great:** Matchbox, Skydrop, Crystal Labyrinth, Rolling Block, Phasic Dial. **Mediocre:** Logic Grid, Pattern Grid, Memory Grid, Morphic Fractal, Match Three. His scale defines Amazing as "better than human puzzles or the key to a new puzzle type". Generation "wasn't wanted or needed for the campaign or sandbox". | [S2] H (slides 106–107, read as images) |
 | Tatham's whole collection generates instances. Mines are no-guess; Solo and Towers are graded by technique tier. | [S14] H |
 | Procedural instances enable a true fail state and a raised skill ceiling | Segree [S27] H |
 | Expertise grows through procedurally generated practice (Dissembler) | [S25] H |
@@ -394,9 +404,9 @@ They are different products.
 
 | Evidence | Source |
 |---|---|
-| Logic-grid generators: about 10 rulesets tried, 6–7 "excellent", yet "Our human puzzle team outperformed the generators!" | [S2] H |
+| Logic-grid generators: about 10 rulesets tried, 6–7 "excellent", but they "still required a lot of tweaking and curation", and "Our human puzzle team outperformed the generators!" Logic grids were the game's most successful type, at "about 25% of the puzzles, but a majority of the engagement". They were made by hand with forward design. | [S2] H |
 | Generated spot-the-difference "felt like busywork … Got old after 1 or 2" | [S2] H |
-| A fun generative toy (Fractal Match) taught them "a fun toy is not always a good puzzle" | [S2] H |
+| Fractal Match was "a toy that people loved" but "a puzzle that was far less loved". It needed "large manual effort to avoid bad instances". Lesson: "a fun toy is not always a good puzzle". (corrected in verification: the Fractal Match slides do not say it was generated. The generation chart rates a "Morphic Fractal" type, possibly the same one, as Mediocre.) | [S2] H |
 | Computer Sudoku lacks "the sense of communication between solver and author"; Kaji's team "thought more about the solving process than the end results" | [S12] H |
 | Random *availability* breaks theory-testing: Blue Prince players can't test an idea when the room never appears. Fixes: in-game reference, more control over the draft, more granular goals. | [S9] H |
 | "Random object movement is super unfun in most situations … Predictable movement tends to work a lot better" | [S31] H |
@@ -456,8 +466,11 @@ function curate(puzzle, k) {
   } else out.notes.push('grade: ' + k.ladder[out.tier].name);
   if (k.intended && k.relaxed) {                                   // Segree-style two-solver delta
     const a = k.intended(puzzle), b = k.relaxed(puzzle);
-    out.delta = a - b;
-    if (b >= a * (k.minRatio || 0.5)) out.notes.push('the taught restriction barely matters here (delta ' + out.delta + ')');
+    if (!Number.isFinite(a) || !Number.isFinite(b)) out.notes.push('delta unavailable: a solver returned no solution length');
+    else {
+      out.delta = a - b;
+      if (b >= a * (k.minRatio ?? 0.5)) out.notes.push('the taught restriction barely matters here (delta ' + out.delta + ')');
+    }
   }
   return out;
 }
@@ -470,6 +483,10 @@ The tests cover:
 - the edge cases for no solution, ambiguity and no-guess.
 
 For production nonogram solvers, use `research/algorithms/shading-region/nonogram.js`.
+
+Verification re-ran this code against an independently written 4×4 nonogram kit and reproduced the census exactly. It also fixed two edge cases (corrected in verification):
+- `k.minRatio || 0.5` silently ignored `minRatio: 0`, so it is now `??`;
+- a non-finite solution length, such as `Infinity` from a relaxed solver that finds no solution, used to produce a bogus "barely matters" note. It now produces "delta unavailable".
 
 ### 10. Playtesting
 
@@ -499,8 +516,8 @@ The synthesis is **L**; the tagged sources are H.
 6. **Exhaust the interaction matrix, then curate hard.** A system that yields few good levels is a weak system [S6][S10][S11].
 7. **Order by concept constraints and level purpose.** Introduce one concept at a time and reinforce it at least twice [S8][S19][S23].
 8. **Teach through forced first contact**, never paragraphs [S6][S23][S30].
-9. **Red herrings must be fewer than the mistakes allowed**, and salient things must matter [S1][S20].
-10. **Generate only behind a counter, a technique ladder and a human editor.** Do not generate insight puzzles at all [S2][S12][S27].
+9. **Red herrings must be fewer than the mistakes allowed**, and salient things must matter [S1][S20]. Koster stated the first rule for Connections-style puzzles; applying it to other genres is an inference [L].
+10. **Generate only behind a counter, a quality metric (technique ladder, or state-space checks such as key moves and articulation points) and a human editor** [S2][S12][S27]. Keep levels whose value is a hand-designed idea hand-made. Grant's data show that generation can still excel for some spatial types when a state-space analysis selects the instances [S2]. (corrected in verification)
 11. **Protect trust.** One bug, unfair puzzle or reflex test poisons the rest [S1][S8].
 12. **Playtest with fresh eyes, before shipping each pack** [S7][S10][S15].
 
@@ -514,7 +531,7 @@ Answer each about the build in front of you. "No" means fix it or justify it in 
 
 1. Can the designer state each level's idea in one sentence, and does the level data record it? [S3][S10]
 2. Is each idea a true consequence of the rules, rather than a hidden designer convention? [S3]
-3. Does each level contain at most two separate aha steps? [S15]
+3. Does each level hinge on one aha step? Wilson's guide says each puzzle "should have one 'aha' step", and quotes Brume: two is "a stretch", three "a slog". (corrected in verification) [S15]
 4. Does each level have a catch, so the obvious approach fails for a visible reason? [S5]
 5. Does breaking the player's assumption feel like a revelation, not a trick, with room to experiment around it? [S5]
 6. Does the game reach a satisfying ending or payoff? [S1]
@@ -562,7 +579,7 @@ Answer each about the build in front of you. "No" means fix it or justify it in 
 **G. Procedural content (if any)**
 
 32. Does every generated instance pass the curation gate (count, ladder, delta), and has a human reviewed the shipped set? [S2][S27]
-33. Is generation limited to rule-closed genres, with no generated insight puzzles? [S2][S12]
+33. Is generation limited to puzzle types where a solver or state-space metric can tell good instances from bad, with levels built around a hand-designed idea kept hand-made? (corrected in verification) [S2][S12]
 
 **H. Evidence**
 
@@ -587,6 +604,14 @@ Answer each about the build in front of you. "No" means fix it or justify it in 
   - a hint highlights the earliest unfilled step, or the earliest mistake.
 
   Players "liked that it just showed them where to look rather than how to make progress", and the team did not have to detect or explain solving steps [S2] H. It suits an offline artifact: store the order in the level data.
+
+  Grant also lists drawbacks (added in verification) [S2] H:
+  - it "requires a puzzle type where progress is entered as you go" and a logical solution path;
+  - "players were reluctant to ask for hints";
+  - "a 'check my work so far' would have been better for many".
+
+  So offer a check-my-work button next to the where-to-look hint.
+- **Design for watching and quick sessions.** Grant's audience-first rules are: "Obvious goals", "No intransparencies", "Visible progress", "Rules on screen when needed" and "Lots of easy & fast content" [S2] H (added in verification). They fit a shareable gallery artifact.
 - **Make impossibility and success unmistakable**, using in-page feedback, since `alert` and `confirm` are unavailable. Win states must be explicit, never "was that right?" [S8].
 - **Credit inspirations** when a level jumps off another game's idea. Never copy a level [S11].
 
@@ -594,7 +619,7 @@ Answer each about the build in front of you. "No" means fix it or justify it in 
 
 - **Don't add randomness to rules or outcomes**, or time pressure by default, in teaching levels [S2][S31].
 - **Don't put distractor sprites in levels**, or build "many items" levels to look hard [S3][S7].
-- **Don't generate insight levels.** Don't ship a generator's output unread [S2][S12].
+- **Don't generate levels whose point is a hand-designed idea**, and don't ship a generator's output unread [S2][S12]. Generated instances are fine for a type when a metric can select good ones (corrected in verification).
 - **Don't use trademarked genre names** (Sudoku in Japan, Picross, Sokoban in Japan) in titles or metadata. See `research/atlas/logic-math.md` and `research/atlas/board-card-classics.md`.
 
 **Patterns**
@@ -618,7 +643,7 @@ Answer each about the build in front of you. "No" means fix it or justify it in 
 2. **Scott Kim's essay "What is a puzzle?"** and his remark "To design a good puzzle, first build a good toy" were seen only as snippets. They are not used.
 3. **Lavelle's design essays** (increpare.com has no searchable API) and the Butler et al. CHI 2015 A/B study (the PDF returned HTML) were not read.
 4. **No validated in-game metric for "aha" exists** in the sources. Pusey measures challenge, not insight. A sandboxed artifact has no telemetry, so how should @puzzle collect playtest evidence beyond watched sessions?
-5. **Taylor's talk year is unconfirmed.** It was uploaded by the GDC channel on 2022-01-12, but the event year was not confirmed.
+5. ~~Taylor's talk year is unconfirmed.~~ Resolved in verification: GDC Vault lists "Puzzle Game Magic Secrets" (Brett Taylor, My Dog Zorro) under GDC 2019 [S8].
 6. **Does Pelánek's finding carry over?** The finding is that modelled human steps beat clue counts for grading. It was tested on Sudoku only. Applying it to other @puzzle genres is an assumption [S17].
 7. **How many playtests are enough** for a 20-level artifact pack? Traynor's ~15 full-game sessions were for a 364-puzzle commercial game.
 
@@ -633,7 +658,7 @@ Answer each about the build in front of you. "No" means fix it or justify it in 
 - [S5] Game Maker's Toolkit, "What Makes a Good Puzzle?", 2018-03-14 — https://www.youtube.com/watch?v=zsjC6fa_YBg — goal, catch, assumption, revelation; GO difficulty criteria; clear feedback; playtesting — read: full
 - [S6] Game Maker's Toolkit, "How Baba Is You Makes Brain Busting Puzzles", 2019-12-09 — https://www.youtube.com/watch?v=7zLwa4bztWs — Teikari's reverse engineering; restrictions; exhaustive interactions; about 219 levels; cut mechanics — read: full
 - [S7] Game Maker's Toolkit, "Developing" episodes on the GMTK puzzle game: 2023-02-03 and 2023-04-03 — https://www.youtube.com/watch?v=akeVPZLZejY ; https://www.youtube.com/watch?v=2G84mU3WPaE — puzzle matrix; number of actions; blocking mechanics; puzzle bible; dad playtest; relayed tips; optional content — read: full (captions)
-- [S8] Brett Taylor, "Puzzle Game Magic Secrets", GDC talk, uploaded by the GDC channel 2022-01-12 — https://www.youtube.com/watch?v=B36_OL1ZXVM — noise; working memory; seven lessons; hand-crafted versus procedural spectrum — read: full (captions)
+- [S8] Brett Taylor (My Dog Zorro), "Puzzle Game Magic Secrets", GDC 2019 (per GDC Vault, https://www.gdcvault.com/play/1026440/), uploaded by the GDC channel 2022-01-12 — https://www.youtube.com/watch?v=B36_OL1ZXVM — noise; working memory; seven lessons; hand-crafted versus procedural spectrum — read: full (captions)
 - [S9] Game Maker's Toolkit, "Blue Prince: Can a random puzzle game actually work?", 2025-05-08 — https://www.youtube.com/watch?v=9K7zYN6_-2I — randomness versus theory-testing; fixes — read: full
 - [S10] Patrick Traynor, "System-Centric Puzzle Design in Patrick's Parabox", GDC 2024 slides — https://media.gdcvault.com/gdc2024/Slides/GDC+slide+presentations/Traynor_Patrick_SystemCentricPuzzle.pdf — showcase not stump; smoothing operations; video playtesting (~15 sessions); force an interaction; 364 shipped / 600+ drafts — read: full
 - [S11] Patrick Traynor, "Puzzle Level Idea Strategies", 2022-07-14 — https://cwpat.me/misc/puzzle-level-idea-strategies/ — idea-generation strategies — read: full
@@ -663,3 +688,50 @@ Answer each about the build in front of you. "No" means fix it or justify it in 
 - [S35] Chris Kerr, "Puzzmo co-creator Zach Gage on building newspaper games that can last forever", Game Developer, 2023-11-09 — https://www.gamedeveloper.com/design/puzzmo-co-creator-zach-gage-on-building-newspaper-games-that-can-last-forever — sandbox puzzles that "shun unique solutions"; contrast with The Witness — read: full (design section only)
 - [S36] Game Maker's Toolkit, "Puzzle Solving... or Problem Solving?", 2015-06-18 — https://www.youtube.com/watch?v=w1_zmx-wU0U — Zachtronics open-ended problems; histograms; Barth's process — read: full
 - [S37] DialogBoxLive 90, "Two Puzzle Game Designers Talking w/ Alan Hazelden", 2019-09-22 — https://www.youtube.com/watch?v=PiXjZkPOb2c — easy critical path plus optional harder puzzles; volume of levels made — read: full (auto-captions, M)
+- [S38] Simon Tatham, `solo.c` from the Portable Puzzle Collection. Read via the Rockbox mirror, because git.tartarus.org returned 403 — https://raw.githubusercontent.com/Rockbox/rockbox/master/apps/plugins/puzzles/src/solo.c — the recursive solver distinguishes `DIFF_RECURSIVE` (exactly one solution) from `DIFF_AMBIGUOUS`; difficulty labels — read: relevant functions (added in verification)
+
+---
+
+## Gaps
+
+Compared against the brief. Each item is listed here and not researched in verification.
+
+- **Stephen Lavelle / increpare's design writing.** The brief names Lavelle, but the report draws only on the PuzzleScript "Randomness" doc page [S31]. His essays and talks on puzzle design are not covered (Open question 3).
+- **Jesper Juul on failure.** This is read only through a book review [S34] and a citing paper [S33]. Neither *The Art of Failure* nor Juul's essays were read, because jesperjuul.net was unreachable.
+- **Scott Kim's puzzle-design writing.** Only the 2008 TED talk is used [S32]. His design essays (e.g. "What is a puzzle?") and his toy-first design advice were seen only as snippets.
+- **Thinky-games community articles.** These are covered through ThinkyCon talks (S22, S26–S30). thinkygames.com articles were blocked, so the community's written pieces are missing.
+
+## Verification log
+
+Adversarial check on 2026-12-10. Primary sources were re-fetched independently where reachable. YouTube now blocks caption downloads from this environment ("Sign in to confirm you're not a bot"), so talk claims were checked against the caption tracks saved earlier this session (`/tmp/claude-0/s/745098434361/scratchpad/tx/*.vtt`). Those files are the talks' own caption tracks, read in full around each quote.
+
+| # | Claim | Verdict | Sources used |
+|---|---|---|---|
+| 1 | Pelánek Table 3: givens 0.25/0.27, backtracking 0.16/0.25, RD 0.74/0.88, SFRD 0.84/0.95 | **Confirmed**. Added data sizes and SFRD's composition. | arXiv:1403.7373 PDF, Table 3 and §4 [S17] |
+| 2 | Smith, Butler & Popović: "critically sensitive to the presence of alternative solutions"; NP^NP-complete | **Confirmed** (abstract and contributions; context is Refraction 2) | FDG 2013 PDF [S18] |
+| 3 | Grant GDC 2025: 10,000+ puzzles, 27 designers; ~45 prototyped, 24 shipped; logic grids ~25% of puzzles but a majority of engagement; "human puzzle team outperformed the generators!"; 50/50 generator advice | **Confirmed** as quotes. **Corrected:** TL;DR 11, §9, principle 10, checklist 33 and "Don't". The report had used the logic-grid quote as evidence that generation fails for *insight* puzzles. The slides rate generation "Mediocre" for logic grids and "Amazing/Great" for eight spatial or mechanical types. Also corrected: Fractal Match is not described as generated. Added: the Foresight drawbacks and the audience-first rules. | GDC 2025 slides PDF, text plus rendered slide 107 [S2] |
+| 4 | Traynor GDC 2024: 364 shipped / 600+ drafts; ~15 narrated full-game playtests, "Did not reach diminishing returns!" | **Confirmed** | GDC 2024 slides PDF [S10] |
+| 5 | Tatham: Mines "never need to guess"; Towers Unreasonable backtracking "but the solution should still be unique"; Solo Unreasonable needs guess + backtrack | **Confirmed.** Clarified that Solo's uniqueness comes from source code, not the manual, and that Mines' guarantee is a default option. | Tatham manual chapters 7, 11, 10, 31 [S14]; `solo.c` [S38] |
+| 6 | Wilson: 2014 Hunt, three experienced editors per puzzle, "testsolved twice, independently" | **Confirmed.** Also fixed checklist Q3: Wilson says "one 'aha' step", not "at most two". | mit.edu guide v1.0 [S15] |
+| 7 | Koster: "fewer red herrings than the number of mistakes it allows" | **Confirmed** (dated 2023-09-02 via the WordPress API). Scoped: Koster said it of Connections-style puzzles, so the generalisation is marked [L]. | raphkoster.com post via WP REST API [S20] |
+| 8 | Blow & ten Bosch's eight virtues | **Confirmed** from the captions (recap: "...completeness surprise light contrivance strength of boundary compatibility orthogonality and generosity"; richness is the "richest space" step). The summary post does not list them. | IndieCade 2011 captions [S3]; marctenbosch.com post |
+| 9 | GMTK 2018: GO games use four criteria | **Confirmed** verbatim | GMTK captions [S5] |
+| 10 | [M1] 4×4 census 13,174 / 51,234 / 1,128 | **Confirmed** by an independent re-implementation (own line solver and probing). It gave 13,174 ambiguous (10,100 with exactly two solutions), 51,234 line-solvable, 1,128 probe-solvable and 0 deeper. The report's `curate` reproduces this with an independent kit. | node 22 re-run (scratch `vf-design/scripts/census4.js`, `test_report_code.js`) |
+| 11 | Nikoli: "Sudoku" a registered trademark in Japan; Kanamoto on "the sense of communication between solver and author" | **Confirmed**. Also confirmed: Kaji's symmetry "beautiful idea", "complicated hypothesis" and the "mind game" trap passage. | nikoli.co.jp "Why hand made", "Puzzles", "Sudoku" [S12][S13] |
+| 12 | Taylor: noise is anything "that occupies the player's working memory but it doesn't contribute to the puzzle" | **Confirmed** verbatim. Talk year resolved: GDC 2019. | Captions [S8]; GDC Vault 1026440 |
+| 13 | [M2] random 55% fill ambiguity rates | **Confirmed within sampling error** by an independent re-sample. Added a ± note. | node re-run (`random_nono.js`) |
+| 14 | `curate` / `lintProgression` code | **Confirmed working** (clean sequence gives no issues; the bad sequence triggers all six warning kinds). **Corrected** two edge cases in `curate` (`??`, non-finite lengths). | node 22 tests |
+| 15 | Grant 2021: "I advocate uniqueness"; "soundness and completeness meeting together"; red-herring taxonomy; "match pertinence with salience" | **Confirmed**. **Corrected** the dressing and distractor definitions to match Grant's wording. | Grant 2021 captions [S1] |
+| 16 | Segree: true fail state; 17-move vs 1-move two-solver delta; 50% walls binary search | **Confirmed** | ThinkyCon 2024 captions [S27] |
+| 17 | Jagriff: "hard for a computer but easy for a human"; ~100,000 a night for months; bug hunting; design "barely in my top three" | **Confirmed** | ThinkyCon 2025 captions [S28] |
+| 18 | Butler et al.: prerequisites, corequisites, concept count, introduction rate | **Confirmed** (definitions match the linter's semantics) | UIST 2013 PDF [S19] |
+| 19 | Teikari's "reverse engineering"; ~219 levels; exhaustive interactions quote | **Confirmed** | GMTK captions [S6] |
+| 20 | Pusey: two measures "way better than one"; ~12–15 players; compare only within a game | **Confirmed** | ThinkyCon captions [S26] |
+| 21 | Kim's TED definition; Koster's "learning is the drug" and Costikyan puzzle/toy/game | **Confirmed** (Koster slides read as rendered images) | ted.com transcript [S32]; GDC Online 2012 slides [S21] |
+| 22 | Foch & Kirman 13 interviews; Juul paradox via Feleki; Gage "shun unique solutions" | **Confirmed**, except that **"shun unique solutions" is corrected** to the interviewer's phrase, not Gage's | WRRO PDF [S33]; MATLIT review [S34]; Game Developer [S35] |
+| 23 | Hazelden: X markers against unintended solutions, replay test cases; "I ease you in…"; tutorials vs in-game examples | **Confirmed** | ThinkyCon 2024 captions [S22]; Electron Dance [S23] |
+| 24 | Electron Dance "camouflaged failure", Dissembler expertise; Lavelle "super unfun"; Chen's "unit tests"; Traynor strategies | **Confirmed** | [S25][S24][S31][S16][S11] |
+
+Unverifiable in this pass:
+- Talk claims that depend on wording, where the captions are auto-generated, keep the author's M/H grades (Blow's "richness" is garbled in the captions).
+- No claim was found to rest only on a snippet.

@@ -8,18 +8,18 @@ _Scope: JavaScript, CSS, icon and font resources a Claude artifact can load with
 
 1. **Most puzzle templates need no library.** Three earn their bytes: **canvas-confetti** (ISC, 4.3–6.7 KB gzip) for the win moment, **ZzFX** (MIT, <1 KB gzip) for sound effects, and **rough.js** (MIT, 8.7 KB) for a hand-drawn look. Add **GSAP + Flip/Draggable/Inertia** (≈ 54 KB) only when tile motion is the game feel, and **matter-js** (25 KB) only for physics puzzles [M1][M2] H.
 2. **"cdnjs preferred" is not "cdnjs always."** cdnjs's canvas-confetti 1.9.4 is CommonJS (`module is not defined`), its ZzFX 1.3.0 is an ES module (`Unexpected token 'export'`), ZzFXM's `zzfx.min.js` calls `top.AudioContext` and breaks in a cross-origin iframe, its "latest" Tone.js 15.5.79 is an npm `next` dev build, and its rough.js stops at 3.1.0 (2019) [M1][M6][S6][S8] H. §2.4 lists working URLs.
-3. **CSP.** The session's frame emulator allows `'unsafe-eval'`, `blob:` scripts and workers, limits `connect-src` to self and Google Fonts, and sets `autoplay=()` [S1] M. Production is unverified. Without `'unsafe-eval'`, **PixiJS v8** needs its `unsafe-eval` add-on, standard **Alpine.js** dies (use `@alpinejs/csp`), and **WebAssembly (Rapier)** cannot compile; everything else ran either way [M1] H.
+3. **CSP.** The session's frame emulator allows `'unsafe-eval'`, `blob:` scripts and workers, limits `connect-src` to self and Google Fonts, and sets `autoplay=()` [S1] M. Production is unverified, apart from blob:-URL Web Workers, which the platform guide documents as working [S48] H (added in verification). Without `'unsafe-eval'`, **PixiJS v8** needs its `unsafe-eval` add-on, standard **Alpine.js** dies (use `@alpinejs/csp`), and **WebAssembly (Rapier)** cannot compile; everything else ran either way [M1] H.
 4. **Pin exact versions at least 14 days old** (on or before 2026-11-26 today). Exact URLs get a one-year immutable cache; ranges are re-resolved (jsDelivr `max-age=604800`, unpkg redirect `max-age=60`) [M10][S9] H. Motion 15, anime.js 5 and GSAP 4 (beta) are too new [S8] H.
 5. **SRI works and fails silently.** cdnjs API hashes matched the bytes for 16 of 16 files; a wrong hash leaves the global `undefined` with only a console error [M5][M1] H. No SRI on jsDelivr `+esm`, auto-minified or range URLs [S10]; no `crossorigin` on `cdn.tailwindcss.com` (no CORS header) [M1][M10] H.
-6. **ESM: only jsDelivr `/+esm` is allowlisted** (`esm.sh`, `esm.run`, `esm.unpkg.com` are not) [S2] H. `fetch()` and JSON imports from CDNs are blocked by `connect-src`; `<file>.json/+esm` on jsDelivr loads as a module [M1] H.
+6. **ESM: of the on-demand ESM bundlers, only jsDelivr `/+esm` is allowlisted** (`esm.sh`, `esm.run`, `esm.unpkg.com` are not) [S2][S48] H. Plain ES-module files already in a package on cdnjs, jsDelivr `/npm/` or unpkg also import fine (e.g. cdnjs `three.module.min.js`, jsDelivr `zzfx@1.4.0/ZzFX.js`) (corrected in verification: the original wording read as "jsDelivr `/+esm` is the only ESM source"). `fetch()` and JSON imports from CDNs are blocked by `connect-src`; `<file>.json/+esm` on jsDelivr loads as a module [M1] H.
 7. **GSAP is free, not open source.** Webflow's "Standard 'No Charge' GSAP License" (effective 2025-04-30) covers all plugins, bans use in no-code animation tools that compete with Webflow, forbids removing notices, and can be amended or terminated [S14] H. Puzzle games are a Permitted Use; keep GSAP out of the shared core.
 8. **Google Fonts serves a reduced OpenType feature set.** None of 21 served files carried `zero`, `ssXX` or `cvXX`, so `slashed-zero` changed nothing in any of 108 families [M3] H. **38 of 108 families have no tabular digits at all** (Fredoka, Poppins, DM Sans, Lexend, Quicksand, Oswald, most handwriting fonts), so counters jitter even with `tabular-nums` [M3] H.
-9. **Icons: inline SVG beats icon libraries.** The Lucide UMD bundle is 115 KB gzip for 2,432 icons; paste the few you need (ISC). Material Symbols with `&icon_names=` costs 2.4 KB for five icons vs 376 KB unsubsetted [M2][M3][S39] H.
-10. **Solvers: vanilla DLX suffices for exact cover.** Our 69-line DLX [S5] and `dancing-links` decide 9×9 Sudoku uniqueness in under 1 ms; `logic-solver` (MiniSat via Emscripten, 69 KB + 6 KB) takes 25–61 ms but encodes arbitrary Boolean and small-integer rules [M4] H.
+9. **Icons: inline SVG beats icon libraries.** The Lucide UMD bundle is 115 KB gzip for 2,432 icons; paste the few you need (ISC). Material Symbols with `&icon_names=` costs 2.4 KB for five icons, against 376 KB for the static default font and 534 KB for the same `FILL 0..1` request without `icon_names` (verification measurement) [M2][M3][S39] H.
+10. **Solvers: vanilla DLX suffices for exact cover.** Our 69-line DLX [S5] and `dancing-links` decide 9×9 Sudoku uniqueness in about 0.1–3 ms: under 1 ms on the five benchmark puzzles, but about 3 ms (DLX) and 1.1–1.6 ms (`dancing-links`) on Inkala's "hardest" puzzle in a verification re-run (corrected in verification: "under 1 ms" does not hold for every puzzle). `logic-solver` (MiniSat via Emscripten, 69 KB + 6 KB) takes 25–61 ms but encodes arbitrary Boolean and small-integer rules [M4] H.
 11. **Don't load seedrandom.** It reproduces its documented outputs but adds nothing over inline `xmur3`+`sfc32`, and called without `new` it **replaces `Math.random` globally** [M1][S34][S3] H.
-12. **Word lists:** CC0 Letterpress data (`word-list`, 274,137 words, ≈ 700 KB gzip) and SCOWL-derived `wordlist-english` (sizes ≤35: 39,137 words, 108 KB gzip). Ship them as the artifact's own file; jsDelivr `+esm` works as a fallback [S35][S36][M9] H.
+12. **Word lists:** CC0 Letterpress data (`word-list`, 274,137 words, ≈ 700 KB gzip) and SCOWL-derived `wordlist-english` (sizes ≤35: 39,137 words, 108 KB gzip, made by concatenating the non-cumulative 10/20/35 band files, english + american; corrected in verification, §3.8). Ship them as the artifact's own file; jsDelivr `+esm` works as a fallback [S35][S36][M9] H.
 13. **Tailwind: avoid in templates.** The v4 browser build (70.6 KB) works and a three-state `dark` variant for `data-theme` passed 6 of 6 cases [M7] H, but the docs call the Play CDN "designed for development purposes only" [S43] H and it compiles CSS on every load.
-14. **Heavy engines rarely pay:** Phaser 346 KB, p5.js 303 KB (LGPL-2.1), PixiJS 250 KB gzip. three.js 0.187's `three.module.min.js` pulls the unminified `three.core.js` (284 KB); an import map cuts the total to ≈ 191 KB [M1][M2] H.
+14. **Heavy engines rarely pay:** Phaser 346 KB, p5.js 303 KB (LGPL-2.1), PixiJS 250 KB gzip. three.js 0.187's cdnjs `three.module.min.js` pulls the unminified `three.core.js` (284 KB); an import map to cdnjs's `three.core.min.js` cuts the total to ≈ 186 KB (85.3 + 100.5) [M1][M2] H (corrected in verification: the earlier ≈ 191 KB used jsDelivr's auto-minified copies, not the cdnjs files the import map loads).
 15. **Deterministic physics is possible but heavy.** Rapier's JS build is "fully cross-platform deterministic" [S22] H, but the package is 1.26 MB gzip and needs `'unsafe-eval'` for WebAssembly here [M1][M2] H.
 
 ---
@@ -50,7 +50,7 @@ The emulator CSP is a strong hint, not proof, of production behaviour (M).
 | `worker-src` | `'self' blob:` | blob-URL workers work (canvas-confetti `useWorker`, solvers) |
 | Permissions-Policy | `…, autoplay=()` | Audio must start from a user gesture |
 
-Platform guidance adds: load a library "as a UMD build pinned to an exact version at least two weeks old (any you already knew is old enough), placed before the script that uses it" [S2] M.
+Platform guidance adds: use "a library only if it does real work, as a UMD build pinned to an exact version at least two weeks old", and "A page with a library or large files puts its first words ahead of library scripts (Tailwind's stays in the head)" [S48] H (corrected in verification: the earlier quote from our notes [S2] had clauses that are not in the current guide). The same guide confirms that "Web Workers from the page's own files or blob: URLs" work, that the script allowlist includes `cdn.jsdelivr.net/pyodide/` and `cdn.jsdelivr.net/gh/python-visualization/`, and that datasets "over about 100 KB" should ship beside the page and be `fetch()`ed [S48] H. It says nothing about `'unsafe-eval'`.
 
 #### 2.2 Which libraries need `'unsafe-eval'` or WebAssembly
 
@@ -73,7 +73,7 @@ Observed in [M1] (H):
 | Verify a pin | `https://api.cdnjs.com/libraries/<name>?fields=version,latest` · `/libraries/<name>/<ver>?fields=files,sri` [S6] | `https://data.jsdelivr.com/v1/packages/npm/<pkg>@<ver>?structure=flat` · `/v1/packages/npm/<pkg>/resolved?specifier=latest` [S7] | `https://unpkg.com/<pkg>@<ver>/?meta` [S12] |
 | Exact-version cache (measured) | `max-age=30672000, immutable` | `max-age=31536000, immutable` | `max-age=31536000` [M10] H |
 | Range/alias cache | n/a (no ranges) | `max-age=604800, s-maxage=43200`. Docs: "Version aliasing … 7 days" [M10][S9] H | 302 redirect, `max-age=60, s-maxage=300` [M10] H |
-| SRI hashes | in API (`sha512-…`), matched bytes 16/16 [M5] H | compute yourself; static files only [S10]; needs CORS + `crossorigin` [S13] | compute yourself |
+| SRI hashes | in API (`sha512-…`), matched bytes 16/16 [M5] H | the data API's `hash` field is a base64 SHA-256, so use `integrity="sha256-<hash>"`; static files only [S10]; needs CORS + `crossorigin` [S13] (corrected in verification: not only "compute yourself"; matched the bytes of `confetti.browser.js` [S7]) | `?meta` lists `integrity: "sha256-…"` per file (matched the same bytes) [S49] (corrected in verification) |
 | ESM | some `.mjs` files | `/+esm` for any package [M1] | `esm.unpkg.com`, **not allowed** |
 
 Rules:
@@ -101,8 +101,11 @@ Use static `<script>` tags for anything the game cannot run without. For optiona
 
 ```js
 // loadLib('confetti', [url1, {src: url2, integrity: 'sha384-…'}]) → Promise<global>
+// For libraries that declare lexical globals (ZzFX micro: `let zzfx`), pass a getter:
+//   loadLib(() => typeof zzfx === 'function' && zzfx, url)
 function loadLib(globalName, urls, { timeout = 8000 } = {}) {
-  if (window[globalName]) return Promise.resolve(window[globalName]);
+  const get = typeof globalName === 'function' ? globalName : () => window[globalName];
+  if (get()) return Promise.resolve(get());
   const list = Array.isArray(urls) ? urls : [urls];
   return list.reduce((p, u) => p.catch(() => new Promise((resolve, reject) => {
     const s = document.createElement('script');
@@ -110,12 +113,14 @@ function loadLib(globalName, urls, { timeout = 8000 } = {}) {
     s.src = src; s.async = true;
     if (u.integrity) { s.integrity = u.integrity; s.crossOrigin = 'anonymous'; }
     const t = setTimeout(() => { s.remove(); reject(new Error('timeout ' + src)); }, timeout);
-    s.onload = () => { clearTimeout(t); window[globalName] ? resolve(window[globalName]) : reject(new Error('no global ' + globalName)); };
+    s.onload = () => { clearTimeout(t); const g = get(); g ? resolve(g) : reject(new Error('no global after ' + src)); };
     s.onerror = () => { clearTimeout(t); s.remove(); reject(new Error('failed ' + src)); };
     document.head.appendChild(s);
   })), Promise.reject(new Error('start')));
 }
 ```
+
+(Corrected in verification.) The first version only checked `window[globalName]`. ZzFX micro declares `zzfx`, `zzfxX` and `zzfxV` with `let`, so they are never `window` properties, and `loadLib('zzfx', …)` rejected with "no global zzfx" even though the sound library had loaded. The getter form above resolved in both CSP modes, and the string form still handled the confetti fallback and 404 cases (verification re-run, Playwright 1.63 Chromium, emulator CSP). A script dropped after a timeout can still run if it arrives late; keep `timeout` generous.
 
 In [M1] it fell through from the broken cdnjs confetti build (loads, sets no global) to jsDelivr, rejected cleanly on a 404, and, given a deliberately wrong SRI hash on the cdnjs GSAP URL, fired `onerror` and loaded the jsDelivr copy instead (both CSP modes) H.
 
@@ -232,7 +237,7 @@ playButton.onclick = async () => { await ZZFX.audioContext.resume(); ZZFX.playSa
 | Konva | 10.11.0 (2026-11-23) | `https://cdnjs.cloudflare.com/ajax/libs/konva/10.11.0/konva.min.js` | 58.7 | MIT | `Konva` | ✓/✓ | maybe (drag-heavy canvas, e.g. jigsaw) |
 | Two.js | 0.8.24 (2026-08-29) | `https://cdnjs.cloudflare.com/ajax/libs/two.js/0.8.24/two.min.js` | 49.0 | MIT | `Two` (SVG renderer by default) | ✓/✓ | avoid |
 | PixiJS | 8.23.0 (2026-11-11) | `https://cdnjs.cloudflare.com/ajax/libs/pixi.js/8.23.0/pixi.min.js` + `packages/unsafe-eval.min.js` | 250.3 + 4.0 | MIT | `PIXI` | ✓/✗ without the extra package | avoid for grids |
-| three.js | 0.187.0 (2026-10-30) | import map below | 87.7 + 103.5 (core size measured on jsDelivr's minified copy) | MIT | ESM only | ✓/✓ | maybe (true 3D) |
+| three.js | 0.187.0 (2026-10-30) | import map below | 85.3 + 100.5 (cdnjs `three.module.min.js` + `three.core.min.js`; corrected in verification from 87.7 + 103.5, which were jsDelivr's auto-minified copies) | MIT | ESM only | ✓/✓ | maybe (true 3D) |
 | Phaser | 4.2.1 (2026-07-09) | `https://cdnjs.cloudflare.com/ajax/libs/phaser/4.2.1/phaser.min.js` | 345.7 | MIT | `Phaser` | ✓/✓ | avoid |
 | p5.js | 2.4.0 (2026-11-11) | `https://cdnjs.cloudflare.com/ajax/libs/p5.js/2.4.0/p5.min.js` | 302.6 | LGPL-2.1 | `p5` | ✓/✓ but a `connect-src` violation | avoid |
 
@@ -255,7 +260,7 @@ rc.rectangle(x, y, s, s, { seed: cellSeed(r, c), roughness: 1.2, fill, fillStyle
 <script type="module">import * as THREE from 'three'; /* … */</script>
 ```
 
-  Alternative: `import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/+esm'` (one 188 KB gzip file, no SRI).
+  Alternative: `import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/+esm'` (one 188 KB gzip file, no SRI). The npm package ships no `.min.js` builds at all (only `build/three.core.js`, `three.module.js`, `three.tsl.js`, `three.webgpu*.js` and a stub `three.cjs` [S7]). cdnjs minifies them itself, which is why its `three.module.min.js` still imports `./three.core.js` (verification H).
 - **PixiJS/Phaser** pay off only with thousands of sprites; plain Canvas 2D redraws a 50×50 board in 3.1 ms at 6× CPU throttle [S3] H. **p5.js** is LGPL-2.1 and in [M1] tried to fetch `p5@2.4.0/translations/en-US/extracted.json`, which `connect-src` blocked (it also 404s).
 
 #### 3.6 Solvers
@@ -309,7 +314,7 @@ function countUpTo2(requireAll) {                    // requireAll(solver, Logic
 |---|---|---|---|---|---|---|
 | `word-list` | 4.1.0 (2024-10-12) | 274,137 | 12,578 | 699 KB | Letterpress list (CC0 1.0) [S35]; wrapper MIT. "Many common bad words are also filtered out" [S36] | `words.txt` is Node-path only. Copy it into the artifact's own files |
 | `an-array-of-english-words` | 2.0.0 (2020-02-13) | 274,937 | 12,653 | 700 KB | "Derived from the Letterpress word list" [S36]; wrapper MIT | `import w from 'https://cdn.jsdelivr.net/npm/an-array-of-english-words@2.0.0/+esm'` (≈3.3 MB raw) |
-| `wordlist-english` | 1.2.1 (2018-09-19) | sizes 10–35: 39,137; 10–50: 61,572 (english + american) | 3,461 / 4,441 | 108 / 179 KB | SCOWL. "Permission to use … provided that the above copyright notice appears in all copies" [S36] H | `import w from 'https://cdn.jsdelivr.net/npm/wordlist-english@1.2.1/english-words-35.json/+esm'` (tested with `english-words-10.json/+esm`: 3,940 words [M1]) |
+| `wordlist-english` | 1.2.1 (2018-09-19) | sizes 10–35: 39,137; 10–50: 61,572 (english + american) | 3,461 / 4,441 | 108 / 179 KB | SCOWL. "Permission to use … provided that the above copyright notice appears in all copies" [S36] H | The size files are **non-cumulative bands**: `english-words-35.json` alone has 27,339 words. For the 39,137-word "≤35" list, import and concatenate `english-words-{10,20,35}.json` and `american-words-{10,20,35}.json` (3,940 + 6,776 + 27,339 + 34 + 154 + 894) (corrected in verification; the earlier single-import line suggested one file gave the whole list). Example: `import a from 'https://cdn.jsdelivr.net/npm/wordlist-english@1.2.1/english-words-10.json/+esm'` (3,940 words [M1]) |
 | `popular-english-words` | 1.0.2 | — | — | — | "These words come from parsing Wikipedia" [S36]; data license unclear | avoid |
 
 [M9] counts are H. They include proper nouns and apostrophes in `wordlist-english` (e.g. "OK"), so filter with `/^[a-z]+$/`.
@@ -323,11 +328,11 @@ function countUpTo2(requireAll) {                    // requireAll(solver, Logic
 |---|---|---|---|---|---|---|
 | Inline SVG copied from Lucide (`lucide-static` files) | 1.81.0 (2026-11-26) | 0.4–0.7 KB each, raw (undo-2 386 B, settings 665 B) | 2,432 | ISC; icons derived from Feather are MIT (listed in LICENSE) [S37] | — | **use** |
 | Lucide UMD (`createIcons`) | 1.81.0 | 115.4 KB gzip | 2,432 | ISC | ✓/✓ | avoid |
-| Material Symbols via Google Fonts, `icon_names=` subset | live | 2.4 KB woff2 for 5 icons (all 3,800+: 295–376 KB; full variable font 5.4 MB) [M3][S39] | 3,800+ | Apache-2.0 [S39] | ✓ | **use** if you prefer a font |
+| Material Symbols via Google Fonts, `icon_names=` subset | live | 2.4 KB woff2 for 5 icons (all 3,800+: 295–376 KB as a static default instance; the same `FILL 0..1` request as the snippet below without `icon_names` is 534 KB, added in verification; full variable font 5.4 MB, and Google's guide quotes 7.9 MB for Outlined with all axes) [M3][S39] | 3,800+ | Apache-2.0 [S39] | ✓ | **use** if you prefer a font |
 | Phosphor web font [S38] | 2.1.2 (2025-03-31) | 11.4 KB CSS + 144 KB woff2 per weight | 1,530 per weight, 6 weights | MIT | ✓/✓ | maybe |
 | Tabler webfont | 3.53.0 (2026-11-24) | 47.5 KB CSS + unicode-range chunks (core 40.5 KB) | 5,573 classes | MIT | ✓/✓ | maybe |
 
-- Lucide's README suggests `https://unpkg.com/lucide@latest` [S37]; for artifacts, paste SVG instead. `lucide-static` icons are 24×24 `stroke="currentColor"` SVGs with an `@license … ISC` comment, so they theme via CSS `color` [M2] H.
+- Lucide's README suggests `https://unpkg.com/lucide@latest` [S37]; for artifacts, paste SVG instead. `lucide-static` icons are 24×24 `stroke="currentColor"` SVGs with an `@license … ISC` comment, so they theme via CSS `color` [M2] H. The ISC license asks that the notice "appear in all copies", so keep that one-line comment (or a single ISC/MIT credit line for all pasted icons) in the template. `lucide-static@1.81.0/icons/` holds 2,436 SVG files, while the UMD `lucide.icons` object has 2,432 entries (verification count).
 - Material Symbols: pass an "alphabetically sorted" list in `icon_names` and "Ensure the CSS request includes &display=block to prevent a flash of unstyled text content (FOUC) showing the ligatures" [S39] H:
 
 ```html
@@ -442,7 +447,7 @@ Our rule, a library "only if it replaces more than about 150 lines of your own c
 ```
 
    Load only what a template uses; a typical grid puzzle needs canvas-confetti and ZzFX only.
-2. **Copy SRI strings, never type them** (a wrong hash fails silently [M1]). Get them from `api.cdnjs.com/libraries/<name>/<ver>?fields=sri`, or `openssl dgst -sha384 -binary file | openssl base64 -A` for static jsDelivr files.
+2. **Copy SRI strings, never type them** (a wrong hash fails silently [M1]). Get them from `api.cdnjs.com/libraries/<name>/<ver>?fields=sri`, from the jsDelivr data API (`hash` → `sha256-<hash>`) or unpkg `?meta` (`integrity`) for static files [S7][S49] (added in verification), or with `openssl dgst -sha384 -binary file | openssl base64 -A`.
 3. **Re-verify pins per release:** ≥ 14 days old on npm, `dist-tags.latest` (not a `next` lane), file present, global defined. A Playwright smoke page like [M1] catches broken builds.
 4. **Gate motion on `prefers-reduced-motion`:** `disableForReducedMotion: true` for confetti [S23]; skip FLIP and GSAP tweens via `matchMedia`.
 5. **Unlock audio in the first gesture** (`zzfxX.resume()`, `Tone.start()`), and keep the game playable muted [S3].
@@ -460,7 +465,7 @@ Our rule, a library "only if it replaces more than about 150 lines of your own c
 
 ### Patterns
 
-- **Lazy juice:** `loadLib('confetti', [...]).then(c => c({...}))` on the win screen; on failure, a CSS pulse.
+- **Lazy juice:** `loadLib('confetti', [...]).then(c => c({...}))` on the win screen; on failure, a CSS pulse. For ZzFX micro use the getter form, `loadLib(() => typeof zzfx === 'function' && zzfx, url)`, because its globals are `let` bindings and not `window` properties (corrected in verification, §2.5).
 - **SAT as oracle:** prototype new constraint families with logic-solver in a Worker, ship DLX or a custom solver, keep logic-solver in tests.
 - **Hand-drawn theme:** rough.js with per-cell seeds, Caveat or Shantell Sans digits, colours read from CSS tokens on `data-theme` change.
 
@@ -468,7 +473,7 @@ Our rule, a library "only if it replaces more than about 150 lines of your own c
 
 ## Open questions
 
-1. **Production CSP.** Does the real artifact frame allow `'unsafe-eval'`, `blob:` scripts and workers like the emulator [S1]? Publishing the `probes/runtime` page would answer it.
+1. **Production CSP.** Does the real artifact frame allow `'unsafe-eval'` and `blob:` scripts like the emulator [S1]? Publishing the `probes/runtime` page would answer it. (Narrowed in verification: the platform guide states that blob:-URL Web Workers work [S48], so only `'unsafe-eval'`/WebAssembly and blob: scripts remain open.)
 2. **Offline.** Do CDN scripts load in an installed or offline artifact? If not, libraries must degrade or be vendored as own files.
 3. **Remix copies.** Are a multi-file artifact's own `.js` files copied by "Make your own"? If yes, vendoring a pinned file beats any CDN.
 4. **anime.js v5 and GSAP 4.** Their GitHub release notes were unreachable; re-evaluate after 2026-12-22 (anime.js 5.0.1 turns 14 days old) and when GSAP 4 leaves beta.
@@ -528,3 +533,49 @@ Measurements [M1]–[M10]: ours, 2026-12-10, described in §1 (Playwright 1.63 C
 - [S45] Tailwind compatibility — https://tailwindcss.com/docs/compatibility — browser floor — read: full
 - [S46] Alpine.js CSP build — https://alpinejs.dev/advanced/csp — `@alpinejs/csp` — read: full
 - [S47] LICENSE files via jsDelivr and npm license fields — planck, jsfxr and javascript-lp-solver (Unlicense), zzfx, roughjs, logic-solver, dancing-links, Phosphor, Konva, two.js, canvas-confetti (ISC), matter-js, lz-string, anime.js — read: full
+- [S48] Claude artifacts platform guide, "pages" topic (read 2026-12-10 through the artifacts server's `guide` tool) — script/style/font allowlist incl. `cdn.jsdelivr.net/pyodide/` and `/gh/python-visualization/`, "UMD build pinned to an exact version at least two weeks old", "first words ahead of library scripts", blob: Web Workers, datasets over ~100 KB as own files — read: full (added in verification)
+- [S49] UNPKG metadata — https://unpkg.com/canvas-confetti@1.9.4/?meta — per-file `integrity: "sha256-…"` (matched the downloaded bytes) — read: full JSON (added in verification)
+
+---
+
+## Gaps
+
+Compared with the brief (added in verification; the missing research is not written here):
+
+- **"latest stable version and release date":** the tables give the newest version at least 14 days old, not the current latest. On 2026-12-10, npm `latest` was newer for Konva 10.14.0 (2026-12-09), Two.js 0.8.26 (2026-12-08), lucide/lucide-static 1.89.0 (2026-12-08), @tabler/icons-webfont 3.56.0 (2026-12-07), alpinejs/@alpinejs/csp 3.17.6 (2026-12-01), javascript-lp-solver 1.2.0 (2026-11-28), Motion 15.0.2 (2026-12-08) and anime.js 5.0.1 (2026-12-08); GSAP 4.0.0-beta.5 (2026-11-30) is on the `beta` tag [S8]. Tailwind v3's npm `v3-lts` tag is 3.4.19 (2025-12-10), but the Play CDN's newest build is 3.4.17: `cdn.tailwindcss.com/3.4.18` and `/3.4.19` return HTTP 200 with a script that only logs "Unknown Tailwind version", so a 200 status does not prove a pin works. Every other pinned npm package's pin is also its npm `latest` (ZzFXM is not on npm). None of the newer versions has been smoke-tested.
+- **"minisat ports":** only `logic-solver` (MiniSat via Emscripten) is evaluated. Other SAT ports and WASM builds (and whether they need `'unsafe-eval'`/`'wasm-unsafe-eval'`) are not compared.
+- **Phosphor:** only the web font is assessed. Per-icon SVG use (the inline-SVG route recommended for Lucide) is not checked for Phosphor.
+- **Tailwind v4 without `'unsafe-eval'`, Alpine CSP build size, Tabler class count, Konva and Two.js behaviour:** taken from the author's runs; not re-measured in verification.
+
+---
+
+## Verification log
+
+Adversarial check on 2026-12-10. Primary sources were re-fetched independently: npm registry JSON, cdnjs API, jsDelivr data API, unpkg `?meta`, raw READMEs and LICENSE files, vendor docs, the frame-emulator source and the artifacts platform guide. We re-ran code in Node 22.23.5 and in Playwright 1.63 Chromium under the emulator's content CSP, with and without `'unsafe-eval'`.
+
+| # | Claim | Verdict | Evidence / sources |
+|---|---|---|---|
+| 1 | Pins and npm dates for 44 packages (GSAP 3.15.1 2026-11-04, anime.js 4.5.0 2026-06-22, Motion 14.14.0 2026-11-13, matter-js 0.20.0 2024-06-23 still latest, Tone 15.1.22 latest with 15.5.79 on `next`, etc.) are the newest stable releases on or before 2026-11-26 | confirmed | npm registry `time` and `dist-tags` for every package [S8]. Motion 15.0.0 is dated 2026-12-04, anime.js 5.0.0 2026-12-01, GSAP 4.0.0-beta.5 2026-11-30 on `beta`, and GSAP 3.13.0 2025-04-30 |
+| 2 | cdnjs "latest" traps: canvas-confetti `confetti.min.js` references a free `module` (ReferenceError); ZzFX 1.3.0 contains `export`; ZzFXM `zzfx.min.js` uses `top.AudioContext`; Tone "latest" 15.5.79 is npm `next`; rough.js stops at 3.1.0 (npm date 2019-03-14) | confirmed | cdnjs API + downloaded files; browser run reproduced `module is not defined` [S6][S8] |
+| 3 | cdnjs license metadata is wrong for seedrandom (BSD), planck-js (Zlib), lz-string (WTFPL); the packages are MIT | confirmed | cdnjs API `license` field; npm license fields; planck LICENSE.txt and lz-string LICENSE are MIT [S6][S21][S47] |
+| 4 | GSAP Standard "No Charge" License: effective 2025-04-30, modified 2025-05-30, "solely for Permitted Uses", Prohibited Uses wording, "Remove or alter any proprietary notices", termination/amendment, AI-generated code FAQ, SplitText/MorphSVG free; the CDN file header points to it | confirmed | gsap.com/standard-license read in full; gsap.min.js 3.15.1 header [S14][S15] |
+| 5 | The SRI hashes in the "Approved tags" block match the files | confirmed | all 8 recomputed (sha384/sha512) and matched; gzip sizes re-measured with Node zlib level 9 (6.7, 0.9, 8.7, 25.3, 27.8, 9.5, 13.2, 3.2 KiB) |
+| 6 | CSP facts: emulator `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:` + allowlist (incl. two extra jsDelivr paths), `connect-src 'self' blob:` + Google Fonts, `worker-src 'self' blob:`, `autoplay=()` | confirmed; one wording corrected | frame-emulator source strings [S1]; platform guide [S48]. TL;DR 6 reworded: plain ESM files on allowlisted CDNs also work |
+| 7 | Cache headers: jsDelivr exact `max-age=31536000, immutable`, range `max-age=604800, s-maxage=43200`; cdnjs `max-age=30672000, immutable`; unpkg range 302 `max-age=60, s-maxage=300`; `cdn.tailwindcss.com` sends no CORS header and its bare URL 302s with `max-age=14400`; jsDelivr README "latest … dangerous" and "Version aliasing - 7 days" | confirmed | `curl -D -` on each URL; jsDelivr README [S9] |
+| 8 | SRI sources: "compute yourself" for jsDelivr and unpkg | corrected | jsDelivr data API `hash` (base64 SHA-256) and unpkg `?meta` `integrity` both matched `confetti.browser.js` bytes [S7][S49]; §2.3 and Do #2 updated |
+| 9 | `loadLib` falls back past broken builds, 404s and wrong SRI | confirmed, with a real bug corrected | re-run reproduced all three behaviours in both CSP modes. Bug: `loadLib('zzfx', …)` rejected ("no global zzfx") although ZzFX micro had loaded, because its globals are `let` bindings. Fixed with a getter argument, re-tested in both CSP modes (§2.5, Patterns) |
+| 10 | FLIP helper: three animations on a 3-row reorder, none under reduced motion; Tailwind v4 three-state `dark` variant passes 6/6 | confirmed | Playwright re-run of the report's exact code blocks |
+| 11 | three.js: cdnjs `three.module.min.js` imports unminified `three.core.js` (283.6 KiB gz); the import map loads only the two minified files; sizes 87.7 + 103.5, total ≈ 191 KB | partly corrected | import behaviour and the two-file fetch were reproduced. The cdnjs files the map loads are 85.3 + 100.5 KiB (≈ 186); 87.7/103.5 are jsDelivr's auto-minified copies. npm three ships no `.min.js` [S7] |
+| 12 | PixiJS 8.23.0 fails `app.init()` without `'unsafe-eval'` with the quoted message, and works with `packages/unsafe-eval.min.js` | confirmed | Playwright re-run |
+| 13 | seedrandom `new Math.seedrandom('hello.')` → 0.9282578795792454, 0.3752569768646784; calling it without `new` replaces `Math.random`; `.alea` absent from the main file | confirmed | Node `vm` run of the cdnjs file; README lines 29–56 [S34] |
+| 14 | rough.js: no seed or `seed: 0` changes strokes on every call, while seeds ≥ 1 are stable | confirmed | Node `vm` run of the bundled 4.6.6 file |
+| 15 | Solver benchmark: all three solvers agree; DLX and dancing-links run well under 1 ms, logic-solver 25–61 ms; the `countUpTo2` snippet is correct | confirmed, with timing nuance corrected | Node re-run: agreement on unique and non-unique puzzles; logic-solver 23–44 ms. On Inkala's puzzle, DLX took 2.6–3.0 ms and dancing-links 1.1–1.6 ms, so TL;DR 10 is softened. The `+esm` snippet returned 2/1/0 correctly in the browser in both CSP modes |
+| 16 | Library sizes (Phaser 345.7, p5 302.6, PixiJS 250.3, Tone 79.3, Konva 58.7, anime 39.7, Motion 62.6, Tailwind v4 70.6, Tailwind v3 120.6, howler core 7.7, js-confetti 2.6, tsParticles confetti 39.4, Lucide UMD 115.4, Rapier 1,264 KiB) | confirmed | re-downloaded and gzip-9 measured (KB in this report = KiB) |
+| 17 | Google Fonts served features (Inter `calt, ccmp, dnom, frac, locl, numr, pnum, tnum`; JetBrains Mono `calt, ccmp, frac, locl`; Fredoka `ccmp, frac, liga`; Roboto Mono none; no `zero` anywhere); Poppins, DM Sans, Lexend and Fredoka have proportional digits and no `tnum`; Nunito and Caveat are tabular by default; Atkinson Hyperlegible Next, Figtree and Baloo 2 have `tnum`; woff2 sizes; `isOpenSource` | confirmed | fontTools 4.69.1 on 12 freshly served Latin woff2 files; fonts.google.com/metadata [S41] |
+| 18 | Word lists: `word-list` 274,137 words, 12,578 five-letter, 699 KiB gz, Letterpress CC0; `wordlist-english` ≤35 = 39,137 (3,461 five-letter a–z), ≤50 = 61,572 (4,441), 108/179 KiB | confirmed; loading instruction corrected | counts reproduced. The size files are non-cumulative bands, so one `english-words-35.json` import yields 27,339 words, not 39,137 (§3.8) |
+| 19 | Lucide 2,432 icons, ISC + MIT for Feather-derived icons; Phosphor 1,530 icons per weight, 11.4 KiB CSS, ~144 KiB woff2; Material Symbols `icon_names` 2.4 KB for 5 icons, Apache-2.0, "alphabetically sorted", `display=block` | confirmed; context added | the UMD has 2,432 icons and `lucide-static` 2,436 SVG files. The like-for-like unsubsetted request (FILL 0..1) is 534 KB, not 376 KB (static default) [S37][S39] |
+| 20 | Quoted README and doc lines (matter-js, planck, Rapier determinism, canvas-confetti options, ZzFX "20 controllable parameters"/"Less than 1 kilobyte", jsfxr presets, howler, Tone `tone@next`/`Tone.start()`, logic-solver MiniSat/Emscripten, anime.js V5 pointer, Motion 15.0.0 SVG-as-styles, Tailwind Play CDN/compatibility/dark mode, Google Fonts CSS2, Alpine CSP) | confirmed | each source re-fetched and the quoted text found verbatim (allowing for line wraps) |
+| 21 | ZzFXM shim with ZzFX 1.4.0 renders a 0.75 s stereo buffer | confirmed | Node run with the cdnjs `zzfxm.min.js` and `ZzFX.js` 1.4.0: 33,072 samples per channel at 44.1 kHz |
+| 22 | Platform guidance quote "(any you already knew is old enough), placed before the script that uses it" | corrected | the current platform guide [S48] has different wording, quoted in §2.1 |
+| 23 | All 56 CDN URLs in the report resolve | confirmed | HTTP 200 for every pinned URL (302 only for the intentionally unpinned `cdn.tailwindcss.com` and `unpkg.com/lucide@latest`) |
+| 24 | Production behaviour of `'unsafe-eval'`, WebAssembly and blob: scripts in the real claude.ai frame | unverifiable here | only the emulator could be tested. The platform guide confirms blob: Workers but says nothing about `'unsafe-eval'` [S48] |

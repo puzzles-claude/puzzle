@@ -486,17 +486,28 @@ function consistentCodes(history, P, C) { // history: [{guess:[..], black, white
 // `ask(prompt)` is injected: in an artifact it wraps window.claude's sample.json;
 // in tests it is a mock. Pages never trust its output: every result passes `verify`.
 
-/** LLM proposes -> deterministic verifier checks -> retry with the verifier's reasons. */
-async function proposeVerifyRetry({ ask, buildPrompt, verify, maxTries = 3 }) {
-  const failures = [];
+/**
+ * LLM proposes -> deterministic verifier checks -> retry with the verifier's reasons.
+ * In a PAGE keep maxTries = 1 (the default): the platform says to call `sample` only on a viewer
+ * action and never from a loop, so each "Try another" click is one call; pass the previous
+ * result's `failures` back as `priorFailures` so the next prompt still lists earlier rejections.
+ * maxTries > 1 is for authoring-time scripts (e.g. a remixer's Claude or a build step), not pages.
+ * A call error (any `e.code`) is never retried here.
+ * (verification 2026-12-10: default lowered from 3 to 1 and priorFailures added.)
+ */
+async function proposeVerifyRetry({ ask, buildPrompt, verify, maxTries = 1, priorFailures = [] }) {
+  const failures = priorFailures.slice();
   for (let attempt = 1; attempt <= maxTries; attempt++) {
     let proposal;
-    try { proposal = await ask(buildPrompt(failures)); } catch (e) { failures.push({ attempt, reasons: ['call failed: ' + (e && e.code || e)] }); break; }
+    try { proposal = await ask(buildPrompt(failures)); } catch (e) {
+      failures.push({ attempt, reasons: ['call failed: ' + (e && e.code || e)] });
+      return { ok: false, attempts: attempt, failures, error: (e && e.code) || String(e) };
+    }
     const v = verify(proposal);
     if (v.ok) return { ok: true, value: v.value === undefined ? proposal : v.value, attempts: attempt, failures };
-    failures.push({ attempt, reasons: v.reasons.slice(0, 5) });
+    failures.push({ attempt, reasons: (v.reasons || ['rejected by verifier']).slice(0, 5) });
   }
-  return { ok: false, attempts: failures.length, failures };
+  return { ok: false, attempts: maxTries, failures };
 }
 
 // Example verifier: a themed word list for a grid game (structure checks only; taste is the LLM's job).
@@ -607,17 +618,21 @@ function caseFileInvariants(cf) {
 // Browser adapter: wrap the platform's `sample` namespace (from `await claude.use("sample")`)
 // into the `ask` shape used above. One call per viewer action; never from a loop or a timer.
 // Error codes follow the platform docs; the caller decides UI from `e.code`.
-function makeAsk(sampleNs, { modelTier = 'quick', timeoutMs = 45000, cache = false } = {}) {
+// No page-side timeout (verification 2026-12-10: a 45 s timer was removed). The sample docs say
+// "There is no timeout option and you should not build one: the platform already ends an
+// over-long call, and a page-side timer would also count the time the viewer spends reading the
+// consent dialog"; `default`-tier first text can take 5-60 s, up to two minutes. Offer a Stop
+// button that calls ask.cancel() instead.
+function makeAsk(sampleNs, { modelTier = 'quick', cache = false } = {}) {
   if (!sampleNs || typeof sampleNs.json !== 'function') return null; // feature stays hidden
   let inFlight = null;
   const ask = async (prompt) => {
     if (inFlight) inFlight.abort(); // a newer viewer action supersedes the old one
-    const ctl = new AbortController();
+    const ctl = new AbortController(); // a NEW controller per call, as the docs require
     inFlight = ctl;
-    const timer = setTimeout(() => ctl.abort(), timeoutMs);
     try {
       return await sampleNs.json(prompt, { modelTier, signal: ctl.signal, cache });
-    } finally { clearTimeout(timer); if (inFlight === ctl) inFlight = null; }
+    } finally { if (inFlight === ctl) inFlight = null; }
   };
   ask.cancel = () => { if (inFlight) inFlight.abort(); };
   return ask;
@@ -759,8 +774,19 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
     // (g) AI patterns with mocks
     let calls = 0;
     const mockAsk = async () => { calls++; return calls === 1 ? [{ word: 'OTTER', clue: 'an otter swims' }] : [{ word: 'OTTER', clue: 'River swimmer' }, { word: 'HERON', clue: 'Wading bird' }, { word: 'NEWT', clue: 'Small amphibian' }]; };
-    const pv = await proposeVerifyRetry({ ask: mockAsk, buildPrompt: (fails) => 'list words' + (fails.length ? ' Fix: ' + JSON.stringify(fails) : ''), verify: (l) => verifyThemedWords(l, { count: 3 }) });
+    const bp = (fails) => 'list words' + (fails.length ? ' Fix: ' + JSON.stringify(fails) : '');
+    const vf = (l) => verifyThemedWords(l, { count: 3 });
+    const pv = await proposeVerifyRetry({ ask: mockAsk, buildPrompt: bp, verify: vf, maxTries: 2 }); // authoring-time use
     assert(pv.ok && pv.attempts === 2 && pv.value.length === 3, 'proposeVerifyRetry should succeed on 2nd try');
+    // page use: default maxTries 1 = exactly one call per viewer action; the next click passes priorFailures
+    calls = 0; let lastPrompt = '';
+    const spyAsk = async (p) => { lastPrompt = p; return mockAsk(); };
+    const click1 = await proposeVerifyRetry({ ask: spyAsk, buildPrompt: bp, verify: vf });
+    assert(!click1.ok && calls === 1 && click1.failures.length === 1, 'default maxTries makes one call');
+    const click2 = await proposeVerifyRetry({ ask: spyAsk, buildPrompt: bp, verify: vf, priorFailures: click1.failures });
+    assert(click2.ok && calls === 2 && lastPrompt.includes('Fix:'), 'second click carries earlier rejection reasons');
+    const failing = await proposeVerifyRetry({ ask: async () => { throw { code: 'rate_limited' }; }, buildPrompt: bp, verify: vf, maxTries: 3 });
+    assert(!failing.ok && failing.attempts === 1 && failing.error === 'rate_limited', 'call errors are never retried');
     const secret = { size: 'small', habitat: 'water', legs: 4, diet: 'meat', nocturnal: false };
     const t1 = await twentyQTurn({ ask: async () => ({ attribute: 'habitat', op: 'is', value: 'water' }), secret, question: 'Does it live in water?' });
     assert(t1.answer === 'yes', '20Q yes');

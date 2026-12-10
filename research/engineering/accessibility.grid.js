@@ -184,6 +184,7 @@ transition:background-color .12s ease-out,transform .12s ease-out}
 .a11y-cell.is-preview{background:var(--a11y-preview)}
 .a11y-cell.is-bad{border:3px dashed var(--a11y-bad);color:var(--a11y-bad)}
 .a11y-cell.is-bad::after{content:"!";position:absolute;top:2px;right:4px;font:800 calc(28cqi / var(--cols))/1 system-ui,sans-serif}
+.a11y-cell.is-filled.is-bad{color:var(--a11y-onfill)} /* the error colour on a shaded cell was only 2.6:1 (light) / 1.9:1 (dark) */
 .a11y-cell:focus{outline:none}
 .a11y-cell:focus-visible{outline:3px solid var(--a11y-focus);outline-offset:-5px;box-shadow:inset 0 0 0 5px var(--a11y-halo)}
 .a11y-board:not(:focus-within) .a11y-cell.is-current{box-shadow:inset 0 0 0 2px var(--a11y-focus)}
@@ -196,6 +197,8 @@ clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .a11y-cell.is-given{border-width:2px}
 .a11y-cell.is-filled{forced-color-adjust:none;background:CanvasText;color:Canvas}
 .a11y-cell.is-bad{border:3px dashed CanvasText}
+.a11y-cell.is-filled.is-bad{color:Canvas}
+.a11y-board:not(:focus-within) .a11y-cell.is-current{outline:2px dashed Highlight;outline-offset:-4px} /* box-shadow is not drawn in forced colours */
 .a11y-cell.is-preview{forced-color-adjust:none;background:Highlight;color:HighlightText}
 .a11y-cell:focus-visible{outline:3px solid Highlight;outline-offset:-5px}}
 `;

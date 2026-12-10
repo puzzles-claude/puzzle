@@ -254,16 +254,24 @@ function canTrace(word, tiles, rows, cols) {
  * 3. Word search generator with "accidental word" scanning
  * ------------------------------------------------------------------ */
 const DIRS8 = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
-// Count placements of `word` in a filled grid (palindromes counted once per cell-set).
-function countOccurrences(grid, rows, cols, word, dirs = DIRS8) {
-  const seen = new Set(); const L = word.length;
+// All straight-line occurrences of `word` in a grid, as arrays of cell indexes
+// (palindromes counted once per cell-set). Cells holding null never match.
+function findOccurrences(grid, rows, cols, word, dirs = DIRS8) {
+  const seen = new Map(); const L = word.length;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) for (const [dr, dc] of dirs) {
     const er = r + dr * (L - 1), ec = c + dc * (L - 1);
     if (er < 0 || er >= rows || ec < 0 || ec >= cols) continue;
     let k = 0; while (k < L && grid[(r + dr * k) * cols + c + dc * k] === word[k]) k++;
-    if (k === L) { const a = r * cols + c, b = er * cols + ec; seen.add(a < b ? a + ':' + b : b + ':' + a); }
+    if (k === L) {
+      const a = r * cols + c, b = er * cols + ec, key = a < b ? a + ':' + b : b + ':' + a;
+      if (!seen.has(key)) { const cells = []; for (let j = 0; j < L; j++) cells.push((r + dr * j) * cols + c + dc * j); seen.set(key, cells); }
+    }
   }
-  return seen.size;
+  return [...seen.values()];
+}
+// Count placements of `word` in a filled grid (palindromes counted once per cell-set).
+function countOccurrences(grid, rows, cols, word, dirs = DIRS8) {
+  return findOccurrences(grid, rows, cols, word, dirs).length;
 }
 function makeWordSearch(words, { rows = 10, cols = 10, dirs = DIRS8, seed = 1, blocklist = [], attempts = 200 } = {}) {
   const rng = mulberry32(seed);
@@ -299,15 +307,23 @@ function makeWordSearch(words, { rows = 10, cols = 10, dirs = DIRS8, seed = 1, b
       placements.push({ word: w, row: pick.r, col: pick.c, dr: pick.dr, dc: pick.dc });
     }
     if (!ok) continue;
+    // An occurrence is acceptable only if it lies entirely inside ONE placed answer: the word's
+    // own placement, or an unavoidable copy nested in a longer answer (SUN inside SUNFLOWER,
+    // RATS read backwards over STAR, a blocked string inside a vetted answer such as CLASS).
+    // Anything that touches filler, or spans two answers, is an accidental word. (Fix added in
+    // verification: the earlier "exactly once" rule made such lists fail on every attempt.)
+    const placedCells = placements.map(p => { const s = new Set(); for (let k = 0; k < p.word.length; k++) s.add((p.row + p.dr * k) * cols + p.col + p.dc * k); return s; });
+    const insideOne = cells => placedCells.some(s => cells.every(i => s.has(i)));
+    const isClean = () => list.every(w => findOccurrences(grid, rows, cols, w, dirs).every(insideOne)) &&
+      blocklist.every(b => b.length > Math.max(rows, cols) || findOccurrences(grid, rows, cols, b, DIRS8).every(insideOne));
+    if (!isClean()) continue;               // accidental words formed by the answers alone: re-place
     const fillerCells = [];
     for (let i = 0; i < grid.length; i++) if (grid[i] === null) fillerCells.push(i);
-    // Fill, then scan; re-roll filler letters until every word appears exactly once
-    // and no blocked word appears in any direction.
+    // Fill, then scan; re-roll filler letters until filler creates no extra target word
+    // and no blocked word in any direction.
     for (let reroll = 0; reroll < 50; reroll++) {
       for (const i of fillerCells) grid[i] = pool[Math.floor(rng() * pool.length)];
-      const clean = list.every(w => countOccurrences(grid, rows, cols, w, dirs) === 1) &&
-        blocklist.every(b => b.length > Math.max(rows, cols) || countOccurrences(grid, rows, cols, b, DIRS8) === 0);
-      if (clean) return { grid, rows, cols, placements, seed, attempt };
+      if (isClean()) return { grid, rows, cols, placements, seed, attempt };
     }
   }
   throw new Error('could not build a clean grid; enlarge it or drop a word');
@@ -595,7 +611,7 @@ function groupingAmbiguity(puzzle, score, { herring = 0.5 } = {}) {
 const API = {
   hashString, mulberry32, shuffleInPlace, frontEncode, frontDecode, gunzipBase64, ABSENT, PRESENT, CORRECT, scoreGuess, patternCode, decodePattern,
   filterCandidates, hardModeViolation, strictModeOk, encodeFeedback, bestGuessByEntropy, solveWithEntropy,
-  buildTrie, wordsPlayableOn, findWordsInGrid, canTrace, countOccurrences, makeWordSearch, DIRS8,
+  buildTrie, wordsPlayableOn, findWordsInGrid, canTrace, findOccurrences, countOccurrences, makeWordSearch, DIRS8,
   buildLadderIndex, ladderBFS, ladderPath, signature, anagramIndex, scramble, letterMask, popcount,
   hivePuzzles, hiveScore, derangedKey, encipher, localDayNumber, dailyPick, findSlots, buildPatternIndex, fillCrossword,
   validateGroupingPuzzle, groupingAmbiguity, clueRuleViolations,
@@ -663,6 +679,15 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
   assert.strictEqual(countOccurrences(ws.grid, 9, 9, 'bad'), 0);
   assert.strictEqual(countOccurrences(ws.grid, 9, 9, 'rot'), 0);
   assert.strictEqual(countOccurrences('level'.split(''), 1, 5, 'level'), 1); // palindrome counted once
+  // regression (added in verification): nested answers, reversed pairs and blocked substrings
+  // inside vetted answers used to make the generator fail on every attempt
+  for (const [wl, opt] of [[['sun', 'sunflower', 'moon', 'star'], {}], [['star', 'rats', 'moon'], {}], [['class', 'grass', 'moon'], { blocklist: ['ass'] }]]) {
+    const g = makeWordSearch(wl, { rows: 10, cols: 10, seed: 4, ...opt });
+    const cellsOf = p => { const s = new Set(); for (let k = 0; k < p.word.length; k++) s.add((p.row + p.dr * k) * 10 + p.col + p.dc * k); return s; };
+    const sets = g.placements.map(cellsOf);
+    for (const w of wl) for (const occ of findOccurrences(g.grid, 10, 10, w)) assert.ok(sets.some(s => occ.every(i => s.has(i))), `stray ${w}`);
+    for (const b of opt.blocklist || []) for (const occ of findOccurrences(g.grid, 10, 10, b)) assert.ok(sets.some(s => occ.every(i => s.has(i))), `stray ${b}`);
+  }
   // --- word ladder ---
   const lw = ['cold', 'cord', 'card', 'ward', 'warm', 'word', 'worm', 'wore', 'core', 'corm', 'aloof'];
   const li = buildLadderIndex(lw);

@@ -77,7 +77,9 @@
       o.frequency.value = name === 'edge' ? 220 : 660;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
       o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.09);
-    } catch (e) { /* no audio here: the setting still offers speech */ }
+    } catch (e) { // no audio here: fall back to speech so a "sound only" player still gets the cue
+      A11yGrid.getAnnouncer(document).say(name === 'edge' ? 'Edge of board' : name, 'polite');
+    }
   }
 
   // ---------- Number grid (4x4, boxes 2x2). Original toy content for testing.
@@ -166,7 +168,9 @@
   });
 
   // ---------- reading options apply to both boards and are remembered when storage works
-  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* in-memory only */ } } };
+  const mem = new Map(); // used when localStorage is missing or throws (sandboxed frames)
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return mem.has(k) ? mem.get(k) : null; } },
+    set(k, v) { mem.set(k, v); try { localStorage.setItem(k, v); } catch (e) { /* in-memory only */ } } };
   [['opt-coords', 'coords'], ['opt-style', 'coordStyle'], ['opt-edge', 'edge']].forEach(([id, name]) => {
     const el = document.getElementById(id);
     const saved = store.get('a11y.' + name);

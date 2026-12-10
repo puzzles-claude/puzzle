@@ -204,7 +204,31 @@ const active = (page) => page.evaluate(() => { const a = document.activeElement;
   out.forcedColors = fc;
   expect(/^solid 3px/.test(fc.outline) && fc.outline.endsWith(fc.highlight), 'forced colors: focus ring stays, in Highlight', fc);
   expect(fc.filledBg === fc.canvasText, 'forced colors: shaded cells stay visible (CanvasText)', fc);
+  // added in verification: box-shadow is not drawn in forced colours, so the selected cell needs an outline
+  // while focus is on a pad button
+  await page.locator('#n-host [data-r="2"][data-c="2"]').click();
+  await page.locator('#n-check').focus();
+  const fcCur = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('#n-host .is-current')); return { outline: cs.outlineStyle + ' ' + cs.outlineWidth + ' ' + cs.outlineColor, boxShadow: cs.boxShadow }; });
+  expect(!/^none/.test(fcCur.outline), 'forced colors: the selected cell stays marked while a pad button has focus', fcCur);
   await page.emulateMedia({ forcedColors: 'none' });
+
+  // added in verification: the error mark on a wrong *shaded* cell must keep 3:1 against the fill (WCAG 1.4.11)
+  {
+    const lum = (rgb) => { const v = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map((x) => { const c = x / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const ratio = (a, b) => { const A = lum(a), B = lum(b); return (Math.max(A, B) + 0.05) / (Math.min(A, B) + 0.05); };
+    const res = {};
+    for (const t of ['light', 'dark']) {
+      const m = await page.evaluate((th) => {
+        document.documentElement.setAttribute('data-theme', th);
+        const c = document.querySelector('#s-host .a11y-cell'); c.style.transition = 'none'; c.classList.add('is-filled', 'is-bad');
+        const r = { bg: getComputedStyle(c).backgroundColor, mark: getComputedStyle(c, '::after').color };
+        c.classList.remove('is-filled', 'is-bad'); c.style.transition = ''; return r;
+      }, t);
+      res[t] = +ratio(m.bg, m.mark).toFixed(2);
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+    expect(res.light >= 3 && res.dark >= 3, 'error mark on a shaded cell has at least 3:1 contrast (light, dark)', res);
+  }
 
   // ---- 8. resolved theme colours, for the contrast table in the report
   out.colors = {};

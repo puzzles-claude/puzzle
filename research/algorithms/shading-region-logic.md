@@ -19,12 +19,12 @@ _Scope: nonogram, no-guess mine fields, star placement (Star Battle family), bin
 
 ## TL;DR
 
-1. **Uniqueness checks cost milliseconds at phone sizes**, even though every genre here is NP-complete in general. Use an exact propagator plus DFS that stops at 2 solutions. Measured costs [M]:
-   - grading random 15×15 nonograms: mean 3 ms, worst 73 ms;
-   - unique 10×10 one-star maps: mean 77 ms;
-   - no-guess 30×16/99 mine fields: mean 3 ms.
+1. **Uniqueness checks cost milliseconds at phone sizes**, even though every genre here is NP-complete in general (Star Battle via the equivalent "Parks" puzzle [S38]; Tents only via an informal 2012 proof sketch [S39]; see §12). Use an exact propagator plus DFS that stops at 2 solutions. Measured costs [M]:
+   - grading random 15×15 nonograms: mean 3 ms, worst 61–73 ms;
+   - unique 10×10 one-star maps: mean 77–80 ms;
+   - no-guess 30×16/99 mine fields: mean 3–4 ms.
 
-   Generate in a Web Worker with a node cap. H
+   (Ranges = two separate runs on the same kind of machine; expect ±30% run-to-run.) Generate in a Web Worker with a node cap. H
 2. **Random nonograms: use Tatham's recipe.** Blur noise once and threshold at 50% black. Reject single-colour lines. Keep only pictures that *line solving alone* completes, which implies uniqueness [S1]. This takes 0.3 ms per accepted 15×15 and 10 ms per 30×30 [M]. Without the blur, acceptance at 30×30 is 0 of 600 [M]. H
 3. **Line-solvable is the right ceiling for casual nonograms.**
    - Our 4×4 census reproduces the published one exactly: 51,234 of 65,536 pictures are line-solvable. A further 1,128 are unique, and every one of those yields to one-cell probing [S11][M].
@@ -46,12 +46,12 @@ _Scope: nonogram, no-guess mine fields, star placement (Star Battle family), bin
 
    H
 8. **Random star-placement regions are almost never unique:** 0 of 300 at 8×8 and 10×10 [M]. Repair: move a second solution's star cell into a neighbouring region that already holds another of its stars. This takes 2.3 ms at 8×8 and 77 ms at 10×10 [M]. H
-9. **SAT runs in the page but is a test tool, not the engine.** `logic-solver` 2.0.1 is MIT-licensed MiniSat compiled to JS, served as ESM by jsDelivr. It works with string-eval disabled [S32][S33][M]. It agreed with our solvers on 470 of 470 instances but was roughly 60–120× slower [M]. H
-10. **Connectivity rules: use lazy cuts.** These cover Hitori, Heyawake, the Nurikabe sea and LITS. For each stranded white component, add one clause and re-solve. This matched brute force on 120 of 120 Hitori instances [M]. A 2026 study found that SAT wins on Binairo but backtracking wins on Hitori, because of the repeated connectivity checks [S23]. H
+9. **SAT can run in the page but is a test tool, not the engine.** `logic-solver` 2.0.1 is MIT-licensed MiniSat compiled to JS, served as ESM by jsDelivr. It works with string-eval disabled in Node, both as the npm package and as the jsDelivr ESM bundle under simulated browser-main-thread and module-Worker globals [S32][S33][M]; a real artifact frame is still untested. It agreed on 470 of 470 instances (350 against our solvers, 120 Hitori against brute force) but was roughly 60–120× slower [M]. H/M
+10. **Connectivity rules: use lazy cuts.** These cover Hitori, Heyawake, the Nurikabe sea and LITS. For each stranded white component, add one clause and re-solve. This matched brute force on 120 of 120 Hitori instances [M]. A 2026 study (Python/PySAT, 5 s timeout) found that SAT wins on Binairo but backtracking wins on Hitori, because of the repeated connectivity checks with whole-assignment blocking clauses [S23]. The Hitori SAT deficit is size-driven: SAT solved 91% at 8×8–16×16, 17% at 18×18–26×26 and none from 28×28 up [S23]. H
 11. **Tents: the tree–tent matching must be unique when generating.** Players' answers may use any matching. A unique matching is found greedily in O(V+E) [S4]. H
 12. **Names to avoid.**
     - PICROSS is a live US registration owned by Nintendo of America (Reg. 6,077,332) [S14].
-    - Binairo and Takuzu are EU marks [S22].
+    - Binairo and Takuzu are EU marks per Wikipedia, which cites EUIPO records accessed in 2019; their current status was not checked (EUIPO/TMview unreachable from here) [S22].
     - Queens and Tango are LinkedIn's names [S31].
     - Nikoli genre names are unverified.
 
@@ -146,6 +146,8 @@ Our measurements at 50% black [M]:
 | 20×20 | 44.5% | 42.4% | 0.92 | 11 (6–27) | 5.7% |
 | 25×25 | 25.7% | 25.2% | 2.94 | 16 (9–33) | 0.2% |
 | 30×30 | 12.5% | 11.2% | 9.95 | 23 (14–55) | 0 of 600 |
+
+Sample sizes: 3,000 per cell up to 20×20 and 600 at 25×25 and 30×30, so the 95% intervals are about ±1.8 points at 15×15 and ±2.6 points at 30×30. The "+ mono filter" column is drawn from a separate sample, which is why 20×20 unsmoothed shows 7.3% after filtering against 5.7% before. An independent re-implementation written during verification (different line solver, RNG and seeds) gave 64.7% (n = 6,000) at 15×15 smoothed, 11.8% (n = 600) at 30×30 smoothed, 27.2% (n = 3,000) at 15×15 unsmoothed and 0 of 600 at 30×30 unsmoothed. All are consistent with the table [M].
 
 Density matters too. On smoothed 15×15 grids the line-solvable share is 14.6% at 30% black, 63.8% at 50% and 92.1% at 70% [M]. Batenburg & Kosters' 30×30 density plots show the same trend [S10]. Denser pictures are easier but blobbier. For a daily random puzzle, keep 50% black and one blur, and bucket by sweep count into Easy, Medium and Hard. M
 
@@ -318,7 +320,7 @@ H
    - it resolves sets with no mines or all mines;
    - it compares the two "wings" of overlapping sets, and splits subsets;
    - only as a last resort does it reason from the global mine count.
-3. When stuck, call `mineperturb`. It fills or empties a stuck set by moving mines to or from far unknown cells.
+3. When stuck, call `mineperturb`. It fills or empties a stuck set by swapping mines with other cells. In order of preference, those are unknown cells on the boundary of the known area, then unknown cells beyond it, and as a very last resort known cells not within one square of the start (corrected in verification: the earlier text said "far unknown cells" only) [S6]. The whole attempt is abandoned if the solver's perturb count stops falling.
 
 He allows perturbing the whole unknown area only after 100 failed tries (`allow_big_perturbs = (ntries > 100)`). That mode works at any density, but boards "tend to be a bit boring, with mines packed densely into far corners" [S6]. His presets go up to 9×9/35 (43.2%) and 16×16/99 (38.7%) [S6]. H
 
@@ -335,6 +337,8 @@ Results [M]:
 | 16×16/40 | 23.6 / 58.6 / 59.5% | 0.3 / 1 ms | 0.4 | 68 / 126 / 6 |
 | 30×16/99 | 0.0 / 9.9 / 10.9% | 3.2 / 15 ms | 2.6 | 1 / 174 / 25 |
 | 9×9/35 · 16×16/99 · 30×16/170 | — | 2 · 123 · 135 ms | 7.6 · 21.9 · 35.9 | 10/10 generated each |
+
+Timings vary between runs. A verification re-run of `test_minesweeper.js` gave 4.0 ms mean and 22 ms max at 30×16/99, and 4 · 156 · 167 ms for the dense presets. The percentages and rule counts reproduced exactly, since the seeds are fixed. Our perturbation draws only from cells not adjacent to the opened area, which is simpler than Tatham's boundary-first order.
 
 On 16×16, rejection alone succeeds 89.8% of the time at 26 mines, 57.3% at 41, 21.2% at 51 and 0.9% at 64 mines (25%) [M]. Across 3,000 random boards the solver never opened a mine or flagged a safe cell [M].
 
@@ -425,7 +429,7 @@ M
 3. Under each black cell, put a number that "must appear in white cells at least once more in the same column or row". Otherwise "blackening squares in the finished puzzle becomes optional".
 4. Accept only if the target tier solves it and one tier lower, plus a "sneaky" step, does not. The sneaky step asserts that a number unique in its row and column is white. That follows from how puzzles are generated, not from the rules.
 
-**Techniques.** The tiers are Easy and Tricky. Grids with no side of at least 4 are forced to Easy; the comment lists 2×2, 2×3 and 3×3. Implemented techniques [S2]:
+**Techniques.** The tiers are Easy and Tricky. Grids with *either* side below 4 are forced to Easy: the code tests `(w < 4 || h < 4)`, so a 3×8 grid is downgraded too. The comment lists only 2×2, 2×3 and 3×3 (corrected in verification: the earlier text said "no side of at least 4") [S2]. Implemented techniques [S2]:
 - sandwich and triple (ST, SP);
 - pairs (PI);
 - corner and edge patterns (CC, CE, QM, QC, TC, DC);
@@ -458,7 +462,7 @@ The tiers [S3][S7]:
 - **Tricky:** adds "discount sets". If a bulb at D would leave some unlit cell or clue with no possible bulb, D is not a bulb.
 - **Hard:** recursion up to depth 5, where "some guesses will probably be necessary".
 
-Presets are 7, 10, 12 and 14 [S3]. On phones use 7×7 (49 px).
+Presets are 7, 10 and 14; builds for slow systems use 12 in place of 14 [S3]. On phones use 7×7 (49 px).
 
 ### 8. Tents
 
@@ -477,7 +481,7 @@ Tatham does not know who invented it [S7].
 2. Place tents without touching.
 3. Attach trees via `matching.c`.
 4. Reject rows or columns with neither tent nor tree.
-5. Accept if the solver succeeds at Easy or Tricky.
+5. Grade two-sided. Accept only if the solver succeeds at the target tier (Easy or Tricky) and fails one tier lower. Tricky is downgraded to Easy on grids of 4×4 or smaller (corrected in verification: the earlier text said only "succeeds at Easy or Tricky") [S4].
 
 Presets are 8, 10 and 15 [S4]. On a phone, 8×8 plus the clue column fits at about 38 px.
 
@@ -535,8 +539,11 @@ Use 7×7 to 9×9 on phones.
 - It "contains a copy of MiniSat… compiled from C++ to JavaScript using Emscripten".
 - API: `exactlyOne`, `atMostOne`, bit-vector sums (`Logic.sum`, `equalBits`), `solveAssuming` and `forbid`.
 - `minisat.js` is 236,993 bytes, or 68.5 kB gzipped; `logic-solver.js` is 16.3 kB gzipped; it needs `underscore` [M].
-- jsDelivr serves an ESM bundle at `https://cdn.jsdelivr.net/npm/logic-solver@2.0.1/+esm` (239,100 bytes), which imports underscore from jsDelivr [S33][M].
-- The Emscripten glue calls `eval` in `ccall`/`cwrap`, but our tests pass under `node --disallow-code-generation-from-strings` [M]. The artifact CSP's `'unsafe-eval'` status is unstated [S36]; probe it.
+- jsDelivr serves an ESM bundle at `https://cdn.jsdelivr.net/npm/logic-solver@2.0.1/+esm` (239,100 bytes). It imports `/npm/underscore@1.8.3/+esm` from jsDelivr [S33][M]. The bundle header says "Do NOT use SRI with dynamically generated files". For a pinned, reproducible template, copy `minisat.js` and `logic-solver.js` into the artifact's own files instead.
+- The Emscripten glue calls `eval` in `ccall`/`cwrap`. Our tests still pass under `node --disallow-code-generation-from-strings` [M].
+  - In verification, the jsDelivr ESM bundle (underscore import rewritten to a local copy) also solved a test formula under that flag in two simulations. One mimicked a browser main thread: no `require`, no `importScripts`, and a `print` that throws if called. The other mimicked a module Worker, with an `importScripts` that throws.
+  - In the main-thread case, Emscripten takes its "shell" branch and binds `Module.print` to the global `print` (`window.print` in a browser). That function is never called in normal solving [M].
+  - The artifact CSP's `'unsafe-eval'` status is unstated [S36]; probe it in a real frame.
 
 **Counting.** Solve, then `forbid` the solution restricted to the *answer* variables. Repeat until 2 solutions or UNSAT (`satCount()` in `sat_crosscheck.js`).
 
@@ -546,7 +553,9 @@ Use 7×7 to 9×9 on phones.
 |---|---|---|
 | Nonogram | Block-start variables with `exactlyOne` per block; order implications; cell ↔ OR of covering starts, per row and per column | 150/150 agree; 10.8 ms vs DFS 0.17 ms |
 | One-star | `exactlyOne` per row, column and region; ban diagonal neighbours | 200/200; 7.5 ms vs 0.09 ms |
-| Hitori | No adjacent blacks; for equal numbers in a line, `b_i ∨ b_j`; **lazy cut** per stranded white component C: `b_c ∨ b_o ∨ OR_{x∈∂C} ¬b_x` | 120/120 vs brute force |
+| Hitori | No adjacent blacks; for equal numbers in a line, `b_i ∨ b_j`; **lazy cut** per stranded white component C: `b_c ∨ b_o ∨ OR_{x∈∂C} ¬b_x` | 120/120 vs brute force (5×5), 9.6 cuts mean |
+
+Verification re-run (string-eval disabled): nonogram 150/150, 15.2 ms vs 0.21 ms; one-star 200/200, 9.5 ms vs 0.09 ms; Hitori 120/120. The slowdown factors were 72× and 105× [M].
 
 **Untested sketches (L).**
 - *Binairo:* `equalBits(sum(line), n/2)` per line and no-three clauses.
@@ -567,14 +576,15 @@ Use 7×7 to 9×9 on phones.
 | Binairo | NP-complete (De Biasi 2012) | [S23] | M |
 | Norinori, LITS | NP-complete (Biro & Schmidt 2017) | [S20] | M |
 | Heyawake | NP-complete (Holzer & Ruepp 2007) | [S21] | M |
-| Star Battle, Tents | No result found | — | L |
+| Star Battle | NP-complete for every (c, r) stars per column and row, proved for the rule-identical "Parks" puzzle (Minevich, Cunningham, Karan, Gyllinsky 2024). Corrected in verification: the earlier text said "No result found" | [S38] | M |
+| Tents | NP-complete by reduction from planar 3SAT, but only in an informal proof sketch (De Biasi 2012, "The Complexity of Camping", v0.04). Corrected in verification: the earlier text said "No result found" | [S39] | L/M |
 
 ### 13. Names, credits and trademarks
 
 | Genre | Avoid in titles | Generic title | Credit | Conf. |
 |---|---|---|---|---|
 | Nonogram | **PICROSS**: US Reg. 6,077,332, Nintendo of America; live, §71 & 15 accepted 2026-09-20 [S14]. Also Conceptis "Pic-a-Pix" [S37] | Nonogram, Picture Logic, Pattern | Named after Non Ishida; name coined by James Dalgety [S13] | H/M |
-| Mines | "Minesweeper" (registry unchecked); Windows look | Mines, Mine Logic | Microsoft Minesweeper 1990 [S24] | L |
+| Mines | "Minesweeper" (registry unchecked); Windows look | Mines, Mine Logic | Origin unclear: Mined-Out (1983), SunOS *Mines* (1987, Tom Anderson), Microsoft Minesweeper (1990) [S24] (corrected in verification: the earlier text credited only Microsoft 1990) | L |
 | Star placement | Queens (LinkedIn) [S31] | Stars, Star Placement | Hans Eendebak, WPC 2003 [S29] | H/L |
 | Binary grid | Binairo, Takuzu, Binero [S22]; Tango [S31]; Tic-Tac-Logic | Unruly, Two-Tone, Binary Puzzle | Zanellati [S7]; De Schepper & Coussement [S22] | M |
 | Hitori | Nikoli name (unverified) | Singles, Unique Cells | Nikoli 1990 [S19] | L |
@@ -591,7 +601,7 @@ Assumptions: 344 px of usable width on a 360 px phone, and about 14 px per clue 
 
 | Board | Cell size | Verdict |
 |---|---|---|
-| Nonogram 5×5 / 8×8 / 10×10 (gutters ≈ 42 / 56 / 70 px) | 60 / 36 / 27 px | 8×8 is OK with drag painting; 10×10 needs zoom or a cursor |
+| Nonogram 5×5 / 8×8 / 10×10 (gutters ≈ 42 / 56 / 70 px) | 60 / 36 / 27 px | 8×8 is OK with drag painting, though 36 px is below the 44 px target; 10×10 needs zoom or a cursor |
 | Star placement 8×8 / 10×10 | 43 / 34 px | 8×8 |
 | Binary grid 6×6 / 8×8 | 57 / 43 px | Both |
 | Light Up 7×7 / 10×10 | 49 / 34 px | 7×7 |
@@ -645,7 +655,7 @@ Generate in a Worker and show a spinner after 150 ms. Seed every RNG (the siblin
 
 1. **Artifact CSP.** Are `'unsafe-eval'` and WebAssembly allowed? This is unverified [S36]. `logic-solver` ran without string-eval in Node; probe it in a real artifact.
 2. **Phone timings.** All timings come from a cloud x86 core. Measure the generators in a Worker on a mid-range Android phone before fixing size presets.
-3. **Wolter's survey.** webpbn.com was unreachable from this environment, so the pbnsolve claims are snippet-level [S15]. Allow webpbn.com in the session network settings to read it.
+3. **Wolter's survey.** webpbn.com was unreachable from this environment, so the pbnsolve claims are snippet-level [S15]. Allow webpbn.com in the session network settings to read it. The verification pass also failed to resolve webpbn.com. The Wayback Machine lists a 2026-10-12 snapshot, but the connection to web.archive.org dropped on each try.
 4. **Registry checks.** The Nikoli genre names and "Minesweeper" (US, EU, JP) have not been checked; this belongs in `research/legal/`.
 5. **Human calibration.** Do sweep counts and star tiers predict human solve times? Collect solve times per tier and refit.
 6. **Unbuilt generators.** Nurikabe, Light Up and Tents are described here but not built, and two-star Star Battle is not supported. Port Tatham's MIT code next.
@@ -728,3 +738,67 @@ Generate in a Worker and show a spinner after 150 ms. Seed every RNG (the siblin
 [S36] @puzzle platform notes — `research/platform/capabilities-and-rules.md` — Workers work; `'unsafe-eval'`/WASM unstated — read: relevant sections
 
 [S37] @puzzle atlas — `research/atlas/logic-math.md` — Conceptis and LinkedIn product names — read: relevant sections
+
+[S38] Minevich, Cunningham, Karan, Gyllinsky, "Parks: A Doubly Infinite Family of NP-Complete Puzzles and Generalizations of A002464" (arXiv 2411.02251, 2024) — https://arxiv.org/abs/2411.02251 — (c, r)-tree Parks (c per column, r per row, one count per park, no two adjacent even diagonally), i.e. Star Battle rules, is NP-complete for every c, r; also lists Tents as NP-complete, citing [S39] — read: abstract + introduction + Section V heading (added in verification)
+
+[S39] De Biasi, "The Complexity of Camping" (v0.04, July 2012, informal proof sketch) — https://www.nearly42.org/vdisk/cstheory/tentsnpc2.pdf — Tents is NP-complete via planar 3SAT — read: pages 1–2 (added in verification)
+
+[S40] Debian source mirror of Tatham's collection, `sgt-puzzles` 20250730.a7c7826-1 — https://sources.debian.org/src/sgt-puzzles/20250730.a7c7826-1/ — used in verification to re-read `pattern.c`, `mines.c`, `tents.c`, `singles.c`, `lightup.c`, `unruly.c`, `puzzles.but` and `LICENCE`, because git.tartarus.org's web view now refuses crawlers (HTTP 403). Every passage of [S1]–[S8] checked in verification was found verbatim in this snapshot — read: full (relevant functions) (added in verification)
+
+[S41] npm registry metadata for `logic-solver` — https://registry.npmjs.org/logic-solver — 2.0.1 published 2016-05-16T22:21:51Z, MIT, dependency `underscore ^1.7.0`; the tarball holds `minisat.js` (236,993 B; 68,513 B gzip) and `logic-solver.js` (62,285 B; 16,345 B gzip) — read: full (added in verification)
+
+---
+
+## Gaps
+
+Compared with the research brief, these parts are missing or only sketched. The missing research was not written in verification.
+
+1. **Generators not built or measured in JS** for Nurikabe, Light Up, Tents, Hitori and Binairo. The brief asks for "generator with uniqueness … JS performance" for each genre. Only nonogram, mines and one-star placement have working, timed JS generators. The others are described from Tatham's C code or recommended (Nurikabe, L).
+2. **Human-technique grading distributions** exist only for nonograms (sweeps), mines (rule levels) and one-star placement (T1–T5). Light Up, Tents, Hitori, Binairo and Nurikabe have published ladders (Tatham, Lavavej) but no measured tier mix.
+3. **SAT encodings for Binairo, Light Up and Tents are untested sketches.** Only nonogram, one-star and Hitori were cross-checked.
+4. **Two-star (and k-star) Star Battle** is not supported by the generator or the counter. The only claim about it is that the SAT encoding covers k stars.
+5. **Trademarks.** Nikoli genre names (Nurikabe, Hitori, Akari, Norinori, LITS, Heyawake) and "Minesweeper" have not been checked in any registry. The brief asks to "note which names are trademarks". Only PICROSS was checked first-hand (USPTO). Binairo, Takuzu and Binero are second-hand via Wikipedia.
+6. **Jan Wolter's webpbn survey** was not read (host unreachable twice). It is a named primary source in the brief.
+7. **Phone timings** and a real artifact-frame test of `logic-solver` (CSP, Worker) are missing. All timings are from cloud x86 cores.
+
+## Verification log
+
+Verification pass on 2026-12-10, adversarial and independent of the author's scratch files.
+
+- **Tatham code.** Re-downloaded from the Debian mirror [S40], because the git.tartarus.org web view returns 403.
+- **Other sources.** Fetched fresh with curl.
+- **Census and sampling checks.** Re-implemented from scratch (`scratchpad/vsh-code/indep_nonogram.js`: memoised-recursion line solver, mulberry32 RNG, own Tatham-style generator).
+- **Companion code.** Every test re-run with Node 22.23.5:
+  - `test_nonogram.js`, `test_minesweeper.js`, `test_starbattle.js`, `bench_nonogram.js` and `verify_report_code.js` all passed;
+  - `sat_crosscheck.js` passed under `--disallow-code-generation-from-strings`, with logic-solver 2.0.1 and underscore 1.13.8 from the npm registry.
+- **§2.8 code block.** Extracted from this markdown and cross-checked against the independent solver:
+  - `solveLine` agreed on 60,000 random partial lines (n = 1–30, 6,384 infeasible), plus edge cases (empty clue, full line, over-long clue, n = 1);
+  - `countSolutions` and `isLineSolvable` agreed with brute force and the independent line solver on 300 random rectangles from 2×2 to 4×4, including non-square ones.
+- **Code bugs.** None found; no code was changed.
+
+| # | Claim (flagged unless noted) | Verdict | Evidence / sources |
+|---|---|---|---|
+| 1 | 4×4 census: 51,234 line-solvable; 52,362 unique; the 1,128 unique-not-simple all yield to one-cell probing; 10,100 with exactly two solutions; matches Wensveen Table 3 | **confirmed** | Independent enumeration reproduced all five numbers. It also found 58,196 distinct clue sets, and 5,050 clue sets × 2 pictures = 10,100. Wensveen Table 3 lists 51,234 / 1,128 / 10,100 / 3,074 [S11, PDF re-read] |
+| 2 | 6×6 sample 70.78% ± 0.20 matches Batenburg's full-enumeration 70.76%, not Wensveen's 71.97%; Wensveen covers 30 of 68.7 billion pictures, sparse-first | **confirmed** | Independent sample, n = 200k, other seed: 70.65% ± 0.20. Batenburg et al.: "for n = 6, out of 2^36 images, 70.76%" [S9]. Wensveen §3.5.3: generated "starting with an empty Nonogram followed by all Nonograms with one filled cell, expanding the number of filled cells … 44% of all 6×6" [S11] |
+| 3 | `pattern.c` recipe (one 3×3 box average, median threshold, reject monochrome lines of length ≥ 3, accept if line-solvable); 63.4% at 15×15 and 12.5% at 30×30 before the mono filter; unsmoothed 30×30: 0 of 600 | **confirmed** (CIs added) | `generate()` and `generate_soluble()` read [S40]. The 2×n special case, `w > 2` / `h > 2` and the odd-size random index all match. Independent re-implementation: 64.7% (n = 6,000), 11.8% (n = 600), 0/600 |
+| 4 | USPTO PICROSS: serial 79278074, Reg. 6,077,332 (2020-06-16), Nintendo of America Inc., live, §71 & 15 accepted 2026-09-20 | **confirmed** | TSDR status page fetched 2026-12-10 [S14]. It is a Madrid (66A) extension of IR 1512985A |
+| 5 | `mines.c` enables whole-area perturbation only when `ntries > 100`, because such boards pack mines "densely into far corners" | **confirmed** | `ctx->allow_big_perturbs = (ntries > 100)` and the `mineperturb` comment [S40]. Related wording fix: `mineperturb` prefers *boundary* unknown cells first, not far cells (§3 **corrected**) |
+| 6 | Mines: rejection yields no-guess 30×16/99 boards 10.9% of the time; the perturbation generator averages 3.2 ms (max 15 ms); 87% of expert boards need the wing rule | **confirmed** (timings vary) | Re-run: 10.9% and 174/200 = 87% reproduced exactly. Timing was 4.0 ms mean, 22 ms max. Solver rules checked for soundness by hand: the wing rule a − b = \|A∖B\| forces a = \|A∖B\| and b = 0 |
+| 7 | One-star maps unique 0.7% (6×6) and 0% (8×8, 10×10); repair loop 2.3 ms at 8×8, 77 ms at 10×10 (max 437) | **confirmed** | Re-run: 0.7% / 0.0% / 0.0% of 300; 2.3 ms; 80.1 ms (max 450). Repair argument checked: the moved cell is never S's star, so S stays valid and S′ gets two stars in one region |
+| 8 | `tents.c` uses w·h/5 trees, generates only unique-matching puzzles, and proves via Hall's theorem that a unique perfect matching is found greedily in O(V+E) | **confirmed** | `int ntrees = w * h / 5;`, the policy comment and the Hall's-theorem comment [S40]. Related fix: acceptance is two-sided (target tier solves, tier − 1 fails), plus a 4×4 downgrade (§8 **corrected**) |
+| 9 | `singles.c`: Tricky is accepted only if Easy plus the "sneaky" step fails; grids with no side ≥ 4 are downgraded to Easy | **corrected** | First half confirmed (`new_game_is_good`, `solve_specific(…, diff-1, true)`). Second half is wrong: the code downgrades when `w < 4 \|\| h < 4`, i.e. *either* side below 4 [S40] |
+| 10 | logic-solver 2.0.1 (MIT, 2016-05-16): `minisat.js` 236,993 B (68.5 kB gz); eval in the glue, yet cross-checks pass with code generation disallowed; jsDelivr `+esm` exists | **confirmed** | npm registry and tarball [S41]: sizes exact, gzip 68,513 B, `eval` present in `cwrap`/`getCFunc`. Cross-check re-run with the flag. `+esm`: HTTP 200, 239,100 B, imports underscore 1.8.3. Added: the ESM bundle also ran under simulated main-thread and module-Worker globals with the flag |
+| 11 | Zandomeneghi et al. 2026: SAT solved 100% of Binairo (8×8–26×26, median 0.038 s), best backtracking 48.4%; Hitori: propagation backtracking 99.8%, best SAT 22.3%, with time dominated by connectivity checks and blocking clauses | **confirmed** | arXiv 2608.00768v2 PDF, Tables 1–3 and §7 [S23]. Added nuance: Python/PySAT, 5 s timeout, Hitori sizes up to 54×54; SAT solved 91% at 8–16 |
+| 12 | Nikoli's LITS page says "first appeared in Puzzle Cyclopedia" (originally Nuruomino); Wikipedia says Puzzle Communication Nikoli #106; the sources conflict | **confirmed** | Nikoli EN page fetched: "It first appeared in Puzzle Cyclopedia. The original name was Nuruomino." Wikipedia wikitext: "first printed in Puzzle Communication Nikoli #106", renamed in #112, uncited [S16][S20] |
+| 13 | (unflagged) §12: Star Battle and Tents have "No result found" for complexity | **corrected** | Parks (= Star Battle rules) is NP-complete for all (c, r) [S38]. Tents is NP-complete per De Biasi's informal sketch [S39] |
+| 14 | (unflagged) Mines credit "Microsoft Minesweeper 1990" | **corrected** | Wikipedia: origin unclear; Mined-Out (1983) and SunOS Mines (1987) predate it [S24] |
+| 15 | (unflagged) Batenburg's *Adapt* objective and weights α = γ = 8, β = 1; sweep count ≤ mn + 1; row/column start differs by ≤ 1; "vary wildly, by changing just a single pixel" | **confirmed** | constru.pdf re-read (Figs. 2, 7–9) [S9] |
+| 16 | (unflagged) Light Up generator: 20% black, MAX_GRIDGEN_TRIES 20, +5% black, MAXRECURSE 5, two-sided check; presets | **confirmed** (preset wording refined) | `lightup.c` [S40]. 12×12 replaces 14×14 only on SLOW_SYSTEM builds |
+| 17 | (unflagged) Unruly: unique rows "rarely used", winnow, tier − 1 rejection, presets 8/10/14, Sprong 2012; Tohu-Wa-Vohu by Zanellati | **confirmed** | `unruly.c` and `puzzles.but` [S40] |
+| 18 | (unflagged) Lavavej Nurikabe ladder order and MIT licence | **confirmed** | `nurikabe.cpp` solve loop and LICENSE via raw.githubusercontent.com [S34] |
+| 19 | (unflagged) Minesweeper complexity: consistency NP-complete (2000); inference coNP-complete with a flaw "present in all published results"; solvability coNP-complete; phase transition; Louf's linear-time result below the critical density | **confirmed** | arXiv API abstracts of 2404.14519, 2008.04116, 2506.01634 and 1204.4659 [S25]–[S28]. Louf calls it a "coarse" transition |
+| 20 | (unflagged) "Newspaper nonograms are typically of the simple class" | **confirmed** | Löffler et al. §1: "tend to be of this simple type [3]" [S12] |
+| 21 | (unflagged) GMPuzzles sizes (trivial 4×4/1★ and 8×8/2★; preferred ≥ 8×8 / ≥ 10×10), Eendebak WPC 2003 Arnhem; Nurikabe in Communication 33 (1991) by れーにん; ≥ 10×10 recommended | **confirmed** | GMPuzzles pages fetched [S29][S30] |
+| 22 | (unflagged) LinkedIn Queens help text lacks a no-touch rule | **confirmed** | Help page fetched: "only one Queen per row, column, and colored region" [S31] |
+| 23 | (unflagged) Binairo and Takuzu are EU marks; Binero is a French mark | **unverifiable** (downgraded) | Only Wikipedia's 2019-dated EUIPO citations; EUIPO and TMview were unreachable (empty reply / 403) [S22] |
+| 24 | (unflagged) pbnsolve uses probing and caches line solutions | **unverifiable** | webpbn.com does not resolve; the Wayback snapshot connection dropped [S15] |
