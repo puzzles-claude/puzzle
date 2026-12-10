@@ -1,5 +1,5 @@
-/*! == CODES pz-codes 0.2.0-pre inline sha256:de8de9017322d247 == Shared @puzzle codes code. Do not edit; to upgrade, replace this whole block.
- * @puzzle codes block 0.2.0-pre, built dev. Module: codes 0.1.0. Optional: only pages with puzzle codes, #routes, share links, save codes or a days-played count (PZ.codes)
+/*! == CODES pz-codes 0.2.0 inline sha256:de8de9017322d247 == Shared @puzzle codes code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle codes block 0.2.0, built dev. Module: codes 0.1.0. Optional: only pages with puzzle codes, #routes, share links, save codes or a days-played count (PZ.codes)
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.11; the module header lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle

@@ -74,17 +74,21 @@ campaign). Start from the player's **verb and a material** that has that verb in
 then write the direction card at the top of the game `<style>` before any code (research/craft/global-exemplars.md §6):
 
 ```css
-/* DIRECTION  verb + world (where, what scale, what hour)      MATERIAL  pieces, release spring, texture on housing only
-   LIGHT      direction, what emits at night                   PALETTE   ≤10 OKLCH tokens, one ramp, ≤2 accents
-   SOUND      synth recipe per action, off until turned on     MOTION    three words, duration ladder, ONE signature beat
-   TYPE       display face (title + result only), UI face, tabular numbers
-   FORBIDDEN  machine-default looks + the nearest game's signature elements */
+/* DIRECTION  "Light as material" (core 0.2)
+   VERB+WORLD  verb · world (where, what scale, what hour)      MATERIAL  tiles, board and band in this world
+   LIGHT       the one light moment at the solve (ignite, expose, douse, sweep or stars)
+   PALETTE     the five CONFIG.theme inputs: band, tile, ink, fill, glow; core derives the rest
+   SOUND       off until the player turns it on                MOTION    80/140/300 ms; a 120 ms breath before the light
+   TYPE        Archivo (UI, numbers, title), Newsreader (the voice)
+   FORBIDDEN   machine-default looks; the nearest game's signature elements; light that tells right from wrong */
 ```
 
 Commit to one world all the way down: board material, the signature moment, the win, the copy voice. Run the distance
 test (board proportions, palette, piece art, feedback encoding, chrome layout vs the nearest game) and avoid the stock
 machine looks (cream + serif + rust, pale blue-grey + timid blue, navy + amber, purple gradients, glassmorphism, emoji
-icons). The @puzzle design system is not chosen yet; the reference says what holds regardless and what to fill later.
+icons). The house style is **"Light as material"** (C2): a dark band with the title and a 12-word hook, the board
+overlapping it, five theme inputs, one light moment at the solve that never tells right from wrong, and a quiet first
+frame (title, hook, board). design-language.md is its rulebook.
 
 ### 4. Content, generator, solver and proofs
 
@@ -126,9 +130,14 @@ ENGINE and GAME wiring with yours; keep its skeleton. The order is fixed (SYNTHE
 
 Wiring essentials (the template shows each; core/API.md §2.4 and §3 have the contracts):
 `PZ.config.load(CONFIG, Engine.SPEC, {title, app})` first; `PZ.state.prefs`, `PZ.theme.init`, `PZ.feel.init`,
-`PZ.state.store`, `PZ.shell.init({toolbar, settings, help, on})`, `PZ.input.grid(...)` for boards, `PZ.state.history`
-for every move (one drag = one undo step), `PZ.state.boot({store, start, snapshot})`, then `PZ.config.ready(state)` after
-the first playable render. Render first; light up optional capabilities later and only for viewers who get them.
+`PZ.state.store`, `PZ.shell.init({title, hook, toolbar, settings, help, menu, colophon, on})`, `PZ.input.grid(...)` for
+boards, `PZ.state.history` for every move (one drag = one undo step), `PZ.state.boot({store, start, snapshot})`, then
+`PZ.config.ready(state)` after the first playable render; at the solve, `PZ.feel.win({compose})` then `shell.win(...)`.
+Render first; light up optional capabilities later and only for viewers who get them.
+**Kits** are optional blocks after the core, carried only by pages that use them: `pz-story` (CONFIG has a story),
+`pz-words` (`PZ.words`: keys and clue bar), `pz-sound` (`PZ.feel.play`/`PZ.sound`), `pz-codes` (`PZ.codes`: random-puzzle
+codes, #routes, links, Transfer) and `pz-canvas` (`render: 'overlay'`). `build-page.mjs` adds and removes them from what
+the page uses (`--with <kit>` / `--no <kit>` to override); each counts in the game part.
 After any change to the core in the repo, re-run `node $SK/scripts/build-page.mjs <page>`.
 
 Things that commonly go wrong: text literals in GAME instead of `CONFIG.text`; `innerHTML` for CONFIG or visitor text;
@@ -153,8 +162,7 @@ The last run plays the first puzzle to the win through real clicks as owner and 
 game's QA hook `__qa.answer()` (the template sets it; adapt the steps if your moves are not single taps). Open every
 screenshot path emu-qa prints with the Read tool and look at it: board fully visible at 360 and 390, no clipped text, both
 themes styled, the anon banner frame (711 px at 360) still fits; a PASS with an ugly screenshot is a FAIL. Fix and re-run
-until PASS. The one expected FAIL today is check 58's core budget (the inline build is not shipped yet): report it, never
-trim the core by hand.
+until PASS. Core 0.2.0 passes check 58 (a WARN: 159.9 KiB, over the 150 KiB warning line); never trim the core by hand.
 
 ### 7. Critic pass
 
@@ -181,7 +189,7 @@ private artifact, declare no capabilities for the gallery edition, and give the 
 - QA: preflight verdict, emulator verdict with 2-4 key screenshot paths, the critic's verdict and remaining fixes;
 - legal: name-lint result and the trademark-search status (done with date, or pending);
 - the gallery card exactly as `meta-check.mjs` prints it (title, subtitle, claude:search, suggested description);
-- known gaps honestly (e.g. check 58 core budget, anything you could not test such as real phones or screen readers).
+- known gaps honestly (anything you could not test, such as real phones or screen readers).
 
 ## Reference files (open when the step says so)
 
@@ -192,12 +200,13 @@ private artifact, declare no capabilities for the gallery edition, and give the 
 | `reference/remix-guide.md` | writing the REMIX GUIDE, CONFIG, `Engine.SPEC`, the error box, the in-page maker, the remix test |
 | `reference/accessibility-mobile.md` | board semantics, keyboard, live regions, colour, targets, phone layout and fitting |
 | `reference/game-feel.md` | motion and sound numbers, the win moment, hints and help offers, onboarding, share text |
-| `reference/design-language.md` | worlds, palettes, type, layout, the direction card, originality tests (chosen design system: sections to fill) |
-| `reference/story.md` | story frames, mysteries, gifts, campaigns, voice, length caps, story CONFIG (core `PZ.story` pending) |
+| `reference/design-language.md` | the house style "Light as material": the five theme inputs, bands in use, choosing a light moment, type, the first frame, do/don't, the direction card |
+| `reference/story.md` | story frames, mysteries, gifts, campaigns, voice, length caps, story CONFIG, core's `PZ.story` and the story look |
 | `reference/legal-naming.md` | naming, trademark search log, look traps, licences, word lists, quotes, fonts, credits |
 | `reference/metadata-thumbnail.md` | `<title>`, `claude:search`, first-frame thumbnail, collection description, share text |
 | `reference/qa-recipe.md` | script usage, emulator ports and gotchas, steps files, reading results |
 | `reference/size-budgets.md` | page/core/game-part budgets, what to do when over |
 
-The core contract is `core/API.md` (modules `PZ.config`, `rng`, `state`, `theme`, `input`, `feel`, `shell`); the full research
+The core contract is `core/API.md` (modules `PZ.config`, `rng`, `state`, `theme`, `input`, `feel`, `shell`; kits `story`, `sound`,
+`words`, `codes`, `canvas`); the full research
 synthesis is `research/SYNTHESIS.md` (quality bar §7, prototype briefs §6).

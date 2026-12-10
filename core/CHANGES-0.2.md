@@ -1,10 +1,259 @@
-# @puzzle core 0.2.0-pre: what changed
+# @puzzle core 0.2.0: what changed
+
+Date: 2026-12-10. **Core 0.2.0 is released: it passes the 160 KiB gate** (163,772 B, 68 B under) and carries the house
+style the second jury chose unanimously, **C2 "Light as material"** (research/design-system/jury-2/VERDICT.md).
+
+This file has two parts:
+- **Part A** (below): the 0.2.0 release, C2 folded into core as one system, the fixes owed, the grafts, the size, the
+  skill, and the verification.
+- **Part B** (§1–§8, after the rule): the 0.2.0-pre record, as written then (C1–C12, the size decision). Its §6 and §7
+  carry a 0.2.0 status line for every open item.
+
+## A1. Status
+
+- `VERSION` is **0.2.0** (a release: no "-"). `GATE.preCeiling`, the ceiling for a later pre-release, is lowered to
+  **160 KiB** (it was 191, then 172), so a pre-release can no longer carry more than a release.
+- Module versions: config, rng, state 0.2.0; theme 0.4.0; input 0.3.0; feel 0.4.0; shell 0.3.0. Kits: story 0.2.0;
+  words, sound, codes, canvas 0.1.0.
+- Inline shas: pz-core `eb149a169ad1e64a`, pz-story `259f27460e764ace`, pz-words `41c3039f848c3f07`, pz-sound
+  `ab6cde0a11b34079`, pz-codes `de8de9017322d247`, pz-canvas `207f14dfcc895c07`.
+- No game was edited. The three game suites pass unchanged on the new dist (A8).
+
+## A2. Sizes, before and after
+
+Bytes; inline is what pages carry. Before: 0.2.0-pre after options A and C (Part B §3–§4). After: 0.2.0.
+
+| module | before source | before inline | after source | **after inline** | change (inline) |
+|---|---|---|---|---|---|
+| config | 19,470 | 17,393 | 18,941 | **16,795** | −598 |
+| rng | 15,964 | 13,207 | 11,040 | **9,211** | −3,996: codes and routes moved to `pz-codes` |
+| state | 28,977 | 24,878 | 24,307 | **20,853** | −4,025: transfer codes, streaks, cell encodings to `pz-codes` |
+| theme | 26,373 | 22,158 | 26,639 | **22,655** | +497: five inputs, high contrast at 7:1 |
+| input | 41,459 | 36,177 | 40,713 | **35,248** | −929: canvas overlay to `pz-canvas`; keycap travel added |
+| feel | 27,456 | 23,726 | 20,457 | **17,591** | −6,135: sound to `pz-sound`; flip, pulse, ripple, burst, celebrate out; light events in |
+| shell | 40,746 | 36,986 | 45,897 | **40,800** | +3,814: the C2 shell |
+| **core block** | 201,289 | **175,191 (171.1 KiB)** | 188,791 | **163,772 (159.9 KiB)** | **−11,419: passes the 160 KiB gate** |
+| story (`pz-story`) | 20,059 | 19,059 | 25,472 | **23,782 (23.2 KiB)** | +4,723: the story look; over its 20 KiB warning line, under its 24 KiB fail |
+| words (`pz-words`) | — | — | 7,313 | **7,046 (6.9 KiB)** | new |
+| sound (`pz-sound`) | in feel | in feel | 10,533 | **9,179 (9.0 KiB)** | moved out of feel; no volume |
+| codes (`pz-codes`) | in rng, state | in rng, state | 13,891 | **11,815 (11.5 KiB)** | moved out of rng and state |
+| canvas (`pz-canvas`) | in input | in input | 3,483 | **3,081 (3.0 KiB)** | moved out of input |
+
+Source is `src/<module>.js` for the seven core modules, and the full build (`dist/pz-*.js`, banner included) for the
+core block and the kits, as `build.js` prints them. Comments stay stripped in the inline build and nothing is
+minified: no indentation stripped, nothing renamed. The core total includes 619 B of banner, `coreVersion` line and
+separators. Pages (check-page): `assets/template.html` and `demo/index.html` 222.8 KiB (gzip 74.5), game part 62.8 KiB
+with sound and codes; `demo/story.html` 248.3 KiB (gzip 83.3), game part 88.4 KiB with story, sound and codes.
+
+## A3. What landed: C2 as one system (job 1)
+
+- **Theme** (theme 0.4.0): one derivation from five inputs, `band`, `tile`, `ink`, `fill`, `glow` (plus `ground`,
+  `radius`, `font` and per-mode overrides), to 61 role tokens in light, dark and high contrast. The audit keeps its
+  contract: it warns, moves a failing colour in lightness only, and reports the move in `__qa.warnings`. High contrast
+  holds text at 7:1. The proof: a pink `#FF4F9A` fill and a lemon `#FFF27A` fill keep their colour, get an ink edge, and
+  their digits read (`theme.test.js › C2: the brief's proof`). `init({tokens})` throws (the override path is gone).
+- **Shell** (shell 0.3.0):
+  - the band: the mark, the Contents button (the first tab stop), the kicker, the title and the hook;
+  - the board frame overlapping the band's foot;
+  - the tools: undo, redo, Mark, hint, restart, new, help;
+  - the hint ring and caption, and the light meter, which appears with the first move;
+  - the Contents menu with page-number notes and a colophon;
+  - How to play with a worked example; settings;
+  - the result card: kicker, title, the serif line, the light curve, figures that count up, Copy result, then Next.
+    It is a bottom sheet under 1180 px and a side panel from 1180 px.
+  - Density modes `full`, `compact` and `min` (C8) and the Mark toggle (C6).
+- **Light events** (feel 0.4.0, API.md §3.6):
+  - `PZ.feel.light` = `{ignite, sweep, expose, douse, stars}` (develop is `expose` over a sweep);
+  - `fx(grid, rows, cols)` lays the light layer; `still(compose)` gives the end states;
+  - `solve(compose, {cardAt = 760, hold = 300, breath = 120})`, and `win({…, compose})`;
+  - `demo(play, {after, again, times = 2})`;
+  - `MOTION`: winSettle 120, winHold 300, winPanel 760, cardMax 800.
+- **Story look** (`pz-story`):
+  - the hook is `CONFIG.text.hook`;
+  - owner cards are inline under the board, with a kicker ("Plate I of III"), the speaker's name, the text in the serif
+    voice (Newsreader), and Skip story and Continue;
+  - `logbook()` gives ruled, lower-roman lines;
+  - the **chapter end is the result card's own text**, with a drop cap: `run()` announces an ending and draws nothing,
+    and the game passes `PZ.story.chapter(text)` as `shell.win`'s `body`. The first tour found the old inline chapter
+    card hidden under the phone sheet; this change follows C2 §10's chapter-end card;
+  - "Story so far" is the journal, in the Contents, with one kicker per plate;
+  - Skip story lowers the Story setting to short and says so in a toast.
+- **Word kit** (`pz-words`):
+  - on-screen keys and the clue bar, with its own banner, sha and gate (warn 12, fail 16 KiB);
+  - `build-page.mjs` adds it when a page calls `PZ.words`; `check-page.mjs` verifies it and counts it in the game part.
+- **Kits:** `pz-sound`, `pz-codes` and `pz-canvas` split out the same way. Each loads after the core in the order story,
+  words, sound, codes, canvas.
+
+## A4. Fixes owed (job 2)
+
+| fix | status | evidence |
+|---|---|---|
+| `.is-down` survives the grid re-render | done | `input.browser.js › .is-down … kept through a refresh` |
+| focus ring visible on band buttons in light mode | **done in this pass** | the band rule was overridden by the later `:focus-visible` rule (ring = band colour, 1:1). It now comes after it: the ring is 13.1:1 on the band in light, 13.0:1 in dark, and 14.1:1 on Harbour lights' band. `demo.browser.js` now measures it (≥ 3:1) |
+| result card: one entry of about 150 ms (opacity + 8 px rise) | done | one rule, `@keyframes pz-in` / `animation: pz-in .15s` on the box (shell CSS) |
+| …appears by about 800 ms, a tap skips | done | tour: the card opens 773–775 ms after the solving tap and is fully in at 920–937 ms; with a tap during the light moment it opens at 95 ms |
+| …never covers the board on phones | done | tour: card top 320 vs board bottom 311 at 390×640; 272 vs 263 at 360×592; `demo.browser.js` at 360×760 |
+| …holds still under reduced motion | done | tour: 0 animations; the end state at once (light 19–22 ms); card at 313–320 ms; the figures do not count |
+| screen-reader progress counts 0 on a fresh board | done | `demo.test.js › jury-2 fix 8: a fresh board counts 0` (zero clues are left out of the count) |
+| muddy olive dark-mode word highlight | done | `theme.test.js › the dark highlighter takes the band hue, never olive` |
+| phone keys ≥ 44 px tall | done | `pz-words`: 48 px keys, 44 px at `min`; narrower keys only at ≥ 24 px wide with 4 px gaps, the WCAG 2.5.8 spacing exception, documented in API.md §3.10 (`words.test.js`) |
+| 360×592 and 320×568: no horizontal scroll, no story card over the grid | done | tour: story card top 328 vs grid bottom 312 at 360×592, 326 vs 310 at 320×568; 0 elements past the edge; the template's result card at 320×568 has no horizontal scroll |
+| C20 sound off by default | done | tour first frame: Sound "default (off)"; `demo.browser.js`, `sound.test.js` |
+| C18 idle demo: at most twice, cancelled within one frame, zero animations after | done | tour: demos at 2.66–3.26 s and 18.26–18.85 s, 0 running at 6 s and at 40 s; a real tap during a demo leaves 0 running animations in the same event and the next frame, and 0 over the next 17 s; `feel.browser.js › idle demo (C18)` |
+| stop the 500 ms timer after the win | done | tour: the timer text holds over 1.3 s after the card; `demo.browser.js` |
+| no focus without user activation | done | the opening beat is inline in the first frame (no dialog, focus stays on body); a dialog opened before any player action moves no focus and adds a `__qa` warning (`shell.browser.js`) |
+
+## A5. Grafts 1–8, C6 and C8 (job 3)
+
+| graft | status | evidence |
+|---|---|---|
+| 1 quiet first frame | done | title, a hook of 7 words, the board; meter and status wait for the first move (tour, `demo.browser.js`). Under 640 px of frame height (`min`) the band drops the kicker and hook so the board stays in view |
+| 2 editorial story surfaces | done | Contents with page numbers and a colophon, "Plate I of III", drop caps in the chapter end, the journal (tour shots 19–22) |
+| 3 keycap travel from pointer events | done | `PZ.input.press` (`.is-down`), on the band, tools and word keys (`words.test.js`, `input.browser.js`) |
+| 4 worked example in How to play | done | `shell.help({example})`; the template shows a 3×3 block (`demo.browser.js`: 3 lit cells) |
+| 5 a 120 ms held breath | done | `feel.test.js › solve: a 120 ms held breath`; tour: light at 137 ms after the tap |
+| 6 motion | done | dialog crossfade (the closing box fades as a still copy, 120 ms); figures count up over **420 ms** (changed from 500 ms in this pass); the card entry |
+| 7 contrast check in CI | done | `core/test/contrast.test.js`: 64 seeds, every 5° of hue, the pink and lemon proof fills and hostile inputs, every role pair in light, dark and high contrast |
+| 8 designed-card discipline | done, measured | at 1200 × 630, the 630 × 630 centre crop holds the whole title, hook and board, with no text cut at an edge, for the template and the story demo in light and dark. Title margins are 74 px (template) and 17 px (story); the board is 125 px from the sides and 49 px and 26 px from the bottom (shots 26–27) |
+| C6 Mark toggle | done | toolbar control with `aria-pressed` (`demo.browser.js`) |
+| C8 density modes | done | `full`/`compact`/`min` on every resize (API.md §3.7). Measured on `demo/index.html` (resizing one page): 1240×700 full, 390×844 full, 390×700 and 390×640 compact, 360×592 and 320×568 min (hook and kicker hidden). `shell.test.js` checks the `min` rule; `words.test.js` the 44 px keys at `min` |
+
+## A6. Size work (job 4) and API changes
+
+- `flip` is removed. `reference/engines.md` E4 now points at `feel.pop` plus a light moment (`sweep`, `douse`, `ignite`).
+- The volume slider is gone (sound is on/off), and the template, the demo and `evals/files/broken-config.html` have
+  dropped it. `settings()` skips a `volume` row a game still asks for. The sound kit still reads a `volume` pref an
+  older page saved (default 0.7), but nothing sets it.
+- Also removed:
+  - `pulse`, `motion`, `ripple`, `burst`, `celebrate` and the confetti: the light moment replaces them;
+  - `shareGrid` and `shareLeaks`: `shareText` throws on a `grid` (C7);
+  - `init({tokens})`.
+- Moved to kits: sound; codes, routes, links, save codes, streaks and cell encodings; the canvas overlay.
+- `story.run()` no longer draws an ending (A3). The one consumer with its own `show` (Marrowby) is unaffected, and its
+  suite passes.
+- The comment stripper is unchanged.
+
+## A7. The skill (job 5) and other files
+
+- `reference/design-language.md` is now the C2 rulebook:
+  - the five rules and the five inputs (with the pink/lemon proof);
+  - the band colours in use;
+  - choosing a light moment; light never leaks correctness;
+  - type pairing (Archivo, Newsreader, IBM Plex Mono);
+  - the first frame as the poster: the 1:1 crop numbers and the min-density note;
+  - components, do/don't, and the direction card.
+- `reference/story.md`:
+  - status and size;
+  - inline cards, and §6a "The story look";
+  - the chapter end in the result card (the run example shows the `chapter` helper);
+  - the journal in the Contents.
+- `reference/game-feel.md`: MOTION, the win as a light moment, the idle demo, sound off with no volume, share as a curve.
+- `reference/engines.md` E4: light events instead of `flip`.
+- `reference/size-budgets.md`: kit rows, 0.2.0 numbers, the gate passes, the 160 KiB ratchet.
+- `reference/remix-guide.md`: the Theme bullet uses the five C2 inputs (it still showed 0.2.0-pre's world).
+- `SKILL.md` (212 lines; description 782 characters; all 21 referenced files present): the C2 direction card, the
+  house-style paragraph, wiring, and kits; "PZ.story pending" is gone.
+- `scripts/preflight.mjs`: its header matches 0.2.0 (check 58 passes with a WARN; kits are checked and counted).
+- `scripts/build-page.mjs`, `scripts/check-page.mjs`, `scripts/lib/page.mjs`: they know `pz-words` and the other kits.
+- `scripts/lib/emu-harness.js`: `--reduced-motion` now reaches the artifact frame. It is a cross-origin frame made after
+  the first `emulateMedia`, so the harness applies it again once the frame exists. Before this, the frame read
+  `prefers-reduced-motion: no-preference`.
+- `assets/template.html`:
+  - restyled to C2: REMIX GUIDE v2.0.0, CONFIG theme inputs, the toolbar with Mark, the Contents, the develop light
+    moment, the idle demo;
+  - passes a story ending to the result card;
+  - rebuilt with `build-page.mjs`;
+  - `core/demo/index.html` is a byte copy.
+- `evals/files/broken-config.html`: regenerated from the new template with the same three planted faults.
+- `evals/cheap-checks.mjs`: the template must now have 0 check-page fails. The exemption for the core-side #58 failure
+  is gone, since core meets its gate. `evals/README.md` has the new last result.
+- **Not edited:** `.claude/skills/puzzle-critic/reference/` (no C-row text had to change), `research/`, `games/*`.
+
+## A8. Verification (job 6)
+
+- **Core suite:** `node core/test/run-all.js`: **ALL PASSED, 25/25 steps, 570 checks, 0 failed**. `node core/test/run-all.js
+  --inline`: **ALL PASSED, 25/25 steps, 570 checks, 0 failed** (0.2.0-pre: 20 steps, 550 checks).
+- **Games, unchanged, on the new dist:**
+  - `games/lantern-beds/test/run.js`: **1510/1510**, exit 0;
+  - `games/crossing-notes/test/run.js`: **167/167**, exit 0;
+  - `games/marrowby-lost-property/test/run.js --quick`: **226/226**, exit 0.
+
+  The counts are above the 0.2.0-pre baseline (1473, 152, 186) because other agents keep adding game tests.
+- **check-page.mjs** (0 fails):
+  - `assets/template.html`: PASS, 1 warn (core 159.9 KiB, over the 150 KiB warning line);
+  - `core/demo/index.html`: PASS, 1 warn (the same);
+  - `core/demo/story.html`: PASS, 2 warns (core size; pz-story 23.2 KiB over its 20 KiB warning line).
+
+  `build-page.mjs --check` says OK on all three.
+- **evals/cheap-checks.mjs:** **CHEAP CHECKS PASS**: 80 ok static; 82 ok with `--ports 6071,6072` (template: emu-qa
+  matrix PASS; win path as owner and anon PASS). The 0.2.0-pre baseline was 79 ok and 1 FAIL; that FAIL (the stale
+  template) is fixed. The check that let the template fail #58 is now strict: 0 check-page fails.
+- **Emulator tour** (`scripts/emu-qa.mjs`, the real artifact viewer, ports 6071/6072, window enlarged to 1400×1100 by
+  the harness; owner and signed-out; final build):
+
+  | page | matrix | page errors | `__qa` errors+warnings | h-scroll | targets < 44 px | board in view | steps |
+  |---|---|---|---|---|---|---|---|
+  | template | light, dark × 360, 390, 1240 × owner, anon (12) | 0 | 0 | 0 | 0 of 33 | 12/12 | first frame; idle demo cut by a real tap; solve with shot sequence; time to card; 360×592 tap-skip; 320×568; forced colours |
+  | demo index | light, dark × 360, 1240 × owner, anon (8) | 0 | 0 | 0 | 0 of 33 | 8/8 | idle demo left alone for 40 s; clean solve timing |
+  | story demo | light, dark × 360, 390, 1240 × owner, anon (12) | 0 | 0 | 0 | 0 of 35 | 12/12 | opening beat at 390×640, 360×592, 320×568; Contents; Continue; solve; chapter end; Story so far; Skip story; forced colours |
+  | template, reduced motion | light, dark × 360 × owner, anon (4) | 0 | 0 | 0 | 0 of 33 | 4/4 | no demo in 8 s; still solve |
+  | dark cards | template and story, dark 390 (2) | 0 | 0 | 0 | 0 | 2/2 | the result card and the chapter end in dark |
+
+  - Time to card (clean, no screenshots): light 137 ms after the tap (120 ms breath), card open 773 ms, fully in
+    920–937 ms (C2's own bar: open at 780–800 ms). With screenshots running: 775/936 ms. A tap during the light moment
+    gives the card at 95 ms.
+  - Idle animations: 0 running at 6 s (owner and anon), 0 at 40 s; two demo episodes, never a third.
+  - The card never covers the board (A4). The timer holds after the win. 0 animations 2 s after the card.
+  - Seven tiles stay lit after the solve (the picture). Sound is off by default.
+  - At 320×568 (a 465 px frame) the template's 5×5 cells are 40.4 px, under the 44 px bar. The board fits the height
+    first (check 35); WCAG 2.5.8's 24 px is met. 320×568 is outside the emu-qa matrix (360 px and up: 0 small targets).
+    See A9.
+- **Screenshots:** `core/demo/shots/01-27` (first frame at 390 light and dark, 1240, the idle demo, the solve sequence
+  at +120/+330/+620/+1000/+1700 ms, the result card light/dark/320×568, forced colours, the story surfaces, the 1:1
+  crops) and the contact sheet **`core/demo/shots/contact-sheet.png`**.
+
+## A9. Not done, and why
+
+- **VERDICT #3, crossword direction:** that is the crossing-notes game's code, and `games/*` is off-limits here.
+- **VERDICT #7, Marrowby's missing fifth owner beat:** game content (`games/marrowby-lost-property`), off-limits.
+- **Marrowby's 36 px cells at 320 px:** the game's layout, off-limits. Core's density modes give it the room once the
+  game uses them.
+- **Template cells at 320×568 (40.4 px):** the board fits a 465 px frame first. Making the cells 44 px would push the
+  board's bottom row out of the first frame (check 35). WCAG 2.5.8 holds. Left as is.
+- **The toolbar wraps at 390 px:** seven 48 px tools, with Help alone on a second row. Tightening it costs core bytes,
+  and 68 B remain.
+- **Story block over its warning line:** 23.2 KiB, against warn 20 and fail 24. The story look and the chapter end
+  cost 4.6 KiB (4,723 B); it has 794 B left to the fail line.
+- **No headroom:** the core block has 68 B to spare under 160 KiB. The next core change must pay for its bytes in
+  the same change.
+- **A story ending's text also goes to the status line** (`announce` sets status and the polite region). This was the
+  case before. After a story solve, the status shows the ending, not "Solved in m:ss".
+- **The harness fix for reduced motion applies after first paint:** the frame exists only then. Play, the idle demo
+  and the solve are reduced; the first frame's own entry is not.
+
+## A10. Files changed
+
+- `core/`: `build.js`, `API.md`, `README.md`, this file.
+  - `src/`: all 12 modules (config, rng, state, theme, input, feel, shell; story, words, sound, codes, canvas).
+  - `dist/`: all 18 builds.
+  - `test/`: 25 files and 6 fixtures.
+  - `demo/`: `index.html` and `story.html`; `demo/shots/` has 27 PNGs and `contact-sheet.png`.
+- `.claude/skills/puzzle-artifact/`:
+  - `SKILL.md` and `assets/template.html`;
+  - `reference/`: `design-language.md`, `story.md`, `game-feel.md`, `engines.md`, `size-budgets.md`, `remix-guide.md`;
+  - `scripts/`: `build-page.mjs`, `check-page.mjs`, `preflight.mjs`, `lib/page.mjs`, `lib/emu-harness.js`;
+  - `evals/`: `cheap-checks.mjs`, `README.md`, `files/broken-config.html`.
+- Not touched: `.claude/skills/puzzle-critic/`, `research/`, `games/*`.
+
+---
+
+# Part B: the 0.2.0-pre record
 
 Date: 2026-12-10. Scope: the style-independent part of core v0.2, which is SYNTHESIS §4.3 C1–C11, C12 `PZ.story` (craft/narrative-puzzles.md §5), and the accessibility items from the jury's craft-engineering.md. The shell's look, colours and layout are unchanged: everything here must hold whatever house style the jury picks.
 
 The release is `0.2.0-pre`. Modules: config, rng, state, input, shell and story are 0.2.0-pre. theme and feel are 0.3.0-pre, because each already had a 0.2.0 review release inside core 0.1.0.
 
-**Read first: the size gate is still not met.** The owner took options A and C of §4. `PZ.story` is now an optional second block (`pz-story`, 18.6 KiB) that only story pages carry, and the unblocked cut-first items landed. The core block went from 190.6 KiB to **171.1 KiB**, against a 160 KiB fail gate, and the pre-release ratchet went from 191 KiB to **172 KiB**. §4 has the decision, the projection with the restyled shell, and what is left.
+**Read first (as of 0.2.0-pre): the size gate was still not met.** Core 0.2.0 meets it (Part A). The owner took options A and C of §4. `PZ.story` is now an optional second block (`pz-story`, 18.6 KiB) that only story pages carry, and the unblocked cut-first items landed. The core block went from 190.6 KiB to **171.1 KiB**, against a 160 KiB fail gate, and the pre-release ratchet went from 191 KiB to **172 KiB**. §4 has the decision, the projection with the restyled shell, and what is left.
 
 ---
 
@@ -209,13 +458,18 @@ Updated in the follow-up (the owner allowed these files):
    - the story block: banner and hash verified like the core's, byte-identity with `core/dist/pz-story.inline.js` (`--story <file>` to point elsewhere), a version match with the core, its own size line (warn > 20 KiB, fail > 24 KiB), counted in the game part; `script#pz-story` allowed right after `script#pz-core` in the page order; excluded from the forbidden-API lint like the core; a story CONFIG without the block FAILs (#52); a block without a story warns (#58).
 5. **`scripts/build-page.mjs`**: adds, refreshes or removes the story block to match CONFIG (the rule in §5), verifies its hash after writing, and `--check` reports a stale or missing story block on the same OK/STALE line.
 
-Still to do (outside what this follow-up could edit):
-- **`assets/template.html`**: the theme line (`radius (0-24 px)`, "colour overrides by token name") and a rebuild with `build-page.mjs`. It waits for the style decision, as the owner said.
-- **`scripts/preflight.mjs`** (header comment) still says check 58 fails "until core/build.js ships the comments-stripped inline build"; it now fails because 0.2.0-pre is over 160 KiB.
-- **`SKILL.md`**'s file table still calls `PZ.story` "pending".
-- **`reference/engines.md`** row E4 recommends `feel.flip/pop`, which kept `flip` in core (§2.1).
+Still to do (outside what this follow-up could edit). **All four are done in 0.2.0 (Part A, A7):**
+- **`assets/template.html`**: the theme line (`radius (0-24 px)`, "colour overrides by token name") and a rebuild with `build-page.mjs`. It waits for the style decision, as the owner said. *0.2.0: restyled to C2 (the five theme inputs), REMIX GUIDE v2.0.0, rebuilt.*
+- **`scripts/preflight.mjs`** (header comment) still says check 58 fails "until core/build.js ships the comments-stripped inline build"; it now fails because 0.2.0-pre is over 160 KiB. *0.2.0: the header says check 58 passes (a WARN above 150 KiB) and that kits are checked.*
+- **`SKILL.md`**'s file table still calls `PZ.story` "pending". *0.2.0: gone; the table lists the story block and the other kits.*
+- **`reference/engines.md`** row E4 recommends `feel.flip/pop`, which kept `flip` in core (§2.1). *0.2.0: E4 uses `feel.pop` and a light moment; `flip` is removed.*
 
 ## 7. Left for style integration
+
+**0.2.0 status:** C2 was chosen. Every item below is done in 0.2.0; see Part A. The shell's CSS and markup are
+replaced at 40.8 KiB inline for the whole shell module, not at 28 KiB. The confetti is dropped and the light moment
+takes its place. The two-column layout is kept only as the result card's side panel from 1180 px. The share curve is
+drawn in the card, and the glyphs stay as the text default.
 
 - **C6** Mark-mode toggle as a standard toolbar control (input's secondary action).
 - **C8** density modes `full`/`compact`/`min`, chosen by a fit function on every resize; the Menu sheet; the stage height from the fit.

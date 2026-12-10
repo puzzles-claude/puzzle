@@ -1,8 +1,9 @@
 # Story: when and how a puzzle page tells one
 
 Source: `research/craft/narrative-puzzles.md` (§1 TL;DR, §3 taxonomy, §4 writing rules, §5 architecture, §7 concepts).
-Quality bar checks 11, 16, 47, 57, 62, 64, 66 apply to story text. **Status:** core 0.2.0-pre ships `PZ.story` (C12:
-`check`, `run`, `journal`, `seal`, `open`) as the optional `pz-story` block that only story pages carry (§6). The CONFIG
+Quality bar checks 11, 16, 47, 57, 62, 64, 66 apply to story text. **Status:** core 0.2.0 ships `PZ.story` (C12:
+`check`, `run`, `journal`, `seal`, `open`) as the optional `pz-story` block that only story pages carry (§6), with the
+house story look of "Light as material" (§6a). The CONFIG
 shape in §4 is unchanged, so a page with a local runner upgrades by deleting the runner, not by rewriting CONFIG.
 Sections marked **TO FILL** wait for house story content.
 
@@ -82,7 +83,8 @@ Obra Dinn" ("logic grid", "deduction", "hunt", "escape" are generic). The deduct
 a slotted scroll, a fate book or a clip archive.
 
 **Accessibility.** "Skip story" on every card (text stays in the journal); a Story setting full/short/off; a "Story so
-far" journal (also the screen-reader transcript); cards are dialogs (focus to heading, Esc/Continue closes); inline notes
+far" journal (also the screen-reader transcript); cards are inline sections under the board, never modals, and take no
+focus (the viewer forbids focus before the first tap); Continue removes a card; inline notes
 go to the polite live region once; no auto-advance and no typewriter effect; reduced motion = ≤150 ms crossfade or snap;
 each story-bearing scene change has a one-sentence alternative in `CONFIG.text`; `~~word~~` becomes `<s>` with a visually
 hidden "crossed out:" prefix; render with `textContent`, never HTML strings.
@@ -161,7 +163,7 @@ REMIX GUIDE lines (add both when a page has a story):
 ## 6. Core's `PZ.story` (core 0.2, C12; contract `core/API.md` §3.8)
 
 **The block.** `PZ.story` is the optional second block, `<script id="pz-story">` right after `<script id="pz-core">`
-(`core/dist/pz-story.inline.js`, banner `== STORY pz-story <version> inline sha256:<hash> ==`, 18.6 KiB). **Pages
+(`core/dist/pz-story.inline.js`, banner `== STORY pz-story <version> inline sha256:<hash> ==`, 23.2 KiB). **Pages
 without a story don't carry it** and pay nothing: no `PZ.story`, no Story settings row, and a stray `CONFIG.story` is
 neither checked nor run. `build-page.mjs <page>` adds the block when CONFIG has a top-level `story:` and takes it out
 when it does not; `check-page.mjs` FAILs a story CONFIG without the block and counts the block in the game part (its
@@ -179,22 +181,51 @@ warnings.
 **Run** one puzzle's beats from the `game` script (never the engine):
 ```js
 const ok = !!PZ.story && PZ.story.check(cfg).errors.length === 0;          // story faults: no story, play goes on
-const tale = PZ.story && cfg.story ? PZ.story.run({ story: cfg.story, item: puzzle, app: APP, prefs, ok, shell }) : null;
+const tale = PZ.story && cfg.story ? PZ.story.run({ story: cfg.story, item: puzzle, app: APP, prefs, ok, shell,
+  kicker: () => 'Plate ' + PZ.story.roman(n) + ' of ' + PZ.story.roman(count) }) : null;
 const tell = (on, key) => (tale ? tale.fire(on, key).catch(() => []) : Promise.resolve([]));
 tell('start');                                    // on open; 'unit'/'node' with a key; 'progress' with "0.25"|"0.5"|"0.75"
-tell('solved', null).then(() => shell.win({ … })); // the ending shows before the win panel
+const chapter = (beats) => { const t = beats.filter((b) => b.kind === 'ending').map((b) => b.text).join('\n\n');
+  return t ? PZ.story.chapter(t) : undefined; };              // the ending, as a chapter with a drop cap
+PZ.feel.win({ …, compose }).then(() => tell('solved')).then(chapter)
+  .then((end) => shell.win({ …, line: end ? '' : T.winLine, body: end }));  // is the result card's own text
 ```
 - `fire(on, key, { unlock })` -> `Promise<beats shown>`; unseen beats only, one display at a time; an unknown trigger
   is a RangeError. Seen beats and the return day live under `pz.<serial.id or app>.story`.
 - `mode()` is the lower of `CONFIG.story.mode` and the viewer's Story setting, read on every fire. Short: the hook
   at start and `short` at solved, as inline notes. Off: nothing.
-- The default look: cards are `shell.dialog` with Skip story and Continue, titled by the cast name; inline notes go to
-  `shell.announce`. `run({ show(beat) })` draws every beat yourself (`beat = {id, on, kind: 'card'|'inline'|'ending',
+- The default look is the house look (§6a); inline notes go to `shell.announce`. `run({ show(beat) })` draws every beat yourself (`beat = {id, on, kind: 'card'|'inline'|'ending',
   text, parts: [{text, struck}], who, alt, log}`); `~~word~~` comes as `{struck: true}`.
-- `journal()` -> `[{id, text, log}]` in reading order, for a Journal menu item (`textContent` only); `reset()`.
+- `journal()` -> `[{id, text, log}]` in reading order (`textContent` only); `journalItem()` -> the Contents item
+  "Story so far" with its count ("1 of 2"); `showJournal()` opens it; `reset()`.
 - Settings: add `'story'` to `PZ.shell.init({ settings: [..., 'story'] })`. The row shows only when the block is on
   the page, so one game can list it with or without a story.
 - Also: `mode(cfgMode, pref, ok)`, `beats(item, {on, key}, seen, mode)`, `markup(text)`, `TRIGGERS`, `CAPS`, `TEXT`.
+
+### 6a. The story look (C2 §10; grafts 1 and 2)
+
+The story speaks in the serif voice (Newsreader) and reads like a book; the puzzle keeps the house's sans.
+- **The hook** is the line under the title in the band, 12 words at most: the page's `CONFIG.text.hook`
+  (`shell.init({hook})`, or `shell.setHook` to change it). It is the poster's only story text. A level's own `hook` is
+  its line in short mode, shown inline at its start.
+- **The opening beat is inline, in the first frame.** A `start` card is a `section.pz-card` under the board (in the
+  shell's lede), never a modal and never over the grid: the viewer forbids focus before the first tap, so a modal opened
+  on load can neither take focus nor be read in order. The card has a kicker ("Plate I of III"), the speaker's name as
+  its heading, the text in serif paragraphs, and **Skip story** and **Continue**. One card at a time: a newer card
+  replaces the one on show (it is already in the journal). Skip story lowers the Story setting to short and says so in
+  a toast.
+- **Owner cards** (`who:` a cast id) are headed by the cast member's name ("Ada, the lamp keeper"); a card with no `who`
+  is labelled "Story".
+- **Logbook:** `PZ.story.logbook(lines, {fresh})` gives a ruled list with lower-roman numerals in mono, the line a hint
+  just settled highlighted in the mark colour. Use it for clue lists and ledgers (the Marrowby ledger).
+- **Chapter end:** the `solved` beat is the result card's own text: `PZ.story.chapter(text)` as `shell.win`'s `body`,
+  in the serif with a **drop cap**, then the light curve and the figures (C2's chapter-end card). `run()` announces the
+  ending and draws nothing for it, so on a phone it sits in the bottom sheet beside the board, never under it.
+- **"Story so far" lives in the Contents** (the band's menu), as an item with a page-number-style note ("1 of 2"), next to
+  the plates named like a book ("Plate I", "Plate II") and above Settings; the Contents ends with the colophon.
+  `PZ.story.prose`, `chapter` and `roman` are there for a game that draws its own surfaces.
+- **Skip story** is on every card; the text stays in the journal. Short mode shows the hook and the `short` line as inline
+  notes; off shows nothing.
 
 **Seal this ending** (house content only; deterrence, not security). In the editor, from the solved board:
 `PZ.story.seal({ text, log }, PZ.story.norm(solutionWords))` -> `"v1:<salt>:<iv>:<ciphertext>"`; put it in the

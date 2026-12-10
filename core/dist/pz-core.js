@@ -1,10 +1,10 @@
-/*! == CORE pz-core 0.2.0-pre sha256:2c6e9de1b1762792 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
- * @puzzle core 0.2.0-pre, built dev. Modules (load order): config 0.2.0-pre, rng 0.2.0-pre, state 0.2.0-pre, theme 0.4.0, input 0.3.0, feel 0.4.0, shell 0.3.0.
+/*! == CORE pz-core 0.2.0 sha256:48bdaf5723c8f1f1 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle core 0.2.0, built dev. Modules (load order): config 0.2.0, rng 0.2.0, state 0.2.0, theme 0.4.0, input 0.3.0, feel 0.4.0, shell 0.3.0.
  * Contract: core/API.md. Each module starts with a header comment that lists its API.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
  */
-(globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '0.2.0-pre';
+(globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '0.2.0';
 /* ---- core/src/config.js ---- */
 /* PZ.config: checks CONFIG with readable messages, shows an error overlay instead of a blank page, and owns the QA
  * contract (window.__qa, html[data-ready], html[data-state]). Contract: core/API.md §3.1.
@@ -26,7 +26,7 @@
 (function (PZ) {
   'use strict';
   if (PZ.config) return void console.warn('PZ.config loaded twice; keeping the first copy');
-  const version = '0.2.0-pre';
+  const version = '0.2.0';
   const TEXT = Object.freeze({
     heading: (title) => (title || 'This puzzle') + " couldn't start",
     lead: 'Something in its settings or code needs a fix. If you made this copy, the list below says what to change.',
@@ -469,7 +469,7 @@
   }
 
   const restore = (saved) => build(saved.seed, ...saved.state), hash = (str) => xmur3(String(str))();
-  PZ.rng = Object.freeze({ version: '0.2.0-pre', create, restore, hash, seed, daily, offThread });
+  PZ.rng = Object.freeze({ version: '0.2.0', create, restore, hash, seed, daily, offThread });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/state.js ---- */
 /* PZ.state: everything that remembers: undo/redo with strokes, saves that never throw (account, device, memory),
@@ -837,7 +837,7 @@
     });
   }
 
-  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
+  PZ.state = Object.freeze({ version: '0.2.0', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/theme.js ---- */
 /* PZ.theme: the house colours, "Light as material". Five world inputs (band, tile, ink, fill, glow), or a hue, give
@@ -1377,7 +1377,7 @@
     // pressed: a short travel down, then the spring brings it back (C2 §8); never :active, which touch emulation misses
     '.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down{transform:translateY(1.5px) scale(.965)}' +
     '@media (hover:hover){.pz-cell:hover{border-color:$ink-muted}}' +
-    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
+    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}' + // the Motion setting: shell's [data-pz-motion=reduce] rule
     '[data-pz-colors=contrast] ' + NOT + ' .pz-cell{border:2px solid $ink}' +
     // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
     '@media (forced-colors:active){' + NOT + ',' + NOT + ' .pz-cell,' + NOT + ' .pz-cell>*{' +
@@ -2115,7 +2115,7 @@
 
   // ---- CSS through PZ.input.style ($name is var(--pz-name, a system colour)); game CSS is unlayered and always wins
   const W = '.pz-dlg[data-pz-dialog=win]', SH = '.pz-dlg:is([data-pz-dialog=win],.is-sheet)', R = '.pz-root[data-pz-density=';
-  const CSS = ':root:not([data-pz-mode]){color-scheme:light dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
+  const CSS = ':root{color-scheme:light dark}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
     '.pz-root{container:pz/inline-size;min-height:100%;--pz-lap:52px;--pz-chrome:370px}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;' +
     'margin:0 auto;display:grid;align-content:start;padding:0 16px 8px;grid-template:"band" "stage" "lede" "meter" "cap" "tools" "ctrl" "side" "foot"/minmax(0,1fr)}' +
     '.pz-l,.pz-r{display:contents}' +
@@ -2126,7 +2126,7 @@
     'align-items:center;font-weight:700;font-size:15px}.pz-head{display:flex;flex-direction:column;align-items:center}.pz-head h1{margin:0;max-width:16ch;' +
     'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub{order:-1;margin:0 0 4px;' +
     'font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
-    'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none;outline-color:$on-band}' +
+    'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none}' +
     '.pz-stage{grid-area:stage;container-type:inline-size;min-width:0;margin-top:calc(-1 * var(--pz-lap,52px));position:relative;z-index:1}' +
     '.pz-grid{--pz-fit:clamp(44px,calc((100svh - var(--pz-chrome,370px)) / var(--pz-rows,5)),76px)}.pz-lede{grid-area:lede}' +
     // the meter (light, not a score), the caption (status and toasts), tools, controls, the side column
@@ -2143,8 +2143,8 @@
     '.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;' +
     'padding:0 12px;border:1px solid $line;border-radius:12px;background:$surface;color:$ink;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;' +
     'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$band;color:$on-band}.pz-btn.is-danger{border:2px solid;color:$bad}' +
-    '.pz-btn[aria-pressed=true]{background:$ink;color:$bg}.pz-btn[aria-disabled=true]{opacity:.45;cursor:default}.pz-ico{padding:0}.pz-icon{width:24px;height:24px;' +
-    'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}' +
+    '.pz-btn[aria-pressed=true]{background:$ink;color:$bg}.pz-btn[aria-disabled]{opacity:.45;cursor:default}.pz-ico{padding:0}.pz-icon{width:24px;height:24px;' +
+    'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}.pz-band .pz-btn{outline-color:$on-band}' +
     // dialogs: one 150 ms entry (opacity and an 8 px rise) on the box only; a closing box fades as a still copy (a crossfade)
     '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
     'background:$surface;color:$ink;box-shadow:0 24px 60px -20px #0008;animation:pz-in .15s $ease}@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}' +
@@ -2164,7 +2164,8 @@
     '.pz-example{display:flex;gap:14px;align-items:center}.pz-example>:first-child{flex:none;width:96px}' +
     // phones: the card is a bottom sheet with no veil, so the solved board stays in view; wide: a side panel
     '@media (max-width:1179px){' + SH + '{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px;max-height:min(46svh,330px)}' +
-    SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}}' +
+    SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}' +
+    'body:has(' + W + '[open]){padding-bottom:50vh}}' + // room to scroll the band away above the sheet
     '@container pz (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
     '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}.pz-r>*{margin:0;justify-content:flex-start;text-align:left}}' +
     '@media (min-width:1180px){.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
@@ -2202,11 +2203,11 @@
     if (ic) { b.append(icon(ic), h('span', { class: 'pz-lbl' }, label)); b.setAttribute('aria-label', label); b.title = label; } else b.textContent = label;
     return b;
   }
-  function countUp(el) { // a result figure counts up from zero in 500 ms ("1:05" as a time); reduced motion: as is
+  function countUp(el) { // a result figure counts up from zero in 420 ms ("1:05" as a time); reduced motion: as is
     const t = el.textContent, m = /^(?:(\d+):(\d\d)|(\d+))$/.exec(t), to = m ? (m[3] ? +m[3] : m[1] * 60 + +m[2]) : 0;
     if (!m || !to || still() || typeof requestAnimationFrame !== 'function') return;
     const t0 = performance.now(), f = (now) => {
-      const k = Math.min(1, (now - t0) / 500), v = Math.round(to * (1 - (1 - k) ** 3));
+      const k = Math.min(1, (now - t0) / 420), v = Math.round(to * (1 - (1 - k) ** 3));
       el.textContent = k < 1 ? (m[3] ? String(v) : Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0')) : t;
       if (k < 1) requestAnimationFrame(f);
     };
@@ -2521,9 +2522,9 @@
           x.acts.append(b);
         }
         if (w.next) { first = closeBtn(x, 'next', String(w.next.label || T.actions.next)); first.setAttribute('data-pz-action', 'next'); }
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { // scroll the band away, never over the board
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { // scroll the band away, never over the board (+16: 8 px gap, 8 px rise still to come)
           try {
-            const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 8, b.top - 4);
+            const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 16, b.top - 4);
             if (c.left < b.right && c.right > b.left && dy > 0) globalThis.scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' });
           } catch { /* no layout */ }
         });

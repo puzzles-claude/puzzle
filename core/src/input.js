@@ -211,7 +211,7 @@
     // pressed: a short travel down, then the spring brings it back (C2 §8); never :active, which touch emulation misses
     '.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down{transform:translateY(1.5px) scale(.965)}' +
     '@media (hover:hover){.pz-cell:hover{border-color:$ink-muted}}' +
-    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
+    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}' + // the Motion setting: shell's [data-pz-motion=reduce] rule
     '[data-pz-colors=contrast] ' + NOT + ' .pz-cell{border:2px solid $ink}' +
     // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
     '@media (forced-colors:active){' + NOT + ',' + NOT + ' .pz-cell,' + NOT + ' .pz-cell>*{' +

@@ -18,7 +18,7 @@
 (function (PZ) {
   'use strict';
   if (PZ.config) return void console.warn('PZ.config loaded twice; keeping the first copy');
-  const version = '0.2.0-pre';
+  const version = '0.2.0';
   const TEXT = Object.freeze({
     heading: (title) => (title || 'This puzzle') + " couldn't start",
     lead: 'Something in its settings or code needs a fix. If you made this copy, the list below says what to change.',

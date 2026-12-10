@@ -3,7 +3,7 @@
 // any edit to the skills, and before a full eval run (README.md). Takes about 30 s without the emulator.
 //   node cheap-checks.mjs [--ports A,B]      with ports it also runs the template through emu-qa (matrix + win as anon)
 // Checks: SKILL.md frontmatter and length; every reference file a SKILL.md names exists; evals.json shape and input files;
-// every script parses; the template passes every static gate (except the core-side #58 core block); each eval fixture
+// every script parses; the template passes every static gate (0 fails: core 0.2.0 is under its gate); each eval fixture
 // fails in exactly the planted ways the critic evals expect.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,13 +59,13 @@ for (const dir of [PA, PC]) {
   }
 }
 
-// ---- 4. the template passes every static gate except the core-side #58 core block
+// ---- 4. the template passes every static gate (core 0.2.0 meets #58, so there is no exemption any more)
 const T = path.join(PA, 'assets', 'template.html');
 const S = (s) => path.join(PA, 'scripts', s);
 ok(node(S('build-page.mjs'), [T, '--check']).status === 0, 'template: build-page --check OK (core unedited)');
 const cp = json(node(S('check-page.mjs'), [T, '--json']));
 const cpFails = ((cp && cp.rows) || []).filter((x) => x.status === 'FAIL');
-ok(cp && cpFails.every((x) => x.ref === '58' && /core block/.test(x.msg)), `template: check-page fails only the core-side #58 core block (${cpFails.map((x) => '#' + x.ref).join(' ') || 'none'})`);
+ok(cp && cpFails.length === 0, `template: check-page has 0 fails (${cpFails.map((x) => '#' + x.ref).join(' ') || 'none'})`);
 for (const s of ['name-lint.mjs', 'meta-check.mjs', 'engine-test.mjs']) ok(node(S(s), [T]).status === 0, `template: ${s} passes`);
 
 // ---- 5. fixtures fail in the planted ways

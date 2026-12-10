@@ -363,5 +363,5 @@
     });
   }
 
-  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
+  PZ.state = Object.freeze({ version: '0.2.0', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
 })(globalThis.PZ = globalThis.PZ || {});

@@ -1,5 +1,5 @@
-/*! == SOUND pz-sound 0.2.0-pre sha256:c5ec06d96f503d27 == Shared @puzzle sound code. Do not edit; to upgrade, replace this whole block.
- * @puzzle sound block 0.2.0-pre, built dev. Module: sound 0.1.0. Optional: only pages with sound (off until the player turns it on)
+/*! == SOUND pz-sound 0.2.0 sha256:c5ec06d96f503d27 == Shared @puzzle sound code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle sound block 0.2.0, built dev. Module: sound 0.1.0. Optional: only pages with sound (off until the player turns it on)
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.9; the module header lists its API.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle

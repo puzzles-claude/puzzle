@@ -1,5 +1,5 @@
 'use strict';
-// The contrast check for CI (jury-2 graft 8): sweeps the theme derivation over many seeds, every hue, the C2 proof
+// The contrast check for CI (jury-2 graft 7): sweeps the theme derivation over many seeds, every hue, the C2 proof
 // fills (pink #FF4F9A, lemon #FFF27A) and hostile owner inputs, and fails if any pair in any mode (light, dark and
 // both high-contrast layers) misses its need from API.md §2.7. Run: node --test core/test/contrast.test.js
 // For a table of the worst ratio per pair: node core/test/contrast.test.js --report

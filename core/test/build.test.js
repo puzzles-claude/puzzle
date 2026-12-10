@@ -181,7 +181,8 @@ test('inline and full builds: identical export shape; sizes measured like check 
   assert.equal(B.isPre('0.2.0-pre'), true);
   assert.equal(B.isPre('0.2.0'), false);
   assert.ok(sz.total <= B.GATE.preCeiling, 'never past the ratchet');
-  assert.ok(B.GATE.preCeiling <= 172 * 1024, 'the ratchet only goes down (191 KiB, then 172 KiB after options A and C)');
+  assert.ok(B.GATE.preCeiling <= 160 * 1024, 'the ratchet only goes down (191 KiB, then 172 KiB after options A and C, then 160 KiB at 0.2.0)');
+  assert.equal(B.isPre(B.VERSION), false, 'core 0.2.0 is a release: it meets the 160 KiB gate');
   assert.ok(!sz.modules.some((m) => m.id === 'story'), 'PZ.story is not in the core block');
 });
 

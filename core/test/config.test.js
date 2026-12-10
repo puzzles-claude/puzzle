@@ -49,7 +49,7 @@ test('module loads in a bare vm context (no window, document, navigator) and exp
   for (const k of ['check', 'remix', 'load', 'fail', 'guard', 'empty', 'qa', 'ready', 'near']) assert.equal(typeof C[k], 'function', k);
   assert.equal(C.near('colour', ['color', 'size']), ' Did you mean "color"?');
   assert.equal(C.near('zzz', ['color']), '');
-  assert.equal(C.version, '0.2.0-pre');
+  assert.equal(C.version, '0.2.0');
   assert.equal(C.STOP.code, 'pz-stop');
   assert.ok(Object.isFrozen(C) && Object.isFrozen(C.STOP) && Object.isFrozen(C.TEXT));
   assert.equal(C.TEXT.heading(), "This puzzle couldn't start");

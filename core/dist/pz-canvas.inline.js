@@ -1,5 +1,5 @@
-/*! == CANVAS pz-canvas 0.2.0-pre inline sha256:207f14dfcc895c07 == Shared @puzzle canvas code. Do not edit; to upgrade, replace this whole block.
- * @puzzle canvas block 0.2.0-pre, built dev. Module: canvas 0.1.0. Optional: only boards drawn on a canvas (PZ.input.grid({render: 'overlay'}))
+/*! == CANVAS pz-canvas 0.2.0 inline sha256:207f14dfcc895c07 == Shared @puzzle canvas code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle canvas block 0.2.0, built dev. Module: canvas 0.1.0. Optional: only boards drawn on a canvas (PZ.input.grid({render: 'overlay'}))
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.12; the module header lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle

@@ -56,16 +56,17 @@ var CONFIG = {
   `levels`, `clues`, `episodes`) between two `/*PUZZLES*/` markers (markers allow safe self-rewrites by the maker).
 - Ids match `^[a-z0-9-]{1,30}$` and are unique (deep links `#p-garden` and save keys depend on them).
 - **Every** player-facing and aria string lives in `CONFIG.text` (check 53). A translation that touches only CONFIG must be complete.
-- Theme (core 0.2, SYNTHESIS C2 landed): `theme: { hue, ground, light: { bg, ink, board, accent, line, fill },
-  dark: { … }, radius: 0-30, font: "" }`. Each world colour is `"#rrggbb"` or `"oklch(L C h)"`; `fill` is optional, and
-  every other token (surface, on-accent, grid, sel, regions, …) is derived. The game passes it whole:
-  `PZ.theme.init({ prefs, seed: APP, theme: CONFIG.theme })`; no `--pz-radius` or `--pz-font` set by hand. A colour
-  that fails a contrast pair is moved in lightness only and reported to the owner in `__qa.warnings` (never on the
-  page), e.g. `CONFIG.theme.light.line "#d8ccb6" was changed to "#938773" so grid lines keep 3:1 on the board.` So
-  write examples that already pass; F3's own light `line: "#d8ccb6"` is 1.4:1 on its board. A light world that passes:
-  `light: { bg: "#f6f1e7", ink: "#2b2620", board: "#fffaf0", accent: "#b4532a", line: "#938773" },  // line 3:1 on board`
-  Brand colours go in `accent` (and `fill`) in each world. Per-token overrides still work through
-  `PZ.theme.init({ tokens })`, but they are not the remix path.
+- Theme (core 0.2.0, house style C2 "Light as material"; `design-language.md` §2): five world inputs,
+  `theme: { band, tile, ink, fill, glow, ground: "tint"|"white"|"field", radius: 0-30, font: "", light: {}, dark: {} }`.
+  `band` is the title band and primary buttons (dark in both modes), `tile` the board's tiles in light mode, `ink` the
+  text, `fill` a shaded or placed tile, `glow` the light of the solve and the meter. Each is `"#rrggbb"` or
+  `"oklch(L C h)"`; every other role token (61 of them: surfaces, on-colours, grid, selection, regions, focus, …) is
+  derived for light, dark and high contrast (7:1). `light`/`dark` hold per-mode overrides by input or `PZ.theme.TOKENS`
+  name. The game passes it whole: `PZ.theme.init({ prefs, seed: APP, theme: CONFIG.theme })`; `init({ tokens })` throws
+  since 0.2.0. A colour that fails its pair is moved in lightness only and reported to the owner in `__qa.warnings`
+  (never on the page), e.g. `CONFIG.theme.tile "#0a0a0a" was changed to "…" in light mode so text keeps 7:1 on it.
+  Fix: use that colour, or one further from the ink.` Bright brand colours are fine as `fill`: a pink `#FF4F9A` or a
+  lemon `#FFF27A` keeps its colour and gets an ink edge (core's proof). Write examples that already pass.
 - Optional `story` key for story templates (craft/narrative-puzzles.md §5.2; see `story.md`).
 - `rules.teamFeatures: false` in the gallery edition (SYNTHESIS §4.1).
 

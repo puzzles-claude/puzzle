@@ -137,7 +137,7 @@ test('module shape: header, node-safe load with only console, frozen API, versio
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
   const S = ctx.PZ.state;
-  assert.equal(S.version, '0.2.0-pre');
+  assert.equal(S.version, '0.2.0');
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.PREFS) && Object.isFrozen(S.storage) && Object.isFrozen(S.ENUM) && Object.isFrozen(S.ENUM.motion));
   assert.deepEqual(Object.keys(S).sort(), ['ENUM', 'PREFS', 'TEXT', 'boot', 'freeze', 'history', 'migrate', 'prefs', 'storage', 'store', 'version'], 'save codes, streak and cells moved to PZ.codes in 0.2');
   for (const k of ['history', 'store', 'boot', 'prefs', 'migrate', 'freeze']) assert.equal(typeof S[k], 'function', k);

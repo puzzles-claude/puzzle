@@ -96,7 +96,7 @@
     'align-items:center;font-weight:700;font-size:15px}.pz-head{display:flex;flex-direction:column;align-items:center}.pz-head h1{margin:0;max-width:16ch;' +
     'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub{order:-1;margin:0 0 4px;' +
     'font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
-    'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none;outline-color:$on-band}' +
+    'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none}' +
     '.pz-stage{grid-area:stage;container-type:inline-size;min-width:0;margin-top:calc(-1 * var(--pz-lap,52px));position:relative;z-index:1}' +
     '.pz-grid{--pz-fit:clamp(44px,calc((100svh - var(--pz-chrome,370px)) / var(--pz-rows,5)),76px)}.pz-lede{grid-area:lede}' +
     // the meter (light, not a score), the caption (status and toasts), tools, controls, the side column
@@ -114,7 +114,7 @@
     'padding:0 12px;border:1px solid $line;border-radius:12px;background:$surface;color:$ink;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;' +
     'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$band;color:$on-band}.pz-btn.is-danger{border:2px solid;color:$bad}' +
     '.pz-btn[aria-pressed=true]{background:$ink;color:$bg}.pz-btn[aria-disabled]{opacity:.45;cursor:default}.pz-ico{padding:0}.pz-icon{width:24px;height:24px;' +
-    'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}' +
+    'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}.pz-band .pz-btn{outline-color:$on-band}' +
     // dialogs: one 150 ms entry (opacity and an 8 px rise) on the box only; a closing box fades as a still copy (a crossfade)
     '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
     'background:$surface;color:$ink;box-shadow:0 24px 60px -20px #0008;animation:pz-in .15s $ease}@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}' +
@@ -134,7 +134,8 @@
     '.pz-example{display:flex;gap:14px;align-items:center}.pz-example>:first-child{flex:none;width:96px}' +
     // phones: the card is a bottom sheet with no veil, so the solved board stays in view; wide: a side panel
     '@media (max-width:1179px){' + SH + '{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px;max-height:min(46svh,330px)}' +
-    SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}}' +
+    SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}' +
+    'body:has(' + W + '[open]){padding-bottom:50vh}}' + // room to scroll the band away above the sheet
     '@container pz (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
     '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}.pz-r>*{margin:0;justify-content:flex-start;text-align:left}}' +
     '@media (min-width:1180px){.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
@@ -172,11 +173,11 @@
     if (ic) { b.append(icon(ic), h('span', { class: 'pz-lbl' }, label)); b.setAttribute('aria-label', label); b.title = label; } else b.textContent = label;
     return b;
   }
-  function countUp(el) { // a result figure counts up from zero in 500 ms ("1:05" as a time); reduced motion: as is
+  function countUp(el) { // a result figure counts up from zero in 420 ms ("1:05" as a time); reduced motion: as is
     const t = el.textContent, m = /^(?:(\d+):(\d\d)|(\d+))$/.exec(t), to = m ? (m[3] ? +m[3] : m[1] * 60 + +m[2]) : 0;
     if (!m || !to || still() || typeof requestAnimationFrame !== 'function') return;
     const t0 = performance.now(), f = (now) => {
-      const k = Math.min(1, (now - t0) / 500), v = Math.round(to * (1 - (1 - k) ** 3));
+      const k = Math.min(1, (now - t0) / 420), v = Math.round(to * (1 - (1 - k) ** 3));
       el.textContent = k < 1 ? (m[3] ? String(v) : Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0')) : t;
       if (k < 1) requestAnimationFrame(f);
     };
@@ -491,9 +492,9 @@
           x.acts.append(b);
         }
         if (w.next) { first = closeBtn(x, 'next', String(w.next.label || T.actions.next)); first.setAttribute('data-pz-action', 'next'); }
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { // scroll the band away, never over the board
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { // scroll the band away, never over the board (+16: 8 px gap, 8 px rise still to come)
           try {
-            const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 8, b.top - 4);
+            const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 16, b.top - 4);
             if (c.left < b.right && c.right > b.left && dy > 0) globalThis.scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' });
           } catch { /* no layout */ }
         });

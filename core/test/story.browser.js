@@ -5,7 +5,8 @@
 // inline section under the board (never a modal, never over the grid, no focus moved), named by the cast member, with
 // Skip story and Continue; ~~word~~ is an <s> whose "crossed out:" prefix is hidden but read; an inline note lands in
 // the status line and the polite region once; Skip story keeps the beats in the journal; seen beats survive a reload;
-// a sealed ending made in node opens with Chromium's WebCrypto as a chapter card with a drop cap; "Story so far" is a
+// a sealed ending made in node opens with Chromium's WebCrypto, is announced and goes in the result card as a chapter with
+// a drop cap (PZ.story.chapter as shell.win's body); "Story so far" is a
 // dialog opened from the Contents; axe has nothing to say in light and dark with a card and the journal open; no
 // console errors.
 const http = require('node:http');
@@ -108,7 +109,6 @@ async function check(name, fn) {
       assert.match(await d.ariaSnapshot(), /crossed out: last/, 'in the accessibility tree');
       assert.deepEqual(await d.getByRole('button').allTextContents(), ['Skip story', 'Continue']);
       assert.equal(await page.evaluate(() => !!document.activeElement.closest('.pz-card')), false, 'focus not moved into the card');
-      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.pz-beat p')).fontStyle !== undefined && getComputedStyle(document.querySelector('.pz-card h2')).fontFamily.length > 0), true);
       await d.getByRole('button', { name: 'Continue' }).click();
       assert.equal(await page.locator('.pz-card').count(), 0, 'Continue removes it');
       assert.equal(await page.evaluate(() => !!document.activeElement.closest('[role=grid]')), true, 'focus goes back to the board, never to <body>');
@@ -131,30 +131,38 @@ async function check(name, fn) {
       assert.deepEqual(await page.evaluate(() => __story.journal().map((j) => j.id)), ['slip', 'open']);
       const again = await open({ context: page.ctx });
       await again.evaluate(() => __fired('start'));
-      assert.deepEqual(await done(again), [], 'seen on this device');
-      assert.deepEqual(await again.evaluate(() => __story.seen()), ['slip', 'open']);
+      assert.deepEqual(await done(again), ['short-hook'], 'the card is seen on this device; Story is now short, so only the hook, once, inline');
+      assert.equal(await again.locator('.pz-card').count(), 0);
+      assert.deepEqual(await again.evaluate(() => __story.seen()), ['slip', 'open', 'short-hook']);
       await again.evaluate(() => __fx.prefs.set('story', 'off'));
       assert.equal(await again.evaluate(() => __story.mode()), 'off', 'the Story setting turns it off');
       assert.deepEqual([...page.errors, ...again.errors], []);
       await page.ctx.close();
     });
 
-    await check('a sealed ending made in node opens in Chromium with the solved key as a chapter card with a drop cap; a wrong key stays shut and is a QA error', async () => {
-      const page = await open();
+    await check('a sealed ending made in node opens in Chromium with the solved key; it is announced, not drawn (the card on show goes), and chapter() makes it the result card\'s text with a drop cap; a wrong key stays shut and is a QA error', async () => {
+      const page = await open({ board: true });
       await page.evaluate((k) => __fired('solved', null, { unlock: k + 'X' }), KEY);
       assert.deepEqual(await done(page), []);
       assert.ok((await page.evaluate(() => __qa.errors)).some((m) => /beat "dawn" did not open/.test(m)));
       await page.evaluate(() => __story.reset());
+      await page.evaluate(() => __fired('start'));
+      assert.deepEqual(await done(page), ['open']);
       const t0 = Date.now();
       await page.evaluate((k) => __fired('solved', null, { unlock: k }), KEY);
       assert.deepEqual(await done(page), ['dawn']);
       assert.ok(Date.now() - t0 < 2000, 'PBKDF2 100k is quick');
-      const d = page.locator('.pz-card[data-pz-beat=dawn]');
+      assert.equal(await page.locator('.pz-card').count(), 0, 'an ending is not drawn as a card, and the card on show goes');
+      assert.equal(await page.evaluate(() => document.querySelector('[data-pz-live="polite"]').textContent.trim()), 'Dawn comes up over the platform.', 'announced');
+      await page.mouse.click(2, 2); // a player action first: the result card follows a move
+      await page.evaluate(() => { __fx.shell.win({ kicker: 'Plate I of II', body: PZ.story.chapter(__story.journal().find((e) => e.id === 'dawn').text), stats: [{ label: 'Time', value: '1:05' }] }); });
+      const d = page.locator('dialog[data-pz-dialog=win][open]');
+      await d.waitFor();
       assert.equal(await d.locator('.pz-chap p').textContent(), 'Dawn comes up over the platform.');
       const cap = await d.locator('.pz-chap p').evaluate((p) => { const f = getComputedStyle(p, '::first-letter'); return [f.cssFloat, parseFloat(f.fontSize) > parseFloat(getComputedStyle(p).fontSize) * 2]; });
       assert.deepEqual(cap, ['left', true], 'a drop cap');
-      assert.deepEqual(await d.getByRole('button').allTextContents(), ['Continue'], 'an ending has no Skip story');
-      assert.deepEqual(await page.evaluate(() => __story.journal()), [{ id: 'dawn', text: 'Dawn comes up over the platform.', log: 'Dawn.' }]);
+      assert.equal(await d.evaluate((x) => x.querySelector('.pz-chap').compareDocumentPosition(x.querySelector('dl')) & Node.DOCUMENT_POSITION_FOLLOWING), 4, 'the chapter, then the figures (C2 §8)');
+      assert.deepEqual(await page.evaluate(() => __story.journal()), [{ id: 'open', text: 'My ~~last~~ first night at the halt.\n\nThe kettle is still warm.', log: 'My ~~last~~ first night at the halt.\n\nThe kettle is still warm.' }, { id: 'dawn', text: 'Dawn comes up over the platform.', log: 'Dawn.' }]);
       assert.deepEqual(page.errors.filter((e) => !/did not open/.test(e)), []);
       await page.ctx.close();
     });
@@ -184,7 +192,7 @@ async function check(name, fn) {
         await axe(page, scheme + ' card');
         await page.click('[data-pz-action=help]');
         await page.keyboard.press('Escape');
-        await page.evaluate(() => __story.showJournal());
+        await page.evaluate(() => { __story.showJournal(); }); // its promise settles on close: do not wait on it here
         await page.getByRole('dialog').waitFor();
         await axe(page, scheme + ' journal');
         assert.deepEqual(page.errors, []);

@@ -180,5 +180,5 @@
   }
 
   const restore = (saved) => build(saved.seed, ...saved.state), hash = (str) => xmur3(String(str))();
-  PZ.rng = Object.freeze({ version: '0.2.0-pre', create, restore, hash, seed, daily, offThread });
+  PZ.rng = Object.freeze({ version: '0.2.0', create, restore, hash, seed, daily, offThread });
 })(globalThis.PZ = globalThis.PZ || {});

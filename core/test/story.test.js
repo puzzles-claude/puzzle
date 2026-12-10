@@ -64,7 +64,7 @@ test('static: node-safe load (no window or document read), frozen exports, versi
   const trap = {};
   for (const k of ['window', 'document', 'navigator', 'localStorage', 'location']) Object.defineProperty(trap, k, { get() { throw new Error(k + ' read at load'); } });
   const { S, PZ, ctx, calls } = load(['story'], trap);
-  assert.equal(S.version, '0.2.0-pre');
+  assert.equal(S.version, '0.2.0');
   assert.deepEqual(Object.keys(S).sort(), ['CAPS', 'TEXT', 'TRIGGERS', 'beats', 'chapter', 'check', 'journal', 'logbook', 'markup', 'mode', 'norm', 'open', 'prose', 'roman', 'run', 'seal', 'style', 'version']);
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.TRIGGERS) && Object.isFrozen(S.CAPS) && Object.isFrozen(S.TEXT));
   assert.deepEqual(J(S.TRIGGERS), { start: 'card', unit: 'card', node: 'card', progress: 'inline', mistake: 'inline', hint: 'inline', idle: 'inline', return: 'inline', solved: 'ending', revealed: 'ending' });
@@ -368,11 +368,12 @@ test('run: the default look: a card is an inline card under the board (no modal)
   assert.equal(j.title, 'Story so far');
   assert.deepEqual(j.body.kids.map((k) => [k.tag, k.className]), [['p', ''], ['p', ''], ['p', 'pz-kick'], ['p', '']], 'slip, open, then the kicker and the owner card');
 });
-test('run: a new card takes the place of the one on show; an ending is a chapter card (drop cap) with Continue only; ~~ is <s> with a hidden prefix', async () => {
+test('run: a new card takes the place of the one on show; an ending is announced, not drawn (the card on show goes: it belongs in the result card); ~~ is <s> with a hidden prefix', async () => {
   const p = page();
   const f = fakeDoc();
   p.ctx.document = f.document;
-  const lede = f.el('div'), shell = { els: { lede }, announce() {}, dialog() {} };
+  let heard = '';
+  const lede = f.el('div'), shell = { els: { lede }, announce: (x) => (heard = x), dialog() {} };
   const c2 = CFG(); c2.episodes[0].beats[0].text = 'My ~~last~~ first night.\n\nSecond card.';
   const R = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look2', shell, prefs: p.prefs });
   await R.fire('start');
@@ -385,12 +386,10 @@ test('run: a new card takes the place of the one on show; an ending is a chapter
   assert.equal(first[1].kids[0].textContent, 'crossed out: ');
   assert.equal(first[1].kids[1], 'last');
   assert.equal(first[2], ' first night.');
-  await R.fire('solved');
-  assert.equal(lede.kids.length, 1, 'one card at a time: the ending replaced the start card');
-  const end = lede.kids[0];
-  assert.equal(end.attrs['data-pz-beat'], 'dawn');
-  assert.ok(end.kids.some((k) => k.className === 'pz-chap'), 'a chapter card');
-  assert.deepEqual(btns(end).map((b) => b.textContent), ['Continue'], 'no Skip story on an ending');
+  const end = await R.fire('solved');
+  assert.deepEqual(J(end.map((b) => [b.id, b.kind])), [['dawn', 'ending']], 'fire resolves with the ending for the result card');
+  assert.equal(lede.kids.length, 0, 'not drawn in the lede, and the start card on show went');
+  assert.equal(heard, end[0].text, 'announced');
   const t = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look3', shell, prefs: p.prefs, text: { skip: 'Passer', continue: 'Continuer', struck: 'barré :' } });
   await t.fire('start');
   assert.equal(lede.kids.length, 1, 'a new run (the next puzzle) replaces the card too');

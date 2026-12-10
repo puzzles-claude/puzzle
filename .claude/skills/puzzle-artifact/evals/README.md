@@ -16,9 +16,9 @@ node .claude/skills/puzzle-artifact/evals/cheap-checks.mjs --ports A,B      # + 
 ```
 
 It checks both SKILL.md files (frontmatter, length < 500 lines, every referenced file exists), that every script parses,
-the shape of both `evals.json` files and their input files, that the template passes every static gate except the
-core-side #58 core block, and that each fixture fails in exactly its planted ways (so the critic evals stay meaningful).
-Last result (2026-12-10): **CHEAP CHECKS PASS** (static: 80 checks; with ports 6041,6042: 82, adding the
+the shape of both `evals.json` files and their input files, that the template passes every static gate with 0 fails
+(core 0.2.0 meets #58), and that each fixture fails in exactly its planted ways (so the critic evals stay meaningful).
+Last result (2026-12-10, core 0.2.0): **CHEAP CHECKS PASS** (static: 80 checks; with ports 6071,6072: 82, adding the
 emulator matrix and the win run).
 
 ## 2. Full evals (model runs; do later, with a person watching the cost)

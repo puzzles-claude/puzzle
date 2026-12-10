@@ -4,7 +4,8 @@
 // Changes from §3.7: window enlarged before clicks (click dead zone, craft/brightloom.md §6.8); viewer storage cleared and
 // frame storage cleared from inside the frame after each run (partitioned storage, probe-runtime.md §6.2 #1);
 // checks measured SETTLE_MS after ready (check 35); board-in-view and qa summary in CHECKS; [data-pz-dense] exempt from
-// the 44 px rule (check 37); per-step viewport height (click steps at 640, remix-architecture.md F11).
+// the 44 px rule (check 37); per-step viewport height (click steps at 640, remix-architecture.md F11); --reduced-motion
+// applied again once the artifact frame exists (it did not reach the frame before, core 0.2.0 tour).
 const { spawn } = require("node:child_process"), { once } = require("node:events");
 const fs = require("node:fs"), path = require("node:path"), readline = require("node:readline"), crypto = require("node:crypto");
 process.env.NO_PROXY ??= "127.0.0.1,localhost"; delete process.env.NODE_OPTIONS;
@@ -81,6 +82,9 @@ const CLEAR_IN_FRAME = async () => { try { localStorage.clear(); sessionStorage.
         try { await page.waitForFunction(() => !document.getElementById("loading"), null, { timeout: 1500 }); } catch {}
         const artifact = page.frames().find((f) => f.url().startsWith(ready.contentOrigin + "/_f/"));
         if (!artifact) return null;
+        // the cross-origin artifact frame is made after the emulateMedia above and misses reduced motion (forced colours and
+        // the colour scheme reach it): apply it again now. The page's first paint ran without it; play from here on is reduced.
+        if (CFG.reducedMotion) await page.emulateMedia({ colorScheme: mode.system, reducedMotion: "reduce" });
         if (width < CFG.touchBelow) { try { await (await page.context().newCDPSession(artifact)).send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }); } catch (e) { run.touch = "off: " + cut(e.message, 100); } }
         try { await artifact.waitForFunction(READY, null, { timeout: CFG.readyTimeout }); run.pageReadyMs = Date.now() - t; } catch { run.pageReadyMs = "timeout"; }
         await page.waitForTimeout(CFG.settleMs);

@@ -1,5 +1,5 @@
-/*! == WORDS pz-words 0.2.0-pre inline sha256:41c3039f848c3f07 == Shared @puzzle words code. Do not edit; to upgrade, replace this whole block.
- * @puzzle words block 0.2.0-pre, built dev. Module: words 0.1.0. Optional: only word games (the page calls PZ.words)
+/*! == WORDS pz-words 0.2.0 inline sha256:41c3039f848c3f07 == Shared @puzzle words code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle words block 0.2.0, built dev. Module: words 0.1.0. Optional: only word games (the page calls PZ.words)
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.10; the module header lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle

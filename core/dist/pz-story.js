@@ -1,5 +1,5 @@
-/*! == STORY pz-story 0.2.0-pre sha256:3ef7580dc3abc37a == Shared @puzzle story code. Do not edit; to upgrade, replace this whole block.
- * @puzzle story block 0.2.0-pre, built dev. Module: story 0.2.0-pre. Optional: only pages whose CONFIG has a story
+/*! == STORY pz-story 0.2.0 sha256:b73ecdca51ef5bb6 == Shared @puzzle story code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle story block 0.2.0, built dev. Module: story 0.2.0. Optional: only pages whose CONFIG has a story
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.8; the module header lists its API.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
@@ -14,8 +14,9 @@
  *   run({story, item, app, prefs, ok, shell, show(beat), kicker(beat), text}) -> {mode(), fire(on, key, {unlock}) ->
  *     Promise<beats>, seen(), journal(), reset(), showJournal(), journalItem()}   beat: {id, on, kind: 'card'|'inline'|
  *     'ending', text, parts, who, alt, log}. The default look: a card is an inline card under the board (never a modal,
- *     never over the grid; Continue or Skip story, which sets the Story setting to short); an ending is a chapter card with
- *     a drop cap; an inline note goes to the status line; "Story so far" is a dialog opened from the Contents.
+ *     never over the grid; Continue or Skip story, which sets the Story setting to short); an ending is announced, not
+ *     drawn: fire('solved') resolves with it and the game passes chapter(beat.text) as shell.win's body (the result card
+ *     is the chapter end, with a drop cap); an inline note goes to the status line; "Story so far" is a dialog.
  *   look: prose(text) -> <div> of <p>; chapter(text) -> div.pz-chap; logbook(lines, {fresh}) -> ol.pz-log (i, ii, iii
  *     in mono, the fresh line highlighted); roman(n); style(doc)
  *   beats(item, {on, key}, seen, mode); journal(item, seen, opened) -> [{id, text, log}]; markup('a ~~b~~') -> [{text, struck}]
@@ -173,7 +174,7 @@
   // ---- the look (C2 §4.3 and A's editorial surfaces): the serif voice, drop caps, a ruled logbook numbered i, ii, iii
   const CSS = '.pz-card{margin:16px auto 0;max-width:34rem;padding:16px 20px;border-radius:18px;background:$surface;color:$ink;' +
     'box-shadow:0 0 0 1px $line,0 18px 40px -30px #0006;animation:pz-in .15s $ease}.pz-card h2{margin:0 0 6px;font:600 22px/1.2 $font-voice}' +
-    '.pz-beat p,.pz-chap p{margin:0 0 10px;font:18px/1.5 $font-voice}.pz-chap p:first-of-type::first-letter{float:left;' +
+    '.pz-beat p:not(.pz-kick),.pz-chap p{margin:0 0 10px;font:18px/1.5 $font-voice}.pz-chap p:first-of-type::first-letter{float:left;' +
     'font:600 3.2em/.8 $font-voice;margin:.06em .08em 0 0}.pz-log{list-style:none;margin:0;padding:0;counter-reset:l}' +
     '.pz-log li{counter-increment:l;display:grid;grid-template-columns:2.2em 1fr;padding:7px 0;border-bottom:1px solid $rule;' +
     'font:italic 17px/1.4 $font-voice}.pz-log li::before{content:counter(l,lower-roman);font:500 12px/2 $font-mono;font-style:normal;' +
@@ -216,14 +217,14 @@
     const now = () => { let p; try { p = o.prefs.get('story'); } catch { /* no story pref */ } return mode(st && st.mode, p, o.ok !== false && !!st); };
     let chain = Promise.resolve();
     function card(b) { // an inline card under the board: shown in the first frame, never a modal, never over the grid
-      const d = G.document, lede = sh.els && sh.els.lede, who = [].concat(st.cast || []).find((c) => c && c.id === b.who), end = b.kind === 'ending';
+      const d = G.document, lede = sh.els && sh.els.lede, who = [].concat(st.cast || []).find((c) => c && c.id === b.who);
       if (!lede) return sh.announce(plain(b.text));
       style(d);
       const el = mk('section', 'pz-card'), acts = mk('div', 'pz-acts'), k = isFn(o.kicker) && o.kicker(b), body = prose(b.text, T);
       el.setAttribute('aria-label', who ? who.name : T.story); el.setAttribute('data-pz-beat', b.id);
       if (k) el.append(mk('p', 'pz-kick', k));
       if (who) el.append(mk('h2', '', who.name));
-      body.className = end ? 'pz-chap' : 'pz-beat'; el.append(body, acts);
+      body.className = 'pz-beat'; el.append(body, acts);
       const go = (v) => {
         const had = el.contains(d.activeElement), cell = sh.els.stage && sh.els.stage.querySelector('[tabindex="0"]');
         el.remove();
@@ -233,19 +234,27 @@
         if (isFn(sh.toast)) sh.toast(T.skipped);
       };
       const btn = (label, v, cls) => { const x = mk('button', 'pz-btn' + cls, label); x.type = 'button'; x.addEventListener('click', () => go(v)); acts.append(x); };
-      if (!end) btn(T.skip, 'skip', '');
+      btn(T.skip, 'skip', '');
       btn(T.continue, 'go', ' is-primary');
       const old = lede.querySelector('.pz-card'); // one card at a time: the one on show is already in Story so far
       if (old) old.replaceWith(el); else lede.append(el);
       if (b.on !== 'start') sh.announce((who ? who.name + ': ' : '') + plain(b.text)); // the start card is read in place
     }
-    const draw = (b) => (o.show || !sh ? o.show && o.show(b) : b.kind === 'inline' ? sh.announce(plain(b.text)) : card(b));
+    const draw = (b) => { // an ending is not drawn here: it goes in the result card (C2's chapter end), as the game passes
+      if (o.show || !sh) return o.show && o.show(b); // chapter(beat.text) for shell.win's body; a card still on show goes
+      if (b.kind === 'card') return card(b);
+      const old = b.kind === 'ending' && sh.els && sh.els.lede && sh.els.lede.querySelector('.pz-card');
+      if (old) old.remove();
+      sh.announce(plain(b.text));
+    };
     const cards = () => (it.beats || []).filter((b) => b && TRIGGERS[b.on] !== 'inline').length;
     function showJournal() { // "Story so far": every card seen, from a player's action (the Contents), so a dialog is fine
       const body = mk('div', 'pz-beat'), list = journal(it, seen(), opened);
-      for (const e of list) {
+      let last = '';
+      for (const e of list) { // a kicker once for each run of beats under it, like a chapter heading
         const b = (it.beats || []).find((x) => x && x.id === e.id), k = b && isFn(o.kicker) && o.kicker(b);
-        if (k) body.append(mk('p', 'pz-kick', k));
+        if (k && k !== last) body.append(mk('p', 'pz-kick', k));
+        last = k;
         body.append(...prose(e.text, T).childNodes);
       }
       if (!list.length) body.append(mk('p', 'pz-note', T.empty));
@@ -278,7 +287,7 @@
       reset: () => put((r) => { delete r.seen[id]; delete r.back[id]; }) });
   }
 
-  PZ.story = Object.freeze({ version: '0.2.0-pre', check, mode, run, beats, journal, markup, norm, seal, open, prose, chapter, logbook, roman,
+  PZ.story = Object.freeze({ version: '0.2.0', check, mode, run, beats, journal, markup, norm, seal, open, prose, chapter, logbook, roman,
     style, TRIGGERS, CAPS, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END STORY == */

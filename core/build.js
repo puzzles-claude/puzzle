@@ -39,7 +39,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-const VERSION = '0.2.0-pre'; // the core release; each module also has its own PZ.<id>.version
+const VERSION = '0.2.0'; // the core release; each module also has its own PZ.<id>.version
 const ROOT = __dirname, SRC = path.join(ROOT, 'src'), DIST = path.join(ROOT, 'dist'), DEMOS = path.join(ROOT, 'demo');
 const ENGINE_LINE = 'ENGINE: games call this API; change CONFIG in the game, not this code';
 const KiB = 1024;
@@ -47,8 +47,9 @@ const KiB = 1024;
 // A release must stay under totalFail. A pre-release (a version with "-") over it is still built, so games, the demo and
 // QA can run on it, but it is reported as OVER BUDGET and may not grow past preCeiling: a ratchet that only goes down as
 // cuts land. Raising it, or releasing over totalFail, is the owner's decision (core/CHANGES-0.2.md, "Size").
-// 191 KiB with PZ.story inside; 172 KiB since options A and C (175,191 B = 171.1 KiB measured, plus about 1 KiB).
-const GATE = { totalWarn: 150 * KiB, totalFail: 160 * KiB, moduleFail: 60 * KiB, preCeiling: 172 * KiB };
+// 191 KiB with PZ.story inside; 172 KiB since options A and C; 160 KiB since 0.2.0 met the gate (the C2 restyle and the
+// kits), so a pre-release may no longer go past what a release may carry.
+const GATE = { totalWarn: 150 * KiB, totalFail: 160 * KiB, moduleFail: 60 * KiB, preCeiling: 160 * KiB };
 const isPre = (v) => v.includes('-');
 // The optional story block: its own gate. Its bytes count in the page's game part (check 58), not in the core's.
 const STORY = { id: 'story', name: 'pz-story', mark: 'STORY', gate: { warn: 20 * KiB, fail: 24 * KiB }, section: '§3.8',

@@ -3,8 +3,9 @@
 //   node preflight.mjs <page.html> [--ports A,B] [--steps smoke|none|steps.js]
 // Runs build-page --check, check-page, name-lint, meta-check, engine-test, and (with --ports) emu-qa. Prints each tool's
 // FAIL/WARN/REVIEW lines and one combined verdict. Exit 0 only if no tool failed.
-// Known exception today: check-page FAILs #58 "core block > 160 KiB" for every page until core/build.js ships the
-// comments-stripped inline build (SYNTHESIS §4.3 C3/C10). Report it; do not hand-edit the core to get under it.
+// Core 0.2.0 passes check 58 (a WARN: its inline block is 159.9 KiB, over the 150 KiB warning line). Kit blocks
+// (pz-story, pz-words, pz-sound, pz-codes, pz-canvas) are checked like the core and count in the game part. Never
+// hand-edit the core or a kit to get under a budget; rebuild with build-page.mjs.
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
