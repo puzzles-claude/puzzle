@@ -137,7 +137,7 @@ test('module shape: header, node-safe load with only console, frozen API, versio
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
   const S = ctx.PZ.state;
-  assert.equal(S.version, '0.1.0');
+  assert.equal(S.version, '0.2.0-pre');
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.PREFS) && Object.isFrozen(S.storage) && Object.isFrozen(S.cells));
   for (const k of ['history', 'store', 'boot', 'prefs', 'migrate', 'exportCode', 'importCode', 'streak', 'freeze']) assert.equal(typeof S[k], 'function', k);
   assert.deepEqual(J(S.TEXT), EXACT);
@@ -784,7 +784,7 @@ test('boot: claude.hot registers a snapshot envelope and adopts a newer hand-off
 test('prefs: defaults, validation, unknown names, subscribers, persistence, other tabs, custom prefs, reset', () => {
   const storage = fakeStorage();
   const a = load({ storage });
-  assert.deepEqual(J(a.S.PREFS), { sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true, checking: 'rules', coords: 'after', edge: 'speech' });
+  assert.deepEqual(J(a.S.PREFS), { sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true, checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
   const p = a.S.prefs('garden');
   assert.deepEqual(J(p.all()), J(a.S.PREFS));
   const got = [];
@@ -899,6 +899,28 @@ test('streak: the event table over 40 days across the 2026 DST dates, with rest 
   const br = S.streak(s, 40, { repairDays: 0 });
   assert.deepEqual([br.event, br.record.current, br.record.best, br.record.repair], ['broken', 1, 30, null]);
   assert.throws(() => S.streak(null, '2026-12-10'), { name: 'TypeError' });
+});
+
+test('C5: the headline is days played in the last 30; no loss copy in core', () => {
+  const { S } = load();
+  let rec = null, r;
+  for (const d of [1, 2, 3, 10, 11, 20, 31]) { r = S.streak(rec, d); rec = J(r.record); }
+  assert.equal(r.played, 6, 'days 2..31: day 1 fell out of the window'); // 2, 3, 10, 11, 20, 31
+  assert.deepEqual(rec.days, [2, 3, 10, 11, 20, 31]);
+  assert.equal(S.streak(rec, 31).event, 'already');
+  assert.equal(S.streak(rec, 31).played, 6);
+  const look = S.streak(rec, 45, { look: true }); // counting only: the record does not change
+  assert.deepEqual([look.event, look.played, J(look.record)], ['look', 2, rec]); // 20 and 31 are inside 16..45
+  assert.equal(S.streak(rec, 70).played, 1, 'a long gap: one day played, never a loss message');
+  assert.equal(S.streak(rec, 5).event, 'past');
+  // a v0.1 record (no days): its current run counts, at most 30 days
+  const old = S.streak({ current: 4, best: 9, last: 100, freezes: 0, earned: 4, repair: null }, 101);
+  assert.deepEqual(J([old.event, old.played, old.record.days]), ['extend', 5, [97, 98, 99, 100, 101]]);
+  assert.equal(S.streak({ current: 50, best: 50, last: 100 }, 100).played, 30);
+  // no loss copy in any core text, CSS or message
+  const strip = require('../build.js').stripComments, dir = path.join(__dirname, '..', 'src');
+  const src = fs.readdirSync(dir).map((f) => strip(fs.readFileSync(path.join(dir, f), 'utf8'))).join('\n'); // code and its strings
+  assert.doesNotMatch(src, /streak (lost|broken|ended|over)|lost your|you missed|don't break/i);
 });
 
 // ------------------------------------------------ cells ------------------------------------------------

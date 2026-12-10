@@ -7,6 +7,8 @@
  *   pointer(el, {cellAt | rows+cols, four, onDown, onTap, onLongPress, onDragStart, onDrag, onDragEnd, onCancel,
  *                longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
  *   announce(text, priority = 'polite'); mirror(el | null)
+ *   press(root, {selector}) -> {clear, destroy}   sets .is-down on the pressed element from pointer and key events
+ *     (pointerdown/up/cancel/leave, Space/Enter); :active alone never fired under emulated touch. Style owns the look.
  *   pure: keyIntent(ev, {values, keys}), moveCursor({r, c}, to, {rows, cols, pageRows}), coordText(r, c, style),
  *         cellLabel(view, r, c, {coords, coordStyle}), lineSummary(views, {name}), cellsOnLine(r0, c0, r1, c1, four),
  *         extendPath(path, cell, {four, backtrack}), helpText({values, keys, drag, tap, commands}) -> string[]
@@ -16,9 +18,12 @@
  *   --pz-cols, --pz-rows, --pz-cell-size (px, measured), and --pz-gap, --pz-cell-max (read only: set them anywhere,
  *   e.g. :root). Overlay mode has no gaps, so cell (r, c) is drawn at (c * cell, r * cell).
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Sources: research/engineering/accessibility.grid.js + accessibility.md §3, §5, §8; html5-puzzle-engineering.dom.js
- *   (bindBoardPointer), .code.js (cellsOnLine, extendPath), .md §3; research/platform/probe-runtime.md §6
+ * Forced colours: the board's rules sit in @layer pz with !important, so no game CSS can make a filled cell look empty
+ *   or hide the board in Windows High Contrast (layered important beats unlayered). Overlay boards draw their own.
  */
+/* Sources: research/engineering/accessibility.grid.js + accessibility.md §3, §5, §8; html5-puzzle-engineering.dom.js
+ *   (bindBoardPointer), .code.js (cellsOnLine, extendPath), .md §3; research/platform/probe-runtime.md §6;
+ *   research/design-system/jury/VERDICT.md and craft-engineering.md (forced colours, .is-down) */
 (function (PZ) {
   'use strict';
   if (PZ.input) { console.warn('PZ.input loaded twice; keeping the first copy'); return; }
@@ -209,11 +214,39 @@
     '.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}' +
     '@media (hover:hover){.pz-cell:hover{border-color:' + V('ink', 'CanvasText') + '}}' +
     '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
-    '@media (forced-colors:active){.pz-cell{border-color:CanvasText}.pz-cell.is-filled{border-width:6px}}}';
+    // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
+    '@media (forced-colors:active){.pz-grid:not(.is-overlay),.pz-grid:not(.is-overlay) .pz-cell,.pz-grid:not(.is-overlay) .pz-cell>*{' +
+    'forced-color-adjust:none!important;opacity:1!important;visibility:visible!important;filter:none!important;transition:none!important}' +
+    '.pz-grid:not(.is-overlay){background:CanvasText!important}.pz-grid:not(.is-overlay) .pz-cell>*{color:inherit!important}' +
+    '.pz-grid:not(.is-overlay) .pz-cell{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important}' +
+    '.pz-grid:not(.is-overlay) .pz-cell.is-filled{background:CanvasText!important;color:Canvas!important}' +
+    '.pz-grid:not(.is-overlay) .pz-cell.is-bad{border:3px dashed CanvasText!important}.pz-grid:not(.is-overlay) .pz-cell.is-filled.is-bad{border-color:Canvas!important}' +
+    '.pz-cell.is-bad::after{background:CanvasText!important}.pz-cell.is-filled.is-bad::after{background:Canvas!important}' +
+    '.pz-cell:focus-visible,.pz-cell.is-current{outline:3px solid Highlight!important;outline-offset:-3px!important}}}';
   function css(doc) {
     if (doc.querySelector('style[data-pz-css="input"]')) return;
     const s = doc.createElement('style'); s.setAttribute('data-pz-css', 'input'); s.textContent = CSS;
     (doc.head || doc.body).append(s);
+  }
+
+  // ---- .is-down from events. Delegated: one listener set per root. pointerleave does not bubble, so it is caught in
+  // the capture phase; with pointer capture the up event lands on the capturing element, which still clears it.
+  function press(root, { selector = 'button,[role=button],[data-pz-press]' } = {}) {
+    if (!root || typeof root.addEventListener !== 'function') throw err('press', 'root must be an element or document', root);
+    let down = null;
+    const set = (el) => { if (down && down !== el) down.classList.remove('is-down'); down = el; if (el) el.classList.add('is-down'); };
+    const pick = (t) => (t && t.closest ? t.closest(selector) : null);
+    const up = () => set(null), key = (ev) => ev.key === ' ' || ev.key === 'Enter';
+    const on = {
+      pointerdown: (ev) => { if (ev.isPrimary !== false && !(ev.pointerType === 'mouse' && ev.button)) set(pick(ev.target)); },
+      pointerup: up, pointercancel: up, lostpointercapture: up,
+      pointerleave: (ev) => { if (ev.target === down) up(); },
+      keydown: (ev) => { if (key(ev) && !ev.repeat) set(pick(ev.target)); },
+      keyup: (ev) => { if (key(ev)) up(); },
+      focusout: (ev) => { if (ev.target === down) up(); },
+    };
+    for (const t in on) root.addEventListener(t, on[t], true);
+    return Object.freeze({ clear: up, destroy() { up(); for (const t in on) root.removeEventListener(t, on[t], true); } });
   }
 
   // ---- pointer binder: one listener set, explicit capture, maths hit-testing (touch capture breaks pointerenter)
@@ -325,7 +358,7 @@
       if (r === cur.r && c === cur.c) cls += ' is-current';
       const name = cellLabel(v, r, c, L), key = cls + '\n' + name + '\n' + text;
       if (cache[r][c] === key) return;
-      cache[r][c] = key; el.className = cls; el.firstChild.textContent = canvas ? '' : text;
+      cache[r][c] = key; el.className = cls + (el.classList.contains('is-down') ? ' is-down' : ''); el.firstChild.textContent = canvas ? '' : text;
       el.setAttribute('aria-label', name);
       for (const [a, on] of [['aria-readonly', v.given], ['aria-invalid', v.bad]]) if (on) el.setAttribute(a, 'true'); else el.removeAttribute(a);
     }
@@ -495,13 +528,14 @@
     board.addEventListener('contextmenu', () => { geo = null; }, true); // the menu key has no press before it: measure again
     doc.addEventListener('keydown', onGlobalKey);
     setTouch();
+    const prs = press(board, { selector: '[data-pz-cell]' });
     const ptr = pointer(board, {
       cellAt: hit, get four() { return o.drag === 'path'; }, touchAction: null, rightClick: o.rightClick !== false,
       longPressMs: o.longPress === false ? 0 : 450,
       onDown: (p) => { endKb(); go(p.r, p.c, true, false, true); },
       onTap: (p, ev) => doAct(tapName(p.r, p.c, ev)),
       onLongPress: (p) => { endKb(); go(p.r, p.c, true, false, true); doAct('secondary'); },
-      onDragStart: (p) => !!o.drag && startStroke(p, false),
+      onDragStart: (p) => { prs.clear(); return !!o.drag && startStroke(p, false); },
       onDrag: visit,
       onDragEnd: () => { const l = finish(); if (l) go(l.r, l.c, true, false, true); },
       onCancel: cancel,
@@ -552,12 +586,12 @@
       },
       destroy() {
         if (stroke) { stroke = null; call(o.onStrokeCancel); } // never leave the game's history inside a stroke; say nothing
-        ptr.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (mq) mq.removeEventListener('change', onDpr);
+        ptr.destroy(); prs.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (mq) mq.removeEventListener('change', onDpr);
         doc.removeEventListener('keydown', onGlobalKey); if (typeof unsub === 'function') unsub(); board.remove();
       },
     });
   }
 
-  PZ.input = Object.freeze({ version: '0.1.0', grid, pointer, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
+  PZ.input = Object.freeze({ version: '0.2.0-pre', grid, pointer, press, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
     lineSummary, cellsOnLine, extendPath, helpText, TEXT, DEFAULT_KEYS });
 })(globalThis.PZ = globalThis.PZ || {});

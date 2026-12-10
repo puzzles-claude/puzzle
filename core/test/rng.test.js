@@ -320,18 +320,30 @@ test('codes without crypto use the clock LCG and stay valid and varied', () => {
 
 test('route.parse / format table', () => {
   const ok = { '#p-K7M2QX': ['p', 'K7M2QX'], '#daily-2026-12-10': ['daily', '2026-12-10'], 'level-12': ['level', '12'], '#editor': ['editor', ''],
-    '#Level-3': ['Level', '3'], '#settingsx': ['settingsx', ''], '#commentary': ['commentary', ''], ['#' + 'a'.repeat(64)]: ['a'.repeat(64), ''] };
+    '#Level-3': ['Level', '3'], '#settingsx': ['settingsx', ''], '#commentary': ['commentary', ''], ['#' + 'a'.repeat(120)]: ['a'.repeat(120), ''], ['#p-' + 'b'.repeat(118)]: ['p', 'b'.repeat(118)] };
   for (const [h, [name, arg]] of Object.entries(ok)) assert.deepEqual(R.route.parse(h), { name, arg, raw: h.replace('#', '') }, h);
   const bad = ['', '#', '#n=4', '#/x', '#/path/x', '#a_b', '#settings', '#Settings', '#SIDEBAR', '#settings-2', '#comment-1', '#comment', '#customize',
-    '#upgrade', '#downloads-1', '#' + 'a'.repeat(65), '#a--b', '#-a', '#a-', '#ü', ' #a', '#a b', '#a.b', '#a%20', null, undefined];
+    '#upgrade', '#downloads-1', '#' + 'a'.repeat(121), '#p-' + 'b'.repeat(119), '#a--b', '#-a', '#a-', '#ü', ' #a', '#a b', '#a.b', '#a%20', null, undefined];
   for (const h of bad) assert.equal(R.route.parse(h), null, String(h));
   assert.equal(R.route.format('p', 'K7M2QX'), '#p-K7M2QX');
   assert.equal(R.route.format('level', 12), '#level-12');
   assert.equal(R.route.format('daily'), '#daily');
   assert.equal(R.route.format('daily', ''), '#daily');
   assert.equal(R.route.format('daily', R.daily.key(new Date(2026, 11, 10))), '#daily-2026-12-10');
-  for (const [n, a] of [['a-b', 'c'], ['settings'], ['p', 'a_b'], ['', 'x'], ['p', 'x=1'], ['comment', 'x'], ['a'.repeat(64), 'b']]) assert.equal(R.route.format(n, a), null, n + ' ' + a);
+  for (const [n, a] of [['a-b', 'c'], ['settings'], ['p', 'a_b'], ['', 'x'], ['p', 'x=1'], ['comment', 'x'], ['a'.repeat(119), 'b'], ['p', 'b'.repeat(119)]]) assert.equal(R.route.format(n, a), null, n + ' ' + a);
+  assert.equal(R.route.MAX, 120);
   assert.deepEqual([...R.route.RESERVED], ['settings', 'sidebar', 'customize', 'upgrade', 'downloads', 'comment']);
+});
+
+test('C4: route and link refuse a payload over 120 characters with null (the viewer drops a hash over 128)', () => {
+  const long = 'x'.repeat(118);
+  assert.equal(R.route.format('p', long), '#p-' + long); // 120: kept
+  assert.equal(R.link('https://claude.ai/a', '#p-' + long), 'https://claude.ai/a#p-' + long);
+  assert.equal(R.route.format('p', long + 'y'), null); // 121: null, so the caller falls back to a text code
+  assert.equal(R.link('https://claude.ai/a', '#p-' + long + 'y'), null);
+  assert.equal(R.link('https://claude.ai/a', { name: 'p', arg: long + 'y' }), null);
+  assert.equal(R.route.parse('#' + 'a'.repeat(200)), null);
+  for (const ch of ['_', '.', '~', ':', '%', '&', '=', '+', '/', '?']) assert.equal(R.route.parse('#p-a' + ch + 'b'), null, ch); // plain #name only
 });
 
 test('route in node (no location): get null, set false, clear and subscribe harmless', () => {

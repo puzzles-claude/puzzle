@@ -1,6 +1,8 @@
 // timeout 60 node --test core/test/build.test.js
-// core/build.js: the comment scanner, the static checks (each must fire on a planted fault: negative controls),
-// the bundle (banner, hash, load order, first copy wins) and the CLI (--check, --only, --date, inline block).
+// core/build.js: the comment scanner (edge cases, and acorn as an oracle when it is installed), the inline build
+// (headers and /*! kept, in-body comments gone, same exports), the size gates and the pre-release ratchet, the static
+// checks (each must fire on a planted fault: negative controls), the bundle (banner, hash, load order, first copy wins)
+// and the CLI (--check, --only, --date, the .js, .inline.js and .inline.html outputs).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -75,7 +77,7 @@ test('negative controls: each planted fault is reported', () => {
 test('bundle: banner, hash over the body only, load order, coreVersion, first copy wins', () => {
   const ids = B.MODULES.map((m) => m.id), results = ids.map((id) => ({ id, version: '9.9.9' }));
   const a = B.bundle(ids, results, 'dev'), b = B.bundle(ids, results, '2026-12-10');
-  assert.match(a.text, /^\/\*! == CORE pz-core \d+\.\d+\.\d+ sha256:[0-9a-f]{16} == Shared @puzzle code\. Do not edit; to upgrade, replace this whole block\./);
+  assert.match(a.text, /^\/\*! == CORE pz-core \d+\.\d+\.\d+(-[\w.]+)? sha256:[0-9a-f]{16} == Shared @puzzle code\. Do not edit; to upgrade, replace this whole block\./);
   assert.match(a.text, /MIT, @puzzle/);
   assert.match(a.text, /built dev\./);
   assert.match(b.text, /built 2026-12-10\./);
@@ -101,11 +103,76 @@ test('CLI: --check passes and writes nothing; --only adds input to shell; --date
   assert.equal(sub.code, 0, sub.out);
   const f = path.join(CORE, 'dist', 'pz-core.input-shell.js');
   const text = fs.readFileSync(f, 'utf8');
-  assert.match(text, /Modules \(load order\): input [\d.]+, shell [\d.]+\./);
+  assert.match(text, /Modules \(load order\): input [\w.-]+, shell [\w.-]+\./);
   assert.match(text, /built 2026-12-10/);
+  const ijs = fs.readFileSync(path.join(CORE, 'dist', 'pz-core.input-shell.inline.js'), 'utf8');
+  assert.match(ijs, /^\/\*! == CORE pz-core [\w.-]+ inline sha256:[0-9a-f]{16} == /, 'the inline build says so in its banner');
+  assert.deepEqual(B.scanComments(ijs).map(([x, y]) => ijs.slice(x, y)).filter((c) => !/^\/\*(!| PZ\.| ---- core\/src\/| == END CORE)/.test(c)), [], 'only banners, separators and module headers are left');
   const inline = fs.readFileSync(path.join(CORE, 'dist', 'pz-core.input-shell.inline.html'), 'utf8');
-  assert.match(inline, /^<!-- @puzzle core [\d.]+ \(sha256:[0-9a-f]{16}\)\. Paste this block unchanged/);
-  assert.ok(inline.includes('<script id="pz-core">\n' + text), 'the inline block holds the bundle unchanged');
+  assert.match(inline, /^<!-- @puzzle core [\w.-]+ \(sha256:[0-9a-f]{16}\)\. Paste this block unchanged/);
+  assert.ok(inline.includes('<script id="pz-core">\n' + ijs), 'the inline block holds the inline build unchanged');
   assert.ok(inline.trimEnd().endsWith('</script>'));
-  fs.rmSync(f); fs.rmSync(path.join(CORE, 'dist', 'pz-core.input-shell.inline.html')); // leave dist/ as the full build made it
+  for (const x of ['.js', '.inline.js', '.inline.html']) fs.rmSync(path.join(CORE, 'dist', 'pz-core.input-shell' + x)); // leave dist/ as the full build made it
+});
+
+// ===================================================================================== C3 + C10: the inline build
+test('scanComments: regex or division after ++, ), ], keywords and blocks; template nesting', () => {
+  const cases = [ // [source, comment texts it must find]
+    ['a++ / 2 // c', ['// c']],
+    ['if (x) /re/.test(y) // c', ['// c']],
+    ['x = (a) / b / c // d', ['// d']],
+    ['x = a[1] / 2 /* d */', ['/* d */']],
+    ['function f() {} /x\\/y/.test(s) // c', ['// c']],
+    ['x = {a: 1} / 2 // c', ['// c']],
+    ['return /\\/\\/ not a comment/.test(s)', []],
+    ['typeof /a/ // c', ['// c']],
+    ['x = `${a /* in */}` // out', ['/* in */', '// out']],
+    ['s = "a /* b */ c"; t = \'//\'', []],
+    ['x = y\n/z/g.exec(w) // c', ['// c']], // ASI cases read as division in JS too: y / z / g.exec(w)
+    ['for (;;) /re/.exec(s) // c', ['// c']],
+    ['while (k) /[/*]/.test(s) // c', ['// c']],
+  ];
+  for (const [src, want] of cases) {
+    const got = B.scanComments(src).map(([a, b]) => src.slice(a, b));
+    assert.deepEqual(got, want, src);
+  }
+});
+test('acorn as an oracle: the same comments, tokens and line breaks in every module (skipped without acorn)', (t) => {
+  let acorn;
+  try { acorn = require('/opt/node-tools/node_modules/acorn'); } catch (e) { try { acorn = require('acorn'); } catch (e2) { return t.skip('acorn not installed'); } }
+  for (const m of B.MODULES) {
+    const src = fs.readFileSync(path.join(CORE, 'src', m.id + '.js'), 'utf8'), want = [];
+    acorn.parse(src, { ecmaVersion: 'latest', onComment: (block, text, start, end) => want.push([start, end]) });
+    assert.deepEqual(B.scanComments(src), want, m.id + ': comment ranges');
+    const tokens = (code) => [...acorn.tokenizer(code, { ecmaVersion: 'latest' })].map((k) => k.type.label + ':' + (k.value === undefined ? '' : String(k.value)));
+    assert.deepEqual(tokens(B.stripInline(src)), tokens(src), m.id + ': the inline form has the same tokens');
+  }
+});
+test('stripInline: header and /*! kept, every other comment gone, no comment-only lines, still loads', () => {
+  for (const m of B.MODULES) {
+    const src = fs.readFileSync(path.join(CORE, 'src', m.id + '.js'), 'utf8'), out = B.stripInline(src);
+    const head = src.slice(0, src.indexOf('*/') + 2);
+    assert.ok(out.startsWith(head), m.id + ': header kept byte for byte');
+    const rest = B.scanComments(out).map(([a, b]) => out.slice(a, b));
+    assert.deepEqual(rest.filter((c) => !c.startsWith('/*!')), [head], m.id + ': only the header is left');
+    assert.ok(!/[ \t]+$/m.test(out), m.id + ': no trailing spaces');
+    assert.doesNotThrow(() => new vm.Script(out), m.id);
+    assert.equal(B.stripInline(out), out, m.id + ': idempotent');
+  }
+  assert.equal(B.stripInline('/* PZ.x: h */\nconst a = 1; // c\n/* gone */\n/*! kept */\nconst b = 2;\n'), '/* PZ.x: h */\nconst a = 1;\n/*! kept */\nconst b = 2;\n');
+});
+test('inline and full builds: identical export shape; sizes measured like check 58; gates and the pre-release ratchet', () => {
+  const ids = B.MODULES.map((m) => m.id), results = ids.map((id) => B.checkModule(id, path.join(CORE, 'src', id + '.js')));
+  const full = B.bundle(ids, results, 'dev'), inl = B.bundle(ids, results, 'dev', { inline: true });
+  assert.match(inl.text, /^\/\*! == CORE pz-core [\w.-]+ inline sha256:[0-9a-f]{16} == /);
+  assert.deepEqual(B.exportShape(inl.text), B.exportShape(full.text));
+  assert.ok(B.exportShape(full.text).length > 300, 'the shape covers the API');
+  const sz = B.blockSizes(inl.text);
+  assert.equal(sz.total, Buffer.byteLength('\n' + inl.text), 'a leading newline, as in <script id="pz-core">\\n');
+  assert.deepEqual(sz.modules.map((m) => m.id), ids);
+  for (const m of sz.modules) assert.ok(m.bytes < B.GATE.moduleFail, m.id + ' under the module gate');
+  assert.deepEqual([B.GATE.totalWarn, B.GATE.totalFail, B.GATE.moduleFail], [150 * 1024, 160 * 1024, 60 * 1024]);
+  assert.equal(B.isPre('0.2.0-pre'), true);
+  assert.equal(B.isPre('0.2.0'), false);
+  assert.ok(sz.total <= B.GATE.preCeiling, 'never past the ratchet');
 });

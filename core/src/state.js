@@ -8,9 +8,10 @@
  *   boot({store, start(data, source), snapshot, isPristine, connect}) -> {source, status}
  *   PREFS, prefs(app, defaults) -> {get, set, all, reset, subscribe}; storage {ok, get, set, remove, keys, clear}
  *   migrate(env, {app, version, migrations}); exportCode(data, {app, version}); importCode(code, opts) -> {ok, data, reason}
- *   streak(record, dayNo, opts) -> {record, event}; cells.encode/decode/rle/unrle; freeze(obj); TEXT, version
+ *   streak(record, dayNo, {look, ...}) -> {record, event, played: days played in the last 30}; cells.encode/decode/rle/unrle; freeze(obj); TEXT, version
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-persistence.md §4-6;
+ */
+/* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-persistence.md §4-6;
  *   research/design/game-feel-and-ux.ux.js (updateStreak)
  */
 (function (PZ) {
@@ -328,9 +329,9 @@
 
   // ---- prefs: one settings bus for every module (API.md §2.6); unknown names throw, bad values are refused ----
   const PREFS = Object.freeze({ sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true,
-    checking: 'rules', coords: 'after', edge: 'speech' });
+    checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
   const ENUM = { motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], checking: ['off', 'rules', 'answer'],
-    coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'] };
+    coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'] };
   function prefs(app, defaults = PREFS) {
     checkApp('prefs', app);
     if (!isObj(defaults)) throw err('prefs', 'defaults must be an object', defaults);
@@ -387,13 +388,19 @@
     return isLoaded(r.status) ? { ok: true, data: r.data, reason: '' } : fail(r.status === 'empty' ? 'corrupt' : r.status);
   }
 
-  // ---- streak over day numbers (PZ.rng.daily.number): rest days absorb gaps, repair restores a broken run ----
-  function streak(record, dayNo, { maxFreezes = 2, earnFreezeEvery = 7, repairDays = 0 } = {}) {
+  // ---- streak over day numbers (PZ.rng.daily.number). The headline is `played`, the days played in the last 30
+  // (SYNTHESIS C5, PSY): "You have played 12 of the last 30 days." current/best/freezes/repair are for games that opt
+  // in to a run count; "broken" is an event name, never copy: no "streak lost" anywhere. look: true only counts.
+  const inLast30 = (days, d) => days.filter((x) => x > d - 30 && x <= d);
+  function streak(record, dayNo, { maxFreezes = 2, earnFreezeEvery = 7, repairDays = 0, look = false } = {}) {
     if (!Number.isInteger(dayNo)) throw err('streak', 'dayNo must be a whole number', dayNo);
     const r = { current: 0, best: 0, last: null, freezes: 0, earned: 0, repair: null, ...record };
     if (r.repair) r.repair = { ...r.repair };
-    if (r.last === dayNo) return { record: r, event: 'already' };
-    if (r.last != null && dayNo < r.last) return { record: r, event: 'past' }; // the clock went back: ignore
+    r.days = Array.isArray(r.days) ? r.days.filter(Number.isInteger) // a v0.1 record: its current run, at most 30 days
+      : r.last == null ? [] : Array.from({ length: Math.min(r.current, 30) }, (_, i) => r.last - Math.min(r.current, 30) + 1 + i);
+    const out = (event) => ({ record: r, event, played: inLast30(r.days, dayNo).length });
+    if (look || r.last === dayNo) return out(look ? 'look' : 'already');
+    if (r.last != null && dayNo < r.last) return out('past'); // the clock went back: ignore
     let event = 'extend';
     const missed = r.last == null ? -1 : dayNo - r.last - 1;
     if (missed < 0) { r.current = 1; event = 'start'; } else if (missed === 0) r.current++;
@@ -405,8 +412,8 @@
       r.current = r.repair.from + r.repair.days; r.repair = null; event = 'repaired';
     }
     if (earnFreezeEvery > 0 && ++r.earned >= earnFreezeEvery) { r.earned = 0; r.freezes = Math.min(maxFreezes, r.freezes + 1); }
-    r.best = Math.max(r.best, r.current); r.last = dayNo;
-    return { record: r, event };
+    r.best = Math.max(r.best, r.current); r.last = dayNo; r.days = inLast30([...r.days, dayNo], dayNo);
+    return out(event);
   }
 
   // ---- cell encodings: one base-36 character per cell (values 0..35), run-length on top ----
@@ -438,6 +445,6 @@
     },
   });
 
-  PZ.state = Object.freeze({ version: '0.1.0', TEXT, PREFS, history, store, boot, prefs, storage, migrate, exportCode, importCode,
+  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, history, store, boot, prefs, storage, migrate, exportCode, importCode,
     streak, cells, freeze });
 })(globalThis.PZ = globalThis.PZ || {});

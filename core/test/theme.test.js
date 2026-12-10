@@ -84,7 +84,7 @@ test('module shape: node-safe load, frozen API, version, double load keeps the f
   const { PZ, calls } = load();
   const th = PZ.theme;
   assert.ok(Object.isFrozen(th));
-  assert.match(th.version, /^\d+\.\d+\.\d+$/);
+  assert.match(th.version, /^\d+\.\d+\.\d+(-[\w.]+)?$/);
   for (const k of ['init', 'palette', 'css', 'mode', 'color', 'tokens', 'reducedMotion', 'subscribe', 'contrast', 'oklch', 'deltaE', 'onColor', 'audit']) assert.equal(typeof th[k], 'function', k);
   assert.ok(Array.isArray(th.TOKENS) && Object.isFrozen(th.TOKENS));
   assert.throws(() => { th.palette = null; }, TypeError);
@@ -161,7 +161,9 @@ const GOLDEN = [
   ['pz:g1:daily:2026-12-10', 'tint', 116, 'b71e0e127a77cc28', { lightInk: '#212313', darkInk: '#eef0e7', lightBg: '#f2f5e6', darkBg: '#15170c', lightPrimary: '#667100' }],
   ['ünïcode ✓', 'white', 48, '3cb3b136a862d3fb', { lightInk: '#2e1d15', darkInk: '#f6ece8', lightBg: '#ffffff', darkBg: '#140e0b', lightPrimary: '#a74900' }],
 ];
-const fingerprint = (p) => crypto.createHash('sha256').update(JSON.stringify({ light: p.light, dark: p.dark, contrast: p.contrast })).digest('hex').slice(0, 16);
+// 0.3.0-pre added the on-accent token and changed no other hex: the fingerprint leaves on-accent out, so the lock holds.
+const noAccentOn = (t) => { const o = { ...t }; delete o['on-accent']; return o; };
+const fingerprint = (p) => crypto.createHash('sha256').update(JSON.stringify({ light: noAccentOn(p.light), dark: noAccentOn(p.dark), contrast: p.contrast })).digest('hex').slice(0, 16);
 
 test('golden hex for 5 seeds (determinism lock)', () => {
   for (const [seed, ground, hue, fp, x] of GOLDEN) {
@@ -197,7 +199,8 @@ test('hue option: wraps, keeps fractions, and overrides the seed hue', () => {
 test('palette shape: frozen, all TOKENS per mode, contrast layer holds only state colours and pieces', () => {
   const p = T.palette({ seed: 'shape' });
   assert.ok(Object.isFrozen(p) && Object.isFrozen(p.light) && Object.isFrozen(p.contrast.dark) && Object.isFrozen(p.audit.failures));
-  assert.deepEqual(Object.keys(p).sort(), ['audit', 'contrast', 'dark', 'hue', 'light', 'seed']);
+  assert.deepEqual(Object.keys(p).sort(), ['audit', 'contrast', 'dark', 'hue', 'light', 'notes', 'seed']);
+  assert.deepEqual([...p.notes], [], 'no world, no notes');
   for (const m of ['light', 'dark']) {
     assert.deepEqual(Object.keys(p[m]).sort(), [...T.TOKENS].sort(), m);
     const keys = Object.keys(p.contrast[m]).sort();
@@ -320,6 +323,7 @@ test('onColor() always reaches the target (4.5 default, or a custom one), tinted
 const DOC_RULES = [
   ['ink', 7, ['bg', 'surface', 'board', 'cell', 'cell-alt', 'sel', 'peer', 'same', 'region-1', 'region-2', 'region-3', 'region-4', 'region-5', 'region-6', 'region-7', 'region-8']],
   ['ink-muted', 4.5, ['bg', 'surface', 'board', 'cell', 'cell-alt', 'sel', 'peer', 'same']], ['edge', 3, ['bg', 'surface']], ['on-primary', 4.5, ['primary']],
+  ['on-accent', 4.5, ['accent']],
   ['accent-text', 4.5, ['bg', 'surface']], ['focus', 3, ['bg', 'surface', 'board', 'cell']],
   ['grid', 3, ['board', 'cell-alt']], ['grid-strong', 3, ['board', 'cell']], ['entry', 4.5, ['cell', 'cell-alt', 'sel', 'peer', 'same']],
   ['fill', 3, ['board', 'cell']], ['on-fill', 4.5, ['fill']], ['sel-ring', 3, ['sel', 'cell']],
@@ -338,7 +342,7 @@ test('audit() checks exactly the §2.7 contrast pairs, plus the deltaE floors', 
   assert.deepEqual(a.failures.filter((f) => f.pair.startsWith('pieces')).map((f) => [f.pair, f.ratio, f.need]),
     [['pieces', 0, 0.1], ['pieces protan', 0, 0.04], ['pieces deutan', 0, 0.04]]);
   assert.deepEqual(a.failures.filter((f) => f.pair.startsWith('region-')).map((f) => f.pair),
-    [1, 2, 3, 4, 5, 6, 7].map((n) => 'region-' + n + '/region-' + (n + 1)), 'adjacent regions only');
+    [1, 2, 3, 4, 5, 6, 7].flatMap((n) => [8, 7, 6, 5, 4, 3, 2].filter((m) => m > n).reverse().map((m) => 'region-' + n + '/region-' + m)), 'every pair of regions (C9)');
 });
 
 test('audit() flags one broken pair at a time with its ratio, and missing tokens as ratio 0', () => {
@@ -410,7 +414,7 @@ test('TOKENS equals the §2.7 per-mode colour token table in API.md', () => {
     if (range) { for (let n = +range[2]; n <= +range[3]; n++) names.push(range[1] + '-' + n); continue; }
     for (const m of cell.matchAll(/`([a-z][a-z0-9-]*)`/g)) names.push(m[1]);
   }
-  assert.equal(names.length, 49);
+  assert.equal(names.length, 50);
   assert.deepEqual([...T.TOKENS].sort(), names.sort());
 });
 
@@ -650,7 +654,7 @@ test('color() throws for names that exist only on Object.prototype (constructor,
   }
 });
 
-test('audit() checks region-N against region-N+1 whatever order the keys come in', () => {
+test('audit() checks every pair of regions by number, whatever order the keys come in (C9)', () => {
   const t = { 'region-1': '#aaaaaa', 'region-3': '#335577', 'region-2': '#aaaaaa' };
   const f = T.audit(t).failures.filter((x) => x.pair.startsWith('region-'));
   assert.deepEqual(f, [{ pair: 'region-1/region-2', ratio: 0, need: 0.03 }]);
@@ -658,6 +662,9 @@ test('audit() checks region-N against region-N+1 whatever order the keys come in
   for (let n = 12; n >= 1; n--) rev['region-' + n] = p.light['region-' + n];
   rev['region-7'] = rev['region-6'];
   assert.deepEqual(T.audit(rev).failures.filter((x) => x.pair.startsWith('region-')).map((x) => x.pair), ['region-6/region-7']);
+  // a graph colouring can put tints 1 and 3 side by side: non-neighbours in number are checked too
+  const far = { ...p.light, 'region-9': p.light['region-2'] };
+  assert.deepEqual(T.audit(far).failures.map((x) => x.pair), ['region-2/region-9']);
 });
 
 test('oklch() clamps any chroma to the gamut edge, however large', () => {
@@ -734,4 +741,87 @@ test('with no prefs, color() costs about what it costs with prefs (no throw-and-
   PZ.theme.init();
   const noPrefs = time();
   assert.ok(noPrefs < 3 * withPrefs, 'no prefs ' + noPrefs + ' ns vs prefs ' + withPrefs + ' ns');
+});
+
+// ---------------------------------------------------------------- C2: a world from CONFIG.theme, with hostile inputs
+const F3 = { // REMIX F3's example world
+  light: { bg: '#f3ede2', ink: '#1f1b16', board: '#fffaf1', accent: '#a8431c', line: '#d8ccb6' },
+  dark: { bg: '#17140f', ink: '#efe7da', board: '#231f19', accent: '#f2936a', line: '#3b342a' },
+};
+const pairsOk = (t) => DOC_RULES.every(([fg, need, bgs]) => bgs.every((b) => !t[b] || T.contrast(t[fg], t[b]) >= need));
+
+test('C2: a world of 5 colours per mode gives a full palette that passes every pair, in all four variants', () => {
+  const p = T.palette({ seed: 'w', world: F3 });
+  assert.ok(p.audit.ok, JSON.stringify(p.audit.failures.slice(0, 3)));
+  for (const m of ['light', 'dark']) {
+    assert.deepEqual(Object.keys(p[m]).sort(), [...T.TOKENS].sort(), m);
+    for (const k of ['bg', 'ink', 'board', 'accent']) assert.equal(p[m][k], F3[m][k], m + ' ' + k + ' kept as given');
+    assert.equal(p[m].cell, p[m].board, 'cells are the board surface');
+    assert.equal(p[m].primary, F3[m].accent);
+    assert.ok(pairsOk(p[m]) && pairsOk({ ...p[m], ...p.contrast[m] }), m);
+    assert.ok(T.contrast(p[m]['on-accent'], p[m].accent) >= 4.5 && T.contrast(p[m]['on-fill'], p[m].fill) >= 4.5, m);
+  }
+  // the example's 1.4:1 grid line is moved for 3:1 on the board, and the owner is told how to fix it
+  assert.deepEqual([...p.notes], [
+    `CONFIG.theme.light.line "#d8ccb6" was changed to "${p.light.grid}" so grid lines keep 3:1 on the board. Fix: use "${p.light.grid}", or a colour further from the board.`,
+    `CONFIG.theme.dark.line "#3b342a" was changed to "${p.dark.grid}" so grid lines keep 3:1 on the board. Fix: use "${p.dark.grid}", or a colour further from the board.`]);
+  assert.ok(T.contrast(p.light.grid, p.light.board) >= 3);
+  // the hue follows the accent when no hue is given
+  assert.equal(T.palette({ world: { light: { accent: 'oklch(0.6 0.2 33)' } } }).hue, 33);
+});
+
+test('C2 hostile worlds: pink and lemon fill, near-black board in light mode, pale board in dark mode', () => {
+  const at = (w) => T.palette({ seed: 'h', world: w });
+  const pink = at({ light: { ...F3.light, fill: '#ff69b4' }, dark: { ...F3.dark, fill: '#ff69b4' } });
+  const lemon = at({ light: { ...F3.light, fill: '#fff44f' }, dark: { ...F3.dark, fill: '#fff44f' } });
+  const black = at({ light: { ...F3.light, board: '#0a0a0a' } });
+  const pale = at({ dark: { ...F3.dark, board: '#f0ece4' } });
+  for (const [name, p] of Object.entries({ pink, lemon, black, pale })) {
+    assert.ok(p.audit.ok, name + ': ' + JSON.stringify(p.audit.failures.slice(0, 3)));
+    for (const m of ['light', 'dark']) assert.ok(pairsOk(p[m]) && pairsOk({ ...p[m], ...p.contrast[m] }), name + ' ' + m);
+  }
+  // the jury's failures: digits on a pink fill at 3.07:1, on a lemon fill at 1.15:1. Now on-fill is derived.
+  assert.ok(T.contrast(pink.light['on-fill'], pink.light.fill) >= 4.5 && T.contrast(lemon.light['on-fill'], lemon.light.fill) >= 4.5);
+  assert.ok(pink.notes.some((n) => /^CONFIG\.theme\.light\.fill "#ff69b4" was changed to "#[0-9a-f]{6}" so filled cells keep 3:1 on the board\. Fix: /.test(n)));
+  assert.ok(lemon.notes.some((n) => /^CONFIG\.theme\.light\.fill "#fff44f" was changed/.test(n)));
+  assert.ok(!pink.notes.some((n) => /dark\.fill/.test(n)), 'pink on the dark board already meets 3:1');
+  // a near-black board in light mode is lifted until 7:1 text fits; a pale board in dark mode is lowered
+  assert.ok(black.notes.some((n) => /^CONFIG\.theme\.light\.board "#0a0a0a" was changed to "#[0-9a-f]{6}" so text keeps 7:1 on it\. Fix: /.test(n)));
+  assert.ok(T.contrast(black.light.board, '#000000') >= 7 && T.contrast(black.light.ink, black.light.board) >= 7);
+  assert.ok(pale.notes.some((n) => /^CONFIG\.theme\.dark\.board "#f0ece4" was changed/.test(n)));
+  assert.ok(T.contrast(pale.dark.ink, pale.dark.board) >= 7);
+});
+
+test('C2: oklch() input, junk values and unknown names give notes, never a throw', () => {
+  const ok = T.palette({ world: { light: { bg: 'oklch(0.97 0.01 90)', ink: 'oklch(20% 0.02 90)', board: 'oklch(0.99 0.005 90)', accent: 'oklch(0.6 0.2 30deg)' } } });
+  assert.ok(ok.audit.ok);
+  assert.equal(ok.light.bg, T.oklch(0.97, 0.01, 90));
+  assert.equal(ok.light.ink, T.oklch(0.2, 0.02, 90));
+  const junk = T.palette({ world: { light: { bg: 'red', glow: '#fff', ink: 'oklch(1 2)', board: 7 }, extra: {} } });
+  assert.ok(junk.audit.ok);
+  assert.deepEqual([...junk.notes], [
+    'CONFIG.theme.light.bg is "red". Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".',
+    'CONFIG.theme.light.glow is not a colour this page uses. Fix: use bg, ink, board, accent, line, fill.',
+    'CONFIG.theme.light.ink is "oklch(1 2)". Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".',
+    'CONFIG.theme.light.board is 7. Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".',
+    'CONFIG.theme.extra is not a mode. Fix: put colours in light and dark.']);
+  assert.doesNotThrow(() => T.palette({ world: { light: 'pink', dark: null } }));
+  assert.deepEqual(J(T.palette({ seed: 's', world: {} }).light), J(T.palette({ seed: 's' }).light), 'an empty world is the generated palette');
+});
+
+test('C2: init({theme}) applies the world, radius and font; notes go to console and __qa.warnings, never the page', () => {
+  const b = fakeBrowser(), { PZ, calls } = load(b.globals);
+  const r = PZ.theme.init({ seed: 'i', theme: { ...F3, light: { ...F3.light, fill: '#fff44f' }, radius: 21, font: 'Fredoka' } });
+  assert.equal(r.palette.light.bg, F3.light.bg);
+  assert.ok(r.notes.length >= 3 && r.notes.every((n) => /^CONFIG\.theme\./.test(n)));
+  for (const n of r.notes) assert.ok(calls.warn.includes(n), 'console.warn: ' + n);
+  const css = b.styles[0].textContent;
+  assert.match(css, /@layer pz\{:root\{--pz-radius:21px;--pz-radius-sm:12px;--pz-font:"Fredoka",system-ui,sans-serif;\}\}$/);
+  assert.equal(PZ.theme.color('fill', 'light'), r.palette.light.fill);
+  // a font or radius that could break the CSS is refused with a note
+  const c = fakeBrowser(), q = load(c.globals);
+  q.PZ.theme.init({ theme: { radius: 99, font: 'x;}body{display:none' } });
+  assert.ok(!/display:none|--pz-radius:99/.test(c.styles[0].textContent));
+  assert.ok(q.calls.warn.some((w) => /^CONFIG\.theme\.radius is 99\. Fix: use a whole number from 0 to 30\.$/.test(w)));
+  assert.ok(q.calls.warn.some((w) => /^CONFIG\.theme\.font is "x;\}body\{display:none"\. Fix: /.test(w)));
 });

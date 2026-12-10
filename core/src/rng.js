@@ -4,10 +4,10 @@
  *   create(seed) -> {seed, next, int, range, chance, pick, shuffle, sample, weighted, fork, save}
  *   restore(saved), hash(str) -> uint32, seed(gameId, gen, ...parts) -> 'id:g2:a:b', link(base, route)
  *   daily.key/number/fromNumber/seed/msToNext; code.make/parse/format/toInt/fromInt
- *   route.parse/format/get/set/clear/subscribe/RESERVED; offThread(fn, input, opts) -> Promise & {cancel}
+ *   route.parse/format/get/set/clear/subscribe/RESERVED/MAX (payload <= 120 chars, else null); offThread(fn, input, opts) -> Promise & {cancel}
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-runtime.md §5-6
  */
+/* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-runtime.md §5-6 */
 (function (PZ) {
   'use strict';
   if (PZ.rng) { console.warn('PZ.rng loaded twice; keeping the first copy'); return; }
@@ -144,12 +144,14 @@
     },
   });
 
-  // Routes: only a plain #name survives the viewer: letters, digits, single hyphens, <= 64 chars, and a
-  // name claude.ai does not reserve. The first segment is the name: '#p-K7M2QX' -> {name: 'p', arg: 'K7M2QX'}.
-  const RESERVED = Object.freeze(['settings', 'sidebar', 'customize', 'upgrade', 'downloads', 'comment']);
+  // Routes: only a plain #name survives the viewer: letters, digits, single hyphens, and a name claude.ai does not
+  // reserve. The viewer drops a hash over 128 characters (probe-runtime §5; emulator-qa §5); a payload over MAX = 120
+  // is refused with null, so the caller falls back to a text code (SYNTHESIS C4). The first segment is the name:
+  // '#p-K7M2QX' -> {name: 'p', arg: 'K7M2QX'}.
+  const RESERVED = Object.freeze(['settings', 'sidebar', 'customize', 'upgrade', 'downloads', 'comment']), MAX = 120;
   function parse(hash) {
     const raw = String(hash ?? '').replace(/^#/, ''), [name, ...arg] = raw.split('-');
-    const ok = raw.length <= 64 && /^[a-z0-9]+(-[a-z0-9]+)*$/i.test(raw) && !RESERVED.includes(name.toLowerCase());
+    const ok = raw.length <= MAX && /^[a-z0-9]+(-[a-z0-9]+)*$/i.test(raw) && !RESERVED.includes(name.toLowerCase());
     return ok ? { name, arg: arg.join('-'), raw } : null;
   }
   function format(name, arg) {
@@ -166,7 +168,7 @@
   }
   function go(h) { try { listen(); echoes.push(h); location.hash = h; return true; } catch (e) { echoes.pop(); return false; } }
   const route = Object.freeze({
-    RESERVED, parse, format,
+    RESERVED, MAX, parse, format,
     get: () => loc() ? parse(location.hash) : null,
     set(name, arg) { const h = format(name, arg); return !!h && loc() && (location.hash === h || go(h)); }, // adds a history entry
     clear() { if (loc() && location.hash) go(''); },
@@ -258,5 +260,5 @@
   }
 
   const restore = (saved) => build(saved.seed, ...saved.state), hash = (str) => xmur3(String(str))();
-  PZ.rng = Object.freeze({ version: '0.1.0', create, restore, hash, seed, daily, code, route, link, offThread });
+  PZ.rng = Object.freeze({ version: '0.2.0-pre', create, restore, hash, seed, daily, code, route, link, offThread });
 })(globalThis.PZ = globalThis.PZ || {});

@@ -149,10 +149,10 @@ test('header has the module name, an API section and the exact ENGINE line; IIFE
 
 test('loads in a bare vm context (only console), exposes a frozen API, and a second copy keeps the first', () => {
   const { ctx, F, calls } = load();
-  assert.equal(F.version, '0.2.0');
+  assert.equal(F.version, '0.3.0-pre');
   assert.ok(Object.isFrozen(F) && Object.isFrozen(F.sound) && Object.isFrozen(F.MOTION) && Object.isFrozen(F.EASE));
   const names = ['init', 'play', 'sound', 'haptic', 'MOTION', 'EASE', 'reduced', 'motion', 'pop', 'shake', 'pulse', 'flip',
-    'rippleDelays', 'ripple', 'burst', 'celebrate', 'win', 'timer', 'formatTime'];
+    'rippleDelays', 'ripple', 'burst', 'celebrate', 'win', 'idle', 'loop', 'timer', 'formatTime'];
   for (const n of names) assert.ok(n in F, 'exports ' + n);
   vm.runInContext(SRC, ctx);
   assert.equal(ctx.PZ.feel, F, 'first copy kept');
@@ -162,7 +162,7 @@ test('loads in a bare vm context (only console), exposes a frozen API, and a sec
 
 test('MOTION and EASE match API.md §3.6', () => {
   const { F } = load();
-  assert.deepEqual(J(F.MOTION), { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winPanel: 700 });
+  assert.deepEqual(J(F.MOTION), { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winHold: 300, winPanel: 700 });
   assert.deepEqual(J(F.EASE), { out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   const line = API.split('\n').find((l) => l.startsWith('PZ.feel.MOTION ='));
   for (const [k, v] of Object.entries(F.MOTION)) assert.ok(line.includes(k + ': ' + v), 'API.md lists ' + k);
@@ -662,12 +662,16 @@ test('celebrate and win in node (no document): never throw; win plays solve with
   assert.deepEqual(J(vib), [[15, 60, 15, 60, 30]], 'one win haptic, at the settle');
   assert.throws(() => b.F.win({ cellEl: () => null }), isErr('TypeError', /rows and cols/), 'cellEl without rows/cols throws now');
   assert.throws(() => b.F.win({ cellEl: 'x', rows: 2, cols: 2 }), /cellEl must be a function/);
+  t0 = Date.now(); await b.F.win({ cardMs: 5000 }); const capped = Date.now() - t0;
+  assert.ok(capped >= 880 && capped < 1100, 'the result card is never later than 900 ms (' + capped + ')');
+  t0 = Date.now(); await b.F.win({ cardMs: 50 }); const floor = Date.now() - t0;
+  assert.ok(floor >= 140 && floor < 400, 'and never before the 150 ms settle (' + floor + ')');
   const r = browserish();
   r.F.init({ prefs: makePrefs({ motion: 'reduce' }) });
   t0 = Date.now();
   await r.F.win({ cellEl: () => null, rows: 3, cols: 3, from: { r: 0, c: 0 } });
   const red = Date.now() - t0;
-  assert.ok(red >= 140 && red < 260, 'reduced motion resolves at ~150 ms (' + red + ')');
+  assert.ok(red >= 290 && red < 420, 'reduced motion holds the solved board ~300 ms, not 0 (' + red + ')');
 });
 
 test('sandbox: storage that throws SecurityError is never touched; nothing at load reads window, document or navigator', async () => {

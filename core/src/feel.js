@@ -6,18 +6,25 @@
  *   haptic(pattern = 10) -> bool; MOTION; EASE; reduced() -> bool; motion(kind) -> {ms, easing, kind}
  *   pop(el), shake(el, {px, ms}), pulse(el, {ms}) -> Animation|null; flip(els) -> {play(ms) -> Promise}
  *   rippleDelays(rows, cols, from, {metric, stepMs, maxTotalMs}) -> ms[][]; ripple(getEl, {rows, cols, from})
- *   burst(count, seed) -> particles; celebrate({at, colors, count, ms, seed}); win({cellEl, rows, cols, from, colors})
+ *   burst(count, seed) -> particles; celebrate({at, colors, count, ms, seed})
+ *   win({cellEl, rows, cols, from, colors, cardMs = 700}) -> Promise<skipped>: the card opens at cardMs (at most 900);
+ *     any tap or key skips to the end at once and is swallowed (it never lands on Undo or the board); reduced motion
+ *     holds the solved board still for MOTION.winHold (300 ms) instead of animating
+ *   idle({after = 3000, onChange}) -> {idle, poke, off}: html[data-pz-idle] after `after` ms without input or while
+ *     hidden; CSS animations on .pz-ambient / [data-pz-ambient] pause. loop(step(dt)) -> {stop}: rAF only while awake
+ *     (check 46: zero rAF while idle). No motion animates filter.
  *   timer({now, idleMs}) -> {start pause resume input complete elapsed running toJSON restore dispose}; formatTime(ms, {long})
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Sources: research/design/game-feel-and-ux.{md,sfx.js,ux.js}, visual-art-direction.kit.js; platform/probe-runtime.md
  */
+/* Sources: research/design/game-feel-and-ux.{md,sfx.js,ux.js}, visual-art-direction.kit.js; platform/probe-runtime.md;
+ * research/design-system/jury/craft-engineering.md (skip, reduced-motion hold, no filter, idle rAF) */
 (function (PZ) {
   'use strict';
   if (PZ.feel) { console.warn('PZ.feel loaded twice; keeping the first copy'); return; }
   const err = (fn, what, got, T = TypeError) => new T('PZ.feel.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'toString' is not a sound or a motion kind
-  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winPanel: 700 });
+  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winHold: 300, winPanel: 700 });
   const EASE = Object.freeze({ out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   let prefs = null;
   const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -172,22 +179,26 @@
   const settle = (list) => Promise.all(list.filter(Boolean).map((x) => x.finished.catch(() => {}))).then(() => {});
   const POP = [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }];
   const pop = (el) => (reduced() ? null : anim(el, POP, { duration: MOTION.place, easing: EASE.back }));
-  const PULSE = [{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.05)', filter: 'brightness(1.2)' },
-    { transform: 'scale(1)', filter: 'brightness(1)' }];
+  const PULSE = [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }]; // never filter: it repaints
   const pulse = (el, { ms = MOTION.line } = {}) => (reduced() ? null : anim(el, PULSE, { duration: ms, easing: EASE.out }));
   const flashes = new WeakMap(); // el -> its flash timer, so a second wrong move on a cell gets its full flash
   function shake(el, { px = 6, ms = MOTION.error } = {}) {
     if (!reduced()) return anim(el, [0, -1, 1, -.7, .7, -.4, .4, -.15, 0].map((k) => ({ transform: 'translateX(' + k * px + 'px)' })), { duration: ms, easing: 'linear' });
-    const d = doc();
-    if (d && d.head && !d.querySelector('style[data-pz-css="feel"]')) { // the flash style, once; game CSS (unlayered) wins
-      const s = d.createElement('style'); s.setAttribute('data-pz-css', 'feel');
-      s.textContent = '@layer pz{.is-flash{box-shadow:inset 0 0 0 3px var(--pz-bad,CanvasText)}}'; d.head.appendChild(s);
-    }
+    style();
     if (el && el.classList) {
       el.classList.add('is-flash'); clearTimeout(flashes.get(el));
       flashes.set(el, setTimeout(() => el.classList.remove('is-flash'), ms));
     }
     return null;
+  }
+  function style() { // feel's CSS, once: the reduced-motion flash and the idle pause; game CSS (unlayered) wins
+    const d = doc();
+    if (d && d.head && !d.querySelector('style[data-pz-css="feel"]')) {
+      const s = d.createElement('style'); s.setAttribute('data-pz-css', 'feel');
+      s.textContent = '@layer pz{.is-flash{box-shadow:inset 0 0 0 3px var(--pz-bad,CanvasText)}' +
+        '[data-pz-idle] .pz-ambient,[data-pz-idle] [data-pz-ambient]{animation-play-state:paused!important}}';
+      d.head.appendChild(s);
+    }
   }
   function flip(elements) { // measure now; the game moves the DOM; play() animates each element from its old place
     const first = new Map();
@@ -220,9 +231,9 @@
     const step = max > 0 ? Math.min(stepMs, maxTotalMs / max) : 0; // the step shrinks so big boards still finish in time
     return d.map((row) => row.map((v) => Math.round(v * step)));
   }
-  function ripple(getEl, { rows, cols, from, keyframes = POP } = {}) {
+  function ripple(getEl, { rows, cols, from, keyframes = POP } = {}, list = []) { // list: win() keeps the animations to skip them
     if (typeof getEl !== 'function') throw err('ripple', 'getEl must be a function(r, c)', getEl);
-    const d = rippleDelays(rows, cols, from), list = [];
+    const d = rippleDelays(rows, cols, from);
     if (reduced()) return Promise.resolve();
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       let el = null;
@@ -239,6 +250,7 @@
     return out;
   }
   const OKABE = ['#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#d55e00', '#cc79a7'];
+  let stopConfetti = () => {};
   function celebrate({ at = null, colors = null, count = 80, ms = 1200, seed = 1 } = {}) {
     const d = doc(), cv = d && d.body && !reduced() && d.createElement('canvas'), g = cv && cv.getContext && cv.getContext('2d');
     if (!g || typeof requestAnimationFrame !== 'function') return Promise.resolve(false);
@@ -254,6 +266,7 @@
     return new Promise((ok) => {
       let over = false;
       const t0 = performance.now(), end = () => { if (!over) { over = true; cv.remove(); ok(true); } };
+      stopConfetti = end;
       const frame = (now) => {
         const t = Math.max(0, now - t0) / 1000;
         if (over || t * 1000 >= ms) return end();
@@ -269,19 +282,79 @@
       requestAnimationFrame(frame); setTimeout(end, ms + 100); // rAF stops in hidden frames; the timeout still cleans up
     });
   }
-  function win({ cellEl, rows, cols, from, colors } = {}) { // never after Solve or Reveal: use shell.win({revealed: true})
-    const red = reduced(), f = cellEl ? from || mid(rows, cols) : null;
+  // The win sequence: settle, sound, haptic, ripple from the last move, confetti; then the card (shell.win). Any tap or
+  // key skips: the ripple finishes, the confetti goes, the promise resolves at once with true. The skipping press is
+  // swallowed, its click too, so it never lands on Undo or the board. Reduced motion holds the board still instead.
+  function win({ cellEl, rows, cols, from, colors, cardMs = MOTION.winPanel } = {}) { // never after Solve or Reveal
+    const red = reduced(), f = cellEl ? from || mid(rows, cols) : null, list = [], W = typeof G.removeEventListener === 'function' ? G : null;
     if (cellEl && typeof cellEl !== 'function') throw err('win', 'cellEl must be a function(r, c)', cellEl);
     if (cellEl) rippleDelays(rows, cols, f); // bad arguments throw now, not later in a timer
+    const card = red ? MOTION.winHold : Math.min(900, Math.max(MOTION.winSettle, +cardMs || MOTION.winPanel));
     play('solve', { delay: MOTION.winSettle }); // scheduled now, sounds after the settle
-    setTimeout(() => { // settle, then haptic, ripple from the last move and confetti from its cell
+    let done, over = false, swallowUntil = 0;
+    const t1 = setTimeout(() => { // settle, then haptic, ripple from the last move and confetti from its cell
       haptic([15, 60, 15, 60, 30]);
       if (red) return;
       let at = null;
-      if (f) { ripple(cellEl, { rows, cols, from: f }); try { at = cellEl(f.r, f.c); } catch (e) { /* no such cell */ } }
+      if (f) { ripple(cellEl, { rows, cols, from: f }, list); try { at = cellEl(f.r, f.c); } catch (e) { /* no such cell */ } }
       celebrate({ at, colors });
     }, MOTION.winSettle);
-    return new Promise((ok) => setTimeout(ok, red ? MOTION.winSettle : MOTION.winPanel)); // then shell.win opens
+    const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
+    const click = (e) => { if (Date.now() < swallowUntil) eat(e); W.removeEventListener('click', click, true); }; // the skip's own click
+    const skip = (e) => { eat(e); swallowUntil = Date.now() + 800; finish(true); };
+    const finish = (skipped) => {
+      if (over) return;
+      over = true; clearTimeout(t1); clearTimeout(t2);
+      if (W) {
+        W.removeEventListener('pointerdown', skip, true); W.removeEventListener('keydown', skip, true);
+        setTimeout(() => W.removeEventListener('click', click, true), skipped ? 800 : 0);
+      }
+      if (skipped) { list.forEach((a) => { try { a && a.finish(); } catch (x) { /* gone */ } }); stopConfetti(); }
+      done(skipped);
+    };
+    const t2 = setTimeout(() => finish(false), card);
+    if (W) { W.addEventListener('pointerdown', skip, true); W.addEventListener('keydown', skip, true); W.addEventListener('click', click, true); }
+    return new Promise((ok) => { done = ok; });
+  }
+
+  // ---- idle: one watcher for the page. Input or becoming visible wakes it; loop() only asks for frames while awake.
+  const idleFns = new Set();
+  let idleOn = false, idleT = 0, idleMs = 3000, idleUp = false;
+  function setIdle(v) {
+    if (v === idleOn) return;
+    idleOn = v;
+    const r = doc() && doc().documentElement;
+    if (r) { if (v) r.setAttribute('data-pz-idle', ''); else r.removeAttribute('data-pz-idle'); }
+    idleFns.forEach((fn) => { try { fn(v); } catch (e) { console.error(e); } });
+  }
+  function poke() {
+    clearTimeout(idleT);
+    const d = doc();
+    if (d && d.hidden) return setIdle(true);
+    setIdle(false); idleT = setTimeout(() => setIdle(true), idleMs);
+    if (idleT && idleT.unref) idleT.unref(); // node: never keeps a test process alive
+  }
+  function idle({ after, onChange } = {}) {
+    const d = doc();
+    if (after != null) { if (!(after >= 0)) throw err('idle', 'after must be ms >= 0', after, RangeError); idleMs = after; }
+    if (typeof onChange === 'function') idleFns.add(onChange);
+    if (d && !idleUp) {
+      idleUp = true; style();
+      for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel']) d.addEventListener(t, poke, { capture: true, passive: true });
+      d.addEventListener('visibilitychange', poke);
+    }
+    poke();
+    return Object.freeze({ get idle() { return idleOn; }, poke, off() { idleFns.delete(onChange); } });
+  }
+  function loop(step) {
+    if (typeof step !== 'function') throw err('loop', 'step must be a function(dt)', step);
+    if (typeof requestAnimationFrame !== 'function') return Object.freeze({ stop() {} });
+    let id = 0, last = 0, on = true;
+    const tick = (t) => { id = 0; if (!on || idleOn) return; const dt = last ? t - last : 0; last = t; if (step(dt) === false) return h.stop(); id = requestAnimationFrame(tick); };
+    const wake = (v) => { if (!v && on && !id) { last = 0; id = requestAnimationFrame(tick); } };
+    const w = idle({ onChange: wake }), h = Object.freeze({ stop() { on = false; w.off(); if (id) cancelAnimationFrame(id); id = 0; } });
+    wake(idleOn);
+    return h;
   }
 
   // ---- play timer: counts only while visible and within idleMs of the last input; frozen by complete()
@@ -322,6 +395,6 @@
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
 
-  PZ.feel = Object.freeze({ version: '0.2.0', init, play, sound: Object.freeze({ unlock, state, define, names: () => Object.keys(recipes) }),
-    haptic, MOTION, EASE, reduced, motion, pop, shake, pulse, flip, rippleDelays, ripple, burst, celebrate, win, timer, formatTime });
+  PZ.feel = Object.freeze({ version: '0.3.0-pre', init, play, sound: Object.freeze({ unlock, state, define, names: () => Object.keys(recipes) }),
+    haptic, MOTION, EASE, reduced, motion, pop, shake, pulse, flip, rippleDelays, ripple, burst, celebrate, win, idle, loop, timer, formatTime });
 })(globalThis.PZ = globalThis.PZ || {});

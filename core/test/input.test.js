@@ -48,7 +48,7 @@ test('static checks (API.md §4): header, ENGINE line, IIFE shape, forbidden API
 
 test('loads node-safe in a bare vm: no window/document/navigator, no Math.random; frozen API; second copy ignored', () => {
   const { PZ, calls, ctx } = load();
-  assert.equal(PZ.input.version, '0.1.0');
+  assert.equal(PZ.input.version, '0.2.0-pre');
   assert.ok(Object.isFrozen(PZ.input) && Object.isFrozen(PZ.input.TEXT) && Object.isFrozen(PZ.input.DEFAULT_KEYS) && Object.isFrozen(PZ.input.TEXT.help));
   for (const n of ['grid', 'pointer', 'announce', 'mirror', 'keyIntent', 'moveCursor', 'coordText', 'cellLabel', 'lineSummary', 'cellsOnLine', 'extendPath', 'helpText']) {
     assert.equal(typeof PZ.input[n], 'function', n);

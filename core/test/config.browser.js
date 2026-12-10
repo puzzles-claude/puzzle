@@ -87,7 +87,7 @@ async function main() {
       const items = await page.$$eval('[data-pz-fail] ul li', (l) => l.map((x) => x.textContent));
       ok(JSON.stringify(items) === JSON.stringify(BAD_ERRORS), 'list shows each readable message', items);
       const det = await page.$eval('[data-pz-fail] details', (d) => ({ open: d.open, summary: d.querySelector('summary').textContent, pre: d.querySelector('pre').textContent }));
-      ok(!det.open && det.summary === 'Technical details' && det.pre.includes('PZ.config 0.1.0'), 'closed <details> with technical details', det);
+      ok(!det.open && det.summary === 'Technical details' && det.pre.includes('PZ.config 0.2.0-pre'), 'closed <details> with technical details', det);
       const sh = await page.$eval('[data-pz-fail] summary', (x) => x.getBoundingClientRect().height);
       ok(sh >= 44, 'summary target is at least 44 px tall', sh);
       const btns = await page.$$eval('[data-pz-fail] button', (b) => b.map((x) => ({ t: x.textContent, h: x.getBoundingClientRect().height, w: x.getBoundingClientRect().width, type: x.type })));

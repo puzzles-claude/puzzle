@@ -784,6 +784,84 @@ const NBSP = ' ';
       assert.deepEqual(r, ['', 'Undone', '', 'RangeError']);
       await page.done();
     });
+
+    // ---- v0.2: forced colours win over hostile game CSS; .is-down comes from events, not :active
+    const HOSTILE = '.pz-cell.is-filled{background:#fff!important;color:#fff!important;border-color:#fff!important}' +
+      '.pz-cell{visibility:hidden!important;background:#fff!important}.pz-grid{opacity:0!important;background:#fff!important}.pz-cell>span{color:transparent!important}';
+    const look = (page) => page.evaluate((css) => {
+      const st = document.createElement('style'); st.textContent = css; document.head.append(st); // unlayered, like game CSS
+      window.__fx.state[0][0] = 1; window.__fx.grid.refresh();
+      const cs = (el) => getComputedStyle(el), g = window.__fx.grid, f = cs(g.cellEl(0, 0)), e = cs(g.cellEl(0, 1));
+      return { filled: f.backgroundColor, empty: e.backgroundColor, ink: f.color, vis: e.visibility, opacity: cs(g.el).opacity, gap: cs(g.el).backgroundColor };
+    }, HOSTILE);
+    await check('forced colours: core rules win over hostile game CSS (filled cells stay filled, the board stays visible)', async () => {
+      const page = await open();
+      const plain = await look(page); // control: without forced colours the hostile CSS does hide the board
+      assert.equal(plain.opacity, '0');
+      assert.equal(plain.filled, plain.empty, 'control: the hostile CSS makes filled look empty');
+      await page.done();
+      for (const scheme of ['light', 'dark']) {
+        const fc = await open({ scheme, ctx: { forcedColors: 'active' } });
+        assert.equal(await fc.evaluate(() => matchMedia('(forced-colors: active)').matches), true);
+        const s = await look(fc);
+        assert.notEqual(s.filled, s.empty, scheme + ': a filled cell differs from an empty one');
+        assert.equal(s.opacity, '1', scheme);
+        assert.equal(s.vis, 'visible', scheme);
+        assert.equal(s.ink, s.empty, scheme + ': marks on a filled cell use the empty cell colour (Canvas)');
+        assert.equal(s.gap, s.filled, scheme + ': grid lines are CanvasText');
+        await fc.done();
+      }
+    });
+
+    await check('.is-down: set by mouse, touch and Space/Enter presses, cleared on release, cancel, leave and drag; kept through a refresh', async () => {
+      const page = await open({ build: { drag: 'paint' } });
+      const down = () => page.evaluate(() => [...document.querySelectorAll('.is-down')].map((e) => e.dataset.r + ',' + e.dataset.c));
+      const p = await at(page, 1, 1);
+      await page.mouse.move(p.x, p.y); await page.mouse.down();
+      assert.deepEqual(await down(), ['1,1'], 'mouse down');
+      await page.evaluate(() => window.__fx.grid.refresh());
+      assert.deepEqual(await down(), ['1,1'], 'a refresh keeps it');
+      await page.mouse.up();
+      assert.deepEqual(await down(), [], 'mouse up');
+      // touch: down while held, cleared at the end; a drag clears it at drag start
+      const a = await at(page, 2, 2), b = await at(page, 2, 4);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+      await sleep(30);
+      assert.deepEqual(await down(), ['2,2'], 'touch down');
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [b] });
+      await sleep(30);
+      assert.deepEqual(await down(), [], 'a drag clears it');
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+      await sleep(30);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await cdp.detach(); await sleep(30);
+      assert.deepEqual(await down(), [], 'touch cancel');
+      // keyboard: Space and Enter press the focused cell until keyup
+      await page.evaluate(() => window.__fx.grid.focus());
+      await page.keyboard.down(' ');
+      assert.equal((await down()).length, 1, 'Space down');
+      await page.keyboard.up(' ');
+      assert.deepEqual(await down(), [], 'Space up');
+      await page.keyboard.down('Enter');
+      assert.equal((await down()).length, 1, 'Enter down');
+      await page.keyboard.up('Enter');
+      assert.deepEqual(await down(), [], 'Enter up');
+      // press() on any root: buttons, pointerleave clears, and destroy removes the listeners
+      const r = await page.evaluate(async () => {
+        const b = document.getElementById('outside'), h = PZ.input.press(document.body), out = [];
+        const ev = (t, o = {}) => b.dispatchEvent(new PointerEvent(t, { bubbles: t !== 'pointerleave', isPrimary: true, pointerType: 'touch', ...o }));
+        ev('pointerdown'); out.push(b.classList.contains('is-down'));
+        ev('pointerleave'); out.push(b.classList.contains('is-down'));
+        ev('pointerdown'); ev('pointercancel'); out.push(b.classList.contains('is-down'));
+        ev('pointerdown', { pointerType: 'mouse', button: 2 }); out.push(b.classList.contains('is-down'));
+        h.destroy(); ev('pointerdown'); out.push(b.classList.contains('is-down'));
+        return out;
+      });
+      assert.deepEqual(r, [true, false, false, false, false]);
+      await page.done();
+    });
   } finally {
     await browser.close();
     server.close();

@@ -80,7 +80,7 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
     await check('before any gesture: play() is false, state is locked; nothing is scheduled', async () => {
       const page = await open();
       const r = await page.evaluate(() => ({ state: PZ.feel.sound.state(), play: PZ.feel.play('tap'), solve: PZ.feel.play('solve'), version: PZ.feel.version }));
-      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.2.0' });
+      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.3.0-pre' });
       await page.done();
     });
 
@@ -182,7 +182,7 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await page.done();
     });
 
-    await check('reduced motion (emulated): shake returns null and flashes; no animations; celebrate skipped; win <= 200 ms', async () => {
+    await check('reduced motion (emulated): shake returns null and flashes; no animations; celebrate skipped; win holds ~300 ms, not 0', async () => {
       const page = await open({ motion: 'reduce' });
       assert.equal(await page.evaluate(() => PZ.feel.reduced()), true);
       await page.click('#error');
@@ -201,7 +201,7 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       assert.equal(await page.evaluate(() => PZ.feel.celebrate()), false, 'celebrate skipped');
       await page.click('#win');
       const ms = await until(page, () => __fx.winMs, 1000);
-      assert.ok(ms <= 200, 'win resolves in ' + ms + ' ms');
+      assert.ok(ms >= 280 && ms <= 420, 'win holds the solved board, then resolves in ' + Math.round(ms) + ' ms (card <= 350 ms target + timer slack)');
       assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length + document.getAnimations().length), 0, 'no ripple, no confetti');
       // prefs override the OS: motion 'full' animates even with the OS set to reduce
       assert.equal(await page.evaluate(() => { __fx.prefs.set('motion', 'full'); return !!PZ.feel.pop(__fx.cellEl(0, 0)); }), true);
@@ -212,6 +212,10 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       const page = await open();
       await page.focus('#place');
       await page.click('#win');
+      const full = await until(page, () => __fx.winMs, 1500);
+      assert.ok(full >= 650 && full <= 800, 'untouched, win resolves in ' + Math.round(full) + ' ms');
+      await until(page, () => document.querySelectorAll('canvas').length === 0 && document.getAnimations().length === 0, 2000);
+      await page.click('#win');
       await sleep(250);
       const mid = await page.evaluate(() => {
         const cv = document.querySelector('canvas'), b = document.getElementById('move').getBoundingClientRect();
@@ -221,12 +225,23 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
           hit: hit && hit.id, cells, state: PZ.feel.sound.state() };
       });
       assert.deepEqual(mid, { canvas: true, hidden: 'true', pe: 'none', pos: 'fixed', hit: 'move', cells: 25, state: 'running' });
-      await page.click('#move'); // a real click while the confetti is up reaches the button underneath
-      assert.equal(await page.evaluate(() => __fx.clicks.move), 1);
+      // v0.2: a tap skips the sequence at once and is swallowed: it never lands on the control underneath (Undo, a cell)
+      await page.click('#move');
       const ms = await until(page, () => __fx.winMs, 1500);
-      assert.ok(ms >= 650 && ms <= 800, 'win resolves in ' + Math.round(ms) + ' ms');
-      assert.equal(await page.evaluate(() => document.activeElement.id), 'move', 'focus only moves with the player');
-      await until(page, () => document.querySelectorAll('canvas').length === 0, 1500);
+      assert.ok(ms >= 240 && ms <= 400, 'the tap at ~250 ms skips to the card: ' + Math.round(ms) + ' ms');
+      assert.equal(await page.evaluate(() => __fx.clicks.move), undefined, 'the skipping tap never reaches the button underneath');
+      assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length), 0, 'confetti gone at once');
+      assert.equal(await page.evaluate(() => document.querySelectorAll('.cell').length && [...document.querySelectorAll('.cell')].filter((c) => c.getAnimations().length).length), 0, 'ripple finished');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'win', 'the skipping tap does not move focus to the button underneath');
+      await page.click('#move'); // after the skip, taps work again
+      assert.equal(await page.evaluate(() => __fx.clicks.move), 1);
+      // a key skips too, and is swallowed (Enter does not activate the focused button)
+      await page.click('#win'); await sleep(200);
+      const before = await page.evaluate(() => __fx.clicks.place || 0);
+      await page.keyboard.press('Enter');
+      const ms2 = await until(page, () => __fx.winMs, 1500);
+      assert.ok(ms2 < 450, 'Enter skips: ' + Math.round(ms2) + ' ms');
+      assert.equal(await page.evaluate(() => __fx.clicks.place || 0), before, 'the skipping key is swallowed');
       assert.equal(await page.evaluate(() => document.getElementById('status').textContent), 'Solved');
       // celebrate() on its own: resolves true and cleans up; an {x, y} origin and custom colours work
       assert.equal(await page.evaluate(() => PZ.feel.celebrate({ at: { x: 10, y: 10 }, colors: ['#ff0000'], count: 20, ms: 200 })), true);
@@ -340,6 +355,48 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await until(p2, () => PZ.feel.sound.state() === 'running', 500);
       await page.done(); await p2.done();
+    });
+
+    await check('idle (check 46): after N ms without input, zero rAF calls; ambient CSS animations pause; input and visibility wake it', async () => {
+      const page = await open();
+      const r = await page.evaluate(async () => {
+        const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+        let raf = 0, steps = 0;
+        const real = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (fn) => { raf++; return real(fn); };
+        const amb = document.createElement('div'); amb.className = 'pz-ambient';
+        document.body.append(amb);
+        const st = document.createElement('style'); st.textContent = '@keyframes spin{to{transform:rotate(1turn)}}.pz-ambient{animation:spin 1s linear infinite}'; document.head.append(st);
+        const changes = [];
+        const w = PZ.feel.idle({ after: 300, onChange: (v) => changes.push(v) });
+        const l = PZ.feel.loop(() => { steps++; });
+        await wait(150);
+        const awake = { idle: w.idle, steps, attr: document.documentElement.hasAttribute('data-pz-idle'), play: getComputedStyle(amb).animationPlayState };
+        await wait(400);
+        raf = 0; const s0 = steps;
+        await wait(1000);
+        const asleep = { idle: w.idle, raf, steps: steps - s0, attr: document.documentElement.hasAttribute('data-pz-idle'), play: getComputedStyle(amb).animationPlayState };
+        document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        await wait(100);
+        const woke = { idle: w.idle, steps: steps - s0, attr: document.documentElement.hasAttribute('data-pz-idle') };
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        const hidden = w.idle;
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        document.dispatchEvent(new Event('visibilitychange'));
+        const shown = w.idle;
+        l.stop(); w.off();
+        raf = 0; await wait(200);
+        return { awake, asleep, woke, hidden, shown, after: raf, changes };
+      });
+      assert.deepEqual([r.awake.idle, r.awake.attr, r.awake.play], [false, false, 'running']);
+      assert.ok(r.awake.steps > 3, 'loop runs while awake: ' + r.awake.steps);
+      assert.deepEqual(r.asleep, { idle: true, raf: 0, steps: 0, attr: true, play: 'paused' }, 'idle: zero rAF, ambient paused');
+      assert.equal(r.woke.idle, false); assert.ok(r.woke.steps > 0, 'input wakes the loop'); assert.equal(r.woke.attr, false);
+      assert.equal(r.hidden, true, 'hidden page is idle at once'); assert.equal(r.shown, false);
+      assert.equal(r.after, 0, 'a stopped loop asks for no frames');
+      assert.deepEqual(r.changes.slice(0, 3), [true, false, true]);
+      await page.done();
     });
 
     await check('review: FLIP animates a tile that also runs an infinite CSS animation (finish() throws on those)', async () => {

@@ -9,12 +9,16 @@
  *       ask(t, {title, ok, cancel, danger}) -> Promise<bool>, dialog({title, body, actions, dismissible}) -> Promise<value|null>,
  *       help(), settings(), win({title, stats, share, link, code, next, revealed}) -> Promise<'next'|'close'>,
  *       copy(text, {button}) -> Promise<'clipboard'|'manual'>, destroy()
- *   pure: shareText({title, number, time, moves, hints, grid, link, template, glyphs}) -> {text, alt}
- *         shareGrid(rows, {glyphs = 'color'|'contrast'|string[]}) -> string   index 0 white, 1 green/orange, 2 yellow/blue, 3 black
+ *   pure: shareText({title, number, time, moves, hints, curve, grid, solution, link, template, glyphs}) -> {text, alt}
+ *           the shape of the solve, not its cells; no URL unless the template names {link}
+ *         shareCurve(values, {width = 8}) -> '▁▃▅█' progress samples in time order
+ *         shareGrid(rows, {glyphs = 'contrast'|'color'|string[], solution}) -> string   index 0 white, 1 orange/green, 2 blue/yellow, 3 black
+ *         shareLeaks(grid, solution) -> bool   true when the grid, cell by cell, tells the solution's values apart
  *   ICONS (names), TEXT
- * Needs PZ.input (announcer, helpText). Uses PZ.theme tokens, PZ.feel.haptic, PZ.config.qa when loaded.
+ * Needs PZ.input (announcer, helpText, press). Uses PZ.theme tokens, PZ.feel.haptic, PZ.config.qa when loaded.
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Sources: research/design/game-feel-and-ux.md §12, §15 + .ux.js (shareText, GLYPH); research/engineering/
+ */
+/* Sources: research/design/game-feel-and-ux.md §12, §15 + .ux.js (shareText, GLYPH); research/engineering/
  *   html5-puzzle-engineering.dom.js (ask), .md §2.5 (stage CSS); research/platform/probe-runtime.md (clipboard, dialogs)
  */
 (function (PZ) {
@@ -32,7 +36,8 @@
   const ROWS_TEXT = { sound: ['Sound'], volume: ['Volume'], motion: ['Motion', 'Auto (follow device)', 'Reduce', 'Full'],
     colors: ['Colours', 'Standard', 'High contrast (colour-blind safe)'], timer: ['Show timer'], haptics: ['Haptics'],
     checking: ['Error checking', 'Off', 'Rule conflicts', 'Wrong answers'], coords: ['Coordinates', 'Before value', 'After value', 'Off'],
-    edge: ['At the board edge', 'Say "edge"', 'Play a sound', 'Nothing'], transfer: ['Transfer progress'], reset: ['Reset progress'] };
+    edge: ['At the board edge', 'Say "edge"', 'Play a sound', 'Nothing'], story: ['Story', 'Full', 'Short', 'Off'],
+    transfer: ['Transfer progress'], reset: ['Reset progress'] };
   for (const k in ROWS_TEXT) Object.freeze(ROWS_TEXT[k]);
   const TEXT = Object.freeze({ // text: {...} in init overrides any key; rows[name] = [row label, option labels...]
     toolbar: 'Game controls', ok: 'OK', cancel: 'Cancel', close: 'Close', help: 'How to play', controls: 'Controls',
@@ -57,32 +62,55 @@
   };
   const ACTIONS = ['undo', 'redo', 'hint', 'check', 'restart', 'new', 'settings', 'help'];
   const ROWS = { sound: 0, volume: 0, motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], timer: 0, haptics: 0,
-    checking: ['off', 'rules', 'answer'], coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], transfer: 0, reset: 0 };
+    checking: ['off', 'rules', 'answer'], coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'],
+    transfer: 0, reset: 0 };
 
-  // ---- pure: share text (spoiler-free by construction: the game passes only counts and glyph indexes)
+  // ---- pure: share text. Spoiler-free: the game passes counts, a progress curve and glyph indexes, and shareLeaks guards grids
   function clock(ms, long) { // the same output as PZ.feel.formatTime, so shell needs no feel
     const s = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0, h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
     if (long) return [[h, 'hour'], [m, 'minute'], [x, 'second']].filter(([n], i) => n || (i === 2 && !h && !m)).map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ');
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
   }
-  const GLYPHS = { color: ['⬜', '\u{1F7E9}', '\u{1F7E8}', '⬛'], contrast: ['⬜', '\u{1F7E7}', '\u{1F7E6}', '⬛'] };
-  function shareGrid(rows, { glyphs = 'color' } = {}) { // 'standard' (the colors pref value) means 'color'
+  const GLYPHS = { contrast: ['⬜', '\u{1F7E7}', '\u{1F7E6}', '⬛'], color: ['⬜', '\u{1F7E9}', '\u{1F7E8}', '⬛'] }, BARS = '▁▂▃▄▅▆▇█';
+  const LEAK = 'the grid shows the solution. Fix: share the shape of the solve (time, moves, hints, curve), not the cells';
+  function shareGrid(rows, { glyphs = 'contrast', solution } = {}) { // 'standard' (the colors pref value) means 'color'
     const g = Array.isArray(glyphs) ? glyphs.map(String) : glyphs === 'contrast' ? GLYPHS.contrast : glyphs === 'color' || glyphs === 'standard' ? GLYPHS.color : null;
     if (!g || !g.length) throw err('shareGrid', "glyphs must be 'color', 'contrast' or an array of strings", glyphs, RangeError);
     if (!Array.isArray(rows) || !rows.every(Array.isArray)) throw err('shareGrid', 'rows must be an array of arrays', rows);
-    return rows.map((row) => row.map((i) => {
+    const out = rows.map((row) => row.map((i) => {
       if (!Number.isInteger(i) || i < 0 || i >= g.length) throw err('shareGrid', 'each cell must index glyphs', i, RangeError);
       return g[i];
     }).join('')).join('\n');
+    if (solution != null && shareLeaks(rows, solution)) throw err('shareGrid', LEAK, 'a copy of the solution', RangeError);
+    return out;
   }
-  const TOKENS = ['title', 'number', 'time', 'moves', 'hints', 'grid', 'link'];
+  const cells = (x) => (typeof x === 'string' ? [...x.replace(/\n/g, '')] : Array.isArray(x) ? x.flatMap((r) => (typeof r === 'string' ? [...r] : Array.isArray(r) ? r : [r])) : []);
+  function shareLeaks(grid, solution) { // compares cell by cell in reading order, so pass the grid and solution with one shape
+    const g = cells(grid), s = cells(solution), by = new Map(), all = new Map(), add = (m, k) => m.set(k, (m.get(k) || 0) + 1), top = (m) => Math.max(0, ...m.values());
+    if (!g.length || g.length !== s.length) return false;
+    g.forEach((x, i) => { const k = String(s[i]); add(by.get(String(x)) || by.set(String(x), new Map()).get(String(x)), k); add(all, k); });
+    let hit = 0;
+    for (const m of by.values()) hit += top(m);
+    const base = s.length - top(all); // cells a reader gets wrong by guessing the commonest value
+    return base > 0 && (s.length - hit) * 10 <= base; // the glyphs explain 90% or more of what the guess gets wrong
+  }
+  function shareCurve(v, { width = 8 } = {}) { // the last sample of each time slice, scaled to the largest (or to 1)
+    if (!Array.isArray(v) || !v.every(Number.isFinite)) throw err('shareCurve', 'values must be an array of finite numbers', v);
+    if (!Number.isInteger(width) || width < 1 || width > 30) throw err('shareCurve', 'width must be an integer from 1 to 30', width, RangeError);
+    const n = Math.min(width, v.length), hi = v.reduce((a, x) => Math.max(a, x), 1);
+    return Array.from({ length: n }, (_, i) => BARS[Math.round(Math.max(0, v[Math.ceil((i + 1) * v.length / n) - 1]) / hi * 7)]).join('');
+  }
+  const TOKENS = ['title', 'number', 'time', 'moves', 'hints', 'curve', 'grid', 'link'];
   function shareText(o = {}) {
     if (!o || typeof o !== 'object') throw err('shareText', 'options must be an object', o);
     const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v));
     const v = { title: str(o.title), number: o.number == null ? '' : '#' + o.number, time: ok(o.time) ? clock(o.time) : '',
       moves: ok(o.moves) ? TEXT.moves(o.moves) : '', hints: o.hints > 0 ? TEXT.hints(o.hints) : '', link: str(o.link),
-      grid: Array.isArray(o.grid) ? shareGrid(o.grid, { glyphs: o.glyphs }) : str(o.grid) };
-    const tpl = o.template == null ? '{title} {number} · {time} · {moves} · {hints}\n{grid}\n{link}' : String(o.template);
+      curve: Array.isArray(o.curve) ? shareCurve(o.curve) : str(o.curve), grid: Array.isArray(o.grid) ? shareGrid(o.grid, { glyphs: o.glyphs }) : str(o.grid) };
+    if (o.solution != null && v.grid && shareLeaks(Array.isArray(o.grid) ? o.grid : v.grid, o.solution)) { // owners see it in QA; viewers still share
+      v.grid = ''; console.error('PZ.shell.shareText: ' + LEAK); try { PZ.config.qa().errors.push('PZ.shell.shareText: ' + LEAK); } catch (e) { /* no config */ }
+    }
+    const tpl = o.template == null ? '{title} {number} · {time} · {moves} · {hints}\n{curve}\n{grid}' : String(o.template); // {link} opts in to a URL
     const text = tpl.split('\n').map((line) => { // empty tokens drop their ' · ' separator, and their line if nothing is left
       let gap = false; // lines without an empty token stay exactly as written (a grid of custom glyphs may hold spaces)
       const sub = line.replace(/\{(\w*)\}/g, (m, k) => { if (!TOKENS.includes(k)) throw err('shareText', 'unknown template token', m); gap = gap || !v[k]; return v[k]; });
@@ -206,6 +234,7 @@
     const shellEl = h('div', { class: 'pz-shell' }, header, toolbar, stage, controls, h('footer', { class: 'pz-foot' }, status, save));
     root.classList.add('pz-root');
     root.replaceChildren(shellEl);
+    const pressed = isFn(PZ.input.press) ? PZ.input.press(doc, { selector: '.pz-btn,[data-pz-press]' }) : null; // .is-down while held
     let hist = null, unHist = noop, unStore = noop, toastEl = null, toastT = 0, toastBack = null;
     for (const t of tools) {
       const b = btn(t.label, t.action, '', t.icon || (t.run ? null : t.action));
@@ -469,7 +498,7 @@
       ta.value = s; ta.focus(); ta.select();
     }
     function destroy() {
-      clearInterval(tick); unHist(); unStore(); unPrefs(); hideToast(); doc.removeEventListener('keydown', onKey);
+      clearInterval(tick); unHist(); unStore(); unPrefs(); hideToast(); doc.removeEventListener('keydown', onKey); if (pressed) pressed.destroy();
       if (mounted.get(root) === destroy) mounted.delete(root);
       stack.slice().forEach((x) => x.done(null));
       shellEl.remove(); root.classList.remove('pz-root');
@@ -483,5 +512,5 @@
     return Object.freeze({ els, setTitle, setEnabled, bindHistory, bindStore, setStatus, announce, toast, ask, dialog, help, settings, win, copy, destroy });
   }
 
-  PZ.shell = Object.freeze({ version: '0.1.0', init, shareText, shareGrid, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
+  PZ.shell = Object.freeze({ version: '0.2.0-pre', init, shareText, shareGrid, shareCurve, shareLeaks, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
 })(globalThis.PZ = globalThis.PZ || {});

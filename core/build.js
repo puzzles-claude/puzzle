@@ -2,23 +2,27 @@
 /* core/build.js: builds the @puzzle core library and checks it (API.md §4). Node 22, no dependencies.
  *
  * Usage
- *   node core/build.js                       check, then write dist/pz-core.js and dist/pz-core.inline.html (date 'dev')
+ *   node core/build.js                       check, then write dist/pz-core.js (full comments), dist/pz-core.inline.js
+ *                                            (the build pages carry: module headers kept, in-body comments stripped)
+ *                                            and dist/pz-core.inline.html (that build inside <script id="pz-core">)
  *   node core/build.js --date 2026-12-10     stamp that date in the banner (default 'dev', so builds are reproducible)
- *   node core/build.js --only config,rng     subset build: dist/pz-core.config-rng.js (+ .inline.html); shell adds input
+ *   node core/build.js --only config,rng     subset build for engine test pages only: dist/pz-core.config-rng.*
  *   node core/build.js --check               run every check, write nothing; exit 1 on any failure
- *   node core/build.js --demo                also put the fresh build inside core/demo/index.html (<script id="pz-core">)
+ *   node core/build.js --demo                also put the fresh inline build inside core/demo/index.html
  *   node core/build.js --quiet               print failures and warnings only
  *
- * Checks (each module, then the bundle):
- *   size against the budget (warn) and the hard limit (fail); header comment (name, API section, ENGINE line);
- *   shape (one IIFE on globalThis.PZ, sets PZ.<id>, no import/export); node-safe load in a bare node:vm context
- *   with a Math.random tripwire, PZ.<id>.version is semver and PZ.<id> is frozen; forbidden APIs and URLs
- *   (comments stripped first); localStorage only in state and config; CSS in @layer pz and every var(--pz-*) with a
- *   fallback; nothing that would end an inline <script>. The bundle must load whole, twice (first copy wins),
- *   and stay under the total limit. With core/demo/index.html present, its inlined core must match this build.
+ * Checks (each module, then both bundles):
+ *   header comment (name, API section, ENGINE line); shape (one IIFE on globalThis.PZ, sets PZ.<id>, no
+ *   import/export); node-safe load in a bare node:vm context with a Math.random tripwire, PZ.<id>.version is semver
+ *   and PZ.<id> is frozen; forbidden APIs and URLs (comments stripped first); localStorage only in state and config;
+ *   CSS in @layer pz and every var(--pz-*) with a fallback; nothing that would end or change an inline <script>
+ *   ("</script", "<!--", a line starting "-->"). Both bundles load whole, twice (first copy wins), and export the
+ *   same keys, types and constant values. Size gates (API.md §4, SYNTHESIS C3) on the inline block as a page carries
+ *   it: warn above 150 KiB, fail above 160 KiB; any module above 60 KiB fails. With core/demo/index.html present,
+ *   its inlined core must be this inline build.
  *
  * The banner's first line is the marker games and the puzzle-critic look for:
- *   == CORE pz-core <version> sha256:<16 hex of the body> == ... ; the block ends with == END CORE ==
+ *   == CORE pz-core <version> [inline ]sha256:<16 hex of the body> == ... ; the block ends with == END CORE ==
  * The hash covers the body only (not the date), so the same sources always give the same hash.
  */
 'use strict';
@@ -27,26 +31,28 @@ const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-const VERSION = '0.1.0'; // the core release; each module also has its own PZ.<id>.version
+const VERSION = '0.2.0-pre'; // the core release; each module also has its own PZ.<id>.version
 const ROOT = __dirname, SRC = path.join(ROOT, 'src'), DIST = path.join(ROOT, 'dist'), DEMO = path.join(ROOT, 'demo', 'index.html');
 const ENGINE_LINE = 'ENGINE: games call this API; change CONFIG in the game, not this code';
-const KB = 1024;
+const KiB = 1024;
+// Size gates on the inline build (SYNTHESIS C3, check 58). Reading cost, not a platform cap, sets them (GF4).
+// A release must stay under totalFail. A pre-release (a version with "-") over it is still built, so games, the demo and
+// QA can run on it, but it is reported as OVER BUDGET and may not grow past preCeiling: a ratchet that only goes down as
+// cuts land. Raising it, or releasing over totalFail, is the owner's decision (core/CHANGES-0.2.md, "Size").
+const GATE = { totalWarn: 150 * KiB, totalFail: 160 * KiB, moduleFail: 60 * KiB, preCeiling: 191 * KiB };
+const isPre = (v) => v.includes('-');
 
-// Load order and size budgets in KB (1 KB = 1024 bytes, raw source with comments). `goal` is the API.md v0.1 design
-// target; every module came out 2.5-4x over it once the reviews added their fixes, so `budget` is re-baselined to the
-// measured v0.1.0 sizes plus a little room (decision 2026-12-10, recorded in API.md §4). Over budget warns; over
-// `hard` (budget + 15 %) fails. Shrinking back towards `goal` is open work (API.md §4).
+// Load order. `needs` only matters for --only subset builds (engine test pages); every game page carries all modules.
 const MODULES = [
-  { id: 'config', goal: 4, budget: 17, needs: [] },
-  { id: 'rng', goal: 6, budget: 16, needs: [] },
-  { id: 'state', goal: 12, budget: 30, needs: [] },
-  { id: 'theme', goal: 7, budget: 20, needs: [] },
-  { id: 'input', goal: 14, budget: 40, needs: [] },
-  { id: 'feel', goal: 6, budget: 24, needs: [] },
-  { id: 'shell', goal: 11, budget: 40, needs: ['input'] },
+  { id: 'config', needs: [] },
+  { id: 'rng', needs: [] },
+  { id: 'state', needs: [] },
+  { id: 'theme', needs: [] },
+  { id: 'input', needs: [] },
+  { id: 'feel', needs: [] },
+  { id: 'shell', needs: ['input'] },
+  { id: 'story', needs: [] },
 ];
-const hard = (kb) => Math.round(kb * 1.15 * KB);
-const TOTAL_BUDGET = MODULES.reduce((s, m) => s + m.budget, 0), TOTAL_HARD = hard(TOTAL_BUDGET);
 
 // ---- arguments
 function parseArgs(argv) {
@@ -73,58 +79,118 @@ function pick(only) { // ids in load order, with hard dependencies added
   return MODULES.filter((m) => want.has(m.id)).map((m) => m.id);
 }
 
-// ---- a small JS scanner: blanks out comments (same length, newlines kept) so checks don't fire on prose.
-// It knows strings, template literals with ${...} nesting and regex literals (by the previous significant token).
-function stripComments(src) {
-  const out = src.split('');
-  let i = 0, prev = '';
-  const blank = (a, b) => { for (let k = a; k < b; k++) if (out[k] !== '\n') out[k] = ' '; };
-  const regexOk = () => prev === '' || /[(,=:[!&|?{};+\-*%<>~^]$/.test(prev) ||
-    /^(return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/.test(prev);
-  function str(q) { // i at the opening quote
-    for (i++; i < src.length && src[i] !== q; i++) { if (src[i] === '\\') i++; else if (src[i] === '\n') throw new Error('unterminated string'); }
-    i++; prev = q;
-  }
-  function regex() {
-    let cls = false;
-    for (i++; i < src.length; i++) {
+// ---- a small JS tokenizer that finds comments. It knows strings, template literals (with ${...} nesting, kept on a
+// stack) and regex literals, told from division by the previous token: after an operator, "(", "[", ",", ";", "{",
+// a keyword such as return/typeof/case, the ")" of if/while/for/with, or the "}" that closes a block; not after a
+// name, a value, "]", "++"/"--" or the "}" of an object literal. Returns comments as [start, end) pairs, in order.
+// Throws on anything unterminated. core/test/build.test.js checks it against acorn on every module.
+const WORD = /[\w$\u0080-￿]/, SPACE = /\s/;
+const KEYWORD = /^(return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await|extends)$/;
+function scanComments(src) {
+  const found = [], stack = [], n = src.length;
+  let i = 0, prev = { t: 'start' }; // t: start | op | word | value | ) | ] | }
+  const where = () => 'line ' + src.slice(0, i).split('\n').length;
+  const regexOk = () => prev.t === 'start' || (prev.t === 'op' && prev.v !== '++' && prev.v !== '--') ||
+    (prev.t === 'word' && KEYWORD.test(prev.v)) || (prev.t === ')' && prev.kw) || (prev.t === '}' && prev.block);
+  const blockStart = () => prev.t === 'start' || prev.t === ')' || prev.t === '}' ||
+    (prev.t === 'op' && (prev.v === ';' || prev.v === '{' || prev.v === '=>')) ||
+    (prev.t === 'word' && (/^(else|do|try|finally)$/.test(prev.v) || !KEYWORD.test(prev.v)));
+  function template() { // i is just after the backtick, or just after the "}" that closed a ${...}
+    for (; i < n; i++) {
       const c = src[i];
       if (c === '\\') { i++; continue; }
-      if (c === '\n') throw new Error('unterminated regex');
-      if (c === '[') cls = true; else if (c === ']') cls = false; else if (c === '/' && !cls) break;
+      if (c === '`') { i++; prev = { t: 'value' }; return; }
+      if (c === '$' && src[i + 1] === '{') { i += 2; stack.push('${'); prev = { t: 'op', v: '${' }; return; }
     }
-    for (i++; /[a-z]/i.test(src[i] || ''); i++);
-    prev = '/re/';
+    throw new Error('unterminated template literal (' + where() + ')');
   }
-  function template() { // i at the backtick
+  while (i < n) {
+    const c = src[i], d = src[i + 1];
+    if (c === '/' && d === '/') { let e = src.indexOf('\n', i); if (e < 0) e = n; found.push([i, e]); i = e; continue; }
+    if (c === '/' && d === '*') {
+      const e = src.indexOf('*/', i + 2);
+      if (e < 0) throw new Error('unterminated comment (' + where() + ')');
+      found.push([i, e + 2]); i = e + 2; continue;
+    }
+    if (c === '"' || c === "'") {
+      for (i++; i < n && src[i] !== c; i++) { if (src[i] === '\\') i++; else if (src[i] === '\n') break; }
+      if (i >= n || src[i] !== c) throw new Error('unterminated string (' + where() + ')');
+      i++; prev = { t: 'value' }; continue;
+    }
+    if (c === '`') { i++; template(); continue; }
+    if (c === '/') {
+      if (!regexOk()) { i += d === '=' ? 2 : 1; prev = { t: 'op', v: '/' }; continue; }
+      let cls = false;
+      for (i++; ; i++) {
+        if (i >= n || src[i] === '\n') throw new Error('unterminated regex (' + where() + ')');
+        const r = src[i];
+        if (r === '\\') i++;
+        else if (r === '[') cls = true;
+        else if (r === ']') cls = false;
+        else if (r === '/' && !cls) break;
+      }
+      for (i++; i < n && /[a-z]/i.test(src[i]); i++);
+      prev = { t: 'value' }; continue;
+    }
+    if (SPACE.test(c)) { i++; continue; }
+    if (WORD.test(c)) {
+      let j = i + 1;
+      while (j < n && WORD.test(src[j]) && !SPACE.test(src[j])) j++;
+      prev = /\d/.test(c) ? { t: 'value' } : { t: 'word', v: src.slice(i, j) }; i = j; continue;
+    }
     i++;
-    while (i < src.length) {
-      const c = src[i];
-      if (c === '\\') { i += 2; continue; }
-      if (c === '`') { i++; prev = '`'; return; }
-      if (c === '$' && src[i + 1] === '{') { i += 2; code('}'); continue; } // code() stops just after the closing }
-      i++;
-    }
-    throw new Error('unterminated template');
+    if (c === '(') { stack.push(prev.t === 'word' && /^(if|while|for|with)$/.test(prev.v) ? '(kw' : '('); prev = { t: 'op', v: '(' }; }
+    else if (c === ')') { prev = { t: ')', kw: stack.pop() === '(kw' }; }
+    else if (c === '{') { stack.push(blockStart() ? '{block' : '{expr'); prev = { t: 'op', v: '{' }; }
+    else if (c === '}') { const s = stack.pop(); if (s === '${') template(); else prev = { t: '}', block: s === '{block' }; }
+    else if (c === ']') prev = { t: ']' };
+    else if ((c === '+' || c === '-') && d === c) { i++; prev = { t: 'op', v: c + c }; }
+    else if (c === '=' && d === '>') { i++; prev = { t: 'op', v: '=>' }; }
+    else prev = { t: 'op', v: c };
   }
-  function code(end) { // scans until the matching `end` ('}' inside ${...}) or the end of the source
-    let depth = 0;
-    while (i < src.length) {
-      const c = src[i], n = src[i + 1];
-      if (c === '/' && n === '/') { const j = src.indexOf('\n', i); const e = j < 0 ? src.length : j; blank(i, e); i = e; continue; }
-      if (c === '/' && n === '*') { const j = src.indexOf('*/', i + 2); if (j < 0) throw new Error('unterminated comment'); blank(i, j + 2); i = j + 2; continue; }
-      if (c === '"' || c === "'") { str(c); continue; }
-      if (c === '`') { template(); continue; }
-      if (c === '/') { if (regexOk()) { regex(); continue; } i++; prev = '/'; continue; }
-      if (end && c === '{') depth++;
-      if (end && c === '}') { if (depth === 0) { i++; prev = '}'; return; } depth--; }
-      if (/[\w$]/.test(c)) { let j = i; while (j < src.length && /[\w$]/.test(src[j])) j++; prev = src.slice(i, j); i = j; continue; }
-      if (!/\s/.test(c)) prev = c;
-      i++;
-    }
-  }
-  code(null);
+  return found;
+}
+
+// Blanks out comments (same length, newlines kept) so the checks don't fire on prose.
+function stripComments(src) {
+  const out = src.split('');
+  for (const [a, b] of scanComments(src)) for (let k = a; k < b; k++) if (out[k] !== '\n') out[k] = ' ';
   return out.join('');
+}
+
+// The inline form of one module (SYNTHESIS C3): the header comment (the module's API summary) and /*! notices stay;
+// every other comment goes. A comment alone on its line(s) takes its line with it; a comment after code takes the
+// spaces before it; a comment between tokens leaves one space, or a newline if it spanned lines (so automatic
+// semicolon insertion reads the code the same way). Nothing else changes: no renaming, no reindenting, no minifying.
+function stripInline(src) {
+  const MARK = '';
+  if (src.includes(MARK)) throw new Error('the source contains U+E000, which the stripper uses as a marker');
+  const all = scanComments(src);
+  let out = '', at = 0;
+  all.forEach(([a, b], k) => {
+    const text = src.slice(a, b);
+    const header = k === 0 && /^\/\* PZ\./.test(text) && src.slice(0, a).trim() === '';
+    if (header || text.startsWith('/*!')) return;
+    out += src.slice(at, a) + (text.includes('\n') ? MARK + '\n' + MARK : MARK);
+    at = b;
+  });
+  out += src.slice(at);
+  const lines = out.split('\n'), keep = [];
+  for (const line of lines) {
+    if (!line.includes(MARK)) { keep.push(line); continue; }
+    if (line.split(MARK).join('').trim() === '') continue; // the line held only comments: drop it
+    let s = '';
+    const parts = line.split(MARK);
+    parts.forEach((p, j) => {
+      if (j === 0) { s = p; return; }
+      const left = s.slice(-1), right = p.slice(0, 1);
+      if (left === '' || right === '' || /\s/.test(left)) s += /\s/.test(left) && /[ \t]/.test(right) ? p.slice(1) : p;
+      else if (/\s/.test(right)) s += p;
+      else s += ' ' + p;
+    });
+    keep.push(s.trimEnd());
+  }
+  return keep.join('\n');
 }
 
 // ---- checks
@@ -141,15 +207,22 @@ const FORBIDDEN = [ // [regex over comment-free source, what to tell the author]
   [/https?:\/\/(?!www\.w3\.org\/2000\/svg)/, 'a URL (core loads nothing from anywhere; only the SVG namespace string is allowed)'],
   [/<\/script/i, '"</script" (it would end the inline <script> block; write "<\\/script")'],
   [/<!--/, '"<!--" (it changes how an inline <script> is parsed)'],
+  [/^[ \t]*-->/m, 'a line starting "-->" (an HTML-like comment in a classic script)'],
 ];
 const lineOf = (src, at) => src.slice(0, at).split('\n').length;
+// Text that must never reach a page's <script> block, comments included (they are kept in the full build).
+function scriptUnsafe(text) {
+  const out = [];
+  for (const [re, what] of [[/<\/script/gi, '"</script"'], [/<!--/g, '"<!--"'], [/^[ \t]*-->/gm, 'a line starting "-->"']]) {
+    for (const x of text.matchAll(re)) out.push(`line ${lineOf(text, x.index)}: ${what} would change how the inline <script> block is parsed`);
+  }
+  return out;
+}
+const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 function checkModule(id, file) {
   const fails = [], warns = [], src = fs.readFileSync(file, 'utf8'), bytes = Buffer.byteLength(src);
-  const m = MODULES.find((x) => x.id === id), fail = (t) => fails.push(id + '.js: ' + t), warn = (t) => warns.push(id + '.js: ' + t);
-  // size
-  if (bytes > hard(m.budget)) fail(`size ${bytes} B is over the hard limit ${hard(m.budget)} B (budget ${m.budget} KB + 15 %)`);
-  else if (bytes > m.budget * KB) warn(`size ${bytes} B is over the budget ${m.budget * KB} B`);
+  const fail = (t) => fails.push(id + '.js: ' + t);
   // header
   const head = /^\/\*[\s\S]*?\*\//.exec(src);
   if (!head) fail('must start with a header comment (/* PZ.' + id + ': ... */)');
@@ -158,10 +231,12 @@ function checkModule(id, file) {
     if (!/^\s*\*\s*API\b/m.test(head[0])) fail('the header needs an "API" section');
     if (!head[0].includes(ENGINE_LINE)) fail('the header needs the exact line "' + ENGINE_LINE + '"');
   }
-  // comment-free source
-  let code = src;
-  try { code = stripComments(src); new vm.Script(code, { filename: id + '.js (comments stripped)' }); }
-  catch (e) { fail('could not be scanned (' + e.message + '); checks below ran on the raw source'); code = src; }
+  // comment-free source, and the inline form
+  let code = src, inline = null;
+  try {
+    code = stripComments(src); new vm.Script(code, { filename: id + '.js (comments blanked)' });
+    inline = stripInline(src); new vm.Script(inline, { filename: id + '.js (inline)' });
+  } catch (e) { fail('could not be scanned (' + e.message + '); checks below ran on the raw source'); code = src; inline = null; }
   // shape
   const body = code.trim();
   if (!body.startsWith('(function (PZ) {')) fail('after the header the file must be one IIFE: (function (PZ) { ... })(globalThis.PZ = globalThis.PZ || {});');
@@ -187,11 +262,11 @@ function checkModule(id, file) {
     const mod = vm.runInContext('globalThis.PZ && globalThis.PZ.' + id, ctx);
     if (!mod) fail('loading it did not set PZ.' + id);
     else {
-      if (!/^\d+\.\d+\.\d+$/.test(mod.version || '')) fail('PZ.' + id + '.version must be a semver string (got ' + mod.version + ')');
+      if (!SEMVER.test(mod.version || '')) fail('PZ.' + id + '.version must be a semver string (got ' + mod.version + ')');
       if (!Object.isFrozen(mod)) fail('PZ.' + id + ' must be frozen');
     }
   } catch (e) { fail('does not load in a bare node:vm context (no window, document or navigator): ' + e.message); }
-  return { id, bytes, fails, warns, version: safeVersion(src, id) };
+  return { id, bytes, inline, inlineBytes: inline == null ? null : Buffer.byteLength(inline), fails, warns, version: safeVersion(src, id) };
 }
 function quietConsole() { const log = []; const f = (...a) => log.push(a.join(' ')); return { log, warn: f, error: f, info: f, debug: f, trace: f }; }
 function safeVersion(src, id) {
@@ -200,16 +275,23 @@ function safeVersion(src, id) {
 }
 
 // ---- bundle
-const BEGIN = (v, sha) => `== CORE pz-core ${v} sha256:${sha} ==`;
-function bundle(ids, results, date) {
-  const parts = ids.map((id) => `/* ---- core/src/${id}.js ---- */\n` + fs.readFileSync(path.join(SRC, id + '.js'), 'utf8').trimEnd() + '\n');
+const BEGIN = (v, sha, inline) => `== CORE pz-core ${v} ${inline ? 'inline ' : ''}sha256:${sha} ==`;
+const SEPARATOR = (id) => `/* ---- core/src/${id}.js ---- */\n`;
+// opts.inline: use each module's stripped form (results[i].inline, or strip the file now).
+function bundle(ids, results, date, opts = {}) {
+  const read = (id) => {
+    const r = results.find((x) => x.id === id), src = fs.readFileSync(path.join(SRC, id + '.js'), 'utf8');
+    return opts.inline ? (r && r.inline != null ? r.inline : stripInline(src)) : src;
+  };
+  const parts = ids.map((id) => SEPARATOR(id) + read(id).trimEnd() + '\n');
   const body = `(globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '${VERSION}';\n` + parts.join('');
   const sha = crypto.createHash('sha256').update(body).digest('hex').slice(0, 16);
   const list = ids.map((id) => id + ' ' + results.find((r) => r.id === id).version).join(', ');
   const banner = [
-    `/*! ${BEGIN(VERSION, sha)} Shared @puzzle code. Do not edit; to upgrade, replace this whole block.`,
+    `/*! ${BEGIN(VERSION, sha, opts.inline)} Shared @puzzle code. Do not edit; to upgrade, replace this whole block.`,
     ` * @puzzle core ${VERSION}, built ${date}. Modules (load order): ${list}.`,
-    ' * Contract: core/API.md. Each module starts with a header comment that lists its API.',
+    ' * Contract: core/API.md. Each module starts with a header comment that lists its API.' +
+      (opts.inline ? ' In-body comments are stripped; core/src has them.' : ''),
     ' * ' + ENGINE_LINE,
     ' * MIT, @puzzle',
     ' */',
@@ -220,17 +302,43 @@ function inlineBlock(js, v, sha) {
   return `<!-- @puzzle core ${v} (sha256:${sha}). Paste this block unchanged after <script id="config"> and before the game's own scripts. -->\n` +
     '<script id="pz-core">\n' + js.replace(/<\/script/gi, '<\\/script') + '</script>\n';
 }
-function checkBundle(text, ids) {
+// The bytes check 58 measures: the <script id="pz-core"> content (a leading newline + the build), per module from
+// its separator to the next one.
+function blockSizes(text) {
+  const total = Buffer.byteLength('\n' + text), marks = [...text.matchAll(/\/\* ---- core\/src\/(\w+)\.js ---- \*\//g)];
+  const end = text.lastIndexOf('/* == END CORE == */');
+  const modules = marks.map((m, k) => ({ id: m[1], bytes: Buffer.byteLength(text.slice(m.index, k + 1 < marks.length ? marks[k + 1].index : end)) }));
+  return { total, modules };
+}
+// Every key under PZ (to depth 4) with its type; functions with their arity; constants with their value.
+function exportShape(text) {
+  const ctx = vm.createContext({ console: quietConsole() });
+  vm.runInContext(text, ctx, { filename: 'pz-core.js' });
+  const PZ = vm.runInContext('PZ', ctx), out = [], seen = new Set();
+  (function walk(v, at, depth) {
+    const t = v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
+    if (t === 'function') out.push(`${at}: function/${v.length}`);
+    else if (t !== 'object' && t !== 'array') out.push(`${at}: ${t} ${JSON.stringify(v)}`);
+    else out.push(`${at}: ${t}`);
+    if ((t === 'object' || t === 'array' || t === 'function') && depth < 4 && !seen.has(v)) {
+      seen.add(v);
+      for (const k of Object.keys(v).sort()) walk(v[k], at + '.' + k, depth + 1);
+    }
+  })(PZ, 'PZ', 0);
+  return out;
+}
+function checkBundle(text, ids, label) {
   const fails = [], ctx = vm.createContext({ console: quietConsole() });
   vm.runInContext('Math.random = () => { throw new Error("Math.random was called"); };', ctx);
   try {
-    vm.runInContext(text, ctx, { filename: 'pz-core.js' });
-    for (const id of ids) if (!vm.runInContext('!!(PZ.' + id + ' && PZ.' + id + '.version)', ctx)) fails.push('bundle: PZ.' + id + ' missing after load');
-    if (vm.runInContext('PZ.coreVersion', ctx) !== VERSION) fails.push('bundle: PZ.coreVersion is not ' + VERSION);
+    vm.runInContext(text, ctx, { filename: label });
+    for (const id of ids) if (!vm.runInContext('!!(PZ.' + id + ' && PZ.' + id + '.version)', ctx)) fails.push(label + ': PZ.' + id + ' missing after load');
+    if (vm.runInContext('PZ.coreVersion', ctx) !== VERSION) fails.push(label + ': PZ.coreVersion is not ' + VERSION);
     const first = vm.runInContext('PZ.' + ids[0], ctx);
-    vm.runInContext(text, ctx, { filename: 'pz-core.js (second copy)' }); // pasted twice: the first copy wins, no throw
-    if (vm.runInContext('PZ.' + ids[0], ctx) !== first) fails.push('bundle: a second copy replaced PZ.' + ids[0]);
-  } catch (e) { fails.push('bundle: does not load in a bare node:vm context: ' + e.message); }
+    vm.runInContext(text, ctx, { filename: label + ' (second copy)' }); // pasted twice: the first copy wins, no throw
+    if (vm.runInContext('PZ.' + ids[0], ctx) !== first) fails.push(label + ': a second copy replaced PZ.' + ids[0]);
+  } catch (e) { fails.push(label + ': does not load in a bare node:vm context: ' + e.message); }
+  for (const t of scriptUnsafe(text)) fails.push(label + ': ' + t);
   return fails;
 }
 function demoBlock(html) { // -> { start, end, js } of <script id="pz-core">...</script> in the demo, or null
@@ -240,33 +348,46 @@ function demoBlock(html) { // -> { start, end, js } of <script id="pz-core">...<
   return end < 0 ? null : { start, end, js: html.slice(start, end) };
 }
 const shaOf = (js) => { const m = /sha256:([0-9a-f]{16})/.exec(js); return m ? m[1] : null; };
+const kib = (n) => (n / KiB).toFixed(1) + ' KiB';
 
 // ---- main
 function main() {
   const o = parseArgs(process.argv.slice(2)), ids = pick(o.only), say = (...a) => { if (!o.quiet) console.log(...a); };
   const results = ids.map((id) => checkModule(id, path.join(SRC, id + '.js')));
   const fails = results.flatMap((r) => r.fails), warns = results.flatMap((r) => r.warns);
-  const b = bundle(ids, results, o.date), total = Buffer.byteLength(b.text);
-  fails.push(...checkBundle(b.text, ids));
-  if (total > TOTAL_HARD) fails.push(`bundle: ${total} B is over the total hard limit ${TOTAL_HARD} B`);
-  else if (total > TOTAL_BUDGET * KB) warns.push(`bundle: ${total} B is over the total budget ${TOTAL_BUDGET * KB} B`);
-  // the demo must carry this exact core (only for full builds: a subset is not what the demo inlines)
+  const full = bundle(ids, results, o.date), inl = bundle(ids, results, o.date, { inline: true });
+  fails.push(...checkBundle(full.text, ids, 'pz-core.js'), ...checkBundle(inl.text, ids, 'pz-core.inline.js'));
+  // the two builds must export the same API: keys, types, arities and constant values
+  try {
+    const a = exportShape(full.text), b = exportShape(inl.text);
+    const only = (x, y) => x.filter((k) => !y.includes(k));
+    for (const k of only(a, b)) fails.push('inline build: export differs from the full build: ' + k);
+    for (const k of only(b, a)) fails.push('inline build: export not in the full build: ' + k);
+  } catch (e) { fails.push('export check: ' + e.message); }
+  // size gates, measured the way check 58 measures the page's core block
+  const size = blockSizes(inl.text);
+  const over = `inline build: ${size.total} B (${kib(size.total)}) is over the ${kib(GATE.totalFail)} limit`;
+  if (size.total > GATE.totalFail && isPre(VERSION) && size.total <= GATE.preCeiling) warns.push('OVER BUDGET: ' + over + `; built only because ${VERSION} is a pre-release (ratchet ${kib(GATE.preCeiling)}). A release fails here.`);
+  else if (size.total > GATE.totalFail) fails.push(over + (isPre(VERSION) ? ` and over this pre-release's ratchet of ${kib(GATE.preCeiling)}` : ''));
+  else if (size.total > GATE.totalWarn) warns.push(`inline build: ${size.total} B (${kib(size.total)}) is over the ${kib(GATE.totalWarn)} warning line`);
+  for (const m of size.modules) if (m.bytes > GATE.moduleFail) fails.push(`${m.id}: ${m.bytes} B in the inline build is over the ${kib(GATE.moduleFail)} module limit`);
+  // the demo must carry this exact inline core (only for full builds: a subset is not what the demo inlines)
   let demo = null;
   if (!o.only && fs.existsSync(DEMO)) {
     const html = fs.readFileSync(DEMO, 'utf8'), blk = demoBlock(html);
     if (!blk) fails.push('demo: core/demo/index.html has no <script id="pz-core"> block');
-    else demo = { html, blk, same: shaOf(blk.js) === b.sha && blk.js.includes(b.body) };
-    if (demo && !demo.same && !o.demo) fails.push('demo: the core inlined in core/demo/index.html is not this build; run node core/build.js --demo');
+    else demo = { html, blk, same: shaOf(blk.js) === inl.sha && blk.js.includes(inl.body) };
+    if (demo && !demo.same && !o.demo) fails.push('demo: the core inlined in core/demo/index.html is not this inline build; run node core/build.js --demo');
   }
 
-  say(`@puzzle core ${VERSION}: ${ids.join(', ')}  (sha256:${b.sha}, built ${o.date})`);
-  say('module   version  bytes    budget   hard     goal   status');
+  say(`@puzzle core ${VERSION}: ${ids.join(', ')}  (full sha256:${full.sha}, inline sha256:${inl.sha}, built ${o.date})`);
+  say('module   version     source   inline  (inline fails above ' + GATE.moduleFail + ' B per module)');
   for (const r of results) {
-    const m = MODULES.find((x) => x.id === r.id);
-    const st = r.fails.length ? 'FAIL' : r.bytes > m.budget * KB ? 'over budget' : 'ok';
-    say(`${r.id.padEnd(8)} ${String(r.version).padEnd(8)} ${String(r.bytes).padStart(6)}  ${String(m.budget * KB).padStart(6)}  ${String(hard(m.budget)).padStart(6)}  ${String(m.goal * KB).padStart(6)}  ${st}`);
+    const m = size.modules.find((x) => x.id === r.id);
+    say(`${r.id.padEnd(8)} ${String(r.version).padEnd(10)} ${String(r.bytes).padStart(7)}  ${String(m ? m.bytes : '?').padStart(7)}  ${r.fails.length ? 'FAIL' : 'ok'}`);
   }
-  say(`${'bundle'.padEnd(8)} ${VERSION.padEnd(8)} ${String(total).padStart(6)}  ${String(TOTAL_BUDGET * KB).padStart(6)}  ${String(TOTAL_HARD).padStart(6)}  ${String(MODULES.reduce((s, m) => s + m.goal, 0) * KB).padStart(6)}`);
+  say(`${'total'.padEnd(8)} ${VERSION.padEnd(10)} ${String(Buffer.byteLength(full.text)).padStart(7)}  ${String(size.total).padStart(7)}  ` +
+    `inline block ${kib(size.total)} (warn > ${kib(GATE.totalWarn)}, fail > ${kib(GATE.totalFail)})`);
   for (const w of warns) console.warn('warn: ' + w);
   for (const f of fails) console.error('FAIL: ' + f);
   if (fails.length) { console.error(`${fails.length} check(s) failed; nothing written.`); process.exit(1); }
@@ -274,16 +395,16 @@ function main() {
 
   fs.mkdirSync(DIST, { recursive: true });
   const name = o.only ? 'pz-core.' + ids.join('-') : 'pz-core';
-  const js = path.join(DIST, name + '.js'), inl = path.join(DIST, name + '.inline.html');
-  fs.writeFileSync(js, b.text);
-  fs.writeFileSync(inl, inlineBlock(b.text, VERSION, b.sha));
-  say(`wrote ${path.relative(process.cwd(), js)} (${total} B) and ${path.relative(process.cwd(), inl)}`);
+  const fjs = path.join(DIST, name + '.js'), ijs = path.join(DIST, name + '.inline.js'), ihtml = path.join(DIST, name + '.inline.html');
+  fs.writeFileSync(fjs, full.text);
+  fs.writeFileSync(ijs, inl.text);
+  fs.writeFileSync(ihtml, inlineBlock(inl.text, VERSION, inl.sha));
+  say(`wrote ${path.relative(process.cwd(), fjs)} (${Buffer.byteLength(full.text)} B), ${path.relative(process.cwd(), ijs)} (${Buffer.byteLength(inl.text)} B) and ${path.relative(process.cwd(), ihtml)}`);
   if (o.demo && demo) {
     if (demo.same) say('demo: core/demo/index.html already carries this build');
     else {
-      const js2 = b.text.replace(/<\/script/gi, '<\\/script');
-      fs.writeFileSync(DEMO, demo.html.slice(0, demo.blk.start) + js2 + demo.html.slice(demo.blk.end));
-      say('demo: put this build inside core/demo/index.html');
+      fs.writeFileSync(DEMO, demo.html.slice(0, demo.blk.start) + inl.text.replace(/<\/script/gi, '<\\/script') + demo.html.slice(demo.blk.end));
+      say('demo: put the inline build inside core/demo/index.html');
     }
   } else if (o.demo) say('demo: nothing to do (no core/demo/index.html, or a subset build)');
 }
@@ -291,4 +412,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (e) { console.error('core/build.js: ' + e.message); process.exit(2); }
 }
-module.exports = { stripComments, checkModule, bundle, MODULES, VERSION }; // for core/test/build.test.js
+module.exports = { scanComments, stripComments, stripInline, checkModule, bundle, blockSizes, exportShape, MODULES, VERSION, GATE, isPre }; // for core/test/build.test.js

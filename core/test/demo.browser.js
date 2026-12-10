@@ -71,7 +71,7 @@ async function solve(page) {
       assert.deepEqual(q.size, { rows: 5, cols: 5 });
       assert.equal(q.caps.save, 'device');
       assert.deepEqual([q.errors, q.warnings], [[], []]);
-      assert.equal(q.version.core, '0.1.0');
+      assert.equal(q.version.core, '0.2.0-pre');
       const m = await page.evaluate(() => ({
         hs: document.documentElement.scrollWidth > document.documentElement.clientWidth,
         layers: [...document.querySelectorAll('style[data-pz-css]')].map((s) => s.dataset.pzCss + ':' + s.textContent.trim().slice(0, 9)),
@@ -141,7 +141,7 @@ async function solve(page) {
       await page.done();
     });
 
-    await check('solve by clicks: the win panel (stats, share grid, Copy result), __qa solved, then a reload keeps it solved', async () => {
+    await check('solve by clicks: the win panel (stats, progress curve, Copy result, no URL, no tiles), __qa solved, then a reload keeps it solved', async () => {
       const context = await browser.newContext({ viewport: { width: 360, height: 760 } });
       const page = await open({ ctx: context });
       await page.click(cellSel(0, 1)); await page.click('[data-pz-action=hint]'); // one stray move and one hint first
@@ -155,11 +155,12 @@ async function solve(page) {
       assert.equal('Moves' + w.moves, w.dl.match(/Moves\d+/)[0], '__qa.moves counts the winning move too');
       assert.match(w.dl, /Time\d+:\d\dMoves\d+Hints1/);
       assert.match(w.text, /Shade count #\d+ · \d+:\d\d · \d+ moves · 1 hint/);
-      assert.match(w.text, /[⬜\u{1F7E9}\u{1F7E8}]{5}/u, 'a share grid of squares');
+      assert.match(w.text, /[▁▂▃▄▅▆▇█]{2,8}/u, 'a progress curve');
+      assert.doesNotMatch(w.text, /[⬜⬛\u{1F7E7}\u{1F7E6}\u{1F7E9}\u{1F7E8}]/u, 'C7: no grid of tiles');
       assert.equal(w.focus, 'Random puzzle', 'focus starts on Next');
       await page.click('dialog[data-pz-dialog=win] button:has-text("Copy result")');
       const clip = await page.evaluate(() => navigator.clipboard.readText());
-      assert.match(clip, /^Shade count #\d+ · \d+:\d\d · \d+ moves · 1 hint\n(.{5}\n){4}.{5}$/u);
+      assert.match(clip, /^Shade count #\d+ · \d+:\d\d · \d+ moves · 1 hint\n[▁▂▃▄▅▆▇]+█$/u, 'header, then the curve ending full; no URL');
       await axe(page, 'win panel');
       await page.keyboard.press('Escape');
       assert.match(await status(page), /^Solved in \d+:\d\d\.$/);

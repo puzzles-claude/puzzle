@@ -46,8 +46,10 @@ test('module loads in a bare vm context (no window, document, navigator) and exp
   const ctx = vm.createContext({ console });
   vm.runInContext(SRC, ctx);
   const C = ctx.PZ.config;
-  for (const k of ['check', 'load', 'fail', 'guard', 'empty', 'qa', 'ready']) assert.equal(typeof C[k], 'function', k);
-  assert.equal(C.version, '0.1.0');
+  for (const k of ['check', 'remix', 'load', 'fail', 'guard', 'empty', 'qa', 'ready', 'near']) assert.equal(typeof C[k], 'function', k);
+  assert.equal(C.near('colour', ['color', 'size']), ' Did you mean "color"?');
+  assert.equal(C.near('zzz', ['color']), '');
+  assert.equal(C.version, '0.2.0-pre');
   assert.equal(C.STOP.code, 'pz-stop');
   assert.ok(Object.isFrozen(C) && Object.isFrozen(C.STOP) && Object.isFrozen(C.TEXT));
   assert.equal(C.TEXT.heading(), "This puzzle couldn't start");
@@ -173,8 +175,8 @@ test('unknown keys: warning with "Did you mean", error when strict, dropped from
   assert.deepEqual(r.warnings, [
     'CONFIG.theem is not a setting this game reads. Did you mean "theme"?',
     'CONFIG.Size is not a setting this game reads. Did you mean "size"?',
-    'CONFIG.zzzzzz is not a setting this game reads.',
-    'CONFIG.ab is not a setting this game reads.',
+    'CONFIG.zzzzzz is not a setting this game reads. Fix: delete it, or check its spelling.',
+    'CONFIG.ab is not a setting this game reads. Fix: delete it, or check its spelling.',
   ]);
   assert.equal('theem' in r.value, false);
   const s = C.check({ ...GOOD, colr: '#fff' }, { ...SPEC, color: { type: 'color' } }, { strict: true });
@@ -525,4 +527,88 @@ test('source rules: no forbidden APIs, header has the ENGINE line, no DOM access
   for (const m of SRC.match(/'@layer pz[^']*'/g) || []) assert.ok(m.startsWith("'@layer pz{"));
   const css = (SRC.match(/const CSS = ([\s\S]*?);\n/) || [])[1] || '';
   for (const v of css.match(/var\(--pz-[^)]*\)/g) || []) assert.match(v, /,/, 'var() without fallback: ' + v);
+});
+
+// ------------------------------------------------------------ C1: the REMIX F3 shape
+const F3 = () => ({
+  lang: 'en',
+  text: { title: 'Word hunt', found: 'Found {n} of {total}' },
+  theme: { light: { bg: '#f3ede2', ink: '#1f1b16', board: '#fffaf1', accent: '#a8431c', line: '#d8ccb6' },
+    dark: { bg: '#17140f', ink: '#efe7da', board: '#231f19', accent: 'oklch(0.75 0.13 45)', line: '#3b342a' }, radius: 14, font: '' },
+  rules: { size: 9 },
+  puzzles: [{ id: 'garden', name: 'In the garden', words: ['TULIP', 'CLOVER'] }, { id: 'kitchen', name: 'In the kitchen', words: ['WHISK'] }],
+});
+const F3_SPEC = (C, extra = {}) => C.remix({ text: { title: { type: 'string', required: true, max: 40 }, found: { type: 'string', required: true } },
+  rules: { size: { type: 'int', min: 6, max: 14, default: 9 } }, item: { name: { type: 'string', required: true, max: 40 }, words: { type: 'array', required: true, min: 1, items: { type: 'string', pattern: '^[A-Z]{3,9}$', hint: 'capital letters A–Z, 3 to 9 long' } } }, ...extra });
+
+test('C1: remix() checks the REMIX F3 shape; the F3 example passes clean, with lang and theme defaults filled', () => {
+  const { C } = fresh();
+  const r = C.check(F3(), F3_SPEC(C));
+  assert.deepEqual([r.ok, r.errors, r.warnings], [true, [], []]);
+  assert.equal(r.value.theme.dark.accent, 'oklch(0.75 0.13 45)');
+  const min = C.check({ text: { title: 'x', found: 'y' }, puzzles: [{ id: 'a', name: 'A', words: ['ABC'] }] }, F3_SPEC(C));
+  assert.equal(min.ok, true);
+  assert.equal(min.value.lang, 'en');
+  assert.deepEqual(JSON.parse(JSON.stringify(min.value.theme)), {});
+  assert.equal(min.value.rules.size, 9);
+  // free-form text when the game passes no text rules
+  assert.equal(C.check({ text: { anything: 'goes' }, levels: [{ id: 'a' }] }, C.remix({ content: 'levels' })).ok, true);
+});
+
+test('C1: each message starts with the CONFIG path, says the problem and gives the fix', () => {
+  const { C } = fresh();
+  const bad = F3();
+  bad.lang = 'English';
+  bad.theme.light.accent = 'orange';
+  bad.theme.radius = 40;
+  bad.theme.font = 'x;}body{';
+  bad.theme.light.glow = '#fff';
+  bad.puzzles[1].id = 'garden';
+  bad.puzzles.push({ id: 'Big Room', name: 'Big', words: ['OVEN2'] });
+  bad.extra = [];
+  const r = C.check(bad, F3_SPEC(C));
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.errors, [
+    'CONFIG.lang must be a language code such as "en" or "pt-BR". It is "English".',
+    'CONFIG.theme.light.accent must be a colour like "#3a7bd5". It is "orange".',
+    'CONFIG.theme.radius must be a whole number from 0 to 30. It is 40.',
+    'CONFIG.theme.font must be a font family name such as "Fredoka", or "". It is "x;}body{".',
+    'CONFIG.puzzles[2].id must be lowercase letters, digits and dashes, 1 to 30 long. It is "Big Room".',
+    'CONFIG.puzzles[2].words[0] must be capital letters A–Z, 3 to 9 long. It is "OVEN2".',
+    'CONFIG.puzzles[1].id repeats "garden". Each one must be different.',
+  ]);
+  assert.deepEqual(r.warnings, [
+    'CONFIG.theme.light.glow is not a setting this game reads. Fix: delete it, or check its spelling.',
+    'CONFIG.extra is not a setting this game reads. Fix: delete it, or check its spelling.',
+  ]);
+  for (const m of [...r.errors, ...r.warnings]) assert.match(m, /^CONFIG\.[\w.[\]]+ (must be .+\. It is .+\.|repeats .+\. Each one must be different\.|is not a setting this game reads\. (Fix: .+\.|Did you mean ".+"\?))$/, m);
+  const missing = C.check({ text: { title: 'x', found: 'y' } }, F3_SPEC(C));
+  assert.deepEqual(missing.errors, ['CONFIG.puzzles is missing. It must be a list of 1 to 500 items.']);
+  assert.deepEqual(C.check({ text: { title: 'x', found: 'y' }, puzzles: [{ name: 'A', words: ['ABC'] }] }, F3_SPEC(C)).errors,
+    ['CONFIG.puzzles[0].id is missing. Add one, for example: id: "garden".']);
+});
+
+test('C1: story and beats never stop play in config; PZ.story checks them when it is loaded', () => {
+  const { C, PZ } = fresh();
+  const v = { ...F3(), story: 'on' };
+  v.puzzles[0] = { ...v.puzzles[0], hook: 5, beats: 'x' };
+  const r = C.check(v, F3_SPEC(C));
+  assert.equal(r.ok, true, r.errors.join('\n'));
+  assert.equal(r.story, undefined, 'no PZ.story loaded: nothing more');
+  // with a story module, its result rides along and load() reports errors without stopping
+  const seen = [];
+  const story = { check: (val, o) => { seen.push([val.story, o]); return { errors: ['CONFIG.story must be an object. Fix: write story: { mode: "short" }.'], warnings: [], mode: 'off' }; } };
+  const ctx = { PZ: { story } };
+  vm.createContext(ctx); vm.runInContext(SRC, ctx);
+  const r2 = ctx.PZ.config.check(v, F3_SPEC(ctx.PZ.config), { story: { units: ['a'] } });
+  assert.equal(r2.ok, true);
+  assert.equal(r2.story.mode, 'off');
+  assert.deepEqual(JSON.parse(JSON.stringify(seen)), [['on', { units: ['a'] }]]);
+  assert.equal(ctx.PZ.config.check(v, F3_SPEC(ctx.PZ.config), { story: false }).story, undefined);
+  const logged = [];
+  ctx.console = { error: (m) => logged.push(m), warn: (m) => logged.push(m) };
+  const out = ctx.PZ.config.load(v, F3_SPEC(ctx.PZ.config)); // no throw: play goes on
+  assert.equal(out.story, 'on');
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.PZ.config.qa().errors)), ['CONFIG.story must be an object. Fix: write story: { mode: "short" }.']);
+  assert.deepEqual(logged, ['CONFIG.story must be an object. Fix: write story: { mode: "short" }.']);
 });

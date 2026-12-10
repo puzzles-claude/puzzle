@@ -6,19 +6,26 @@
  *     spec = {field: rule} or one rule (it has a type). Rule keys: type (string|number|int|bool|array|object|color|any), required,
  *     default, min, max, enum, pattern, hint, items, props, unique (true|'key'), label, example,
  *     check(v, root) -> 'must ...'|undefined (runs when nothing else is wrong; the path goes in front)
- *   PZ.config.load(value, spec, {name, strict, title, app}) -> frozen value; on errors fail() and throw STOP
+ *   PZ.config.remix({content='puzzles', item, min=1, max=500, text, rules, more}) -> spec for the REMIX F3 shape:
+ *     {lang, text, theme: {light, dark, radius, font, hue, ground}, rules, <content>: [{id, ...item}], story}
+ *   PZ.config.load(value, spec, {name, strict, title, app, story}) -> frozen value; on errors fail() and throw STOP.
+ *     With PZ.story loaded and a story in the value, check() adds story: PZ.story.check(value, opts.story); load() puts
+ *     story errors in __qa.errors and plays on (a story never stops play)
+ * Messages: "CONFIG.path problem. Fix: ..." or "CONFIG.path must be <what>. It is <value>." (the fix comes first)
  *   PZ.config.fail(errorsOrError, {title, app, details})   overlay before ready(), banner after; each message once
  *   PZ.config.guard(fn) -> fn()   sync, async and window errors go to fail(); STOP is swallowed
  *   PZ.config.empty(el, {title, text, action: {label, run}}) -> HTMLElement
  *   PZ.config.qa(patch) -> window.__qa ; PZ.config.ready(state = 'playing') ; STOP, TEXT, version
+ *   PZ.config.near(word, list) -> ' Did you mean "x"?' or ''   the closest spelling within 2 edits
  *
  * ENGINE: games call this API; change CONFIG in the game, not this code
- * Sources: core/API.md §3.1; research/engineering/qa-automation.md §3-4; procedural-theming.code.js validate()
  */
+/* Sources: core/API.md §3.1; research/engineering/qa-automation.md §3-4; procedural-theming.code.js validate();
+ * research/platform/remix-architecture.md F3 and F5 (the shape and the messages); SYNTHESIS C1 and §10 row 11 */
 (function (PZ) {
   'use strict';
   if (PZ.config) { console.warn('PZ.config loaded twice; keeping the first copy'); return; }
-  const version = '0.1.0';
+  const version = '0.2.0-pre';
   const TEXT = Object.freeze({
     heading: (title) => (title || 'This puzzle') + " couldn't start",
     lead: 'Something in its settings or code needs a fix. If you made this copy, the list below says what to change.',
@@ -36,7 +43,7 @@
     string: [(v) => typeof v == 'string', 'text'], number: [Number.isFinite, 'a number'],
     int: [Number.isInteger, 'a whole number'], bool: [(v) => typeof v == 'boolean', 'true or false'],
     array: [Array.isArray, 'a list'], object: [isObj, 'an object'], any: [() => true, 'any value'],
-    color: [(v) => typeof v == 'string' && /^#([\da-f]{3}){1,2}$/i.test(v), 'a colour like "#3a7bd5"'],
+    color: [(v) => typeof v == 'string' && /^(#([\da-f]{3}){1,2}|oklch\(\s*[\d.]+%?\s+[\d.]+\s+[\d.]+(deg)?\s*\))$/i.test(v), 'a colour like "#3a7bd5"'],
   };
   const msg = (e) => { try { return e && e.message ? (e.name ? e.name + ': ' : '') + e.message : String(e); } catch (_) { return 'Unknown error'; } };
   const many = (n, unit) => n + (unit ? ' ' + unit + (n == 1 ? '' : 's') : '');
@@ -104,7 +111,7 @@
           copy = {};
           keys.forEach((k) => put(k, P[k], sub(k)));
           for (const k of Object.keys(v)) {
-            if (!P) { if (k != '__proto__') put(k, {}, sub(k)); } else if (!keys.includes(k)) warn(`${sub(k)} is not a setting this game reads.${near(k, keys)}`);
+            if (!P) { if (k != '__proto__') put(k, {}, sub(k)); } else if (!keys.includes(k)) warn(`${sub(k)} is not a setting this game reads.${near(k, keys) || ' Fix: delete it, or check its spelling.'}`);
           }
           for (const k of Object.keys(copy)) if (copy[k] === undefined) delete copy[k];
         }
@@ -124,7 +131,29 @@
       }
     } catch (e) { err(`${name || 'The value'} could not be checked (${msg(e)}).`); }
     if (n > 50) errors.push(`…and ${n - 50} more.`);
-    return { ok: !n, value: n ? null : out, errors, warnings };
+    const r = { ok: !n, value: n ? null : out, errors, warnings };
+    if (!n && PZ.story && opts.story !== false && isObj(out) && out.story !== undefined) r.story = PZ.story.check(out, opts.story || {});
+    return r;
+  }
+
+  // ---- the REMIX F3 shape (SYNTHESIS C1). The game passes its own text, rules and content item rules; remix() adds
+  // lang, theme (a world: PZ.theme), the content ids, and room for a story (checked by PZ.story, never stops play).
+  function remix({ content = 'puzzles', item = {}, min = 1, max = 500, text = {}, rules = {}, more = {} } = {}) {
+    const world = { type: 'object', props: {} }, any = {};
+    for (const k of ['bg', 'ink', 'board', 'accent', 'line', 'fill']) world.props[k] = { type: 'color' };
+    return {
+      lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "pt-BR"' },
+      text: Object.keys(text).length ? { type: 'object', required: true, props: text } : { type: 'object', required: true, example: { title: 'My puzzle' } },
+      theme: { type: 'object', default: {}, props: { light: world, dark: world, radius: { type: 'int', min: 0, max: 30 },
+        font: { type: 'string', max: 40, pattern: '^[\\w -]*$', hint: 'a font family name such as "Fredoka", or ""' },
+        hue: { type: 'number', min: 0, max: 360 }, ground: { enum: ['tint', 'white', 'field'] } } },
+      rules: { type: 'object', default: {}, props: rules },
+      [content]: { type: 'array', required: true, min, max, unique: 'id', items: { type: 'object', props: { id: { type: 'string', required: true,
+        pattern: '^[a-z0-9-]{1,30}$', hint: 'lowercase letters, digits and dashes, 1 to 30 long', example: 'garden' }, ...item,
+        beats: any, hook: any, short: any, recap: any, next: any } } },
+      story: any,
+      ...more,
+    };
   }
 
   // ---- QA page contract: window.__qa, html[data-ready], html[data-state] ----
@@ -151,9 +180,11 @@
     failed = false; live = true; qa({ ready: true, state });
   }
   function load(value, spec, opts = {}) {
-    const r = check(value, spec, opts);
+    const r = check(value, spec, opts), s = r.story;
     app = opts.app || app;
     if (r.warnings.length) { console.warn(r.warnings.join('\n')); qa().warnings.push(...r.warnings); }
+    if (s && s.errors.length) { console.error(s.errors.join('\n')); qa().errors.push(...s.errors); } // story off, play on
+    if (s && s.warnings.length) { console.warn(s.warnings.join('\n')); qa().warnings.push(...s.warnings); }
     if (!r.ok) { fail(r.errors, opts); throw STOP; }
     return r.value;
   }
@@ -253,5 +284,5 @@
     return box;
   }
 
-  PZ.config = Object.freeze({ version, check, load, fail, guard, empty, qa, ready, STOP, TEXT });
+  PZ.config = Object.freeze({ version, check, remix, load, fail, guard, empty, qa, ready, near, STOP, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});

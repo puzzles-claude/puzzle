@@ -154,9 +154,9 @@ test('off-thread generation (node fallback) gives the same board as a direct run
   assert.deepEqual(JSON.parse(JSON.stringify(off)), JSON.parse(JSON.stringify(Engine.generate(PZ.rng.create(input.seed), 5, 0.5))));
 });
 
-test('the inlined core is core/dist/pz-core.js (same body hash), loads once, and has the remix markers', () => {
-  const inl = script(HTML, 'pz-core'), dist = fs.readFileSync(path.join(CORE, 'dist', 'pz-core.js'), 'utf8');
-  const sha = (t) => (/== CORE pz-core [\d.]+ sha256:([0-9a-f]{16}) ==/.exec(t) || [])[1];
+test('the inlined core is core/dist/pz-core.inline.js (same body hash), loads once, and has the remix markers', () => {
+  const inl = script(HTML, 'pz-core'), dist = fs.readFileSync(path.join(CORE, 'dist', 'pz-core.inline.js'), 'utf8');
+  const sha = (t) => (/== CORE pz-core [\w.-]+ inline sha256:([0-9a-f]{16}) ==/.exec(t) || [])[1];
   assert.ok(sha(dist), 'dist banner has the hash');
   assert.equal(sha(inl), sha(dist));
   assert.equal(inl.trim().replace(/built [\w-]+\./, ''), dist.trim().replace(/built [\w-]+\./, ''));

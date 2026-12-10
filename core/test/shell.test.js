@@ -159,7 +159,7 @@ test('static: header names the module, lists the API and ends with the ENGINE li
   assert.match(head, /^\/\* PZ\.shell:/);
   assert.match(head, /\n \* API\n/);
   assert.match(head, /ENGINE: games call this API; change CONFIG in the game, not this code/);
-  for (const name of ['init', 'shareText', 'shareGrid', 'ICONS', 'TEXT', 'toast', 'ask', 'dialog', 'win', 'copy', 'bindHistory', 'bindStore']) assert.ok(head.includes(name), name);
+  for (const name of ['init', 'shareText', 'shareGrid', 'shareCurve', 'shareLeaks', 'ICONS', 'TEXT', 'toast', 'ask', 'dialog', 'win', 'copy', 'bindHistory', 'bindStore']) assert.ok(head.includes(name), name);
 });
 test('static: one IIFE on globalThis.PZ, no forbidden APIs, no URLs but the SVG namespace, no localStorage', () => {
   const code = SHELL.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
@@ -175,7 +175,7 @@ test('static: node-safe load (no window, document or navigator read while loadin
   const trap = {};
   for (const k of ['window', 'document', 'navigator', 'localStorage', 'location']) Object.defineProperty(trap, k, { get() { throw new Error(k + ' read at load'); } });
   const { S, calls } = load(['shell'], trap);
-  assert.equal(S.version, '0.1.0');
+  assert.equal(S.version, '0.2.0-pre');
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.ICONS) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.TEXT.actions) && Object.isFrozen(S.TEXT.rows.motion));
   assert.equal(calls.random, 0);
 });
@@ -218,10 +218,12 @@ test('shareText: empty tokens drop their separator and their line; hints 0 is le
   assert.equal(S.shareText({ title: 'X', time: -5, moves: NaN }).text, 'X', 'negative or non-finite counts are left out');
   assert.equal(S.shareText({ title: 'X', time: 0 }).text, 'X · 0:00');
 });
-test('shareText: grid rows and link, spoiler-free (only glyphs), link on its own line', () => {
+test('shareText: grid rows in the contrast set; C7: a link only when the template names {link}', () => {
   const { S } = load();
   const r = S.shareText({ title: 'Lattice', number: 7, grid: [[1, 0, 2], [3, 1, 1]], link: 'https://claude.ai/x#p-K7M2QX' });
-  assert.equal(r.text, 'Lattice #7\n🟩⬜🟨\n⬛🟩🟩\nhttps://claude.ai/x#p-K7M2QX');
+  assert.equal(r.text, 'Lattice #7\n🟧⬜🟦\n⬛🟧🟧', 'no URL by default, even when a link is passed');
+  assert.equal(S.shareText({ title: 'L', link: 'https://claude.ai/x', template: '{title}\n{link}' }).text, 'L\nhttps://claude.ai/x', '{link} opts in');
+  assert.equal(S.shareText({ title: 'L', grid: [[1, 2]], glyphs: 'color' }).text, 'L\n🟩🟨');
   assert.equal(r.alt, 'Lattice #7: solved.', 'alt never reads the emoji');
   assert.equal(S.shareText({ title: 'L', grid: [[1, 2]], glyphs: 'contrast' }).text, 'L\n🟧🟦');
   assert.equal(S.shareText({ title: 'L', grid: '🟩🟩' }).text, 'L\n🟩🟩', 'a ready-made grid string');
@@ -229,8 +231,8 @@ test('shareText: grid rows and link, spoiler-free (only glyphs), link on its own
 test('shareText: custom templates, every token, blank lines kept, unknown token throws TypeError', () => {
   const { S } = load();
   const all = S.shareText({ title: 'T', number: 3, time: 61000, moves: 2, hints: 1, grid: [[1]], link: 'L', template: '{title}|{number}|{time}|{moves}|{hints}|{grid}|{link}' });
-  assert.equal(all.text, 'T|#3|1:01|2 moves|1 hint|🟩|L');
-  assert.equal(S.shareText({ title: 'T', number: 1, grid: [[1]], template: '{title} {number}\n\n{grid}' }).text, 'T #1\n\n🟩');
+  assert.equal(all.text, 'T|#3|1:01|2 moves|1 hint|🟧|L');
+  assert.equal(S.shareText({ title: 'T', number: 1, grid: [[1]], template: '{title} {number}\n\n{grid}' }).text, 'T #1\n\n🟧');
   assert.equal(S.shareText({ title: 'T', template: 'I solved {title}!\n{link}' }).text, 'I solved T!', 'a line of only empty tokens goes');
   assert.throws(() => S.shareText({ template: '{title} {score}' }), isErr('TypeError', /unknown template token \(got \{score\}\)/));
   assert.throws(() => S.shareText({ template: '{}' }), isErr('TypeError', /unknown template token/));
@@ -248,7 +250,7 @@ const J = (v) => JSON.parse(JSON.stringify(v));
 test('shareGrid: colour and contrast sets, the "standard" pref value, custom glyphs', () => {
   const { S } = load();
   const rows = [[0, 1, 2, 3]];
-  assert.equal(S.shareGrid(rows), '⬜🟩🟨⬛');
+  assert.equal(S.shareGrid(rows), '⬜🟧🟦⬛', 'C7: contrast by default');
   assert.equal(S.shareGrid(rows, { glyphs: 'color' }), '⬜🟩🟨⬛');
   assert.equal(S.shareGrid(rows, { glyphs: 'standard' }), '⬜🟩🟨⬛');
   assert.equal(S.shareGrid(rows, { glyphs: 'contrast' }), '⬜🟧🟦⬛');
@@ -271,6 +273,56 @@ test('shareGrid: bad input throws TypeError or RangeError', () => {
   assert.throws(() => S.shareGrid([[0]], { glyphs: [] }), isErr('RangeError'));
   assert.throws(() => S.shareGrid('0101'), isErr('TypeError'));
   assert.throws(() => S.shareGrid([0, 1]), isErr('TypeError'));
+});
+
+// ============================================================================================ C7: the shape of the solve
+test('C7: shareCurve draws progress samples in time order, scaled to the largest (or to 1), at most width bars', () => {
+  const { S } = load();
+  assert.equal(S.shareCurve([0, 0.25, 0.5, 0.75, 1]), '▁▃▅▆█');
+  assert.equal(S.shareCurve([0, 3, 6, 9, 12, 15, 18, 21, 24, 25]), '▂▃▄▄▆▇██', 'counts scale to the largest; 10 samples in 8 slices');
+  assert.equal(S.shareCurve([0, 3, 6, 9, 12, 15, 18, 21, 24, 25]).length, 8);
+  assert.equal(S.shareCurve([5, 2, 9], { width: 2 }), '▃█', 'the last sample of each slice; dips are allowed');
+  assert.equal(S.shareCurve([-4, 0.5]), '▁▅', 'negatives draw as the floor');
+  assert.equal(S.shareCurve([]), '');
+  assert.equal(S.shareCurve(Array.from({ length: 1e5 }, (_, i) => i)).length, 8, 'long logs');
+  assert.throws(() => S.shareCurve([1, NaN]), isErr('TypeError'));
+  assert.throws(() => S.shareCurve('▁▃'), isErr('TypeError'));
+  assert.throws(() => S.shareCurve([1], { width: 0 }), isErr('RangeError'));
+  assert.throws(() => S.shareCurve([1], { width: 31 }), isErr('RangeError'));
+  const r = S.shareText({ title: 'Lantern Beds', number: 39, time: 252000, hints: 0, curve: [0, 0.1, 0.4, 0.4, 0.8, 1] });
+  assert.equal(r.text, 'Lantern Beds #39 · 4:12\n▁▂▄▄▇█', 'the default template: header, then the curve');
+  assert.equal(r.alt, 'Lantern Beds #39: solved, time 4 minutes 12 seconds.', 'alt never reads the bars');
+  assert.equal(S.shareText({ title: 'T', curve: '▁█', template: '{title} {curve}' }).text, 'T ▁█', 'a ready-made curve string');
+});
+test('C7: shareLeaks catches a grid that is the solution (any glyph mapping, rows or flat, 90% rule)', () => {
+  const { S } = load();
+  const sol = [[1, 0, 1], [0, 1, 0], [1, 1, 0]];
+  assert.equal(S.shareLeaks(sol, sol), true, 'the board itself');
+  assert.equal(S.shareLeaks(sol.map((r) => r.map((x) => 3 - 3 * x)), sol), true, 'renamed glyphs still leak');
+  assert.equal(S.shareLeaks(sol, sol.flat()), true, 'flat solution');
+  assert.equal(S.shareLeaks(S.shareGrid(sol, { glyphs: ['.', '#'] }), ['101', '010', '110']), true, 'strings: a ready-made grid against row strings');
+  assert.equal(S.shareLeaks([[0, 0, 0], [0, 0, 0], [0, 0, 0]], sol), false, 'one glyph says nothing');
+  assert.equal(S.shareLeaks([[1, 1, 0], [2, 2, 0], [0, 3, 3]], sol), false, 'a heat grid that does not follow the answer');
+  assert.equal(S.shareLeaks([[1, 0]], sol), false, 'another shape is not compared');
+  assert.equal(S.shareLeaks([[1, 1], [1, 1]], [[2, 2], [2, 2]]), false, 'a one-value solution has nothing to leak');
+  const big = Array.from({ length: 100 }, (_, i) => (i * 7) % 3), near = big.map((x, i) => (i < 5 ? (x + 1) % 3 : x));
+  assert.equal(S.shareLeaks(near, big), true, '95 of 100 cells right still leaks');
+  assert.equal(S.shareLeaks(big.map((x, i) => (i < 30 ? (x + 1) % 3 : x)), big), false, '70 of 100 does not');
+  assert.equal(S.shareLeaks(['A', 'A', 'B'], [{ a: 1 }, null, 3]), false, 'cells compare as strings; no throw on odd values');
+  assert.equal(S.shareLeaks(['A', 'B', 'C'], [{ a: 1 }, null, 3]), true, 'one glyph per value is the answer');
+});
+test('C7: shareGrid refuses to draw the solution; shareText drops such a grid and tells QA, never the viewer', () => {
+  const { S, PZ, calls } = load(['config', 'shell']);
+  const sol = [[1, 0], [0, 1]];
+  assert.throws(() => S.shareGrid(sol, { solution: sol }), isErr('RangeError', /the grid shows the solution\. Fix: share the shape of the solve/));
+  assert.equal(S.shareGrid([[2, 2], [2, 2]], { solution: sol }), '🟦🟦\n🟦🟦', 'a grid that does not follow the answer draws');
+  const r = S.shareText({ title: 'L', time: 5000, grid: sol, solution: sol });
+  assert.equal(r.text, 'L · 0:05', 'the grid is left out, the rest is shared');
+  assert.ok(PZ.config.qa().errors.some((e) => /^PZ\.shell\.shareText: the grid shows the solution\. Fix: /.test(e)), 'QA error');
+  assert.ok(calls.error.some((a) => /the grid shows the solution/.test(a)), 'console.error');
+  assert.equal(S.shareText({ title: 'L', grid: '🟦⬜\n⬜🟦', solution: sol }).text, 'L', 'a ready-made grid string is checked too');
+  assert.equal(S.shareText({ title: 'L', grid: [[2, 2]], solution: [[1, 0]] }).text, 'L\n🟦🟦');
+  assert.equal(load(['shell']).S.shareText({ title: 'L', grid: sol, solution: sol }).text, 'L', 'without config: still dropped, no throw');
 });
 test('ICONS and TEXT', () => {
   const { S } = load();
@@ -612,6 +664,24 @@ test('settings: rows bound to prefs both ways (real PZ.state.prefs, storage thro
   assert.equal(await done, null);
   prefs.set('sound', false); // the closed dialog's subscription is gone: no throw on detached nodes
   assert.deepEqual(before, []);
+});
+test('settings: C12 Story row (full, short, off) is stored in prefs, where PZ.story reads it', async () => {
+  const p = page({ mods: ['state', 'input', 'shell'], nav: {} });
+  const prefs = p.PZ.state.prefs('storyrow');
+  assert.deepEqual([...p.S.TEXT.rows.story], ['Story', 'Full', 'Short', 'Off']);
+  const sh = p.S.init({ title: 'T', prefs, settings: ['sound', 'story'] });
+  const done = sh.settings();
+  const d = p.dlg();
+  assert.deepEqual(d.querySelectorAll('legend').map((l) => l.textContent), ['Story']);
+  const radios = d.querySelectorAll('input[type="radio"]');
+  assert.deepEqual(radios.map((r) => r.value), ['full', 'short', 'off']);
+  assert.equal(radios[0].checked, true, 'full by default');
+  radios[1].checked = true; radios[1].dispatchEvent(ev('change'));
+  assert.equal(prefs.get('story'), 'short');
+  prefs.set('story', 'off');
+  assert.equal(radios[2].checked, true, 'follows changes made elsewhere');
+  p.btn('close', d).click();
+  assert.equal(await done, null);
 });
 test('settings: haptics test buzz through PZ.feel when switched on; a refused value re-syncs the control', async () => {
   const p = page({ mods: ['input', 'feel', 'shell'] });
@@ -980,4 +1050,28 @@ test('review: a text.rows override given as a plain string is the row label (not
   const sh = p.S.init({ title: 'T', prefs: stubPrefs(), settings: ['sound', 'motion'], text: { rows: { sound: 'Audio', motion: ['Animation', 'Device', 'Less', 'More'] } } });
   sh.settings();
   assert.deepEqual(p.dlg().querySelectorAll('label,legend').map((l) => l.textContent).slice(0, 3), ['Audio', 'Animation', 'Device']);
+});
+
+// ============================================================================================ .is-down (accessibility b)
+test('.is-down: shell buttons (toolbar, dialogs, toasts) and [data-pz-press] get it while held; destroy removes the listeners', async () => {
+  const p = page();
+  const sh = p.S.init({ title: 'T' });
+  const undo = p.btn('undo'), svg = undo.childNodes[0];
+  svg.dispatchEvent(ev('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0 }));
+  assert.ok(undo.classList.contains('is-down'), 'a press on the icon marks its button');
+  p.doc.dispatchEvent(ev('pointerup', { target: undo }));
+  assert.ok(!undo.classList.contains('is-down'));
+  sh.help(); await tick();
+  const close = p.btn('close', p.dlg());
+  close.dispatchEvent(ev('keydown', { key: ' ' }));
+  assert.ok(close.classList.contains('is-down'), 'Space on a dialog button');
+  close.dispatchEvent(ev('keyup', { key: ' ' }));
+  assert.ok(!close.classList.contains('is-down'));
+  const own = p.doc.createElement('div'); own.setAttribute('data-pz-press', ''); sh.els.controls.append(own);
+  own.dispatchEvent(ev('pointerdown', { isPrimary: true, pointerType: 'mouse', button: 2 }));
+  assert.ok(!own.classList.contains('is-down'), 'not the right mouse button');
+  own.dispatchEvent(ev('pointerdown', { isPrimary: true, pointerType: 'mouse', button: 0 }));
+  assert.ok(own.classList.contains('is-down'), 'a game element opts in with data-pz-press');
+  sh.destroy();
+  assert.deepEqual(['pointerdown', 'pointerup', 'keydown', 'keyup'].map((t) => (p.doc.on[t] || []).length), [0, 0, 0, 0], 'no listeners left on the document');
 });
