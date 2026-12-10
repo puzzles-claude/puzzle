@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="appifact-capabilities" content="user,db,room">
+<title>Room probe: co-op Latin grid</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1f23; --muted: #5d6470; --line: #d5d8de;
+    --given: #e9ebef; --accent: #2f6fdf; --bad: #c4372f; --ok: #1f8a4c; --focus: #2f6fdf;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #15171b; --panel: #1e2127; --ink: #eceef2; --muted: #a3aab6; --line: #3a3f48;
+    --given: #2a2e36; --accent: #7aa7ff; --bad: #ff7b72; --ok: #56d364; --focus: #7aa7ff;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --bg: #15171b; --panel: #1e2127; --ink: #eceef2; --muted: #a3aab6; --line: #3a3f48;
+      --given: #2a2e36; --accent: #7aa7ff; --bad: #ff7b72; --ok: #56d364; --focus: #7aa7ff;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 12px; }
+  .wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .wrap { grid-template-columns: minmax(320px, 420px) 1fr; align-items: start; } }
+  header { grid-column: 1 / -1; }
+  h1 { font-size: 1.15rem; margin: 0 0 4px; }
+  h2 { font-size: 0.95rem; margin: 0 0 8px; }
+  #status { margin: 0; color: var(--muted); min-height: 1.4em; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+  #board { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px; width: 100%; max-width: 360px; margin: 0 auto; }
+  .cell { position: relative; min-height: 48px; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
+          font: 600 1.25rem/1 system-ui, sans-serif; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .cell.given { background: var(--given); cursor: default; }
+  .cell.sel { outline: 3px solid var(--focus); outline-offset: -2px; }
+  .cell.clash { color: var(--bad); }
+  .cell .dots { position: absolute; inset: auto 2px 2px auto; display: flex; gap: 2px; }
+  .cell .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .cell.peer { box-shadow: inset 0 0 0 3px var(--peer, var(--accent)); }
+  .pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; max-width: 360px; margin: 10px auto 0; }
+  summary { padding: 11px 0; cursor: pointer; }
+  @media (max-width: 420px) { body { padding: 8px; } .panel { padding: 10px; } }
+  button { min-height: 44px; min-width: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  button[disabled] { opacity: .5; cursor: default; }
+  #people { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  #people li { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+  #people .sw { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #code { font: 600 1.1rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; }
+  input[type=text] { min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; width: 12ch; min-width: 0; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  #log { font: 12px/1.35 ui-monospace, monospace; white-space: pre-wrap; max-height: 180px; overflow: auto; margin: 0; overflow-wrap: anywhere; }
+  .solved #board .cell:not(.given) { color: var(--ok); }
+  @media (prefers-reduced-motion: no-preference) { .cell { transition: box-shadow .12s, background-color .12s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Co-op Latin grid <span class="muted">(room probe)</span></h1>
+    <p id="status" role="status" aria-live="polite">Solo mode.</p>
+  </header>
+  <section class="panel" aria-label="Board">
+    <div id="board" role="grid" aria-label="6 by 6 grid. Each row and column holds 1 to 6 once."></div>
+    <div class="pad" id="pad" aria-label="Number pad"></div>
+  </section>
+  <div style="display:grid;gap:12px;min-width:0">
+    <section class="panel" aria-label="People here">
+      <h2>Here now</h2>
+      <ul id="people"><li><span class="sw"></span><span>Just you (solo)</span></li></ul>
+    </section>
+    <section class="panel" aria-label="Board code">
+      <h2>Board code</h2>
+      <div class="row"><span id="code">L6-??????</span><button id="b-copy" type="button">Copy code</button><button id="b-new" type="button">New board</button></div>
+      <div class="row" style="margin-top:8px">
+        <label for="in-code" class="muted">Open a code</label>
+        <input id="in-code" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="L6-XXXXXX">
+        <button id="b-open" type="button">Open</button>
+      </div>
+      <p class="muted" id="code-note">Same code, same board: friends without a live room can each open it and compare.</p>
+    </section>
+    <details class="panel"><summary>Probe log</summary>
+      <div class="row" style="margin-bottom:8px"><button id="b-ping" type="button">Test connection</button><span class="muted">10 test messages; result appears below</span></div>
+      <pre id="log"></pre></details>
+  </div>
+</div>
+<script>
+"use strict";
+(() => {
+  const N = 6, ALPH = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+  const now = () => performance.timeOrigin + performance.now();
+  const T0 = now();
+  const P = (window.__probe = { ready: false, version: "room-probe-1", t0abs: T0, mode: "solo", caps: {}, marks: { scriptStart: 0 }, conn: [], peerLog: [], rx: {}, errors: [], log: [] });
+  const NS = {};
+  Object.defineProperty(P, "ns", { value: NS, enumerable: false });
+  const mark = (k) => { if (P.marks[k] === undefined) P.marks[k] = Math.round(now() - T0); };
+  const logEl = document.getElementById("log");
+  const log = (...a) => { const s = `${Math.round(now() - T0)}ms ${a.join(" ")}`; P.log.push(s); if (P.log.length > 200) P.log.shift(); logEl.textContent = P.log.slice(-25).join("\n"); };
+  addEventListener("error", (e) => { P.errors.push(String(e.message || e.error || e).slice(0, 300)); });
+  addEventListener("unhandledrejection", (e) => { P.errors.push("rejection: " + String((e.reason && (e.reason.code || e.reason.message)) || e.reason).slice(0, 200)); });
+
+  // ---------- seeded board (no solution kept: solved = every row and column holds 1..6) ----------
+  const fnv = (s) => { let h = 0x811c9dc5; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+  const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const CODE_RE = new RegExp(`^\\s*#?\\s*(?:L6-)?([${ALPH}]{6})\\s*$`, "i");
+  const parseCode = (t) => { const m = CODE_RE.exec(String(t || "")); return m ? "L6-" + m[1].toUpperCase() : null; };
+  const randomCode = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); return "L6-" + Array.from(a, (x) => ALPH[x % ALPH.length]).join(""); };
+  function givensFor(code) {
+    const rnd = mulberry32(fnv(code));
+    const perm = () => { const a = [...Array(N).keys()]; for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const rp = perm(), cp = perm(), sp = perm();
+    const g = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) g.push(rnd() < 0.42 ? sp[(rp[r] + cp[c]) % N] + 1 : 0);
+    return g;
+  }
+
+  // ---------- state: per-cell last-writer-wins register stamped (n, p) ----------
+  let room = null, db = null, user = null, lastSnap = null, myPresence = {};
+  const outbox = new Map(), mismatch = new Map(); // own unacknowledged edits; peers whose digest differs (since when)
+  const S = { code: null, given: [], cells: [], clock: 0, sel: -1, me: { peer: null, uid: null, color: null }, peers: [], canSend: null };
+  P.state = () => ({ code: S.code, clock: S.clock, cells: S.cells.map((c, i) => (S.given[i] ? S.given[i] : c.v)), stamps: S.cells.filter((c) => c.n > 0).length, naive: S.naive.map((v, i) => S.given[i] || v), solved: solved(), canSend: S.canSend, me: S.me.peer, dg: digest() });
+  const newer = (n, p, cur) => n > cur.n || (n === cur.n && p > cur.p);
+  function merge(i, v, n, p, why) {
+    if (!(i >= 0 && i < N * N) || S.given[i]) return false;
+    S.clock = Math.max(S.clock, n);
+    const cur = S.cells[i];
+    if (!newer(n, p, cur)) return false;
+    S.cells[i] = { v, n, p };
+    drawCell(i);
+    checkSolved();
+    stateChanged();
+    return true;
+  }
+  const compact = () => S.cells.flatMap((c, i) => (c.n > 0 ? [[i, c.v, c.n, c.p]] : []));
+  // a short digest of the shared state, published in presence so peers can notice that they differ
+  const digest = () => fnv(JSON.stringify(compact())).toString(36);
+  let dgTimer = 0;
+  function stateChanged() { clearTimeout(dgTimer); dgTimer = setTimeout(() => setPresence({ dg: digest() }), 150); }
+  const validStamp = (x) => Array.isArray(x) && x.length === 4 && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < N * N && Number.isInteger(x[1]) && x[1] >= 0 && x[1] <= N && Number.isInteger(x[2]) && x[2] > 0 && x[2] < 1e9 && typeof x[3] === "string" && x[3].length <= 80;
+
+  // ---------- rendering ----------
+  const boardEl = document.getElementById("board"), padEl = document.getElementById("pad"), peopleEl = document.getElementById("people"), statusEl = document.getElementById("status");
+  const cellEls = [];
+  for (let i = 0; i < N * N; i++) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "cell"; b.setAttribute("role", "gridcell"); b.dataset.i = i;
+    b.addEventListener("click", () => select(i)); boardEl.appendChild(b); cellEls.push(b);
+  }
+  for (let v = 1; v <= N; v++) { const b = document.createElement("button"); b.type = "button"; b.textContent = v; b.setAttribute("aria-label", "Enter " + v); b.addEventListener("click", () => S.sel >= 0 && edit(S.sel, v)); padEl.appendChild(b); }
+  { const b = document.createElement("button"); b.type = "button"; b.textContent = "⌫"; b.setAttribute("aria-label", "Erase cell"); b.addEventListener("click", () => S.sel >= 0 && edit(S.sel, 0)); padEl.appendChild(b); }
+  function drawCell(i) {
+    const el = cellEls[i], g = S.given[i], v = g || S.cells[i].v, r = Math.floor(i / N), c = i % N;
+    el.textContent = v ? String(v) : "";
+    el.classList.toggle("given", !!g);
+    el.classList.toggle("sel", S.sel === i);
+    el.setAttribute("aria-label", `${v ? v : "empty"}${g ? ", given" : ""}, row ${r + 1}, column ${c + 1}`);
+    const here = S.peers.filter((p) => !p.sameTab && Array.isArray(p.presence.cur) && p.presence.b === S.code && p.presence.cur[0] * N + p.presence.cur[1] === i);
+    el.classList.toggle("peer", here.length > 0);
+    if (here.length) el.style.setProperty("--peer", colorOf(here[0])); else el.style.removeProperty("--peer");
+    let dots = el.querySelector(".dots"); if (dots) dots.remove();
+    if (here.length > 1) { dots = document.createElement("span"); dots.className = "dots"; for (const p of here.slice(0, 3)) { const d = document.createElement("span"); d.className = "dot"; d.style.background = colorOf(p); dots.appendChild(d); } el.appendChild(dots); }
+  }
+  const drawAll = () => { for (let i = 0; i < N * N; i++) drawCell(i); checkSolved(); };
+  const safeColor = (c) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
+  const hueOf = (s) => fnv(String(s)) % 360;
+  const colorOf = (p) => safeColor(p.presence?.who?.c) || `hsl(${hueOf(p.peer)} 70% 50%)`;
+  function solved() {
+    const val = (i) => S.given[i] || S.cells[i].v;
+    for (let k = 0; k < N; k++) { const row = new Set(), col = new Set(); for (let j = 0; j < N; j++) { row.add(val(k * N + j)); col.add(val(j * N + k)); } row.delete(0); col.delete(0); if (row.size !== N || col.size !== N) return false; }
+    return true;
+  }
+  function checkSolved() { const s = solved(); document.body.classList.toggle("solved", s); if (s) setStatus("Solved. Every row and column holds 1 to 6."); }
+  function setStatus(t) { statusEl.textContent = t; }
+  function select(i) { S.sel = i; drawAll(); setPresence({ b: S.code, cur: [Math.floor(i / N), i % N] }); cellEls[i].focus({ preventScroll: true }); }
+  document.addEventListener("keydown", (e) => {
+    if (e.target && e.target.id === "in-code") return;
+    if (S.sel < 0) return;
+    const k = e.key; let i = S.sel;
+    if (/^[1-6]$/.test(k)) { edit(i, +k); e.preventDefault(); }
+    else if (k === "Backspace" || k === "Delete" || k === "0") { edit(i, 0); e.preventDefault(); }
+    else if (k.startsWith("Arrow")) { const r = Math.floor(i / N), c = i % N; const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k]; if (!d) return; const nr = (r + d[0] + N) % N, nc = (c + d[1] + N) % N; select(nr * N + nc); e.preventDefault(); }
+  });
+
+  // ---------- board code / hash fallback ----------
+  function openBoard(code, why) {
+    if (!code || code === S.code) return;
+    S.code = code; S.given = givensFor(code); S.cells = Array.from({ length: N * N }, () => ({ v: 0, n: 0, p: "" })); S.naive = Array(N * N).fill(0); S.sel = -1;
+    document.getElementById("code").textContent = code;
+    try { history.replaceState(null, "", "#" + code); } catch (e) { P.errors.push("replaceState: " + e.message); }
+    outbox.clear(); mismatch.clear();
+    drawAll(); log("board", code, why || "");
+    stateChanged();
+    if (lastSnap) mergeDbSnap(lastSnap);
+    setPresence({ b: code, cur: null });
+  }
+  P.hashAtLoad = location.hash;
+  openBoard(parseCode(location.hash) || randomCode(), "load");
+  addEventListener("hashchange", () => { const c = parseCode(location.hash); if (c) openBoard(c, "hashchange"); });
+  document.getElementById("b-new").addEventListener("click", () => openBoard(randomCode(), "new"));
+  document.getElementById("b-open").addEventListener("click", () => { const inp = document.getElementById("in-code"); const c = parseCode(inp.value); if (c) { openBoard(c, "typed"); inp.value = ""; } else { inp.setAttribute("aria-invalid", "true"); setStatus("That is not a board code (6 letters or digits)."); } });
+  document.getElementById("b-copy").addEventListener("click", () => {
+    const t = S.code;
+    try { navigator.clipboard.writeText(t).then(() => setStatus("Code copied."), () => setStatus("Copy blocked: select the code and copy it by hand.")); } catch { setStatus("Copy blocked: select the code and copy it by hand."); }
+  });
+
+  // ---------- capabilities (render first, light up later) ----------
+  function setPresence(patch) {
+    for (const [k, v] of Object.entries(patch)) { if (v === null) delete myPresence[k]; else myPresence[k] = v; }
+    if (room) room.presence(patch).catch((e) => log("presence rejected", e && e.code));
+  }
+  function edit(i, v) {
+    if (S.given[i]) return;
+    if (room && S.canSend === false) { setStatus("You are watching this board. Only people who can edit it change cells."); return; }
+    S.clock += 1; S.naive[i] = v; // naive mirror: apply local now, remote on arrival (for the divergence test only)
+    merge(i, v, S.clock, S.me.peer || "solo", "local");
+    if (room) { outbox.set(i, { i, v, n: S.clock, at: 0 }); flushOutbox(false); }
+    scheduleSave(500);
+  }
+  // own edits wait in an outbox until their own echo (isMe && sameTab) comes back: an emit while disconnected,
+  // or past the rate budget, resolves but is dropped, so anything not echoed within 2 s is sent again
+  function flushOutbox(force) {
+    if (!room || S.canSend === false || !S.me.peer || !room.connected()) return;
+    let sent = 0;
+    for (const e of [...outbox.values()]) {
+      const cur = S.cells[e.i];
+      if (cur.n === e.n && cur.p === "solo") { cur.p = S.me.peer; stateChanged(); }
+      if (cur.n !== e.n || cur.p !== S.me.peer) { outbox.delete(e.i); continue; }
+      if (!force && e.at && now() - e.at < 2000) continue;
+      if (sent >= 20) break;
+      if (e.at) P.resends = (P.resends || 0) + 1;
+      e.at = now(); sent++;
+      room.emit("cell", { b: S.code, i: e.i, v: e.v, n: e.n, t: now() }).catch((err) => {
+        if (err && err.code === "not_permitted") { S.canSend = false; outbox.clear(); renderPeople(); }
+        log("emit cell rejected", err && err.code);
+      });
+    }
+  }
+  setInterval(() => flushOutbox(false), 1000);
+  // one write at a time; only after an edit; never on load
+  let saveTimer = 0, saving = false, dirty = false;
+  function scheduleSave(ms) { if (!db || !S.me.uid) return; dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(save, ms); }
+  async function save() {
+    if (!dirty || saving || !db || !S.me.uid) return;
+    saving = true; dirty = false;
+    const t = now();
+    try { await db.doc("coop/" + S.me.uid).set({ b: S.code, c: compact(), at: Date.now() }); P.lastSaveMs = Math.round(now() - t); }
+    catch (e) { P.lastSaveError = e && e.code; log("save failed", e && e.code); }
+    finally { saving = false; if (dirty) scheduleSave(300); }
+  }
+  function mergeDbSnap(snap) {
+    let applied = 0;
+    for (const d of snap.docs) { const x = d.data(); if (!x || x.b !== S.code || !Array.isArray(x.c)) continue; for (const s of x.c) if (validStamp(s) && merge(s[0], s[1], s[2], s[3], "db")) applied++; }
+    if (applied) log("db merged", applied);
+    P.dbMerges = (P.dbMerges || 0) + applied;
+    return applied;
+  }
+
+  // room-only late-join sync: an elected peer answers a newcomer with the whole board
+  let syncSeen = new Map();
+  function onNewcomer(peer) {
+    if (!room || S.canSend === false) return;
+    const mates = S.peers.filter((p) => p.presence.b === S.code && p.peer !== peer.peer).map((p) => p.peer).sort();
+    if (!mates.length || !S.me.peer) return;
+    const leader = mates[0] === S.me.peer;
+    (P.newcomers ??= []).push({ at: Math.round(now() - T0), peer: peer.peer.slice(0, 6), leader, mates: mates.map((m) => m.slice(0, 6)) });
+    const noticed = now(); // onPeers is batched per animation frame, so another page's answer can arrive before we notice the join
+    const send = () => {
+      if ((syncSeen.get(peer.peer) || 0) > noticed - 5000) { (P.syncSkipped ??= []).push(peer.peer.slice(0, 6)); return; }
+      sendFull(peer.peer, "join");
+    };
+    if (leader) send(); else setTimeout(send, 1500 + Math.random() * 1000);
+  }
+  // the whole shared state, split so each message stays under the 4 KiB emit limit; merging is per cell, so parts need no reassembly
+  let lastFull = 0;
+  function sendFull(to, why) {
+    const cells = compact();
+    if (!cells.length || !room) return 0;
+    const parts = []; let cur = [], bytes = 80;
+    for (const c of cells) { const b = JSON.stringify(c).length + 1; if (bytes + b > 3500 && cur.length) { parts.push(cur); cur = []; bytes = 80; } cur.push(c); bytes += b; }
+    if (cur.length) parts.push(cur);
+    parts.forEach((c, k) => room.emit("sync", { b: S.code, to, why, part: k, of: parts.length, c }).catch((e) => log("sync rejected", e && e.code)));
+    lastFull = now();
+    (P.syncSent ??= []).push({ at: Math.round(now() - T0), to: String(to).slice(0, 6), why, parts: parts.length });
+    return parts.length;
+  }
+  // anti-entropy: a peer on this board whose digest has differed from ours for 2 s gets the whole state from the leader
+  // (lowest peer label among editors on the board); if the leader is the one behind, the others send theirs up after 4 s
+  setInterval(() => {
+    if (!room || S.canSend !== true || !S.me.peer || !room.connected()) return;
+    const mine = digest();
+    const onBoard = S.peers.filter((p) => !p.sameTab && p.presence.b === S.code && typeof p.presence.dg === "string");
+    for (const p of onBoard) { if (p.presence.dg !== mine) { if (!mismatch.has(p.peer)) mismatch.set(p.peer, now()); } else mismatch.delete(p.peer); }
+    for (const k of [...mismatch.keys()]) if (!onBoard.some((p) => p.peer === k)) mismatch.delete(k);
+    if (![...mismatch.values()].some((since) => now() - since > 2000)) return;
+    const editors = [S.me.peer, ...onBoard.filter((p) => p.presence.ed).map((p) => p.peer)].sort();
+    if (editors[0] === S.me.peer) { if (now() - lastFull > 3000) sendFull("*", "ae"); }
+    else { const since = mismatch.get(editors[0]); if (since && now() - since > 4000 && now() - lastFull > 6000) sendFull(editors[0], "ae-up"); }
+  }, 1000);
+  function renderPeople() {
+    peopleEl.replaceChildren();
+    const list = S.peers.length ? S.peers : [];
+    if (!list.length) { const li = document.createElement("li"); li.textContent = room ? "Connecting…" : "Just you (solo)"; peopleEl.appendChild(li); }
+    for (const p of list) {
+      const li = document.createElement("li"), sw = document.createElement("span"), tx = document.createElement("span");
+      sw.className = "sw"; sw.style.background = colorOf(p);
+      const name = typeof p.presence.nick === "string" ? p.presence.nick.slice(0, 24) : typeof p.presence.name === "string" ? p.presence.name.slice(0, 32) : "Someone";
+      const tag = p.sameTab ? " (you)" : p.isMe ? " (your other tab)" : p.kind === "agent" ? " (Claude)" : p.guest ? " (guest)" : "";
+      const where = p.presence.b === S.code ? (Array.isArray(p.presence.cur) ? ` · r${p.presence.cur[0] + 1}c${p.presence.cur[1] + 1}` : " · on this board") : p.presence.b ? " · another board" : "";
+      tx.textContent = name + tag + where;
+      li.append(sw, tx); peopleEl.appendChild(li);
+    }
+    const n = list.filter((p) => p.presence.b === S.code).length;
+    if (room) setStatus(!room.connected() ? "Offline. Reconnecting… your edits stay here." : S.canSend === false ? `Watching live (${n} on this board). Your edits stay on this device.` : `Live: ${n} on this board.`);
+  }
+
+  async function boot() {
+    const cl = window.claude;
+    if (!cl || typeof cl.use !== "function") { P.caps = { claude: "absent" }; P.ready = true; mark("ready"); return; }
+    const get = async (name) => { const t = now(); try { const ns = await cl.use(name); P.caps[name] = ns ? "ok" : "null"; P.marks["use." + name] = Math.round(now() - T0); P.marks["use." + name + ".ms"] = Math.round(now() - t); return ns; } catch (e) { P.caps[name] = "error:" + (e && e.code); return null; } };
+    [user, db, room] = await Promise.all([get("user"), get("db"), get("room")]);
+    NS.user = user; NS.db = db; NS.room = room;
+    if (user) {
+      try { S.me.uid = await user.id(); } catch (e) { P.errors.push("user.id " + (e && e.code)); }
+      try { const me = await user.me(); S.me.color = safeColor(me && me.color); } catch {}
+      try { P.canEdit = await user.canEdit(); P.canWrite = await user.can("data.write"); } catch {}
+    }
+    if (db) {
+      try {
+        db.collection("coop").onSnapshot((snap) => { lastSnap = snap; mark("dbFirstSnap"); P.dbDocs = snap.size; mergeDbSnap(snap); }, (e) => { P.dbError = e && e.code; log("db sub error", e && e.code); });
+      } catch (e) { P.dbError = "throw:" + e.message; }
+    }
+    if (room) {
+      P.mode = "room";
+      const T = (topic) => room.on(topic, (m) => onMsg(topic, m), (e) => { P.errors.push(`on(${topic}) ${e && e.code}`); });
+      ["cell", "sync", "probe", "lat", "echo", "move"].forEach(T);
+      room.onConnection((up) => { const wasDown = P.conn.some((c) => c.up === true); P.conn.push({ at: Math.round(now() - T0), up }); if (up) { mark("connTrue"); if (wasDown) flushOutbox(true); } renderPeople(); }, (e) => { P.conn.push({ at: Math.round(now() - T0), err: e && e.code }); P.mode = "solo:" + (e && e.code); renderPeople(); });
+      room.onPeers((ch) => {
+        mark("firstPeers");
+        S.peers = ch.peers;
+        const self = ch.peers.find((p) => p.sameTab); if (self && !S.me.peer) { S.me.peer = self.peer; mark("selfPeer"); }
+        if (P.peerLog.length < 3000) P.peerLog.push({ at: Math.round(now() - T0), n: ch.peers.length, joined: ch.joined.map((p) => p.peer), left: ch.left.map((p) => p.peer), updated: ch.updated.map((p) => ({ peer: p.peer, f: p.presence.f ?? null, cur: p.presence.cur ?? null, bytes: JSON.stringify(p.presence).length })) });
+        // the first deliveries present the room so far as "joined": answer only people who arrive later, on this board
+        const settled = P.marks.connTrue !== undefined && now() - T0 - P.marks.connTrue > 2000;
+        if (settled) for (const p of ch.joined) if (!p.sameTab && p.presence.b === S.code) onNewcomer(p);
+        renderPeople(); drawAll();
+      }, (e) => P.errors.push("onPeers " + (e && e.code)));
+      const t = Date.now();
+      setPresence({ ...myPresence, b: S.code, dg: digest(), who: { c: S.me.color || "#2f6fdf", t }, nick: "Player " + String(fnv(String(Math.random())) % 90 + 10) });
+      // learn whether this viewer may send on the shared topic, without changing the board (receivers ignore a cell message with no board)
+      const hello = () => room.emit("cell", { hello: 1 }).then(() => { P.helloEmit = "ok"; if (S.canSend === null) S.canSend = true; setPresence({ ed: 1 }); flushOutbox(true); renderPeople(); }, (e) => { P.helloEmit = e && e.code; if (e && e.code === "not_permitted") { S.canSend = false; renderPeople(); } });
+      if (room.connected()) hello(); else { const off = room.onConnection((up) => { if (up && P.helloEmit === undefined) { P.helloEmit = "pending"; hello(); } }); P.helloOff = typeof off; }
+      renderPeople();
+    }
+    P.ready = true; mark("ready");
+  }
+  function onMsg(topic, m) {
+    const d = m.data;
+    const a = (P.rx[topic] ??= []);
+    if (a.length < 4000) {
+      const inner = d && typeof d === "object" ? (d.echo && typeof d.echo === "object" ? d.echo : d) : {};
+      a.push({ at: now(), seq: typeof inner.seq === "number" ? inner.seq : null, st: typeof inner.t === "number" ? inner.t : null, src: typeof inner.src === "string" ? inner.src : null, peer: m.peer, isMe: m.isMe, sameTab: m.sameTab, by: m.by, guest: m.guest, kind: m.kind, bytes: d === undefined ? 0 : new TextEncoder().encode(JSON.stringify(d)).length, reply: !!(d && d.echo) });
+    }
+    if (topic === "cell") {
+      if (!d || typeof d !== "object") return;
+      if (m.sameTab) { const e = outbox.get(d.i); if (e && e.n === d.n) { outbox.delete(d.i); P.acks = (P.acks || 0) + 1; } return; } // own echo = delivery receipt; already applied when sent
+      if (d.b !== S.code || !validStamp([d.i, d.v, d.n, m.peer])) return;
+      if (!S.given[d.i]) S.naive[d.i] = d.v;
+      if (merge(d.i, d.v, d.n, m.peer, "room")) scheduleSave(3000);
+    } else if (topic === "sync") {
+      if (!d || d.b !== S.code || !Array.isArray(d.c)) return;
+      if (typeof d.to === "string") syncSeen.set(d.to, now());
+      if (m.sameTab) return;
+      let k = 0; for (const s of d.c.slice(0, N * N)) if (validStamp(s) && merge(s[0], s[1], s[2], s[3], "sync")) k++;
+      P.syncApplied = (P.syncApplied || 0) + k; if (k) log("sync applied", k, "from", m.peer, d.why || "");
+    }
+  }
+
+  // ---------- on-page diagnostics for a person testing the published page on real devices ----------
+  document.getElementById("b-ping").addEventListener("click", async () => {
+    if (!room) { log("test: no live room in this view (caps " + JSON.stringify(P.caps) + ")"); return; }
+    const base = Math.floor(Math.random() * 1e6);
+    log(`test: connected=${room.connected()} canSend=${S.canSend} peers=${room.peers().length}`);
+    for (let k = 0; k < 10; k++) { room.emit("lat", { seq: base + k, src: "ping", t: now() }).catch((e) => log("test emit rejected", e && e.code)); await new Promise((r) => setTimeout(r, 200)); }
+    await new Promise((r) => setTimeout(r, 1500));
+    const lat = P.rx.lat || [], mine = lat.filter((x) => x.sameTab && x.src === "ping" && x.seq >= base && x.seq < base + 10);
+    const rt = mine.map((x) => x.at - x.st).sort((a, b) => a - b);
+    log(`test: ${mine.length}/10 echoed; echo round trip p50 ${rt.length ? Math.round(rt[rt.length >> 1]) : "-"} ms, max ${rt.length ? Math.round(rt[rt.length - 1]) : "-"} ms; by on own echo: ${mine.length ? (mine[0].by === null ? "null" : "an id") : "-"}; test messages heard from others: ${lat.filter((x) => !x.sameTab && x.src === "ping").length}`);
+    room.join("probe-lobby").then((nr) => { log("named room: joined"); nr.leave(); }, (e) => log("named room:", e && e.code));
+    room.canSendToClaudeSession().then((x) => log("canSendToClaudeSession:", x), (e) => log("canSendToClaudeSession rejected:", e && e.code));
+  });
+
+  // ---------- test API used by the emulator harness ----------
+  const enc = new TextEncoder(), bytesOf = (x) => enc.encode(JSON.stringify(x)).length;
+  const stats = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), q = (f) => s[Math.min(s.length - 1, Math.floor(f * s.length))]; return { n: s.length, min: +s[0].toFixed(1), p50: +q(0.5).toFixed(1), p95: +q(0.95).toFixed(1), max: +s[s.length - 1].toFixed(1) }; };
+  const outcome = (p) => p.then(() => "ok", (e) => (e && e.code) || "threw");
+  const countBy = (xs) => xs.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {});
+  P.t = {
+    clearRx() { for (const k of Object.keys(P.rx)) delete P.rx[k]; P.peerLog.length = 0; return true; },
+    async sizes(topic = "probe") {
+      const out = [];
+      const mk = (seq, pad) => ({ seq, src: "size", s: pad });
+      const cases = [["ascii", 1024], ["ascii", 4000], ["ascii", 4096], ["ascii", 4097], ["ascii", 8192], ["2-byte", 4096], ["2-byte", 4098], ["4-byte", 4096], ["4-byte", 4100]];
+      let seq = 0;
+      for (const [kind, target] of cases) {
+        const base = bytesOf(mk(seq, "")), unit = kind === "ascii" ? 1 : kind === "2-byte" ? 2 : 4, ch = kind === "ascii" ? "x" : kind === "2-byte" ? "é" : "😀";
+        const k = Math.floor((target - base) / unit), data = mk(seq, ch.repeat(k)), bytes = bytesOf(data), chars = JSON.stringify(data).length;
+        const t = now(); const r = await room.emit(topic, data).then(() => ({ ok: true }), (e) => ({ ok: false, code: e && e.code, msg: String(e && e.message).slice(0, 120) }));
+        out.push({ seq, kind, bytes, jsLength: chars, ...r, ms: +(now() - t).toFixed(1) });
+        seq++;
+        await new Promise((res) => setTimeout(res, 60));
+      }
+      return out;
+    },
+    async presenceSizes() {
+      const out = [];
+      for (const target of [1024, 4096, 4097, 8192]) {
+        const base = bytesOf({ ...myPresence, pad: "" }), data = "x".repeat(target - base), merged = bytesOf({ ...myPresence, pad: data });
+        const r = await room.presence({ pad: data }).then(() => ({ ok: true }), (e) => ({ ok: false, code: e && e.code, msg: String(e && e.message).slice(0, 140) }));
+        if (r.ok) myPresence.pad = data;
+        const self = room.peers().find((p) => p.sameTab);
+        out.push({ mergedBytes: merged, ...r, selfPadLen: self && typeof self.presence.pad === "string" ? self.presence.pad.length : null });
+        await new Promise((res) => setTimeout(res, 150));
+      }
+      await room.presence({ pad: null }); delete myPresence.pad;
+      return out;
+    },
+    async burst(n, topic = "probe", src = "burst", pad = 0) {
+      const s = pad ? "x".repeat(pad) : undefined, t = now(), ps = [];
+      const errsBefore = P.errors.length;
+      for (let i = 0; i < n; i++) ps.push(outcome(room.emit(topic, { seq: i, src, t: now(), ...(s ? { s } : {}) })));
+      const r = await Promise.all(ps);
+      await new Promise((res) => setTimeout(res, 50));
+      return { n, loopMs: +(now() - t).toFixed(1), outcomes: countBy(r), newErrors: P.errors.slice(errsBefore) };
+    },
+    sustained(rate, ms, topic = "probe", src = "sus") {
+      return new Promise((res) => { let i = 0; const t0 = now(), ps = []; const iv = setInterval(() => { if (now() - t0 >= ms) { clearInterval(iv); Promise.all(ps).then((r) => res({ rate, sent: i, ms: Math.round(now() - t0), outcomes: countBy(r) })); return; } ps.push(outcome(room.emit(topic, { seq: i++, src, t: now() }))); }, 1000 / rate); });
+    },
+    async paced(n, gapMs, topic = "lat", src = "lat") {
+      const r = [];
+      for (let i = 0; i < n; i++) { r.push(await outcome(room.emit(topic, { seq: i, src, t: now() }))); await new Promise((res) => setTimeout(res, gapMs)); }
+      return countBy(r);
+    },
+    presenceFlood(hz, ms) {
+      return new Promise((res) => { let i = 0; const t0 = now(); const iv = setInterval(() => { if (now() - t0 >= ms) { clearInterval(iv); res({ hz, calls: i, ms: Math.round(now() - t0) }); return; } room.presence({ f: i++ }).catch(() => {}); }, 1000 / hz); });
+    },
+    rx(topic, src, opts = {}) {
+      const a = (P.rx[topic] || []).filter((x) => (src ? x.src === src : true) && (opts.reply === undefined || x.reply === opts.reply) && (opts.sameTab === undefined || x.sameTab === opts.sameTab));
+      const seqs = a.map((x) => x.seq).filter((x) => x !== null);
+      let inversions = 0; for (let i = 1; i < seqs.length; i++) if (seqs[i] < seqs[i - 1]) inversions++;
+      const uniq = new Set(seqs);
+      const lat = a.filter((x) => x.st !== null).map((x) => x.at - x.st - (opts.minus || 0));
+      return { count: a.length, unique: uniq.size, dupes: seqs.length - uniq.size, inversions, maxSeq: seqs.length ? Math.max(...seqs) : null, firstSeqs: seqs.slice(0, 8), byPeer: countBy(a.map((x) => x.peer)), flags: countBy(a.map((x) => `isMe:${x.isMe},sameTab:${x.sameTab},by:${x.by === null ? "null" : typeof x.by},kind:${x.kind},guest:${x.guest}`)), bytes: stats(a.map((x) => x.bytes)), latencyMs: stats(lat) };
+    },
+    seqOrder(topic, src) { return (P.rx[topic] || []).filter((x) => !src || x.src === src).map((x) => [x.peer.slice(0, 6), x.seq]); },
+    peersNow() { return room ? room.peers().map((p) => ({ peer: p.peer, by: p.by === null ? null : typeof p.by, byEqualsMyUid: p.by !== null && p.by === S.me.uid, isMe: p.isMe, sameTab: p.sameTab, kind: p.kind, guest: p.guest, keys: Object.keys(p.presence), b: p.presence.b ?? null, cur: p.presence.cur ?? null, presenceBytes: bytesOf(p.presence), updatedAgoMs: Date.now() - p.updatedAt })) : null; },
+    async misc() {
+      const r = {};
+      r.connected = room ? room.connected() : null;
+      r.join = room ? await room.join("probe-1").then((x) => "ok:" + x.name, (e) => `${e && e.code}: ${String(e && e.message).slice(0, 100)}`) : null;
+      r.joinBadName = room ? await room.join("Bad Name").then(() => "ok", (e) => e && e.code) : null;
+      r.canSendToClaude = room ? await room.canSendToClaudeSession().then((x) => x, (e) => "rejected:" + (e && e.code)) : null;
+      r.badTopic = room ? await outcome(room.emit("Bad:Topic", {})) : null;
+      r.fnData = room ? await outcome(room.emit("probe", { f: () => 1 })) : null;
+      r.dateData = room ? await outcome(room.emit("probe", { d: new Date() })) : null;
+      r.undefinedData = room ? await outcome(room.emit("probe")) : null;
+      r.deep = room ? await outcome(room.emit("probe", JSON.parse("[".repeat(30) + "]".repeat(30)))) : null;
+      r.presenceArray = room ? await outcome(room.presence([1])) : null;
+      r.presenceNullField = room ? await outcome(room.presence({ zz: 1 })).then(async (a) => a + "/" + (await outcome(room.presence({ zz: null })))) : null;
+      r.onBadTopic = room ? await new Promise((res) => { const u = room.on("BAD", () => {}, (e) => res(e && e.code)); setTimeout(() => res("no error in 500ms"), 500); }) : null;
+      r.frozenNs = room ? Object.isFrozen(room) : null;
+      r.keys = room ? Object.keys(room).sort() : null;
+      r.uid = S.me.uid ? "u_…(" + S.me.uid.length + " chars)" : null;
+      r.canEdit = P.canEdit; r.canWrite = P.canWrite;
+      return r;
+    },
+    edit(i, v) { edit(i, v); return P.state(); },
+    injectLocal(i, v) { S.clock += 1; merge(i, v, S.clock, S.me.peer || "solo", "inject"); return digest(); },
+    counters() { return { acks: P.acks || 0, resends: P.resends || 0, outbox: outbox.size, syncSent: P.syncSent || [], syncApplied: P.syncApplied || 0 }; },
+    select(i) { select(i); return myPresence; },
+    async emitCellRaw(i, v, n) { return outcome(room.emit("cell", { b: S.code, i, v, n, t: now() })); },
+    open(code) { openBoard(parseCode(code), "api"); return S.code; },
+    async saveNow() { dirty = true; await save(); return { lastSaveMs: P.lastSaveMs, err: P.lastSaveError || null }; },
+  };
+  mark("scriptEnd");
+  setTimeout(boot, 0);
+})();
+</script>
+</body>
+</html>

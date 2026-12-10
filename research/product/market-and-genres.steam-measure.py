@@ -16,7 +16,14 @@ Usage:
   python3 -I market-and-genres.steam-measure.py tags
   python3 -I market-and-genres.steam-measure.py years 1664 2016 2026   # 1664 = Puzzle
   python3 -I market-and-genres.steam-measure.py years all 2016 2026    # all games
+  python3 -I market-and-genres.steam-measure.py reviews 1569580 2754380  # review totals
 Be polite: it sleeps between requests; a full years run takes ~4-5 minutes.
+
+Reviews (added in verification, 2026-12-10): store.steampowered.com/appreviews/<appid>?json=1
+is deprecated by Valve and redirected (HTTP 302) to the store home page for us. The documented
+replacement, api.steampowered.com/IUserReviewsService/GetAppReviews/v1/, needs no key; this
+mode prints English and all-language totals for reviews by Steam purchasers (Valve's default
+purchase_type), which match the search-result tooltip to within ~0.3% for English.
 """
 import json
 import re
@@ -80,6 +87,17 @@ def first_index_before(tags, year, total):
     return lo
 
 
+REVIEWS = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?num_per_page=1"
+
+
+def review_totals(appid, lang):
+    """(total_positive, total_reviews) for one app; lang 'english' or 'all'."""
+    url = REVIEWS + f"&appid={int(appid)}&languages%5B0%5D={lang}"  # %5B0%5D = [0]
+    q = fetch(url)["response"]["query_summary"]
+    time.sleep(1.0)
+    return q.get("total_positive"), q.get("total_reviews")
+
+
 def releases_per_year(tags, y0, y1):
     total = tag_total(tags, "&sort_by=Released_DESC")  # released titles only
     bounds = {y: first_index_before(tags, y, total) for y in range(y0, y1 + 2)}
@@ -97,5 +115,13 @@ if __name__ == "__main__":
         total, per_year = releases_per_year(tag, int(sys.argv[3]), int(sys.argv[4]))
         print(json.dumps({"tag": sys.argv[2], "released_total": total,
                           "per_year": per_year}, indent=1))
+    elif mode == "reviews":
+        for appid in sys.argv[2:]:
+            row = {"appid": int(appid)}
+            for lang in ("english", "all"):
+                pos, tot = review_totals(appid, lang)
+                row[lang] = {"total": tot,
+                             "pct_positive": round(100 * pos / tot, 1) if tot else None}
+            print(json.dumps(row), flush=True)
     else:
         sys.exit(__doc__)

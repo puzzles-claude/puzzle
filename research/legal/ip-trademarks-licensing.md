@@ -39,11 +39,12 @@ _Scope: copyright versus game mechanics, trademarked puzzle names, NYT enforceme
 - **Code licences:**
   - Inline only permissive code (MIT, BSD, ISC, Apache-2.0, CC0/Unlicense), and keep each notice in a `/*! … */` block plus an About/Credits panel.
   - GPL code inlined into one HTML file makes the entire page subject to GPL [S19] (M).
+  - MPL-2.0 is "file-level" copyleft, but in a one-file artifact the file *is* the game, so inlined MPL code puts the whole page under MPL. Treat it like GPL for inlining [S35] (added in verification; M).
   - A port from Tatham's collection must carry his full MIT notice, including the 15 named contributors [S17] (H).
 - **Data licences:**
   - ENABLE and 12dicts are public domain; SCOWL output needs its MIT-style notice [S22] (H).
   - wordfreq data is CC BY-SA 4.0, so do not ship lists derived from it [S23] (H).
-- **Quotes:** for a global audience, use only text published in 1930 or earlier **and** by an author who died in 1955 or earlier. Both cutoffs advance by one year on 1 Jan 2027 [S26–S29] (H).
+- **Quotes:** for a global audience, use only text published in 1930 or earlier **and** by an author who died in 1955 or earlier. Both cutoffs advance by one year on 1 Jan 2027 [S26–S29] (H). This covers the US and life+70 countries; a few countries protect longer (Mexico: life + 100 years [S36]), so "global" here means "US + life+70", not every jurisdiction (added in verification; M).
 - **Fonts:**
   - Linking Google Fonts is fine [S21].
   - An inlined base64 subset counts as a modification. It needs the OFL notice and a rename if the font has a Reserved Font Name [S20][S21] (H).
@@ -159,7 +160,7 @@ In the tables, "Risk" means the risk of using that word as a **title**.
 | Wordle | NYT. US 7,140,643 (cl. 9, 15 Aug 2023) and 8,007,319 (cl. 41, 4 Nov 2025). Applications 97510050 (cl. 28) and 98106712 (multi-class) suspended. EU 018651261 (cl. 41) and 018907772 (multi-class). UK 3,749,710, 3,753,162 and more. Copyright Reg. PA0002342355 cited in DMCA [S12] | VR-T (US), VR-I (EU/UK) | Very high | Positional Letter Deduction. Own title, no `-rdle` |
 | Worldle / any `-rdle` | NYT opposition sustained 4 Nov 2026 [S8] | VR-T | Very high | Own title |
 | Connections | NYT. US 7,811,308 (cl. 9/41, 27 May 2025, standard characters); design Reg. 7,612,938; WO 1864716 (figurative, cl. 9/41) | VR-T / VR-I | Very high | Four-Group Sort (avoid a 4×4 sixteen-tile grid in four reveal colours) |
-| Spelling Bee | NYT. US 6,291,357, **Supplemental**, cl. 41 (9 Mar 2021). FremantleMedia application 99125044 (cl. 28/41) pending | VR-T | High as a title for a 7-letter honeycomb game | Letter Wheel, Word Wheel (clear\*) |
+| Spelling Bee | NYT. US 6,291,357, **Supplemental**, cl. 41 (9 Mar 2021). FremantleMedia application 99125044 (cl. 28/41) pending | VR-T | High as a title for a 7-letter honeycomb game | Letter Wheel (clear\*). Not "Word Wheel": Take-Two filed DAILY WORD WHEEL BY WORDS WITH FRIENDS on 25 Sep 2026 (SN 50130401, cl. 9/41, pending) [S15] (added in verification) |
 | Letter Boxed | NYT. US 5,827,497 (cl. 41; "LETTER" disclaimed) | VR-T | High | Side-Letter Chains (not searched) |
 | Crossplay | NYT. US 8,472,025 (cl. 9, 29 Sep 2026); WO 1907805 (cl. 9/41, designates the EU) | VR-T / VR-I | High | Tile-score word builder |
 | Digits, Vertex | NYT. DIGITS 7,196,391 and 7,196,392 (cl. 41); VERTEX 6,564,501 (cl. 41) | VR-T | High | Target Number; Shape Connect |
@@ -191,10 +192,10 @@ In the tables, "Risk" means the risk of using that word as a **title**.
 | Risky name | Registry facts | Label | Risk | Safe generic name |
 |---|---|---|---|---|
 | Tetris, Tetrimino | Tetris Holding, US 1,657,499 (cl. 28, 1991), 2,362,238 (cl. 9), 4,592,985 (music) and more. EU 002283109, 018675625 and others; JP 6408691 and 6716216. No TETRIMINO registration found, but the owner claims the term ("Tetriminos are trademarks") [R10] | VR-T / VR-I / SS | Very high, plus copyright and trade dress [S4] | Falling Blocks, Line Clear (clear\*). Avoid the 10×20 well, the seven-colour tetromino set, ghost piece and garbage rows *together* |
-| 2048 | Ubisoft Mobile Games, US 5,075,271, **Supplemental**, cl. 9 (1 Nov 2016); EU 014175889. The code is MIT: "Copyright (c) 2014 Gabriele Cirulli" [S34] | VR-T / VR-I | High as a title, even though the code is MIT | Merge Tiles (clear\*). Avoid the 4×4 beige/orange palette |
+| 2048 | Ubisoft Mobile Games, US 5,075,271, **Supplemental**, cl. 9 (1 Nov 2016; registrant Ketchapp, which the search index still shows; TSDR shows Ubisoft Mobile Games SARL as current owner, Section 8 accepted 9 May 2023; added in verification); EU 014175889. The code is MIT: "Copyright (c) 2014 Gabriele Cirulli" [S34] | VR-T / VR-I | High as a title, even though the code is MIT | Merge Tiles (clear\*). Avoid the 4×4 beige/orange palette |
 | Threes | Sirvo's mark is "3 THREES!" (design, US 4,973,786, cl. 9) with **"THREES" disclaimed**. Its plain THREES application 86222160 was abandoned. JP "ThreeS" belongs to Sansei R&D (pachinko) | VR-T / VR-I | Medium (trade dress and copyright on the art) | Sum Slide |
 | Candy Crush, Bejeweled | King: US 4,535,715 (cl. 9/25/41), EU 011106713, WO 1177239. Bejeweled: EA | VR-T / VR-I | Very high | Match Three (no live mark found) |
-| Flow Free, Flow, Bridges | Big Duck Games: FLOW FREE 4,320,256 and 4,816,737; FLOW 4,395,937 and 5,169,157; BRIDGES 4,414,889 (design) and 4,798,914 (cl. 9); WO 1238686 designates EU and JP | VR-T | High. This also blocks Tatham's "Bridges" | Pair Paths (clear\*). Not "Color Link": EU 019387496 (cl. 9, Nov 2026) |
+| Flow Free, Flow, Bridges | Big Duck Games: FLOW FREE 4,320,256 and 4,816,737; FLOW 4,395,937 and 5,169,157; BRIDGES 4,414,889 and 4,798,914, both cl. 9 **design** marks containing the word (corrected in verification: 4,798,914 is also a design mark, not standard characters); WO 1238686 designates EU and JP. Also BRIDGES 4,390,270 (The Math Learning Center, standard characters, cl. 16/28 math manipulatives) | VR-T | High. This also blocks Tatham's "Bridges" | Pair Paths (clear\*). Not "Color Link": EU 019387496 (cl. 9, Nov 2026) |
 | Unblock Me, Infinity Loop | US 4,087,483 (Kiragames); 5,468,519 | VR-I | High | Own titles |
 | Minesweeper | Older marks cancelled or abandoned. Walmart application SN 50235150 (cl. 28) approved for publication | VR-I | Medium (Microsoft trade dress; pending mark) | Mine Grid (no game-class mark found). Avoid the grey bevel and smiley |
 | Angry Birds, Monument Valley, GeoGuessr, Sporcle, Lumosity, Puzzle Rush | Live marks of Rovio, ustwo, GeoGuessr AB, Sporcle, Lumos Labs and Chess.com / Game Insight | VR-I | High | — |
@@ -203,13 +204,13 @@ In the tables, "Risk" means the risk of using that word as a **title**.
 
 | Risky name | Registry facts | Label | Risk | Safe generic name |
 |---|---|---|---|---|
-| Sudoku | **JP (Nikoli):** 数独 3327502 (cl. 16); 数独＼Sudoku 4936155 (cl. 9), 4980699 (cl. 28/41), 5056856 (cl. 41). **US:** no live word mark; PLAYSTUDIOS design marks 6,333,043 and 6,708,452 disclaim "SUDOKU"; many applications abandoned. **EU:** Keesing word mark ended; figurative mark (cl. 16) remains | VR-I (JP), VR-T (US) | Low in US/EU as a genre word; **high in Japan** | "Number Place" (clear\*) for Japan-facing text; "a sudoku-style grid" elsewhere |
+| Sudoku | **JP (Nikoli):** 数独 3327502 (cl. 16); 数独＼Sudoku 4936155 (cl. 9), 4980699 (cl. 28/41), 5056856 (cl. 41). **US:** no live word mark; PLAYSTUDIOS design marks 6,333,043 and 6,708,452 disclaim "SUDOKU"; many applications abandoned. **EU:** Keesing word mark ended; figurative mark (cl. 16) remains | VR-I (JP), VR-T (US) | Low in US/EU as a genre word; **high in Japan** | "Number Place" (clear\*) for Japan-facing text; "a sudoku-style grid" elsewhere. Do not use the katakana short form ナンプレ: it is a live JP mark of Magazine Magazine Co. (5135960, cl. 16); ナンバープレース filings are all expired or ended [S16] (added in verification). Note: TMview lists Nikoli's 5056856/5056857/5056858 as due to expire 22 Jun 2027 unless renewed; re-check then |
 | Kakuro | JP Nikoli カックロ 3089321 (cl. 16), 3225932 (cl. 9); カックロ＼KAKURO 5056857 (cl. 41). US Nikoli applications 78761060 and 78761064 abandoned; EU Nikoli mark ended | VR-I | Low US/EU; high JP | Cross Sum (clear\*) |
-| Slitherlink, Loopy, Slither | JP Nikoli スリザーリンク 3089299 / 3225934; SLITHERLINK 5056858 (cl. 41). US LOOPY 5,452,181 (AMA Trading, cl. 28); SLITHER 5,090,536 (Lowtech Studios, cl. 9) | VR-I / VR-T | Medium | Fence Loop (not searched); "edge-loop puzzle" |
+| Slitherlink, Loopy, Slither | JP Nikoli スリザーリンク 3089299 / 3225934; SLITHERLINK 5056858 (cl. 41); also ｅ－スリザーリンク 6749139 (cl. 42, 2023; added in verification). US LOOPY 5,452,181 (AMA Trading, cl. 28 board games; a design mark containing the word); SLITHER 5,090,536 (Lowtech Studios, cl. 9, standard characters) | VR-I / VR-T | Medium | Fence Loop (not searched); "edge-loop puzzle" |
 | Numberlink, Masyu | JP Nikoli ナンバーリンク 4045374 / 4054544; ましゅ＼Masyu 5259550 (cl. 16/41). Nothing found in US/EU | VR-I | Low US/EU; high JP | Pair Paths; Pearl Loop (descriptive; "Pearl" alone is crowded) |
 | Nurikabe | JP ぬりかべ belongs to Toei Animation and Mizuki Production (the yokai), not Nikoli. Nikoli's US applications 85234495 and 85234511 abandoned | VR-I | Low–medium | Islands and Walls (not searched). Not "Islands" alone: US 3,471,364, cl. 41 |
 | Hashiwokakero / Hashi | EU 018205019 HASHI (Nürnberger-Spielkarten-Verlag, cl. 28); UK equivalent. BRIDGES: Big Duck (above) | VR-I | Medium | Island Links (clear\*) |
-| KenKen, KenDoku, Calcudoku, Keen | KenKen Puzzle LLC: US 3,551,731, 3,941,027, 5,146,563; KENDOKU 6,691,905. WO 995060 (Nextoy) designates only GR, NO, SG and TR. CALCUDOKU: ES M2858025 (cl. 16). KEEN: Keen Games GmbH design marks (cl. 9/28/41) | VR-T / VR-I | High (KenKen); medium (Calcudoku, Keen) | Cage Math (clear\*); "Mathdoku" also clear\* |
+| KenKen, KenDoku, Calcudoku, Keen | KenKen Puzzle LLC: US 3,551,731, 3,941,027, 5,146,563; KENDOKU 6,691,905 (the search index still shows Nextoy, LLC on the three KENKEN rows; TSDR shows KenKen Puzzle LLC). WO 995060 (Nextoy) designates only GR, NO, SG and TR. JP: Gakken Holdings holds ＫｅｎＫｅｎ Ｐｕｚｚｌｅ 5233016 and ＫｅｎＫｅｎ Ｂｌｏｃｋｓ 5233015 (cl. 16/28) [S16] (added in verification). CALCUDOKU: ES M2858025 (cl. 16). KEEN: Keen Games GmbH design marks (cl. 9/28/41) | VR-T / VR-I | High (KenKen); medium (Calcudoku, Keen) | Cage Math (clear\*); "Mathdoku" also clear\* |
 | Picross, Griddlers, Hanjie, Pic-a-Pix | Nintendo: US 6,077,332 (cl. 9/41); EU 006178545; WO 1512985; JP 5106213, 6332721. GRIDDLERS: Severex, 6,443,578 (cl. 9/41/42). HANJIE: unrelated packaging mark only. Pic-a-Pix (Conceptis) per repo [R4] | VR-T / VR-I / SS | High (Picross, Griddlers) | Picture Logic (clear\*); "Nonogram" (Dalgety's GB marks expired) |
 | Binairo, Takuzu, Unruly | BINAIRO: US 3,968,801 (De Schepper; partial §71); EU 008217754. TAKUZU: EU 011842028 (RCIJ, cl. 16/28/41); FR 3406790. UNRULY: EU/UK registrations (ad-tech; one GB cl. 41); new US applications in cl. 28 and cl. 9/41 | VR-T / VR-I | Medium–high | Binary Puzzle (clear\*) |
 | Hidato, Numbrix | HIDATO: Doo-Bee Toys & Games, 3,623,342. NUMBRIX: Athlon Sports, 3,652,773 and 3,767,787 | VR-T | High | Number Trail (clear\*) |
@@ -280,6 +281,10 @@ In the tables, "Risk" means the risk of using that word as a **title**.
 - AGPL adds network-use duties (avoid; e.g. the Ahle numberlink code [R8]).
 - LGPL (Sudoku Explainer LGPL-2.1 [R7]; p5.js LGPL-2.1 [R12]) is workable only as a separate, replaceable script loaded from an allowed CDN, never pasted inline (M).
 
+**MPL-2.0: do not inline** (added in verification) [S35] (H for the text, M for the application).
+- MPL defines "Modifications" to include "any new file in Source Code Form that contains any Covered Software", and "All distribution of Covered Software in Source Code Form, including any Modifications … must be under the terms of this License".
+- Its copyleft stops at the file boundary, which normally makes it easy to combine. In a one-file artifact, however, pasting MPL code makes the whole HTML file MPL-covered. Load MPL libraries as separate files from an allowed CDN instead.
+
 **Other non-standard licences: avoid** (from the repo [R12]):
 - **GSAP "Standard No Charge" licence:** allowed, but notices must not be removed, and Webflow can change the terms (M).
 - **apca-w3 "Limited W3 License":** prohibits commercial use. Avoid.
@@ -320,6 +325,7 @@ In the tables, "Risk" means the risk of using that word as a **title**.
 *Rule for a global audience*
 - Use the intersection: published in **1930 or earlier** and an author who died in **1955 or earlier**.
 - From 1 Jan 2027, that becomes 1931 and 1956.
+- Limit (added in verification): this covers the US and life+70 countries, not every country. Mexico's Ley Federal del Derecho de Autor art. 29 grants "la vida del autor y, a partir de su muerte, cien años más" (life + 100, as reformed in 2003) [S36] (H for the text); how that applies to authors who died long before 2003 depends on transitional rules not checked here (L). In practice, prefer authors who died well before 1955 (e.g. pre-1900), which clears almost every regime.
 
 *Other cases*
 - **US works from 1931–1963** whose copyright was not renewed are also public domain [S29]. Proving non-renewal is research-heavy, so skip them (M).
@@ -373,27 +379,40 @@ In the tables, "Risk" means the risk of using that word as a **title**.
 
 A review aid for the puzzle-artifact skill (common words like "Memory" or "Zip" are flagged on purpose for human review). Tested with `timeout 60 node` on 2026-12-10: it caught "Rush Hour", "Wordle" and a coined "Mathordle", skipped "2048px", "hurdle" and clean genre names, and flagged GPL, CC BY-SA, a missing OFL notice and a missing licence. All assertions passed.
 
+**Corrected in verification.** Re-running the original version with extra cases showed four misses:
+- it did **not** flag "Worldle", the very name in the TTAB case, because "Worldle" ends in "-ldle", not "-rdle";
+- it missed "Spelling-Bee", "SpellingBee", "Candy-Crush" and "Connect 4";
+- it passed "GPLv3" as clean, because the trailing `\b` fails before "v";
+- it did not know MPL-2.0 or the spelled-out "SIL Open Font License".
+
+The version below fixes these. It passed `timeout 60 node` assertions for all of the above, plus the original cases (no hits on "2048px", "hurdle", "curdle", "girdle", "needle", "handle", "middle" or "Falling Blocks — a line-clear puzzle").
+
 ```js
 // Pre-publish lint: flags third-party marks and licence problems in an artifact's text.
 // Pure functions, no DOM, so the skill can run it with node before publishing.
-const MARKS = ["Wordle","Connections","Spelling Bee","Letter Boxed","Crossplay","Strands",
+const MARKS = ["Wordle","Worldle","Connections","Spelling Bee","Letter Boxed","Crossplay","Strands",
   "Scrabble","Boggle","Bananagrams","Words With Friends","Jumble","Tetris","Tetrimino",
   "2048","Threes","Candy Crush","Bejeweled","Flow Free","Rush Hour","Traffic Jam","Unblock Me",
   "Mastermind","Rubik","KenKen","KenDoku","Kakuro","Slitherlink","Masyu","Nikoli","Picross",
   "Griddlers","Hidato","Numbrix","Binairo","Takuzu","Sokoban","Memory","Simon","Battleship",
-  "Connect Four","Othello","Zip","Tango","Queens","Pinpoint","Murdle","Quordle","Nerdle","Akinator"];
-const BAD_LICENSES = /\b(A?GPL|LGPL|EPL|CC[- ]BY[- ](NC|ND)|CC[- ]BY[- ]SA|Non-?Commercial|All rights reserved)\b/i;
+  "Connect Four","Connect 4","Othello","Zip","Tango","Queens","Pinpoint","Murdle","Quordle","Nerdle","Akinator"];
+// GPL family matched without a trailing \b so "GPLv3" is caught; MPL-2.0 is file-level copyleft,
+// and in a one-file artifact the file is the whole game.
+const BAD_LICENSES = /\b(?:A|L)?GPL|\bEPL\b|\bMPL\b|\bCC[- ]?BY[- ](?:NC|ND|SA)|Non-?Commercial|All rights reserved/i;
+const NEEDS_NOTICE = /MIT|BSD|ISC|Apache|OFL|Open Font|CC[- ]?BY/i;
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Spaces inside a mark also match hyphens, underscores or nothing ("Spelling-Bee", "SpellingBee").
+const pat = m => esc(m).replace(/ /g, "[\\s\\-_]*");
 function markHits(text) {
   const hits = [];
   for (const m of MARKS) {
-    const re = new RegExp("(^|[^A-Za-z0-9])" + esc(m) + "(?![A-Za-z0-9])", "gi");
+    const re = new RegExp("(^|[^A-Za-z0-9])" + pat(m) + "(?![A-Za-z0-9])", "gi");
     let x; while ((x = re.exec(text))) hits.push({ mark: m, at: x.index + x[1].length });
   }
-  // "-rdle" coinages (TTAB Worldle risk); ordinary English words are skipped
-  const le = /\b[A-Za-z]+rdle\b/g, plain = /^(hurdle|curdle|girdle)$/i; let y;
+  // "-rdle" / "-ldle" coinages (TTAB WORLDLE decision); ordinary English words are skipped
+  const le = /\b[A-Za-z]+[rl]dle\b/g, plain = /^(hurdle|curdle|girdle)$/i; let y;
   while ((y = le.exec(text))) if (!plain.test(y[0]) && !MARKS.some(m => m.toLowerCase() === y[0].toLowerCase()))
-    hits.push({ mark: y[0] + " (-rdle name)", at: y.index });
+    hits.push({ mark: y[0] + " (-dle name)", at: y.index });
   return hits.sort((a, b) => a.at - b.at);
 }
 function creditProblems(credits) {
@@ -401,12 +420,14 @@ function creditProblems(credits) {
   for (const c of credits) {
     if (!c.license) out.push(c.what + ": no licence recorded");
     else if (BAD_LICENSES.test(c.license)) out.push(c.what + ": licence " + c.license + " not allowed inline");
-    if (/MIT|BSD|ISC|Apache|OFL|CC[- ]BY/i.test(c.license || "") && !c.notice) out.push(c.what + ": notice text missing");
+    if (NEEDS_NOTICE.test(c.license || "") && !c.notice) out.push(c.what + ": notice text missing");
   }
   return out;
 }
 module.exports = { markHits, creditProblems };
 ```
+
+Known limits: it does not catch other one-letter variants of a mark (e.g. "Wordel", "Tetriz") or marks written in Japanese; a human still reviews titles against §3.
 
 ### 7. Pre-publish IP checklist
 
@@ -415,7 +436,7 @@ module.exports = { markHits, creditProblems };
    - The coinage was searched that day in USPTO Trademark Search [S15] and TMview [S16] (EM, WO, GB, JP), classes 9/16/28/41/42, with no live identical or near-identical mark.
    - No `-rdle`/`-dle` endings, and no one-letter variants of a known game.
 2. **Text surfaces** (description, `claude:search`, thumbnail text, help, share text) contain no third-party game names and no "like X" or "X-style" phrasing. Run `markHits` and review each hit.
-3. **Japan-facing copy** uses "Number Place", "Cross Sum" and similar, never "Sudoku", "Kakuro", "Slitherlink" or "Masyu".
+3. **Japan-facing copy** uses "Number Place", "Cross Sum" and similar, never "Sudoku", "Kakuro", "Slitherlink" or "Masyu", and never the katakana ナンプレ (a live JP mark).
 4. **Look and feel.** Name the closest existing game and change at least the board proportions, the palette, the piece and tile art, the feedback encoding and the screen layout. Specific traps:
    - 10×20 well with seven-colour tetrominoes
    - 5×6 grey/yellow/green grid with the keyboard below
@@ -424,7 +445,7 @@ module.exports = { markHits, creditProblems };
    - 3×3 six-colour cube
    - 15×15 premium-square board
 5. **No copied content.** Puzzles, rule text, clue sets, word-of-the-day answer lists and level packs are generated or written by us. A publisher's hand-made puzzles are never transcribed.
-6. **Code.** Every third-party snippet is MIT/BSD/ISC/Apache/CC0 and has its full notice in a `/*! … */` block. No GPL/AGPL/LGPL/EPL/NC code is inline. Tatham ports carry the full contributor notice.
+6. **Code.** Every third-party snippet is MIT/BSD/ISC/Apache/CC0 and has its full notice in a `/*! … */` block. No GPL/AGPL/LGPL/EPL/MPL/NC code is inline. Tatham ports carry the full contributor notice.
 7. **Data.** Word lists come from ENABLE/12dicts (PD) or SCOWL (notice included). There is no wordfreq-derived list, no NC list, and no unlicensed tournament list.
 8. **Quotes.** Each quote was published ≤1930 **and** its author died ≤1955. From 1 Jan 2027 the limits are 1931 and 1956. Attribution is checked against the primary text, and no modern translation is used.
 9. **Fonts.** Google Fonts are linked. Or, for an inlined subset, the OFL notice is present and RFN families are renamed.
@@ -460,7 +481,7 @@ module.exports = { markHits, creditProblems };
 - **Spelling Bee:** whether NYT has moved it to the Principal Register (acquired distinctiveness) is worth a yearly check.
 - **Google Fonts privacy:** whether EU privacy rulings on Google Fonts (e.g. LG München I, 2022; background, not verified) matter for artifacts whose fonts are fetched by viewers' browsers is a privacy question outside this report.
 - **CC BY-SA and wordfreq:** whether using wordfreq only to *rank* a PD list makes the resulting order an adaptation under CC BY-SA. That is untested (L). The conservative answer is "do not ship the ranking".
-- **The status question in the relayed message** (how long the run has been waiting for approval) cannot be answered from inside this research subagent. The orchestrating session needs to answer it.
+- **Inlined base64 fonts:** OFL FAQ 1.12 lets a font be embedded "in full or a subset" in a document without the modification rules, while FAQ 2.6/2.10 treat webfonts as separate from the page. A base64 subset inside a single HTML artifact sits between the two; this report follows the stricter webfont reading (rename RFN fonts) (added in verification; M).
 
 ## Sources
 
@@ -487,7 +508,7 @@ module.exports = { markHits, creditProblems };
   - **Other:** ADVENT OF CODE rn5798920; RUBE GOLDBERG rn6725012; MURDLE sn98191555; QUORDLE sn97717827; NERDLE sn97299676; 24 GAME sn76610380; AKINATOR rn6430444; 20Q rn3769284
   - read: full
 [S15] USPTO Trademark Search index — https://tmsearch.uspto.gov/ (JSON POST to https://tmsearch.uspto.gov/prod-stage-v1-0-0/tmsearch; the `/api-v1-0-0/tmsearch` path returned 405) — live/dead status, owner, classes and disclaimers for the VR-I and clear\* names — read: full (structured records)
-[S16] TMview (EUIPO / TMDN) — https://www.tmdn.org/tmview/ (JSON POST to /tmview/api/search/results; requires browser-like Origin/Referer headers) — EM, WO, GB and JP (JPO) records: Nikoli JP marks, EU WORDLE/TETRIS/CANDY CRUSH/BOGGLE, HASHI, TAKUZU, REVERSI, COLOR LINK, CRYPTOGRAM — read: full (structured records)
+[S16] TMview (EUIPO / TMDN) — https://www.tmdn.org/tmview/ (JSON POST to /tmview/api/search/results; requires a browser-like User-Agent as well as Origin/Referer headers: Origin/Referer with curl's default User-Agent was also rejected, corrected in verification) — EM, WO, GB and JP (JPO) records: Nikoli JP marks, EU WORDLE/TETRIS/CANDY CRUSH/BOGGLE, HASHI, TAKUZU, REVERSI, COLOR LINK, CRYPTOGRAM — read: full (structured records)
 [S17] Simon Tatham's Portable Puzzle Collection, licence page (version 20261129.8291b01) — https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/licence.html — MIT, copyright 2004-2024, 15 named contributors — read: full
 [S18] Open Source Initiative, The MIT License — https://opensource.org/license/mit — notice-retention condition — read: full
 [S19] GNU GPL v3.0 text, SPDX — https://spdx.org/licenses/GPL-3.0-or-later.html — "entire work", "aggregate", "convey" definitions — read: full
@@ -506,6 +527,8 @@ module.exports = { markHits, creditProblems };
 [S32] Noto Emoji README and LICENSE — https://github.com/googlefonts/noto-emoji — README says fonts OFL and images mostly Apache; root LICENSE contains OFL text — read: full
 [S33] Kenney, Support — https://kenney.nl/support — assets CC0, attribution not required, do not use the Kenney logo — read: full
 [S34] gabrielecirulli/2048, LICENSE.txt and README — https://github.com/gabrielecirulli/2048 — MIT, "Copyright (c) 2014 Gabriele Cirulli"; lineage note — read: full
+[S35] Mozilla Public License 2.0, SPDX license-list text — https://raw.githubusercontent.com/spdx/license-list-data/main/text/MPL-2.0.txt — §1.10 "Modifications" includes "any new file … that contains any Covered Software"; §3.1 distribution under MPL — read: full (added in verification)
+[S36] Mexico, Ley Federal del Derecho de Autor (Cámara de Diputados consolidated text, last reform DOF 14-05-2026) — https://www.diputados.gob.mx/LeyesBiblio/pdf/LFDA.pdf — art. 29: life of the author plus 100 years (reformed DOF 23-07-2003) — read: art. 29 (added in verification)
 
 **Internal files consolidated (repo-relative; their own sources are listed inside them)**
 
@@ -521,3 +544,34 @@ module.exports = { markHits, creditProblems };
 [R10] `research/product/*` — Tetris site footer ("Tetriminos are trademarks… trade dress is owned by Tetris Holding"); WORDLE registration note
 [R11] `research/platform/types-and-explore.md`, `research/platform/capabilities-and-rules.md` — Explore report form, "Make your own", allowed CDNs and fonts, `claude:search` example
 [R12] `research/engineering/libraries-and-cdn.md`, `research/design/procedural-theming.md` — GSAP licence, p5.js LGPL, apca-w3, @viz-js EPL, cdnjs metadata errors, OFL RFN fonts, Chewy (Apache)
+
+## Verification log
+
+Adversarial check run on 2026-12-10, independent of the author's scripts: own USPTO TSDR status-page fetches, own JSON queries to the USPTO Trademark Search index and TMview, TTABVUE docket and decision PDF, the GovInfo opinion PDF, raw GitHub DMCA files, and licence texts. Verdicts: **confirmed**, **corrected**, **unverifiable**.
+
+| # | Claim | Verdict | Evidence |
+|---|---|---|---|
+| 1 | SPELLING BEE is NYT's only US registration, Supplemental Register, Reg. 6,291,357, cl. 41, 9 Mar 2021 (sn88874996) | confirmed | TSDR sn88874996: "Register: Supplemental", owner The New York Times Company, LIVE. The search index shows no other live NYT SPELLING BEE record; FremantleMedia's 99125044 (cl. 28/41) is pending [S14][S15] |
+| 2 | 2048: Supplemental Reg. 5,075,271, cl. 9, 1 Nov 2016, owner Ubisoft Mobile Games SARL; Cirulli code MIT, "Copyright (c) 2014 Gabriele Cirulli" | confirmed (detail added) | TSDR sn86587551: Supplemental, current owner UBISOFT MOBILE GAMES SARL, registrant Ketchapp (the index still shows Ketchapp), Section 8 accepted 9 May 2023. LICENSE.txt and README fetched raw [S14][S34] |
+| 3 | Sirvo's live US mark is the design "3 THREES!" (Reg. 4,973,786, cl. 9), "THREES" disclaimed; THREES app. 86222160 abandoned | confirmed | TSDR sn86356780: design mark, Disclaimer "THREES", renewed Oct 2025. TSDR sn86222160: abandoned 24 Dec 2014 for failure to respond [S14] |
+| 4 | TTAB sustained opposition 91291631 against WORLDLE (SN 97455658), non-precedential, mailed 4 Nov 2026; "suggestive and thus inherently distinctive", "strong and well-known", not famous; reconsideration requested 3 Dec 2026 | confirmed | Decision PDF (TTABVUE-47): "This opinion is not a precedent of the TTAB", "Mailed: November 4, 2026", quoted phrases at pp. 25 and 30–31, "Decision: We sustain the Notice of Opposition." Docket entry 48, 12/03/2026 "D REQ FOR RECON OF FINAL BD DCSN"; status "Awaiting Expiration of Appeal Period". MPL Ventures 91289673 dismissed with prejudice 6 Mar 2025 after a Rule 2.132(a) motion (failure to prosecute) [S8][S9] |
+| 5 | NYT DMCA 2024-03-06 vs cwackerfuss/react-wordle cites PA0002342355 and the "5x6 grid, green tiles…, yellow tiles…, and the keyboard directly beneath the grid" | confirmed | Raw file github/dmca 2024/03/2024-03-06-nytimes.md. Also confirmed: the 2024-01-24 notices cite "7,140,613" (that number is FBMDS, Drako Ltd, so it is a typo for 7,140,643), and the 2026-02-12 roguewordle.com notice [S11][S12][S13] |
+| 6 | *Tetris v. Xio*, D.N.J. 09-6115, filed 30 May 2012: SJ on copyright and trade dress; "10 blocks wide and 20 blocks tall"; "The style, design, shape, and movement of the pieces are expression" | confirmed | GovInfo PDF (Doc. 61, Filed 05/30/12, Wolfson J.): 14-element list, quotes on PDF pp. 16, 27 and 29 of 39, "arbitrary flourishes" on p. 38, "Plaintiffs' motion for summary judgment on Counts One and Two is granted" [S4] |
+| 7 | JPO data in TMview: Nikoli holds 数独＼Sudoku 4936155 (cl. 9), 4980699 (cl. 28/41), 5056856 (cl. 41); カックロ＼KAKURO 5056857; スリザーリンク＼SLITHERLINK 5056858; ましゅ＼Masyu 5259550. US PLAYSTUDIOS SUDOKU design 6,333,043 disclaims "SUDOKU" | confirmed (detail added) | Own TMview JP queries: all six "Registered", owner 株式会社ニコリ. 5056856/5056857/5056858 show expiry 22 Jun 2027. Extra: ｅ－スリザーリンク 6749139 (cl. 42). TSDR sn90139864 and sn90373635: design marks, Disclaimer "SUDOKU", owner PLAYSTUDIOS US, LLC (the index still shows Brainium Studios) [S14][S16] |
+| 8 | KENKEN 3,551,731 / 3,941,027 / 5,146,563 and KENDOKU 6,691,905 owned by KenKen Puzzle LLC; WO 995060 (Nextoy) designates only GR, NO, SG, TR | confirmed (detail added) | TSDR: owner KENKEN PUZZLE LLC on all four (the index still shows Nextoy, LLC on the KENKEN rows). TMview WO 995060: tProtection NO, SG, GR, TR. Extra: Gakken's JP ＫｅｎＫｅｎ Ｐｕｚｚｌｅ / Ｂｌｏｃｋｓ marks [S14][S16] |
+| 9 | BRIDGES 4,414,889 (Big Duck, cl. 9), LOOPY 5,452,181 (AMA Trading, cl. 28), SLITHER 5,090,536 (Lowtech, cl. 9) | confirmed; §3.3 row **corrected** | All three are LIVE in TSDR with those owners and classes. LOOPY and both Big Duck BRIDGES registrations (4,414,889 and 4,798,914) are design marks with the word. The table had implied 4,798,914 was a plain cl. 9 mark [S14] |
+| 10 | LinkedIn ZIP 8,466,230 (cl. 9/41/42, 29 Sep 2026); Ravensburger North America owns TRAFFIC JAM 2,502,360 (cl. 28) and RUSH HOUR 2,092,212 | confirmed | TSDR sn99060408 (owner LINKEDIN CORPORATION, standard characters), rn2502360 and sn75084484 (owner RAVENSBURGER NORTH AMERICA, INC.; the index still shows Binary Arts) [S14] |
+| 11 | tmsearch JSON POST works at /prod-stage-v1-0-0/tmsearch, /api-v1-0-0/tmsearch returns 405; TMview POST rejected without browser-like Origin/Referer | USPTO part confirmed; TMview part **corrected** | Own POSTs: prod-stage 200 with hits, api-v1 405 "MethodNotAllowed". TMview: no extra headers → "Request Rejected"; UA only → HTML challenge page; Origin+Referer with curl's default UA → "Request Rejected"; browser UA + Origin + Referer → JSON. A browser-like User-Agent is needed as well [S15][S16] |
+| 12 | US works published ≤1930 PD by 1 Jan 2026, 1931 works on 1 Jan 2027; life+70 authors who died 1955 PD in 2026 | confirmed, with caveat added | Duke CSPD 2026: "On January 1, 2026, thousands of copyrighted works from 1930 enter the US public domain". Public Domain Review 2026: "works by people who died in 1955, for countries with a copyright term of 'life plus 70 years'". The "global audience" wording was narrowed: Mexico is life + 100 [S26][S27][S36] |
+| 13 | NYT WORDLE US 7,140,643 (cl. 9, 15 Aug 2023) and 8,007,319 (cl. 41, 4 Nov 2025); CONNECTIONS 7,811,308 (cl. 9/41, 27 May 2025, standard characters) | confirmed | TSDR sn97208238, sn97248806, sn98788251: Principal Register, standard characters, owner NYT [S14] |
+| 14 | Tatham licence page (version 20261129.8291b01): MIT, "copyright 2004-2024 Simon Tatham", 15 named contributors | confirmed | Fetched licence.html: the text and the version footer match; 15 names counted [S17] |
+| 15 | OFL FAQ: subsetting a webfont is a modification that normally rules out RFNs; embedding in a document in full or a subset is allowed | confirmed (open question added) | OFL-FAQ 1.1-update8 (November 2026), entries 2.6 and 1.12. Entry 2.10 says webfonts are not embedding, so whether an inlined base64 font counts as a document embed is unresolved (added to Open questions) [S21] |
+| 16 | wordfreq data is CC BY-SA 4.0, code Apache; data "through about 2021"; no CSV export | confirmed | Raw README: License section and "Can I convert wordfreq to … a CSV file? No." [S23] |
+| 17 | Copyright Office: "The idea for a game is not protected by copyright. The name or title given to the game and the methods for playing it are not protected by copyright." | confirmed | copyright.gov/register/tx-games.html fetched [S2] |
+| 18 | GPL-3.0 quotes ("entire work, as a whole", "aggregate"/"larger program", conveying, "Mere interaction … is not conveying") | confirmed | SPDX GPL-3.0-or-later text: each phrase found verbatim (gnu.org did not answer from this sandbox) [S19] |
+| 19 | Nova v Mazooma "too general to amount to a substantial part"; Software Directive "Ideas and principles…" | confirmed | National Archives judgment text, paras 44 and 30–31 [S6] |
+| 20 | General Court T-601/17 (24 Oct 2019) confirmed cancellation of the Rubik's shape mark for "rotating capability" | confirmed | Curia press release 131/19 PDF [S7] |
+| 21 | §6 lint code | **corrected** | Ran the original with `timeout 60 node`. It missed "Worldle", hyphenated or joined multi-word marks, "Connect 4" and "GPLv3", and had no MPL rule. The fixed code is in §6, and assertions pass on the code exactly as printed in this file |
+| 22 | Safe names marked clear\* (Cage Math, Number Place, Binary Puzzle, Picture Logic, Number Trail, Box Pusher, Bulls and Cows, Letter Wheel, Falling Blocks, Merge Tiles, Lot Escape, Twisty Cube, Match Pairs, Four in a Row, Fleet Hunt, Mine Grid, Pair Paths, Island Links, Lamp Grid, Quote Cipher, Cross Sum, Star Placement, Mathdoku, Free Cells, Lights Off, Sum Slide) | confirmed for the US index; one **corrected** | No live US record with the exact phrase, except: "Word Wheel" appears in Take-Two's pending DAILY WORD WHEEL BY WORDS WITH FRIENDS (SN 50130401, cl. 9/41), so the table now prefers Letter Wheel. "Lights Off" appears only in unrelated non-game marks. In JP, ナンプレ is a live cl. 16 mark (note added). EU/UK/WO clear\* labels were spot-checked only for Number Place, Letter Wheel and Cross Sum [S15][S16] |
+| — | Spry Fox v. Lolapps quotes and settlement | unverifiable here | Still rests on Wikipedia's quotation of the order (S5, M). The order PDF was not retrieved in this pass either |
+| — | Removed: an Open-questions bullet about the run's approval status | removed | It concerned the orchestration run, not IP, and does not belong in a skill reference file |

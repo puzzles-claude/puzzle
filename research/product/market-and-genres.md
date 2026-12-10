@@ -16,20 +16,20 @@ _Scope: mobile puzzle market (IAP revenue, downloads, sub-genre split), web and 
 4. **Install-led waves now turn over in months:**
    - block placement: #1 worldwide by downloads in 2025 [S1]
    - colour sort: #20 by US IAP in January 2026 [S1]
-   - arrow/unblock: three June 2026 top-10 titles, about 25M installs a month for the leader, mostly from India [S15][S16][S17]
-   - cat-themed logic grid: 10.1M installs in about its first month [S15]
+   - arrow/unblock: three June 2026 top-10 titles, about 25M installs a month for the leader, mostly from India [S15][S16][S17]. **By November 2026 none of the three was in AppMagic's top 20** [S59] (corrected in verification).
+   - cat-themed logic grid: 10.1M installs in about its first month [S15]. Its rule is **region placement** (one cat per coloured region, row and column, no two touching), not number placement [S58]. It still made about 12M installs in November 2026 (#7) [S59] (corrected in verification).
 
-   The block leader's monthly installs fell from over 26M in March 2026 to under 14M in June [S15] (M).
+   The block leader's monthly installs fell from over 26M in March 2026 to under 14M in June. These are AppMagic estimates [S15]. Sensor Tower still had it in the worldwide top 5 for June [S17] and at #3 for Q3 [S10]. By November it was back to **23.2M (#2)** [S59] (M; corrected in verification). Block placement is durable; the arrow wave was the short one.
 5. **The daily puzzles platforms add are mostly logic, not word.**
    - **NYT:** Pips launched Aug 18 2025 [S49] and reached **612M plays** by year end [S21] (M).
-   - **LinkedIn:** 6 of its 9 games are logic or maths grids. LinkedIn claims **84–86%** of players return [S23][S24][S25] (H as claims).
+   - **LinkedIn:** 6 of its 9 games are logic or maths grids. LinkedIn claims **84–86%** of players of LinkedIn Games as a whole return the next day; the figures are not for single games [S23][S24][S25] (H as claims).
 6. **Word is huge on the web but small and shrinking as mobile apps.**
    - **Web:** NYT counted **4.2B Wordle plays** in 2025, down from 5.3B in 2024 [S21][S22] (M). NYT's total held at about 11.2B, so its other games grew roughly **+21%** [I].
    - **Mobile:** word apps made **$270M in 2025, and declining** [S6] (H as AppMagic's claim).
 7. **Puzzle is the most "regular" genre for US women and older players.**
    - **ESA** [S31] (H): played regularly by **59%** of US players aged 8+, **71% of females vs 49% of males**, and **74% of Boomers/Silent**.
    - **ST** [S1] (H): **NYT Games is the #1 app among US Android users aged 55+**.
-8. **Session length depends on the surface.** Mobile median is **5–6 min** [S33] (H). Web gamers most often play **11–20 min across 2–3 games** [S37] (M). CrazyGames' US browser average is **30 min**, peaking at 1 pm ET, with puzzle #1 in the morning windows [S35] (M).
+8. **Session length depends on the surface.** Mobile median is **5–6 min** [S33] (H). Web gamers most often play **11–20 min across 2–3 games** [S37] (M). CrazyGames' US browser average is **30 min**, peaking at 1 pm ET [S35] (M). Its genre split (hypercasual ~79%, puzzle ~21%) is reported in two incompatible ways, and the primary is paywalled (§4; L).
 9. **Steam (our own measurement) [S39] (H, ±50 per year):**
    - Puzzle-tagged releases rose from about **650 (2016)** to **3,950 (2025)** and about **5,700 (2026)**.
    - Their share fell to **18.4%** as all releases jumped **+65%** in 2026.
@@ -48,7 +48,7 @@ Puzzle-market figures in the trade press come from a handful of app-intelligence
 |---|---|---|---|---|---|
 | Sensor Tower, *State of Gaming 2026* (as summarised) | $14.4B | gross (ST's convention: "inclusive of any percent taken by the app stores") | ST Game IQ "Puzzle" genre, iOS + Google Play | [S3], convention per [S2] | M |
 | Naavik analysis of ST data | ~$10B, +14% | gross (ST basis) | puzzle sub-genres Naavik tracks | [S5] | M |
-| AppMagic blog "Puzzles in 2026" | $8.7B; 7.3B downloads | net player spending | "casual" puzzles | [S6] | H (as AppMagic's claim) |
+| AppMagic blog "Puzzles in 2026" | $8.7B; 7.3B downloads | net (the blog does not say so; net is AppMagic's documented default: platform fees excluded, taxes included [S53]) | "casual" puzzles | [S6] | H (as AppMagic's claim) |
 | AppMagic Casual Games Report 2025 (summary) | $8.2B, +7.6%; downloads +9.9% | net | casual puzzle | [S7] | M |
 
 Notes:
@@ -56,6 +56,8 @@ Notes:
 - **Converting net to gross.** Stores take a commission, so dividing a net figure by about 0.7 gives a rough gross figure. $8.7B net ÷ 0.7 ≈ $12.4B gross [I]. That is still below ST's $14.4B, so taxonomy accounts for the rest of the gap: "casual" puzzle versus ST's broader "Puzzle", which includes, for example, riddle and physics games.
 - **The same vendor can disagree with itself across reports.** AppMagic puts block-puzzle IAP at $213M in one report [S7]. Naavik, using ST data, puts it at about $183M [S5].
 - **Rule for this project:** quote a growth rate together with its tracker, and compare only within one tracker [I].
+- **The trackers are no longer independent companies** (added in verification). Sensor Tower bought data.ai in 2024 and its "chief rival" AppMagic in May 2026. It says AppMagic will continue as its product for smaller businesses [S54] (M). So "data.ai" figures after 2024 are Sensor Tower figures. AppMagic and ST still use separate models and still disagree (§2).
+- **AppMagic appears both net and gross in the press.** Its default is net [S53]. PocketGamer.biz's H1 2026 genre analysis quotes AppMagic **gross** player spending [S9]. Check which one each article uses.
 - **Newzoo and data.ai:** we found no public 2024–2026 puzzle revenue figures from either. The only Newzoo figures we could read are second-hand: in 2024, 72% of online women and 81% of online men played, and women were 45% of players [S51] (M).
 - **GameRefinery (Liftoff):** paywalled. Only Liftoff's public highlights are used [S19].
 
@@ -100,9 +102,9 @@ Notes:
 | Match-swap (match-3) | ~$5.3B, +1%, **54%** of puzzle IAP | $4.8B; 811M downloads (−8%) | AppMagic H1 2026: **1 of 120** new match-3 games reached $100K in a month (0.8%) [S8]; in 2025, 4 of 367 [S7] |
 | Merge-2 | ~$1.7B, **+95%**, 17% share; ~60% of puzzle's YoY increase | $1.4B (+80%); 507M downloads (+9%) | Gossip Harbor holds 33% of merge-2 revenue and tripled in 2025 [S7] |
 | Match-2 "blast" | — | $466M (+0.8%); downloads **−32%** | DoF: the last blast game to pass $40M lifetime was released in 2020 [S12] |
-| Sort | ~$280M (+176.4%), **5th-largest** puzzle sub-genre; ~1B downloads, second only to match pair | $279M (doubled) | Top sort title's US CPI ≈ **$0.50** [S5] |
+| Sort | ~$280M (+176.4%), **5th-largest** puzzle sub-genre; ~1B downloads, second only to match pair | $279M (doubled) | The top sort title had an **Android** CPI of about **$0.50** in early 2025, from a case study Naavik cites; the earlier "US CPI" wording was wrong [S5] (corrected in verification) |
 | Screw / pin (physics) | >$206M (revenue doubled); downloads ~399M (−12%) | $177M (doubled) | Leading title's US D30 retention ≈ **17%** [S5] |
-| Block | ~$183M, IAP **+2,900%**, downloads +39.4%; one title ≈ 75% of it | $213M (**10x**) | Block Blast itself has **no IAP** (ad-only) [S11], so this line under-counts block's popularity |
+| Block | ~$183M, IAP **+2,900%**, downloads +39.4%; one title ≈ 75% of it | $213M (**10x**) | Block Blast had **no IAP** through 2025, earning from ads only [S11], so this line under-counts block's popularity. By December 2026 its store listings show IAP: US App Store subscriptions at $4.99 a week, $9.99 a month and $49.99 a year, and "In-app purchases" on Google Play [S56][S57] (corrected in verification) |
 | Sort + screw + block | ~$0.7B, **+222%**, 7% share | — | — |
 | Match pair / tile / mahjong | ~1.1B downloads, the largest sub-genre by downloads | — | No IAP figure found |
 | Word | declined (revenue and installs) | **$270M**, declining [S6] | — |
@@ -122,10 +124,15 @@ Two more AppMagic data points [S6] (H as AppMagic's claim):
   - Merge made **$1.3B (+74%)**, with downloads +24%.
   - Gossip Harbor passed **$100M net in a single month** for the first time in March 2026 and made more than $0.5B in H1. Tasty Travels made $127M net in H1, and AppMagic attributes much of its rise to user acquisition.
   - Royal Kingdom was the fastest-growing top-10 match-3 game, at **+188%**.
-- **H1 2026, gross** [S9] (M):
+- **H1 2026, AppMagic gross** [S9] (M):
   - Puzzle made **$7.6B (+20%)**, the #2 genre behind strategy at $9.1B (−4%).
   - **The US is 48% of puzzle revenue.**
   - Gossip Harbor overtook Candy Crush Saga to rank #2 in the genre.
+- **H1 2026, Sensor Tower gross** (*Gaming Digital Market Index*, via PocketGamer.biz) [S55] (M; added in verification):
+  - Strategy made **$9.3B** (about −5%) and puzzle **$8.1B** (nearly +20%). The gap narrowed from about $3B to $1.2B.
+  - **Downloads fell in every genre**, about −12% overall, to 24B.
+  - **Puzzle led worldwide game ad spend with a 33% share**, ahead of strategy at 21%.
+  - Lifestyle and puzzle together supplied 74% of installs and 53% of playtime, but only 34% of spend.
 - **June 2026** [S16] (M): puzzle had its **fifth-best month in mobile history, +18% YoY**. Royal Match grossed **$146.2M**.
 - **Q3 2026, ST via WN Hub** [S10] (M):
   - Puzzle IAP was **$4.14B (+13%)** against strategy's $4.15B (−20%). ST credits mainly merge: Gossip Harbor +69%, Tasty Travels +300%.
@@ -134,9 +141,14 @@ Two more AppMagic data points [S6] (H as AppMagic's claim):
 
 **Reading the trend** [I]:
 
-- Puzzle revenue has grown about 13–20% a year through 2025–2026, on every tracker.
-- Downloads were falling in 2024–2025 and turned up in 2026, led by arrow and logic games that are cheap to install and earn mostly from ads.
-- Revenue keeps concentrating in old match-3 and merge-2 franchises. New install waves come and go.
+- Puzzle revenue has grown about **8–20% a year** through 2025–2026, depending on the tracker: ST +14% (2025) and +13% to +20% (2026 periods); AppMagic casual puzzle only **+7.6%** net in 2025 [S7] (corrected in verification; the earlier text said "13–20% on every tracker").
+- Downloads were falling in 2024–2025. In 2026 the trackers disagree:
+  - Sensor Tower's H1 2026 index says downloads fell in **every** genre [S55].
+  - AppMagic has match-3 downloads +10% and merge +24% in H1 [S8].
+  - ST has puzzle downloads **+8% in Q3** [S10].
+
+  A 2026 upturn is therefore only shown for Q3 on ST (corrected in verification). Arrow and logic games, cheap to install and earning mostly from ads, led it.
+- Revenue keeps concentrating in old match-3 and merge-2 franchises. New install waves come and go; the arrow wave had left AppMagic's top 20 by November 2026 [S59].
 
 ### 3. Web and newspaper daily puzzles: new numbers (2025–2026)
 
@@ -151,13 +163,13 @@ The 2024 NYT figures, the history of how NYT and Puzzmo test games, and LinkedIn
   - Wordle's share of NYT plays fell from about 48% to about 37%.
   - The portfolio of newer games is absorbing Wordle's decline.
 - **NYT subscription context** [S20] (H, SEC filing):
-  - Q3 2026 ended with **13.22M digital-only subscribers** (13.76M total), **+420K** in the quarter, and digital-only ARPU of **$9.93**.
+  - Q3 2026 ended with **13.22M digital-only subscribers** (13.76M total), **+420K** in the quarter, and digital-only ARPU of **$9.93** per 28-day billing cycle. Press Gazette and TheWrap confirm these figures independently [S67][S68].
   - Quarterly digital-only counts: Q3'25 11.76M → Q4'25 12.21M → Q1'26 12.52M → Q2'26 12.80M → Q3'26 13.22M.
   - **NYT does not report Games subscribers separately.** Games sits inside "bundled and standalone subscriptions… to our Audio, Cooking, Games and Wirecutter products". The often-quoted "1M+ standalone Games subscribers" figure dates from 2022–23 and was seen only in a snippet [S46] (L).
   - NYT's first two-player game, Crossplay, launched in January 2026 and reportedly passed 1M downloads [S47] (L, [snippet]).
 - **LinkedIn Games:**
-  - Zip launched on Mar 18 2025, with LinkedIn's claim that "**84%** of people who play today will play again tomorrow, and **80%** will still be playing a week from now" [S23] (H as LinkedIn's claim).
-  - Patches launched on Apr 29 2026 with "millions of members playing every day" and an **86%** return rate [S24] (H as claim).
+  - Zip launched on Mar 18 2025. The announcement claimed that "**84%** of people who play today will play again tomorrow, and **80%** will still be playing a week from now" [S23] (H as LinkedIn's claim). The figure is for **LinkedIn Games as a whole**, "nearly a year since the launch of LinkedIn Games", not for Zip (clarified in verification).
+  - Patches launched on Apr 29 2026, with "millions of members playing every day" and **86%** "returning to play again the next day". This too is stated for LinkedIn Games as a whole [S24] (H as claim).
   - As of October 2026 the line-up was Pinpoint, Crossclimb, Queens, Tango, Zip, Mini Sudoku, Patches, Wend and Sumbreak [S25] (M). Pinpoint, Queens and Crossclimb launched in May 2024.
   - **Six are logic or maths puzzles:** Queens, Tango, Zip, Mini Sudoku, Patches and Sumbreak, a "daily math and logic puzzle".
   - **Three are word games:** Pinpoint, Crossclimb and Wend, a word search.
@@ -238,12 +250,17 @@ ESA adds that "older generations also play to keep their minds sharp" [S31]. Rea
 | Peak hour | global **20:00 local**, lowest 04:00; North America peaks 19:00–21:00 | mobile | [S34] | M |
 | Peak hour | **1 pm ET** ("National Lunch Break"); 4 am ET sessions run about 40 min | US browser, CrazyGames | [S35] | M |
 | Average session | **30 min**; weekdays +22% over weekends | US browser, CrazyGames | [S35] | M |
-| Leading category by time window | hypercasual #1 for 79% of the year; **puzzle #1 for 21%, concentrated in the morning windows** | US browser | [S35] | M |
+| Genre split (contested) | PocketGamer.biz: hypercasual #1 for 79% of the year, **puzzle #1 for 21%, concentrated in the morning windows**. WN Hub and Outlook Respawn: hypercasual 78.8%, puzzle 20.6% and others 0.5% **of tracked playtime** | US browser | [S35][S36][S60] | L (downgraded in verification) |
 | Most common web-gamer pattern | several plays a day, **11–20 min per session, 2–3 games per session**; 37% play several times a day | US/UK web, survey | [S37] | M |
 | Friction | **46%** have quit a mobile game because it took too long to open or load | US/UK web gamers | [S37] | M |
 | Daily-newsletter slot | **12 pm ET** | WaPo | [S28] | M |
 
-> **Data-quality flag.** Outlook Respawn's write-up of the CrazyGames study says hypercasual and puzzle games took "more than 99% of all tracked playtime" and hypercasual "a massive 78.8% share" [S36]. The original PocketGamer.biz report says something different: hypercasual "held the number one spot for **79% of the year**" and puzzle ranked #1 "for 21% of the year" [S35]. Those are shares of **time windows where the category ranked first**, not shares of playtime. Do not quote the "99% of playtime" figure.
+> **Data-quality flag (corrected in verification).** The press disagrees on what the CrazyGames genre numbers measure:
+>
+> - **PocketGamer.biz** says hypercasual "held the number one spot for **79% of the year**" and puzzle ranked #1 "for 21% of the year", "dominat[ing] the morning windows" [S35]. That is the share of time windows in which a category ranked first.
+> - **Outlook Respawn** [S36] and, separately, **WN Hub** [S60] say hypercasual had **78.8%** and puzzle **20.6%** of tracked *playtime*, with all other genres at **0.5%**.
+>
+> Both readings fit the same underlying numbers (78.8 + 20.6 ≈ 79 + 21). The original release on Games Press needs a login, and CrazyGames' own text was not found [S61]. The earlier version of this report called Outlook Respawn's reading a misreading. That was not established, because a second, independent outlet reads it the same way. **Treat the genre split as unverified (L).** Do not quote "99% of playtime" or "puzzle #1 in the mornings" as fact without the primary.
 
 **Per-sub-genre summary.** This combines the sources above and marks where evidence is missing. The table is an inference [I] built from the cited sources.
 
@@ -253,7 +270,7 @@ ESA adds that "older generations also play to keep their minds sharp" [S31]. Rea
 | Match-3 / tile / mahjong | 50+: "matching" is the #1 puzzle type at 48% [S32]; for 55+ the top apps include a mahjong game, Candy Crush and Royal Match [S1] | long-running, level-based | H |
 | Block placement | all ages: #2–#3 from 18–24 up to 55+ [S1] | endless, one-more-go | H for the rank data |
 | Number/logic grids (sudoku-like, queens-like, minesweeper-like) | 50+: number placement 32% [S32]; LinkedIn's professional audience [S25] | short daily instance | M |
-| Sort / screw / arrow | casual-hypercasual segment, female-skewed per ST's persona note [S1]; arrow installs mostly from India [S15] | very short levels, rapid retry [S17] | M |
+| Sort / screw / arrow | casual-hypercasual segment, female-skewed per ST's persona note [S1]; arrow installs mostly from India [S15]. India was 18.5% of all worldwide game downloads in June 2026 (ST) [S17] | very short levels, rapid retry [S17] | M |
 | Hidden object | 50+: 25% [S32] | longer scenes | M |
 | Trivia | 50+: trivia and board games 32% [S32] | — | L (no market data) |
 | Thinky PC puzzle (deduction, Sokoban-like) | **no demographic data found** | multi-hour premium games | — |
@@ -269,8 +286,12 @@ ESA adds that "older generations also play to keep their minds sharp" [S31]. Rea
   - Logged-out search hides adult-only and delisted titles.
   - Tags are applied by users and change over time.
   - Counts drift every day.
-- **A dead endpoint.** Steam's `appreviews` JSON endpoint redirected (HTTP 302) to the store home page for us, so review counts below come from the review tooltip in search results. These counts appear to cover **English-language reviews only**.
-- **Cross-check.** 80.lv, citing SteamDB, reports "more than 19,000" Steam releases in 2025 [S42] (M). Our 18,750 for 2025 is consistent with that, given the hidden adult titles.
+- **A deprecated endpoint (corrected in verification).** Steam's `store.steampowered.com/appreviews/<appid>?json=1` redirected (HTTP 302) to the store home page for us. We re-tested on 2026-12-10, including for Portal 2. This is not a session glitch: Valve's Steamworks documentation marks the endpoint **deprecated**. Its replacement is `api.steampowered.com/IUserReviewsService/GetAppReviews/v1/`, which needs no key and works [S62] (H). The script now has a `reviews` mode that uses it.
+  - Review counts below still come from the search-result tooltip. The tooltip says it is "calculated from reviews written in your language", so the counts are **English-language reviews**.
+  - The API agrees to within 0.3%. Blue Prince has 15,261 English reviews from Steam purchasers against 15,303 in the tooltip. The Roottrees are Dead has 5,307 against 5,316.
+  - **All-language totals can be much higher.** Blue Prince has **18,306** (86% positive) and The Roottrees are Dead **10,270** (96%) [S62] (H, measured).
+- **Cross-check (corrected in verification).** SteamDB, as reported in the press, counts **18,424–18,478** releases in 2024 and **21,204–21,404** in 2025 [S63][S64] (M). Our logged-out search counts 16,025 and 18,725, about **87–88% of SteamDB's**. Shares inside our counts are internally consistent, but the absolute totals are an undercount. 80.lv's "more than 19,000" for 2025 [S42] is the low end.
+- **Re-run.** Our verification re-ran the script on 2026-12-10 and reproduced the Puzzle tag exactly: 26,445 released, with 3,550, 3,950 and 5,700 for 2024–2026. All games came out at 133,680 released, with 16,025, 18,725 and 31,000, all within ±50 of the figures below.
 
 **Size of the tag:**
 
@@ -297,8 +318,13 @@ Growth [I]:
 
 - Puzzle-tagged releases grew **+11.3% in 2025** and **+44.3% in 2026**. All releases grew **+65.2%** in 2026.
 - Puzzle's share jumped during 2020–21 and has drifted down since.
-- We sampled offsets across 2026, and the 2026 releases are spread through the whole year. The jump is not an artefact of December.
-- We did not measure *why* total releases jumped in 2026. AI-assisted production is a plausible but **unverified** explanation [I].
+- The jump is not an artefact of December, but it is **back-loaded** (corrected in verification; the earlier text said releases were "spread through the whole year"). SteamDB-based reports put 2026 releases at:
+  - 16,115 by Aug 20 [S63]
+  - 21,388 by Oct 16 [S64]
+  - 24,513 by Nov 5 [S65]
+
+  Weekly records rose from 670 in early August to 1,656 in a late-October week [S65] (M). Roughly half of 2026's releases arrived after August 20 [I].
+- We did not measure *why* total releases jumped in 2026. AI-assisted production is a plausible but **unverified** explanation [I]. Kotaku attributes the surge to "vibe coding", but that is commentary, not data [S64] (L).
 
 **Tag counts, including upcoming titles**
 
@@ -327,7 +353,7 @@ Co-tags on Puzzle games: Indie 22,125 (**61.7%**), Casual 20,759 (57.9%), **Rela
 - **2025:** nearly half of releases got fewer than 10 reviews, and only about 1,200 (6.2%) passed 500 reviews.
 - **2024:** 43.56% got fewer than 10 reviews, and 7.2% passed 500.
 
-**Review scores of notable thinky and puzzle games** (Steam search tooltip, apparently English reviews, read 2026-12-10) [S40] (H as a reading):
+**Review scores of notable thinky and puzzle games** (Steam search tooltip, English reviews, read 2026-12-10) [S40] (H as a reading). All-language totals can be up to about 2x higher; see the method notes above.
 
 | Game | Release | % positive | Reviews | Type |
 |---|---|---|---|---|
@@ -369,26 +395,26 @@ Each row says what the sources say drove growth. The "why" is the analyst's or v
 
 | Hit (owner) | Sub-genre | Numbers | Why it grew, per sources | Ref |
 |---|---|---|---|---|
-| Block Blast (Hungry Studio) | block placement | #1 worldwide by downloads in 2025 [S1]; 30M+ installs a month in early 2025 [S11]; company claims **70M DAU / 300M MAU** and 10,000+ A/B tests [S13]; installs fell from >26M (Mar 2026) to <14M (Jun 2026) [S15] | ad-only with **no IAP**, so no paywall friction; three pieces per turn; both levels and endless play; heavy A/B testing [S11][S13] | S1, S11, S13, S15 |
+| Block Blast (Hungry Studio) | block placement | #1 worldwide by downloads in 2025 [S1]; 30M+ installs a month in early 2025 [S11]; company claims **70M DAU / 300M MAU** and 10,000+ A/B tests [S13]; installs fell from >26M (Mar 2026) to <14M (Jun 2026) on AppMagic [S15], yet stayed in ST's June top 5 [S17] and was #3 in Q3 [S10]. It **rebounded to 23.2M, #2, in November 2026** [S59] (corrected in verification) | ad-only with **no IAP** through 2025, so no paywall friction [S11]; IAP subscriptions appear in its store listings by December 2026 [S56][S57]; three pieces per turn; both levels and endless play; heavy A/B testing [S11][S13] | S1, S10, S11, S13, S15, S17, S56, S57, S59 |
 | Royal Kingdom / Royal Match (Dream Games) | match-3 | Royal Kingdom made **>$300M in 2025** and $30M+ a month in 2026 [S12]; +188% in H1 2026 [S8]; Royal Match #3 worldwide by IAP in 2025 [S1] and $146.2M in June 2026 [S16] | a sequel to a proven formula; enormous ad and search presence: Royal Kingdom holds **80%+ share of voice** on the search terms "games" and "free games", and Royal Match is #1 for "puzzle games" [S1]; US revenue per download is **$45 for Royal Match vs $12 for Royal Kingdom** [S12] | S1, S8, S12, S16 |
 | Gossip Harbor (Microfun) | merge-2 + story | 33% of merge-2 revenue, tripled in 2025 [S7]; >$100M net in March 2026 [S8]; +69% in Q3 2026, #2 grossing puzzle game [S10] | merge meta with narrative; ST names it the source of 2025's largest puzzle uplift [S1] | S1, S7, S8, S10 |
 | Tasty Travels (Century Games) | merge-2 | $127M net in H1 2026 [S8]; +300% in Q3 2026 [S10] | AppMagic attributes the rise mainly to user acquisition [S8] | S8, S10 |
 | Pixel Flow (acquired by Scopely 2/19/26) | colour sort | #20 by US IAP in January 2026 [S1]; launched in August 2025 after about 3 months of development; **$500K+ a day** four months after launch [S14] | ads sell "relaxation, satisfaction, ASMR" and **open on gameplay** [S14]; after the acquisition a look-alike was pulled [S12] | S1, S12, S14 |
 | Color Block Jam | block (IAP side) | about 75% of block-sub-genre IAP in 2025 [S5] | carried the block sub-genre's +2,900% IAP growth almost alone [S5] | S5 |
 | Screwdom | screw/pin | about 45% of screw-sub-genre revenue; **US D30 ≈ 17%**, against ≈4% (Color Block Jam) and ≈8% (Magic Sort) [S5] | long-term retention [S5] | S5 |
-| Magic Sort | sort | $50M (18% of sort); **CPI ≈ $0.50** [S5] | cheap installs [S5] | S5 |
-| Arrows: Puzzle Escape (Miniclip/Easybrain), Amaze Go (Learnings), Arrow Puzzle (Easybrain) | arrow / directional unblock | June 2026: **25.1–25.3M**, 23.1–23.2M and **16.4M** installs [S15][S16][S18]; Easybrain, a logic-puzzle publisher, finalised its move into Miniclip in 2025 [S44]; Arrow Puzzle #5 by Q3 2026 downloads [S10]; "mostly out of India" [S15] | "simple rules, rapid retry loops, and short-form video creatives that convert well across paid channels, allowing multiple competing titles to scale simultaneously" [S17] | S10, S15–S18 |
-| Meowdoku | cat-themed number/deduction logic | **10.1M** installs in about its first month (June 2026), #1 on ST's download-growth chart [S15][S17] | a new art skin on a classic logic grid; "designed for hypercasual appeal" [S17]; a big marketing push [S15]. Sources disagree on the mechanic and publisher: ST says sudoku-style number placement, PocketGamer.biz says "Minesweeper-esque" from Oakever Games, Mobilegamer.biz says Learnings | S15, S16, S17 |
+| Magic Sort | sort | $50M (18% of sort); **Android CPI ≈ $0.50** in early 2025, from a case study [S5] | cheap installs [S5] | S5 |
+| Arrows: Puzzle Escape (Miniclip/Easybrain), Amaze Go (Learnings), Arrow Puzzle (Easybrain) | arrow / directional unblock | June 2026: **25.1–25.3M**, 23.1–23.2M and **16.4M** installs [S15][S16][S18]; Easybrain, a logic-puzzle publisher, finalised its move into Miniclip in 2025 [S44]; Arrow Puzzle #5 by Q3 2026 downloads [S10]; "mostly out of India" [S15]. **By November 2026 all three were out of AppMagic's top 20**; Amaze Go had fallen to 35th [S59] (added in verification) | "simple rules, rapid retry loops, and short-form video creatives that convert well across paid channels, allowing multiple competing titles to scale simultaneously" [S17] | S10, S15–S18, S59 |
+| Meowdoku (Oakever Games; Mobilegamer.biz lists "Learnings/Oakever") | cat-themed **region-placement logic grid**, the same rule family as LinkedIn Queens | **10.1M** installs in about its first month (June 2026), #1 on ST's download-growth chart [S15][S17]; released on iOS 2026-05-19; >17M in October and **12M (#7) in November 2026** [S58][S59] | a new art skin on a classic logic grid; "designed for hypercasual appeal" [S17]; a big marketing push [S15]. **Mechanic resolved in verification.** The App Store listing reads: "place exactly one cat in each section… cannot share the same row, column, or touch each other—not even diagonally" [S58]. Neither ST's "sudoku-style number placement" nor PocketGamer.biz's "Minesweeper-esque" is precise. Other developers sell animal-skinned versions of the same rule: a dog version listed in April 2026, before it, and a zoo version in July 2026 [S58]. The rule is generic; the skin is the differentiator | S15, S16, S17, S58, S59 |
 | NYT Pips | domino-placement logic | **612M plays** in 2025, launched Aug 18 [S21][S49] | daily-habit portfolio; see [S49] | S21 |
-| LinkedIn Zip / Patches | path / region logic | 84% and 86% return rates (LinkedIn's claims) [S23][S24] | one daily instance on an existing social graph [S49] | S23, S24 |
+| LinkedIn Zip / Patches | path / region logic | LinkedIn quoted 84% and 86% next-day return rates when it launched these games. The rates are for **LinkedIn Games overall**, not for Zip or Patches [S23][S24] (corrected in verification) | one daily instance on an existing social graph [S49] | S23, S24 |
 | Blue Prince (Dogubomb / Raw Fury) | room-drafting puzzle-mystery | 2M+ players [S43]; 85% of 15,303 reviews [S40] | — (no primary source read on why) | S40, S43 |
 
 **What the growth stories have in common** [I, from the rows above]:
 
 1. **The rule is visible in the first second.** This is how arrow, sort, block and screw games are marketed ([S14] "open on gameplay"; [S17]).
 2. **A satisfying, tactile resolution:** sorting, clearing, untangling, unscrewing.
-3. **A fresh art skin on an old rule.** Cats on a logic grid; colour flow on sorting.
-4. **They live or die by acquisition economics.** Cheap installs (sort CPI ≈ $0.50) or strong retention (screw D30 ≈ 17%) decide who scales, not originality alone [S5].
+3. **A fresh art skin on an old rule.** Cats on a one-per-region placement grid [S58]; colour flow on sorting.
+4. **They live or die by acquisition economics.** Cheap installs (sort leader's Android CPI ≈ $0.50) or strong retention (screw D30 ≈ 17%) decide who scales, not originality alone [S5].
 
 Web platforms (NYT, LinkedIn) grow by a different engine: **one daily instance plus a habit**. They measure success by return rate, not CPI.
 
@@ -400,13 +426,13 @@ Popularity combines mobile IAP, mobile downloads and web daily-play evidence. Gr
 |---|---|---|---|---|---|---|
 | 1 | **Match-3 / match-swap** | ~54% of puzzle IAP (~$5B) [S5]; 811M downloads [S7]; 3.96% of all game time spent (2024) [S2] | **flat** revenue (±1%); downloads −8% in 2025, +10% in H1 2026 [S7][S8]; 0.8% new-game success rate [S8] | 9 | H/M | **Low**: value lives in metagame and live-ops |
 | 2 | **Daily word** (guess, connections, anagram, crossword) | Wordle 4.2B, Connections 1.6B, Strands 1.5B, Mini 1.4B NYT plays in 2025 [S21]; 58% of 50+ gamers [S32] | web: Wordle −21% YoY, portfolio flat [S21][S22]; mobile apps **declining**, $270M [S6] | 10 | H/M | **Medium**: huge demand, but crowded and trademark-heavy [S49] |
-| 3 | **Block placement** | #1 downloaded game worldwide in 2025 [S1]; broadest age spread [S1] | IAP +2,900% / 10x (small base) [S5][S7]; leader's installs **halved** in Mar–Jun 2026 [S15] | 5 (volatile) | M | **Medium-high**: endless one-more-go; avoid Tetris® and Block Blast look |
-| 4 | **Logic / number grids** (sudoku-like, nonogram, queens-like, minesweeper-like, path/region) | 6 of 9 LinkedIn games [S25]; Pips 612M plays in about 4.5 months [S21]; Meowdoku 10.1M first month [S15]; number placement 32% of 50+ [S32]; Steam "Logic" 10,512 [S39] | **rising** on web and in 2026 mobile installs [S10][S15][S21][S24] | 3 | M | **High**: tiny rules, daily instance, verifiable unique solution |
+| 3 | **Block placement** | #1 downloaded game worldwide in 2025 [S1]; broadest age spread [S1] | IAP +2,900% / 10x (small base) [S5][S7]; leader's installs **halved** in Mar–Jun 2026 on AppMagic [S15] but **recovered to 23.2M (#2) by November 2026** [S59]; #3 in ST's Q3 [S10] | 5 (durable; corrected in verification) | M | **Medium-high**: endless one-more-go; avoid Tetris® and Block Blast look |
+| 4 | **Logic / number grids** (sudoku-like, nonogram, queens-like, minesweeper-like, path/region) | 6 of 9 LinkedIn games [S25]; Pips 612M plays in about 4.5 months [S21]; Meowdoku, a one-per-region placement grid, made 10.1M installs in its first month and still 12M (#7) in November 2026 [S15][S58][S59]; number placement 32% of 50+ [S32]; Steam "Logic" 10,512 [S39] | **rising** on web and in 2026 mobile installs, and **sustained** through November [S10][S15][S21][S24][S59] | 3 | M | **High**: tiny rules, daily instance, verifiable unique solution |
 | 5 | **Merge-2** | ~$1.4–1.7B, #2 puzzle sub-genre by IAP [S5][S7] | **+80–95%** in 2025, +74% in H1 2026 [S5][S7][S8] | 2 | M | **Low**: needs long economy and meta |
 | 6 | **Match pair / tile / mahjong** | ~1.1B downloads, the largest sub-genre by downloads [S5]; mahjong game #8 worldwide downloads 2025 [S1]; 48% "matching" among 50+ [S32] | no growth figure found | ? | M | **High**: one-screen board, relaxing, older-skewing |
 | 7 | **Sort** (colour, ball, hex, conveyor) | ~1B downloads; ~$280M, 5th by IAP [S5] | **+100–176%** in 2025 [S5][S7]; overtook blast [S6] | 4 | M | **High**: one rule, satisfying, works with a mouse |
 | 8 | **Screw / pin / physics untangle** | 1.77% of all downloads (2024) [S2]; >$206M [S5] | revenue ~2x, downloads −12% [S5] | 6 | M | **Medium**: physics adds build risk |
-| 9 | **Arrow / directional unblock** | three top-10 titles in June 2026; ~25M a month for the leader [S15][S16] | **new wave in 2026**, from near zero to the top 5 [S10][S16] | 1 | M | **High**: rules fit one sentence; India-heavy audience |
+| 9 | **Arrow / directional unblock** | three top-10 titles in June 2026; ~25M a month for the leader [S15][S16] | **new wave in 2026**, from near zero to the top 5 [S10][S16], but **fading by November**: all three were out of AppMagic's top 20 [S59] | 1 for H1–Q3 2026; now falling (corrected in verification) | M | **High**: rules fit one sentence; India-heavy audience |
 | 10 | **Riddle / brain teaser** | 3.43% of all game downloads (2024) [S2]; Brain Puzzle 2 #10 in Q3 2026 [S10] | steady or rising downloads [S10] | 7 | M | **Medium**: each level is hand-made content |
 | 11 | **Match-2 "blast"** | $466M [S7] | flat revenue, downloads **−32%** [S7] | 11 | M | Low |
 | 12 | **Hidden object** | $300M [S6]; 25% of 50+ [S32]; Steam 9,382 tagged [S39] | **declining** [S5][S6] | 12 | M/H | Medium: needs bespoke art |
@@ -418,7 +444,7 @@ Popularity combines mobile IAP, mobile downloads and web daily-play evidence. Gr
 
 These conclusions [I] map market evidence onto @puzzle's format: a single-file artifact, played in a browser from a link or the Explore grid, with no install, no account, no IAP and no ad network.
 
-1. **Use the mechanics that win installs, not the ones that win revenue.** Match-3 and merge-2 earn from years-old franchises with deep metagames: 91.5% of puzzle IAP comes from games more than two years old [S2], and US match-3 installs cost more than **$30** each [S12]. An artifact cannot carry that economy. The mechanics that win **attention** have a rule you can see at a glance (sort, arrow, block placement, logic grids), which a first frame can sell [S14][S17].
+1. **Use the mechanics that win installs, not the ones that win revenue.** Match-3 and merge-2 earn from years-old franchises with deep metagames: 91.5% of puzzle IAP comes from games more than two years old [S2], and US match-3 "user acquisition costs [reach] above **$30** per user" [S12]. An artifact cannot carry that economy. The mechanics that win **attention** have a rule you can see at a glance (sort, arrow, block placement, logic grids), which a first frame can sell [S14][S17].
 2. **The first frame is the advert.** Mobile hits "open on gameplay" in their ads [S14], and 46% of web gamers have quit a game over load friction [S37]. Show a solvable board at once: no splash screen, no tutorial wall, the rule shown by a one-move demo [I].
 3. **Budget 2–6 minutes per puzzle.** Mobile sessions run a median 5–6 minutes [S33]. Web gamers play 2–3 titles in an 11–20 minute session [S37]. Daily puzzles fill a coffee or lunch break [S28][S35] [I].
 4. **Design for the real audience: female, 35+ and often 55+, playing to "keep sharp"** [S1][S31][S32]. That means no reflex timers by default, readable type and contrast, undo, and "sharp" framing rather than "hardcore". Matching and number placement are the puzzle types older players report most [S32] [I].
@@ -426,7 +452,7 @@ These conclusions [I] map market evidence onto @puzzle's format: a single-file a
 6. **Deduction is the PC audience's favourite, and it fits in one artifact.** The best-reviewed recent Steam puzzles are deduction games [S40]. A 5–10 minute "one case" board (fill the blanks from clues) suits the format. We saw no mobile hit of this form in the charts we read, but we have no market data for "short-form deduction" [I].
 7. **"Relaxing" and "satisfying" sell.** On Steam, 25% of Puzzle games also carry the Relaxing tag [S39]. Tidy, sort and pack games review in the 92–97% range [S40]. Mobile sort and screw ads sell ASMR-like satisfaction [S14]. Animation and sound on the "solve" moment are part of the product, not polish [I].
 8. **Avoid sub-genres in decline or without evidence.** Hidden object (declining, art-heavy), match-2 blast (downloads −32%), and mobile-style word apps (declining) are poor bets. Trivia and jigsaw have no market data to justify them. If built, treat them as experiments [S6][S7].
-9. **Waves turn over in months.** Block → sort → arrow → cat-logic happened within about 18 months [S1][S15][S16]. Any "trend" artifact should ship within weeks of the wave and stay generic. Its value is surfing attention, not building a franchise [I].
+9. **Waves turn over in months, but not every wave does.** Block → sort → arrow → cat-logic happened within about 18 months [S1][S15][S16]. The arrow titles peaked between June and Q3 2026 and were out of AppMagic's top 20 by November. By then the block leader had **recovered** to #2, and the cat-themed region-placement grid was holding at about 10–12M installs a month [S59] (corrected in verification). Any "trend" artifact should ship within weeks of the wave and stay generic. The durable signal is the **rule families** (block placement, one-per-region logic grids), not the skins [I].
 10. **India-led install waves hint at a non-US audience for arrow and logic games** [S15]. Text-free rules (icons, arrows, colours) carry across languages, even though @puzzle publishes in English [I].
 
 ## Implications for @puzzle
@@ -447,7 +473,11 @@ These conclusions [I] map market evidence onto @puzzle's format: a single-file a
   - **Tetris®** is registered [S5]. Avoid "-tris" names and the classic piece look [I].
   - **WORDLE** is a registered US mark, and "sudoku" is a Nikoli mark in Japan [S49].
   - The status of "Sokoban" and "Mahjong" is **unchecked**, so prefer "box-pushing" and "tile pairing".
-- **Don't quote three things:** the "99% of playtime" web statistic [S36], "1M+ NYT Games subscribers" as a current figure [S46], or any growth for trivia and jigsaw.
+- **Don't quote four things:**
+  - the CrazyGames genre split, in either reading ("99% of playtime" or "puzzle #1 in the mornings"), until the primary is read [S35][S36][S60]
+  - "1M+ NYT Games subscribers" as a current figure [S46]
+  - any growth figure for trivia or jigsaw
+  - "Block Blast has no IAP" as a current fact [S56][S57]
 - **Don't copy a wave's art direction,** such as cats on a logic grid or wood-and-screw boards. Only the mechanic category is generic.
 
 **Patterns for the puzzle-artifact skill** [I]
@@ -464,7 +494,8 @@ These conclusions [I] map market evidence onto @puzzle's format: a single-file a
 2. **NYT Games subscriber count**: the Q3 2026 filing does not break it out. Is there a 2026 disclosure in investor material or interviews? Axios and Nieman Lab blocked us.
 3. **Demographics for Steam thinky games**: no public source found. A survey of the Thinky Games community or a developer post-mortem could fill this.
 4. **Why 2026 Steam releases jumped 65%**: the AI-assisted share is unknown. SteamDB (Cloudflare-blocked for us) or Valve's AI-disclosure data might answer it.
-5. **Meowdoku's mechanic and publisher are reported inconsistently** (ST: sudoku-like; PocketGamer.biz: Minesweeper-esque, Oakever; Mobilegamer.biz: Learnings). This matters only as a trend signal, but it should be resolved before anyone cites it.
+5. ~~**Meowdoku's mechanic and publisher are reported inconsistently**~~ **Resolved in verification.** The App Store listing shows a one-per-region, row and column placement rule with no touching cells. The seller is Oakever Games, and Mobilegamer.biz now writes "Learnings/Oakever" [S58][S59].
+5b. **What the CrazyGames genre numbers measure**, share of playtime or share of time windows (§4), needs CrazyGames' own release, which sits behind a Games Press login [S61].
 6. **Arrow games' audience is "mostly India"** [S15]. Does that hold on the web, and does an English artifact reach it?
 7. **Session-length conflict**: the CrazyGames browser average of 30 minutes [S35] vs Poki's survey answer of 11–20 minutes [S37]. These are different methods (telemetry vs self-report) and different populations. Which should the skill's time budget follow? This report proposes 2–6 minutes per puzzle within either.
 8. **Thinky Direct 2025/2026 line-ups and data** (thinkygames.com 403) were seen only in snippets.
@@ -523,3 +554,67 @@ These conclusions [I] map market evidence onto @puzzle's format: a single-file a
 - [S50] @puzzle internal research, `research/product/ai-galleries-landscape.md` — local file — Claude Explore mechanics, AI galleries, itch.io counts (not repeated here) — read: full
 - [S51] GameDev Reports, "Bryter: Women Gamers in 2026" (Oct 2026) — https://gamedevreports.substack.com/p/bryter-women-gamers-in-2026-powered — Newzoo 2024 figures (72% of online women play games; women are 45% of players), second-hand — read: full
 - [S52] Engadget, "NYT Games has a year-in-review thing now too" (Dec 16 2025) — https://www.engadget.com/gaming/nyt-games-has-a-year-in-review-thing-now-too-203000878.html — NYT "Year in Games" recap on its apps and mobile web — read: full
+
+_Sources added in verification (2026-12-10):_
+
+- [S53] AppMagic, "The Essentials of Using AppMagic for Mobile Market Analysis" — https://appmagic.rocks/tool-descriptions/essentials-new — "The app revenue we display is the net revenue from IAP… exclude platform fees and include taxes. We do not track ad revenue." — read: full
+- [S54] PocketGamer.biz, "Why Sensor Tower acquired rival AppMagic" (May 20 2026) — https://www.pocketgamer.biz/why-sensor-tower-acquired-rival-appmagic/ — Sensor Tower acquired AppMagic (May 2026) after its data.ai acquisition; AppMagic kept as the SMB product — read: full
+- [S55] PocketGamer.biz, "Mobile gaming IAP dipped 2% as ad spend climbed in H1 2026" — https://www.pocketgamer.biz/mobile-gaming-iap-dipped-2-as-ad-spend-climbed-in-h1-2026/ — Sensor Tower H1 2026 Gaming Digital Market Index: strategy $9.3B, puzzle $8.1B (+~20%), downloads fell in every genre (−12% overall), puzzle 33% of game ad spend — read: full
+- [S56] Apple App Store, Block Blast (US listing) — https://apps.apple.com/us/app/block-blast/id1617391485 — "Free · In-App Purchases"; subscriptions at $4.99 a week, $9.99 a month and $49.99 a year (read 2026-12-10) — read: full
+- [S57] Google Play, Block Blast! (US listing) — https://play.google.com/store/apps/details?id=com.block.juggle&hl=en_US&gl=US — "Contains ads · In-app purchases" (read 2026-12-10) — read: full
+- [S58] Apple iTunes Search API, query "meowdoku" (US) — https://itunes.apple.com/search?term=meowdoku&entity=software&country=us — Meowdoku! (seller Oakever Games, released 2026-05-19) and its rule text; two other animal-themed one-per-region grids, listed 2026-04-22 and 2026-07-26 — read: full
+- [S59] Mobilegamer.biz, "November's mobile game download chart: Free Fire, Block Blast, Roblox, PUBG Mobile Flash, more" (Dec 8 2026) — https://mobilegamer.biz/novembers-mobile-game-download-chart-free-fire-block-blast-roblox-pubg-mobile-flash-more/ — AppMagic, Nov 2026: Block Blast 23.2M (#2), Meowdoku 12M (#7, >17M in October), Arrow Puzzle out of the top 20, Amaze Go 35th — read: full
+- [S60] WN Hub, CrazyGames US browser study (item 50915) — https://wnhub.io/news/analytics/item-50915 — hypercasual 78.8%, puzzle 20.6%, other genres 0.5% "of the company's tracked playtime" — read: full
+- [S61] Games Press, CrazyGames media alert (May 15 2026) — https://www.gamespress.com/Browser-game-platform-CrazyGames-releases-extensive-analysis-of-US-bro — the original release; the full text needs a login — read: snippet (first paragraph only)
+- [S62] Valve, Steamworks documentation: "User Reviews - Get List" and "IUserReviewsService" — https://partner.steamgames.com/doc/store/getreviews and https://partner.steamgames.com/doc/webapi/IUserReviewsService — `/appreviews` deprecated; `GetAppReviews` replacement needs no key; plus our API readings for Blue Prince (1569580) and The Roottrees are Dead (2754380) on 2026-12-10 — read: full (measured)
+- [S63] Notebookcheck, "Steam averages almost 70 new games a day in 2026" (Aug 20 2026) — https://www.notebookcheck.net/Steam-averages-almost-70-new-games-a-day-in-2026.1374113.0.html — SteamDB: 16,115 releases by Aug 20 2026; 21,344 in 2025; 18,478 in 2024 — read: full
+- [S64] Kotaku, "2026 Has Already Seen More Games Added To Steam Than All Of 2025…" (Oct 16 2026) — https://kotaku.com/steam-valve-slop-ai-genai-vibe-coding-pc-game-releases-2000746749 — SteamDB: 21,248 in 2025, 21,388 by Oct 16 2026; vibe-coding commentary — read: full
+- [S65] Inven Global, "Weekly Steam releases surpass 1,656, more than doubling previous record" (Nov 4 2026) — https://www.invenglobal.com/articles/28193/weekly-steam-releases-surpass-1656-more-than-doubling-previous-record — ICO Partners weekly records (670 → 720 → 757 → 1,656); SteamDB 24,513 by Nov 5 2026; 18,424 (2024) and 21,204 (2025) — read: full
+- [S66] NBC New York, "Hardest Wordle, Connections games of 2025" (Dec 2025) — https://www.nbcnewyork.com/entertainment/entertainment-news/hardest-wordle-connections-games-2025/6436464/ — independent copy of the 2025 NYT Games totals (11.2B; Wordle 4.2B … Pips 612M) — read: full
+- [S67] Press Gazette, "New York Times boosts digital subscribers by 420,000 in three months" (Nov 2026) — https://pressgazette.co.uk/media_business/new-york-times-boosts-digital-subscribers-by-420000-in-three-months/ — 13.2M digital-only (+12.4% YoY), 13.8M total, ARPU $9.93 — read: full
+- [S68] TheWrap, "New York Times Adds 420,000 Subscribers as Q3 Digital Revenue Rises" (Nov 2026) — https://www.thewrap.com/industry-news/business/new-york-times-adds-420000-subscribers-as-q3-digital-revenue-rises/ — +420K; ARPU $9.93 vs $9.79 a year earlier, per 28-day billing cycle — read: full
+
+## Gaps
+
+These were found during verification on 2026-12-10. The brief asks for each of them, but the report does not answer them.
+
+- **Ad revenue is missing from every revenue ranking.** AppMagic "do[es] not track ad revenue" [S53], and the ST and Naavik figures are IAP only. The sub-genres that earn mainly from ads (block placement, arrow, sort, logic grids such as the cat-themed grid) are therefore under-ranked by revenue. No public ad-revenue estimate by puzzle sub-genre was found.
+- **2023 baseline.** The brief covers 2023–2026, but the market figures here start in 2024. The only 2023 data points are Wordle's 4.8B plays, AARP and WaPo. A 2023 puzzle IAP total and sub-genre split, for example from ST's *State of Mobile Gaming 2024*, were not added.
+- **data.ai, Newzoo and GameRefinery.** data.ai no longer exists as an independent source because it is part of Sensor Tower [S54]. Newzoo and GameRefinery puzzle figures remain paywalled.
+- **Logic/number, trivia, jigsaw and match-pair IAP** are still unknown (see the Open questions).
+- **Guardian, Washington Post and Puzzmo:** the newest figures are from 2020–2023. No 2025–2026 numbers were found.
+
+## Verification log
+
+An adversarial check on 2026-12-10. We tried to refute each claim against an independent or primary source rather than re-reading the author's source. "Confirmed" means a second reading or source agrees. "Corrected" means the text above was changed; each change is marked "(corrected in verification)".
+
+| # | Claim | Verdict | Evidence |
+|---|---|---|---|
+| 1 | ST 2025: puzzle IAP +14%, strategy +20%; strategy the only genre to grow downloads across Asia, North America and Europe | **confirmed** | ST PDF re-read: "strategy IAP revenue up 20% and puzzle up 14%"; "Strategy was the only genre to grow downloads across Asia, North America, and Europe" [S1] |
+| 2 | ST Q3 2026: puzzle $4.14B (+13%) vs strategy $4.15B (−20%); puzzle downloads 2.59B (+8%) | **confirmed** (secondary only) | WN Hub re-read verbatim [S10]. No ST primary was found. ST's H1 2026 index (strategy $9.3B vs puzzle $8.1B, gap narrowing) is consistent with it [S55]. Stays M |
+| 3 | Naavik 2025: match-swap ~$5.3B (+1%, 54%); merge-2 ~$1.7B (+95%); sort ~$280M (+176.4%); screw >$206M, ~399M downloads (−12%); block ~$183M (+2,900%) | **confirmed** | Naavik re-read verbatim [S5]. A side claim was corrected: see #20 |
+| 4 | AppMagic: word $270M and hidden object $300M in 2025, both declining; casual puzzle $8.7B net; H1 2026 1 of 120 new match-3 games reached $100K a month | **confirmed** | AppMagic blog [S6] and PocketGamer.biz [S8] re-read. The blog does not say "net", but net is AppMagic's documented default [S53] |
+| 5 | NYT Games 2025: 11.2B solves; Wordle 4.2B, Connections 1.6B, Strands 1.5B, Mini 1.4B, Spelling Bee 667M, Pips 612M; Wordle 5.3B in 2024 | **confirmed** | NBC New York carries the identical breakdown [S66]. A Media Operator gives 4.8B, 5.3B and 4.2B [S22]. 2024 TODAY and CBS coverage of 5.3B and 11.1B [snippet] |
+| 6 | NYT Q3 2026: 13.22M digital-only (13.76M total), +420K, ARPU $9.93; Games not reported separately | **confirmed** | Press Gazette and TheWrap [S67][S68]. The SEC URL returned 403 to us. Neither account gives a Games count |
+| 7 | ESA 2026: puzzle played regularly by 59% of players 8+; 71% of females vs 49% of males; Boomers/Silent 74%; Gen Z 51% | **confirmed** | ESA PDF table "Genres Played Regularly in Past Year, Among total players age 8+" [S31] |
+| 8 | Steam: 3,950 Puzzle releases in 2025 (21.1% of 18,750); 5,700 in 2026 (18.4% of 30,975); 26,445 released in total | **confirmed** (re-measured) | Our re-run reproduced the Puzzle figures exactly and all games within ±50 (18,725; 31,000) [S39]. Side corrections: see #19 |
+| 9 | Steam `appreviews` returned 302, so tooltips were used | **corrected** | The 302 reproduces even for Portal 2, but it is not a session glitch: Valve marks the endpoint deprecated and `GetAppReviews` works [S62]. The tooltip counts are English-only, confirmed against the API to within 0.3% |
+| 10 | Block Blast has no IAP; installs fell from >26M (Mar 2026) to <14M (Jun 2026) | **corrected** | It was ad-only through 2025 [S11], but its Dec 2026 store listings show IAP subscriptions [S56][S57]. The install fall is AppMagic's estimate [S15][S18], yet ST kept it in the June top 5 [S17] and AppMagic had it back at 23.2M (#2) in Nov 2026 [S59] |
+| 11 | June 2026: Arrows 25.1–25.3M, Amaze Go 23.1–23.2M, Arrow Puzzle 16.4M; mostly from India | **confirmed** (AppMagic) | PocketGamer.biz 25.1M and 23.1M [S16]; ixbt 25.3M, 23.2M and 16.4M [S18]; Mobilegamer.biz "mostly out of India" [S15]; ST lists all three in its June top 10 [S17]. Added: all three were out of the top 20 by November [S59] |
+| 12 | CrazyGames: 79% and 21% are "#1 share of the year", and Outlook Respawn's 99% playtime is a misreading | **corrected** (downgraded to unverifiable) | WN Hub independently reads 78.8%, 20.6% and 0.5% as playtime shares [S60]. The primary needs a Games Press login [S61]. Neither reading can be confirmed |
+| 13 | Puzzle is mobile's #2 genre by revenue | **confirmed** | ST 2025 chart read by eye: puzzle ≈ $14.4B vs RPG ≈ $13.7B, strategy ≈ $20B [S1][S3]. H1 2026 #2 on both AppMagic [S9] and ST [S55] |
+| 14 | Puzzle revenue +13–20% a year "on every tracker" | **corrected** | AppMagic casual puzzle 2025 was +7.6% [S7] |
+| 15 | Puzzle downloads "turned up in 2026" | **corrected** | ST H1 2026: downloads fell in every genre (−12%) [S55]. The upturn shows only in ST Q3 (+8%) [S10] |
+| 16 | LinkedIn 84% and 86% return rates belong to Zip and Patches | **corrected** | Both newsroom posts give them for LinkedIn Games overall [S23][S24] |
+| 17 | Meowdoku is a sudoku-like or Minesweeper-like number grid; publisher unclear | **corrected** | App Store rule text: one cat per region, row and column, no touching (the Queens/"star battle" family); seller Oakever; Mobilegamer.biz "Learnings/Oakever" [S58][S59] |
+| 18 | The block leader is in decline, and arrow is the top-growth sub-genre (§7, §8) | **corrected** | November 2026 AppMagic chart: Block Blast back to #2; arrow titles out of the top 20; Meowdoku #7 [S59] |
+| 19 | 2026 Steam releases "spread through the whole year"; 18,750 consistent with SteamDB | **corrected** | SteamDB-based reports show strong back-loading (16,115 by Aug 20 → 24,513 by Nov 5) [S63][S65]. SteamDB counts 21,204–21,404 for 2025, so our search sees ~87–88% [S63][S64][S65] |
+| 20 | The top sort title's "US CPI ≈ $0.50" | **corrected** | Naavik: "$0.50 CPI on Android in early 2025, according to this case study" [S5] |
+| 21 | Pips launched Aug 18 2025 | **confirmed** [snippet] | TODAY, NBC and Tom's Guide results agree, seen in search results only |
+| 22 | AARP 50+: puzzle/logic 73%, matching 48%, number placement 32%, hidden object 25%, 52% vs 37% daily, 12 h a week, 36% word favourite | **confirmed** | AARP page re-read [S32] |
+| 23 | GameAnalytics: median session 5–6 min, top quartile 8–9 min, ~22 min daily | **confirmed** | PDF re-read [S33] |
+| 24 | US match-3 UA cost above $30 | **confirmed** (reworded) | DoF: "user acquisition costs reaching above $30 per user in the US" [S12] |
+| 25 | Blue Prince 2M+ players | **confirmed** | KitGuru [S43]. The count includes day-one Game Pass and PS Plus Extra players. No 2026 update was found [snippet] |
+| 26 | June 2026: puzzle's fifth-best month (+18% YoY); Royal Match $146.2M | **confirmed** | PocketGamer.biz re-read [S16] |
+
+**Code.** `market-and-genres.steam-measure.py` is Python, not JS. It was run on 2026-12-10 with `years 1664 2024 2026` and `years all 2024 2026`, and the results matched the report. We found no bugs. We added a `reviews` mode that uses Valve's documented `GetAppReviews` replacement and tested it on two app IDs.

@@ -203,7 +203,8 @@ function stateLayer(c, mode) {
   const hS = hueDist(hP, hA) >= 40 ? hP : (hA + 120) % 360;
   const same = peer && pick(hS, grid(steps(0.0, 0.12, 0.01), steps(0.03, 0.12, 0.01)),
     (x) => inkOK(x) && deltaE(x, peer) >= 0.035 && deltaE(x, sel) >= 0.035 && deltaE(x, c.board) >= 0.045, (x) => Math.abs(deltaE(x, c.board) - 0.06));
-  if (!sel || !peer || !same) return { ok: false, reason: 'no state tint met the ink rules' };
+  // Early exit keeps the same shape as a normal result (audit.fails), so callers can always read s.audit.fails[0].
+  if (!sel || !peer || !same) { const reason = 'no state tint met the ink rules'; return { sel, peer, same, ok: false, reason, audit: { pass: false, fails: [reason], m: {} } }; }
   const surf = [c.board, c.cellAlt, sel, peer, same];
   const solveInk = (h, C, L0, extra = () => true) => { for (let L = L0; L >= 0 && L <= 1; L += sgn * 0.005) { const x = lch(L, C, h); if (surf.every((b) => contrast(x, b) >= 4.52) && extra(x)) return x; } return null; };
   const hE = hueDist(hP, hD) < 50 || hueDist(hP, hexToLch(c.success)[2]) < 50 ? 255 : hP; // entries never look like error or success

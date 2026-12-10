@@ -6,8 +6,11 @@
 // screenshot per scheme. Works on https:// and file:// targets, so it can audit a built template.
 // Usage: node best-in-class-web-puzzles.audit.js <outDir> <targets.json>
 //   targets.json = [{"name":"my-template","url":"file:///abs/path/index.html"}, ...]
-// Byte counts mix content-length (compressed) and body length (uncompressed): treat as approximate.
+// Bytes: `kb` is wire bytes (CDP encodedDataLength, i.e. compressed transfer incl. headers) and
+// `decodedKB` the uncompressed bodies. (The first version summed content-length where present and
+// body length otherwise, a mix that overstated Tatham's Net page as 330 KB; fixed in verification.)
 // Set CHROME_PATH to use an installed Chrome; otherwise Playwright's bundled Chromium is used.
+// If `playwright` is not resolvable from here, run with NODE_PATH=<dir containing node_modules/playwright>.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const out = process.argv[2];
@@ -22,9 +25,12 @@ function lum(rgb){ const m=(rgb||'').match(/\d+(\.\d+)?/g); if(!m) return null; 
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme,
         userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
       const page = await ctx.newPage();
-      let bytes = 0, reqs = 0; const hosts = new Set();
-      page.on('response', async resp => { reqs++; try { hosts.add(new URL(resp.url()).hostname); const h = await resp.headerValue('content-length'); if (h) bytes += Number(h); else { const b = await resp.body().catch(()=>null); if (b) bytes += b.length; } } catch(e){} });
-      const t0 = Date.now(); let ok = true;
+      let bytes = 0, decoded = 0, reqs = 0; const hosts = new Set();
+      const cdp = await ctx.newCDPSession(page);   // Chromium only
+      await cdp.send('Network.enable');
+      cdp.on('Network.loadingFinished', e => { bytes += e.encodedDataLength; });
+      cdp.on('Network.dataReceived', e => { decoded += e.dataLength; });
+      page.on('request', req => { reqs++; try { hosts.add(new URL(req.url()).hostname); } catch (e) {} });      const t0 = Date.now(); let ok = true;
       try { await page.goto(t.url, { waitUntil: 'load', timeout: 30000 }); } catch (e) { ok = false; r[scheme+'_error'] = String(e).slice(0,120); }
       const loadMs = Date.now() - t0;
       await page.waitForTimeout(4000);
@@ -47,7 +53,7 @@ function lum(rgb){ const m=(rgb||'').match(/\d+(\.\d+)?/g); if(!m) return null; 
         return { bodyBg, htmlBg, words, foldWords, dialogs, canvases, aria, hscroll, metaVp, colorSchemeMeta, title: document.title, lang: document.documentElement.lang };
       }).catch(e => ({ err: String(e).slice(0,100) }));
       await page.screenshot({ path: `${out}/${t.name}-${scheme}.png` }).catch(()=>{});
-      r[scheme] = { ok, loadMs, reqs, kb: Math.round(bytes/1024), hosts: [...hosts], ...info, bodyLum: lum(info.bodyBg), htmlLum: lum(info.htmlBg) };
+      r[scheme] = { ok, loadMs, reqs, kb: Math.round(bytes/1024), decodedKB: Math.round(decoded/1024), hosts: [...hosts], ...info, bodyLum: lum(info.bodyBg), htmlLum: lum(info.htmlBg) };
       await ctx.close();
     }
     results.push(r);

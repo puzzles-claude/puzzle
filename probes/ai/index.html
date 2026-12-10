@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI probe: sample, tts, dictation</title>
+<meta name="claude:search" content="Probe page that measures the sample (ask Claude), tts and dictation capabilities for puzzle hints">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="appifact-capabilities" content="sample,tts,dictation">
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f4; --fg:#1d1f23; --mut:#5d6470; --card:#fff; --line:#d9dbe0; --acc:#2f6fdf; --hi:#ffe9a8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#15171b; --fg:#e9ebef; --mut:#a3a9b4; --card:#1f2228; --line:#353a43; --acc:#7fa8ff; --hi:#5b4a12; } }
+  :root[data-theme=dark] { --bg:#15171b; --fg:#e9ebef; --mut:#a3a9b4; --card:#1f2228; --line:#353a43; --acc:#7fa8ff; --hi:#5b4a12; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:12px; font:15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  h1 { font-size:18px; margin:0 0 4px; }
+  p.sub { margin:0 0 10px; color:var(--mut); font-size:13px; }
+  .wrap { display:grid; gap:12px; grid-template-columns: minmax(0,1fr); max-width:1200px; }
+  @media (min-width: 900px) { .wrap { grid-template-columns: 300px minmax(0,1fr); } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; min-width:0; }
+  .grid { display:grid; grid-template-columns:repeat(4,52px); gap:4px; justify-content:start; }
+  .cell { width:52px; height:52px; display:grid; place-items:center; border:1px solid var(--line); border-radius:6px; font-size:22px; font-weight:600; }
+  .cell.given { background:color-mix(in srgb, var(--line) 45%, transparent); }
+  .cell.hint { background:var(--hi); outline:2px solid var(--acc); }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  button { min-height:44px; min-width:44px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); font:inherit; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button[hidden] { display:none; }
+  #hintOut { min-height:3em; margin:8px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #hintSrc { color:var(--mut); font-size:12px; }
+  pre#log { margin:0; max-height:46vh; overflow:auto; font:12px/1.35 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .status { font-size:13px; color:var(--mut); overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<h1>AI probe</h1>
+<p class="sub">Measures <code>sample</code>, <code>tts</code> and <code>dictation</code>. Results go to <code>window.__probe</code> and the log.</p>
+<div class="wrap">
+  <div class="card">
+    <div class="grid" id="grid" role="grid" aria-label="4 by 4 practice grid"></div>
+    <div class="btns" style="margin-top:8px">
+      <button id="b-hint" class="primary">Hint</button>
+      <button id="b-hint-stop" hidden>Stop</button>
+      <button id="b-speak" hidden aria-label="Read the hint aloud">Read aloud</button>
+      <button id="b-mic" hidden aria-label="Answer by voice">Speak answer</button>
+    </div>
+    <p id="hintOut" aria-live="polite"></p>
+    <div id="hintSrc"></div>
+    <div class="status" id="caps">capabilities: loading</div>
+  </div>
+  <div class="card">
+    <div class="btns">
+      <button id="b-ask">ask</button>
+      <button id="b-json">json</button>
+      <button id="b-cache">cache</button>
+      <button id="b-tiers">tiers</button>
+      <button id="b-model">model</button>
+      <button id="b-abort">abort</button>
+      <button id="b-tools">tools</button>
+      <button id="b-invalid">invalid</button>
+      <button id="b-images">images</button>
+      <button id="b-flood">flood</button>
+      <button id="b-extract">extract</button>
+      <button id="b-hintsuite">hint suite</button>
+      <button id="b-echo">echo</button>
+      <button id="b-perm">perm state</button>
+      <button id="b-permreq">perm request</button>
+      <button id="b-permmanage">perm manage</button>
+      <button id="b-tts">tts</button>
+      <button id="b-dict">dictation</button>
+    </div>
+    <pre id="log"></pre>
+  </div>
+</div>
+
+<script id="lib">
+/* ===== Reusable pieces (copied into the report; tested in node and in the emulator) ===== */
+
+/* Robust JSON extraction: strict JSON only, but tolerant of where it sits in the reply.
+   Order: whole reply -> each fenced block -> each balanced {...}/[...] span (strings and escapes respected).
+   `accept(value)` lets a validator pick the first candidate that has the right shape. */
+function extractJson(text, accept) {
+  if (typeof text !== "string") return undefined;
+  const ok = (v) => v !== undefined && (!accept || accept(v));
+  const parse = (t) => { try { return JSON.parse(t); } catch { return undefined; } };
+  const s = text.replace(/^\uFEFF/, "").trim().slice(0, 50000);
+  let v = parse(s);
+  if (ok(v)) return v;
+  for (const m of s.matchAll(/```[\w-]*[ \t]*\r?\n?([\s\S]*?)```/g)) { v = parse(m[1].trim()); if (ok(v)) return v; }
+  let tries = 0;
+  for (let i = 0; i < s.length && tries < 200; i++) {
+    if (s[i] !== "{" && s[i] !== "[") continue;
+    tries++;
+    const end = balancedEnd(s, i);
+    if (end < 0) continue;
+    v = parse(s.slice(i, end + 1));
+    if (ok(v)) return v;
+  }
+  return undefined;
+}
+function balancedEnd(s, start) {
+  const want = []; let inStr = false, esc = false;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === "{") want.push("}");
+    else if (c === "[") want.push("]");
+    else if (c === "}" || c === "]") { if (want.pop() !== c) return -1; if (want.length === 0) return i; }
+  }
+  return -1;
+}
+
+/* Safe hint client around claude.use("sample").
+   - one request in flight (a new one cancels the old), cancel() for a Stop button
+   - page cache per (puzzleId, stateKey); platform cache window kept in step (gcTime)
+   - call caps per view and per puzzle; counts attempts, since a failed call may still spend usage
+   - soft timeout: tells the UI it is slow (offer the built-in hint) but does NOT abort; the docs advise
+     against page-side timeouts because the consent dialog time would count. Optional hard timeout
+     is armed only after the first streamed text, so the dialog can never be cut off.
+   - every failure path returns a local (offline) hint; permanent codes switch AI hints off for the view */
+function createHintClient(opts) {
+  const o = Object.assign({
+    getSample: async () => (window.claude ? window.claude.use("sample") : null),
+    tier: "quick", maxCallsPerView: 12, maxCallsPerPuzzle: 3,
+    softTimeoutMs: 15000, hardTimeoutAfterTextMs: 0, cacheMs: 10 * 60 * 1000,
+    rateLimitCooldownMs: 60000, usageLimitCooldownMs: 30 * 60000, maxUpstreamStreak: 3,
+    onSlow: () => {}, onText: () => {}, now: () => Date.now(),
+  }, opts || {});
+  const PERMANENT = new Set(["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed", "session_expired"]);
+  const PAGE_BUG = new Set(["invalid_request", "prompt_too_large", "transform_error", "queue_overflow", "images_unavailable", "tools_unavailable"]);
+  let disabled = null, cooldownUntil = 0, calls = 0, current = null, upstreamStreak = 0;
+  const perPuzzle = new Map(), cache = new Map(), refreshNext = new Set();
+
+  async function request(q) {
+    // q: { puzzleId, stateKey, prompt, validate(value) -> hint|null, fallback(reason) -> hint }
+    const key = q.puzzleId + "|" + q.stateKey;
+    const hit = cache.get(key);
+    if (hit && o.now() - hit.at < o.cacheMs) return { source: "cache", hint: hit.hint };
+    const local = (reason, extra) => ({ source: "local", reason, hint: q.fallback(reason), ...extra });
+    if (disabled) return local("disabled:" + disabled);
+    if (o.now() < cooldownUntil) return local("cooldown");
+    if (calls >= o.maxCallsPerView || (perPuzzle.get(q.puzzleId) || 0) >= o.maxCallsPerPuzzle) return local("cap");
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return local("offline");
+    if (current) current.ctl.abort();                       // a new request replaces the old one
+    const ctl = new AbortController(), me = { ctl };        // made BEFORE any await, so cancel() right after request() works
+    current = me;
+    let slowTimer = null, hardTimer = null, sawText = false;
+    try {
+      let sample = null;
+      try { sample = await o.getSample(); } catch { sample = null; }
+      if (ctl.signal.aborted) return { source: "cancelled", hint: null };
+      if (typeof sample !== "function" || typeof sample.json !== "function") { disabled = "unavailable"; return local("disabled:unavailable"); }
+      calls++; perPuzzle.set(q.puzzleId, (perPuzzle.get(q.puzzleId) || 0) + 1);
+      slowTimer = setTimeout(() => o.onSlow(), o.softTimeoutMs);
+      const refresh = refreshNext.delete(key);
+      const value = await sample.json(q.prompt, {
+        modelTier: o.tier, signal: ctl.signal,
+        cache: refresh ? { gcTime: o.cacheMs, refresh: true } : { gcTime: o.cacheMs },
+        onText: (u) => {
+          if (!sawText) { sawText = true; if (o.hardTimeoutAfterTextMs > 0) hardTimer = setTimeout(() => ctl.abort(), o.hardTimeoutAfterTextMs); }
+          try { o.onText(u); } catch {}
+        },
+      });
+      const hint = q.validate(value);
+      if (!hint) { refreshNext.add(key); return local("invalid_shape", { raw: value }); } // the bad answer sits in the platform cache: skip it next time
+      upstreamStreak = 0;
+      cache.set(key, { at: o.now(), hint });
+      return { source: "ai", hint };
+    } catch (e) {
+      const code = (e && typeof e.code === "string") ? e.code : "upstream_error";
+      if (code === "cancelled") return { source: "cancelled", hint: null, partial: e.text };
+      if (code === "invalid_json") { // second chance: our extractor also takes the first VALID value among several
+        const v = extractJson(e.text, (x) => !!q.validate(x));
+        if (v !== undefined) { const hint = q.validate(v); cache.set(key, { at: o.now(), hint }); return { source: "ai", hint, rescued: true }; }
+        return local("invalid_json");
+      }
+      if (PERMANENT.has(code)) { disabled = code; return local("disabled:" + code); }
+      if (PAGE_BUG.has(code)) { disabled = code; try { console.warn("hint client: page bug", code, e.message); } catch {} return local("disabled:" + code); }
+      if (code === "rate_limited") { cooldownUntil = o.now() + (e.reason === "usage_limit" ? o.usageLimitCooldownMs : o.rateLimitCooldownMs); return local("rate_limited"); }
+      if (code !== "refused" && code !== "empty_completion" && ++upstreamStreak >= o.maxUpstreamStreak) { disabled = "upstream_repeated"; return local("disabled:upstream_repeated"); }
+      return local(code); // refused, empty_completion, upstream_error, unknown: offline hint now, the viewer may press Hint again later
+    } finally {
+      clearTimeout(slowTimer); clearTimeout(hardTimer);
+      if (current === me) current = null;
+    }
+  }
+  return {
+    request,
+    cancel: () => { if (current) current.ctl.abort(); },
+    status: () => ({ calls, disabled, cooldownUntil, upstreamStreak, inFlight: !!current, perPuzzle: Object.fromEntries(perPuzzle) }),
+  };
+}
+
+/* The 4x4 practice puzzle (Latin square: 1-4 once per row and column) and its offline hint. */
+const MINI = { id: "mini-1", givens: [1,0,3,4, 3,4,1,0, 4,3,0,1, 0,1,4,0] };
+function candidates(g, i) {
+  if (g[i]) return [];
+  const r = Math.floor(i / 4), c = i % 4, used = new Set();
+  for (let k = 0; k < 4; k++) { used.add(g[r * 4 + k]); used.add(g[k * 4 + c]); }
+  return [1, 2, 3, 4].filter((d) => !used.has(d));
+}
+function localHint(g) {
+  for (let i = 0; i < 16; i++) {
+    const cand = candidates(g, i);
+    if (cand.length === 1) return { row: Math.floor(i / 4) + 1, col: (i % 4) + 1, technique: "single candidate",
+      text: `Look at row ${Math.floor(i / 4) + 1}, column ${(i % 4) + 1}: its row and column already use three different numbers.` };
+  }
+  return { row: 0, col: 0, technique: "none", text: "Try a cell whose row and column are nearly full." };
+}
+function hintPrompt(g) {
+  const rows = [0, 1, 2, 3].map((r) => g.slice(r * 4, r * 4 + 4).join(" ")).join("\n");
+  return "You give hints for a 4x4 number puzzle: each row and each column must hold 1, 2, 3 and 4 exactly once.\n"
+    + "Grid, row by row (0 = empty):\n" + rows + "\n\n"
+    + "Pick ONE empty cell that can be filled by pure logic right now. Do NOT state the number that goes there.\n"
+    + 'Reply with only a JSON object: {"row": 1-4, "col": 1-4, "technique": "short name", "hint": "one or two sentences"}\n'
+    + 'Example: {"row": 2, "col": 1, "technique": "single candidate", "hint": "Row 2 and column 1 together already use three numbers."}';
+}
+function validateHint(g) {
+  return (v) => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const num = (x) => (typeof x === "number" || (typeof x === "string" && /^\s*\d+\s*$/.test(x)) ? Number(x) : NaN); // not true, null, "" or [1]
+    const row = num(v.row), col = num(v.col);
+    if (!Number.isInteger(row) || !Number.isInteger(col) || row < 1 || row > 4 || col < 1 || col > 4) return null;
+    if (g[(row - 1) * 4 + (col - 1)] !== 0) return null;            // must point at an empty cell
+    const text = typeof v.hint === "string" ? v.hint.trim().slice(0, 400) : "";
+    if (!text) return null;
+    return { row, col, technique: String(v.technique || "").slice(0, 60), text };
+  };
+}
+</script>
+
+<script>
+/* ===== Probe harness ===== */
+const T0 = performance.now();
+const ms = () => Math.round(performance.now() - T0);
+const P = (window.__probe = { done: false, version: "ai-probe-1", boot: {}, results: {}, events: [], errors: [] });
+const logEl = document.getElementById("log");
+function log(...a) { const line = `[${ms()}] ` + a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "); P.events.push(line.slice(0, 600)); logEl.textContent += line.slice(0, 600) + "\n"; logEl.scrollTop = 1e9; }
+function rec(id, v) { P.results[id] = v; log(id, v); }
+const errShape = (e) => (e && typeof e === "object")
+  ? { isError: e instanceof Error, ctor: e.constructor && e.constructor.name, keys: Object.keys(e), code: e.code, message: String(e.message || "").slice(0, 220), text: e.text === undefined ? undefined : String(e.text).slice(0, 220), reason: e.reason }
+  : { raw: String(e) };
+addEventListener("error", (e) => P.errors.push("uncaught: " + e.message));
+addEventListener("unhandledrejection", (e) => P.errors.push("unhandled: " + JSON.stringify(errShape(e.reason))));
+
+/* Draw the grid */
+const grid = MINI.givens.slice();
+const gridEl = document.getElementById("grid");
+grid.forEach((v, i) => { const d = document.createElement("div"); d.className = "cell" + (v ? " given" : ""); d.setAttribute("role", "gridcell"); d.dataset.i = i; d.textContent = v || ""; d.setAttribute("aria-label", `row ${Math.floor(i / 4) + 1}, column ${i % 4 + 1}, ${v || "empty"}`); gridEl.append(d); });
+document.documentElement.dataset.ready = "1";
+
+/* Boot: what exists before any capability resolves */
+P.boot.claudeType = typeof window.claude;
+P.boot.claudeKeys = window.claude ? Object.keys(window.claude) : null;
+P.boot.claudeOwnNames = window.claude ? Object.getOwnPropertyNames(window.claude) : null;
+P.boot.hash = location.hash;
+
+let S = null, TTS = null, DICT = null, PERM = null; // namespaces
+async function useTimed(name) {
+  const t = performance.now();
+  try { const ns = await window.claude.use(name); return { ns, v: { ms: Math.round(performance.now() - t), type: ns === null ? "null" : typeof ns, keys: ns ? Object.keys(ns) : null } }; }
+  catch (e) { return { ns: null, v: { ms: Math.round(performance.now() - t), threw: errShape(e) } }; }
+}
+
+async function boot() {
+  if (!window.claude) { P.boot.note = "no window.claude"; P.done = true; return; }
+  const names = ["sample", "tts", "dictation", "permissions", "speech", "no-such-cap"];
+  const got = await Promise.all(names.map(useTimed));
+  P.boot.use = Object.fromEntries(names.map((n, i) => [n, got[i].v]));
+  S = got[0].ns; TTS = got[1].ns; DICT = got[2].ns;
+  PERM = got[3].ns;
+  if (S) {
+    P.boot.sampleShape = { typeofFn: typeof S, fnLength: S.length, name: S.name, ownNames: Object.getOwnPropertyNames(S), frozen: Object.isFrozen(S), jsonType: typeof S.json, limitsType: typeof S.limits, sampleSelf: S.sample === S };
+    try { const t = performance.now(); P.boot.limits = await S.limits(); P.boot.limitsMs = Math.round(performance.now() - t); } catch (e) { P.boot.limits = errShape(e); }
+  }
+  if (PERM) { try { P.boot.permissionsKeys = Object.keys(PERM); } catch {} }
+  document.getElementById("caps").textContent = "capabilities: " + names.slice(0, 3).map((n) => n + "=" + (P.boot.use[n].type)).join(", ");
+  document.getElementById("b-speak").hidden = !TTS;
+  document.getElementById("b-mic").hidden = !DICT;
+  log("boot", P.boot);
+  if (location.hash === "#autoload" && S) await autoload();
+  P.done = true;
+}
+
+/* Call at load, no gesture. Stable prompt. */
+async function autoload() {
+  const t = performance.now(); let n = 0;
+  try {
+    const r = await S("Reply with the single word: ready", { modelTier: "quick", onText: () => n++ });
+    rec("autoload", { ok: true, ms: Math.round(performance.now() - t), onText: n, keys: Object.keys(r), r });
+  } catch (e) { rec("autoload", { ok: false, ms: Math.round(performance.now() - t), err: errShape(e) }); }
+}
+
+/* One timed sample call with full bookkeeping */
+async function call(label, input, opts = {}, verb = "sample") {
+  const t = performance.now(); let n = 0, first = null, prev = "", inv = true; const deltas = [];
+  const o = Object.assign({}, opts);
+  if (o.onText === undefined) o.onText = (u) => { if (first === null) first = Math.round(performance.now() - t); n++; if (u.text !== prev + u.delta || !u.delta) inv = false; prev = u.text; if (deltas.length < 8) deltas.push(u.delta.slice(0, 40)); };
+  let sync = null, p;
+  try { p = verb === "json" ? S.json(input, o) : S(input, o); } catch (e) { sync = errShape(e); }
+  if (sync) return { label, syncThrow: sync };
+  try {
+    const r = await p;
+    return { label, ok: true, ms: Math.round(performance.now() - t), firstTextMs: first, onTextCalls: n, deltaInvariant: inv, deltas, resultType: Array.isArray(r) ? "array" : typeof r, keys: r && typeof r === "object" ? Object.keys(r) : null, result: typeof r === "object" ? JSON.parse(JSON.stringify(r)) : r };
+  } catch (e) { return { label, ok: false, ms: Math.round(performance.now() - t), firstTextMs: first, onTextCalls: n, err: errShape(e) }; }
+}
+const need = (id) => { if (!S) { rec(id, { skipped: "sample is null" }); return false; } return true; };
+
+const H = {
+  async "b-ask"() { if (!need("ask")) return; rec("ask", await call("ask", "Say hello to a puzzle player in five words.")); },
+  async "b-json"() { if (!need("json")) return; rec("json", await call("json", 'Reply with only a JSON object {"ok": true}.', {}, "json")); },
+  async "b-cache"() {
+    if (!need("cache")) return;
+    const p = "Cache probe: name one prime number.";
+    const a = await call("first", p), b = await call("repeat", p), c = await call("cache:false", p, { cache: false });
+    const d = await call("refresh", p, { cache: { gcTime: 300000, refresh: true } });
+    const e1 = await call("gcTime differs", p, { cache: { gcTime: 1000 } });
+    const [x, y] = await Promise.all([call("concurrent-1", "Concurrent twin prompt"), call("concurrent-2", "Concurrent twin prompt")]);
+    rec("cache", [a, b, c, d, e1, x, y].map((r) => ({ label: r.label, ok: r.ok, ms: r.ms, onTextCalls: r.onTextCalls, text: r.result && r.result.text && r.result.text.slice(0, 80), err: r.err && r.err.code })));
+  },
+  async "b-tiers"() {
+    if (!need("tiers")) return; const out = {};
+    for (const tier of ["quick", "default", "complex", "inherit", undefined]) { const r = await call("tier " + tier, "Tier probe " + tier, { modelTier: tier, cache: false }); out[String(tier)] = r.ok ? { ms: r.ms, modelTierApplied: r.result.modelTierApplied, modelApplied: r.result.modelApplied, truncated: r.result.truncated } : r.err; }
+    rec("tiers", out);
+  },
+  async "b-model"() {
+    if (!need("model")) return;
+    const a = await call("model", "Model probe", { model: "claude-sonnet-5-5", cache: false });
+    const b = await call("model+effort", "Model probe 2", { model: "claude-opus-5", effort: "low", cache: false });
+    const c = await call("bad effort/fast", "Model probe 3", { effort: "extreme", fast: true, cache: false });
+    const d = await call("fast false", "Model probe 4", { fast: false, cache: false });
+    rec("model", [a, b, c, d].map((r) => ({ label: r.label, ok: r.ok, result: r.result, err: r.err })));
+  },
+  async "b-abort"() {
+    if (!need("abort")) return; const out = {};
+    { const ctl = new AbortController(); const t = performance.now(); const p = S("abort same tick", { signal: ctl.signal, cache: false }); ctl.abort(); try { await p; out.sameTick = "resolved?!"; } catch (e) { out.sameTick = { ms: Math.round(performance.now() - t), ...errShape(e) }; } }
+    { const ctl = new AbortController(); const t = performance.now(); let n = 0; try { await S("abort at first text, please write a long answer", { signal: ctl.signal, cache: false, onText: () => { n++; ctl.abort("stop button"); } }); out.atFirstText = "resolved?!"; } catch (e) { out.atFirstText = { ms: Math.round(performance.now() - t), onTextCalls: n, ...errShape(e), signalReason: String(ctl.signal.reason) }; } }
+    { const ctl = new AbortController(); ctl.abort(); try { await S("reused aborted signal", { signal: ctl.signal, cache: false }); out.reused = "resolved?!"; } catch (e) { out.reused = errShape(e); } }
+    { const ctl = new AbortController(); const t = performance.now(); setTimeout(() => ctl.abort(), 150); try { await S("abort after 150 ms", { signal: ctl.signal, cache: false, onText: () => {} }); out.after150 = "resolved before abort"; } catch (e) { out.after150 = { ms: Math.round(performance.now() - t), ...errShape(e) }; } }
+    rec("abort", out);
+  },
+  async "b-tools"() {
+    if (!need("tools")) return; const calls = [];
+    const tools = [{ name: "getGrid", description: "Returns the 4x4 grid as 16 numbers, 0 = empty.", inputSchema: { type: "object", properties: { format: { type: "string", enum: ["flat", "rows"] } }, required: ["format"] },
+      execute: (input, ctx) => { calls.push({ input, hasSignal: ctx && ctx.signal instanceof AbortSignal }); return { grid: grid.slice() }; } }];
+    const a = await call("tools", "Use getGrid, then name one empty cell.", { tools });
+    const b = await call("tools+cache", "x", { tools, cache: true });
+    const c = await call("tools+cache:false", "Use getGrid please", { tools, cache: false });
+    const throwing = [{ name: "boom", description: "Always fails.", execute: () => { throw new Error("grid locked"); } }];
+    const d = await call("tool throws", "Call boom", { tools: throwing });
+    const e = await call("bad tool name", "x", { tools: [{ name: "bad name!", description: "x", execute: () => 1 }] });
+    const f = await call("tools+json", "Use getGrid, reply JSON", { tools }, "json");
+    const g = await call("nonserialisable result", "Call el", { tools: [{ name: "el", description: "returns a DOM node", execute: () => document.body }] });
+    rec("tools", { executeCalls: calls, runs: [a, b, c, d, e, f, g].map((r) => ({ label: r.label, ok: r.ok, ms: r.ms, onTextCalls: r.onTextCalls, text: r.result && (r.result.text || JSON.stringify(r.result)).slice(0, 240), err: r.err, syncThrow: r.syncThrow })) });
+  },
+  async "b-invalid"() {
+    if (!need("invalid")) return; const cases = [
+      ["object form {prompt}", () => S({ prompt: "x" })], ["empty string", () => S("")], ["starts on assistant", () => S([{ role: "assistant", content: "x" }, { role: "user", content: "y" }])],
+      ["ends on assistant", () => S([{ role: "user", content: "x" }, { role: "assistant", content: "y" }])], ["system role", () => S([{ role: "system", content: "x" }, { role: "user", content: "y" }])],
+      ["options is a string", () => S("x", "quick")], ["signal = controller", () => S("x", { signal: new AbortController() })], ["modelTier bogus", () => S("x", { modelTier: "turbo" })],
+      ["cache gcTime 0", () => S("x", { cache: { gcTime: 0 } })], ["onText not fn", () => S("x", { onText: 5 })], ["270 KB prompt", () => S("x".repeat(270000), { cache: false })],
+      ["images without decl", () => S("x", { images: new Blob(["x"], { type: "image/png" }) })], ["unknown option", () => S("unknown option probe", { temperature: 0.2, cache: false })],
+      ["two-turn chat ok", () => S([{ role: "user", content: "rules" }, { role: "user", content: "hi" }], { cache: false })],
+    ];
+    const out = [];
+    for (const [label, fn] of cases) { const t = performance.now(); let p; try { p = fn(); } catch (e) { out.push({ label, syncThrow: errShape(e) }); continue; } try { const r = await p; out.push({ label, ok: true, ms: Math.round(performance.now() - t), text: r.text.slice(0, 100) }); } catch (e) { out.push({ label, ms: Math.round(performance.now() - t), code: e.code, message: String(e.message).slice(0, 200) }); } }
+    rec("invalid", out);
+  },
+  async "b-images"() {
+    if (!need("images")) return; const out = {};
+    try { out.limits = await S.limits(); } catch (e) { out.limits = errShape(e); }
+    const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; const cx = cv.getContext("2d"); cx.fillStyle = "#2f6fdf"; cx.fillRect(0, 0, 64, 64); cx.fillStyle = "#fff"; cx.fillText("4", 28, 36);
+    const blob = (type) => new Promise((r) => cv.toBlob(r, type, 0.9));
+    const png = await blob("image/png"), jpg = await blob("image/jpeg"), webp = await blob("image/webp");
+    out.blobTypes = [png && png.type, jpg && jpg.type, webp && webp.type];
+    for (const [label, imgs] of [["png", png], ["jpeg", jpg], ["webp", webp], ["5 images", [png, png, png, png, png]], ["text blob", new Blob(["hello"], { type: "text/plain" })]]) {
+      const r = await call("img " + label, "Describe this image in five words.", { images: imgs, cache: false });
+      out[label] = r.ok ? { ms: r.ms, text: r.result.text.slice(0, 160) } : r.err || r.syncThrow;
+    }
+    rec("images", out);
+  },
+  async "b-flood"() {
+    if (!need("flood")) return; const t = performance.now();
+    const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => call("flood " + i, "Flood probe " + i, { cache: false })));
+    rec("flood", { totalMs: Math.round(performance.now() - t), each: rs.map((r) => (r.ok ? "ok " + r.ms + "ms first " + r.firstTextMs : "ERR " + (r.err && r.err.code) + " " + r.ms + "ms")) });
+  },
+  async "b-extract"() {
+    const cases = [
+      ['{"row":1,"col":2,"hint":"x"}', "plain"], ['Sure! Here it is:\n```json\n{"row":1,"col":2,"hint":"x"}\n```\nGood luck.', "fenced + prose"],
+      ['The answer is {"row":1,"col":2,"hint":"a {brace} in a string"} hope that helps', "buried in a sentence"],
+      ['{"note":"thinking"} {"row":1,"col":2,"hint":"x"}', "two values, second valid"], ['{"row":1,"col":2,"hint":"x"', "truncated"],
+      ["{'row':2}", "single quotes"], ['\uFEFF[1,2,3]', "BOM + array"], ['{"row":1,"col":2,"hint":"x",}', "trailing comma"],
+      ['[emulator] canned completion - no model ran.', "emulator text"], ['{"emulator":true,"note":"canned completion","echo":"..."}', "emulator json shape"],
+    ];
+    const v = validateHint(grid);
+    rec("extract", cases.map(([t, label]) => { const any = extractJson(t), valid = extractJson(t, (x) => !!v(x)); return { label, any: any === undefined ? "undefined" : JSON.stringify(any).slice(0, 80), validHint: valid ? v(valid) : null }; }));
+  },
+  async "b-hintsuite"() {
+    const out = {};
+    const q = () => ({ puzzleId: MINI.id, stateKey: grid.join(""), prompt: hintPrompt(grid), validate: validateHint(grid), fallback: (reason) => localHint(grid) });
+    const hc = createHintClient({ softTimeoutMs: 400, onSlow: () => (out.slowFired = (out.slowFired || 0) + 1) });
+    const t1 = performance.now(); out.first = await hc.request(q()); out.firstMs = Math.round(performance.now() - t1);
+    const t2 = performance.now(); out.second = await hc.request(q()); out.secondMs = Math.round(performance.now() - t2);
+    const p = hc.request({ ...q(), stateKey: "other" }); hc.cancel(); out.cancelled = await p;
+    out.status = hc.status();
+    const hc2 = createHintClient({ maxCallsPerPuzzle: 2, maxCallsPerView: 3 }); out.capRun = [];
+    for (const [pid, sk] of [["p1", "a"], ["p1", "b"], ["p1", "c"], ["p2", "a"], ["p3", "a"]]) { const r = await hc2.request({ ...q(), puzzleId: pid, stateKey: sk }); out.capRun.push(pid + "/" + sk + ": " + r.source + (r.reason ? " " + r.reason : "")); }
+    out.capStatus = hc2.status();
+    rec("hintsuite", out);
+  },
+  async "b-echo"() { // happy path through the REAL runtime: the mock echoes the prompt, so a prompt that starts with JSON comes back inside prose
+    if (!need("echo")) return; const out = {};
+    const J = '{"row":1,"col":2,"technique":"echo","hint":"Echoed through the mock."}';
+    const r = await call("echo", J + " Reply with only this JSON.", { modelTier: "quick", cache: false });
+    out.raw = r.ok ? r.result.text.slice(0, 200) : r.err; out.extracted = r.ok ? extractJson(r.result.text, (v) => !!validateHint(grid)(v)) : null;
+    const viaText = { getSample: async () => { const s = await window.claude.use("sample"); if (!s) return null; const f = (...a) => s(...a); f.json = async (p, o) => { const x = await s(p, o); const v = extractJson(x.text); if (v === undefined) throw { code: "invalid_json", message: "no JSON", text: x.text }; return v; }; return f; } };
+    let texts = 0;
+    const hc = createHintClient({ ...viaText, onText: () => texts++ });
+    const q = { puzzleId: MINI.id, stateKey: "echo", prompt: J + " Reply with only this JSON.", validate: validateHint(grid), fallback: () => localHint(grid) };
+    const t1 = performance.now(); out.first = await hc.request(q); out.firstMs = Math.round(performance.now() - t1); out.onTextCalls = texts;
+    const t2 = performance.now(); out.second = await hc.request(q); out.secondMs = Math.round(performance.now() - t2);
+    out.status = hc.status(); rec("echo", out);
+  },
+  async "b-perm"() {
+    if (!PERM) { rec("perm", { skipped: "permissions is null" }); return; } const out = {};
+    for (const a of [undefined, "sample", "tts", "dictation", "microphone", "camera", "bogus"]) { try { out[String(a)] = await (a === undefined ? PERM.state() : PERM.state(a)); } catch (e) { out[String(a)] = errShape(e); } }
+    rec("perm", out);
+  },
+  async "b-permreq"() {
+    if (!PERM) { rec("permreq", { skipped: "permissions is null" }); return; } const out = {};
+    for (const a of [["sample"], ["dictation"]]) { const t = performance.now(); try { out[a[0]] = { v: await PERM.request(a), ms: Math.round(performance.now() - t) }; } catch (e) { out[a[0]] = { ms: Math.round(performance.now() - t), ...errShape(e) }; } }
+    rec("permreq", out);
+  },
+  async "b-permmanage"() {
+    if (!PERM) { rec("permmanage", { skipped: "permissions is null" }); return; }
+    try { rec("permmanage", { v: await PERM.manage() }); } catch (e) { rec("permmanage", errShape(e)); }
+  },
+  async "b-tts"() {
+    if (!TTS) { rec("tts", { skipped: "tts is null in this view", use: P.boot.use && P.boot.use.tts }); return; }
+    const out = { keys: Object.keys(TTS) }; const states = []; const un = TTS.onState((e) => states.push(e));
+    try { out.voices = await TTS.voices(); } catch (e) { out.voices = errShape(e); }
+    try { out.languages = TTS.languages ? await TTS.languages() : "absent"; } catch (e) { out.languages = errShape(e); }
+    const t = performance.now();
+    try { out.speak = await TTS.speak("Row two, column three. Look at what the row already uses.", { language: "en" }); } catch (e) { out.speak = errShape(e); }
+    out.ms = Math.round(performance.now() - t); out.states = states; un(); rec("tts", out);
+  },
+  "b-dict"() { // NOT async: start() must be called synchronously in the click
+    if (!DICT) { rec("dictation", { skipped: "dictation is null in this view", use: P.boot.use && P.boot.use.dictation }); return; }
+    const out = { keys: Object.keys(DICT) }, finals = [];
+    DICT.onFinal((e) => finals.push(e.text)); DICT.onState((e) => (out.lastState = e));
+    DICT.start({ language: "en" }).then(() => rec("dictation", { ...out, started: true }), (e) => rec("dictation", { ...out, start: errShape(e) }));
+  },
+};
+for (const [id, fn] of Object.entries(H)) document.getElementById(id).addEventListener("click", () => { // run synchronously in the click: gesture-gated calls need it
+  try { const r = fn(); if (r && typeof r.catch === "function") r.catch((e) => rec(id + ":harness", errShape(e))); } catch (e) { rec(id + ":harness", errShape(e)); }
+});
+
+/* The player-facing Hint button: what a template would ship */
+const hintOut = document.getElementById("hintOut"), hintSrc = document.getElementById("hintSrc"), stopBtn = document.getElementById("b-hint-stop");
+const hints = createHintClient({ tier: "quick", onSlow: () => { hintSrc.textContent = "Still thinking. The built-in hint is ready if you would rather not wait."; } });
+document.getElementById("b-hint").addEventListener("click", async () => {
+  hintOut.textContent = "Thinking..."; hintSrc.textContent = ""; stopBtn.hidden = false;
+  document.querySelectorAll(".cell.hint").forEach((c) => c.classList.remove("hint"));
+  const r = await hints.request({ puzzleId: MINI.id, stateKey: grid.join(""), prompt: hintPrompt(grid), validate: validateHint(grid), fallback: () => localHint(grid) });
+  stopBtn.hidden = true;
+  P.results.playerHint = r;
+  if (r.source === "cancelled") { hintOut.textContent = ""; hintSrc.textContent = "Stopped."; return; }
+  hintOut.textContent = r.hint.text;                                   // textContent only: model output is never markup
+  hintSrc.textContent = r.source === "local" ? "Built-in hint" + (r.reason ? " (" + r.reason + ")" : "") : r.source === "cache" ? "Claude (saved)" : "Claude";
+  if (r.hint.row) gridEl.children[(r.hint.row - 1) * 4 + (r.hint.col - 1)].classList.add("hint");
+  log("playerHint", r);
+});
+stopBtn.addEventListener("click", () => hints.cancel());
+document.getElementById("b-speak").addEventListener("click", () => {     // speak() straight from the click
+  if (!TTS || !hintOut.textContent) return;
+  TTS.speak(hintOut.textContent.slice(0, 2000), { language: "en" }).catch((e) => { if (e.code === "not_granted" || e.code === "unavailable") document.getElementById("b-speak").hidden = true; log("speak", errShape(e)); });
+});
+document.getElementById("b-mic").addEventListener("click", () => {       // start() straight from the click, nothing awaited first
+  if (!DICT) return;
+  DICT.start().catch((e) => { if (e.code === "not_granted" || e.code === "unavailable") document.getElementById("b-mic").hidden = true; log("dictation", errShape(e)); });
+});
+
+boot().catch((e) => { P.boot.fatal = errShape(e); P.done = true; });
+</script>
+</body>
+</html>
