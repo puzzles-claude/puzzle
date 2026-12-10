@@ -29,7 +29,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 :root{--lm-f:"Archivo",system-ui,sans-serif;--lm-fv:"Newsreader",Georgia,serif;--lm-fm:"IBM Plex Mono",ui-monospace,monospace;
 --lm-spring:linear(0,.1348,.395,.6602,.8688,1.0027,1.0692,1.0872,1.0768,1.0545,1.0312,1.0125,1.0004,.9942,.9924,.9932,.9951,.9971,.9988,.9999,1.0005,1.0007,1.0006,1.0004,1.0003,1);
 --lm-out:cubic-bezier(.16,1,.3,1);--lm-lap:52px;--lm-chrome:370px;--lm-rows:5;--lm-r:14px;
---pz-cell-max:clamp(42px,calc((100svh - var(--lm-chrome)) / var(--lm-rows)),76px);--pz-gap:3px;--pz-target:44px;--pz-radius:var(--lm-r);--pz-radius-sm:10px;
+--pz-cell-max:clamp(50px,calc((100svh - var(--lm-chrome)) / var(--lm-rows)),76px);--pz-gap:3px;--pz-target:44px;--pz-radius:var(--lm-r);--pz-radius-sm:10px;
 --pz-font:var(--lm-f);--pz-font-num:var(--lm-f);--pz-font-display:var(--lm-f);--pz-bg:var(--lm-page);--pz-ink:var(--lm-ink);--pz-ink-muted:var(--lm-ink2);
 --pz-edge:var(--lm-line);--pz-surface:var(--lm-surf);--pz-primary:var(--lm-band);--pz-on-primary:var(--lm-on-band);--pz-focus:var(--lm-focus);
 --pz-bad:var(--lm-bad);--pz-fill:var(--lm-fill);--pz-on-fill:var(--lm-on-fill);--pz-cell:var(--lm-tile);--pz-cell-alt:var(--lm-tile);--pz-board:var(--lm-board);
@@ -51,9 +51,9 @@ text-transform:var(--lm-tc,uppercase);letter-spacing:var(--lm-tl,-.005em);text-w
 .lm-band .lm-ico{color:var(--lm-on-band);border-color:transparent;background:transparent}
 .pz-stage{grid-area:stage;container-type:inline-size;min-height:0;display:block;margin-top:calc(-1*var(--lm-lap));position:relative;z-index:1}
 .pz-grid{padding:6px;gap:3px;border-radius:var(--lm-r);background:color-mix(in oklab,var(--lm-board),var(--lm-light) calc(var(--lm-p,0)*42%));
-box-shadow:0 18px 36px -18px rgb(0 0 0/.45);transition:background-color .6s}
+box-shadow:0 18px 36px -18px rgb(0 0 0/.45)}
 .pz-cell{border:1px solid var(--lm-edge);border-radius:7px;background:var(--lm-tile);color:var(--lm-ink);font:750 calc(50cqi/var(--pz-cols,5))/1 var(--lm-f);font-stretch:88%;
-transition:background-color .12s,transform .42s var(--lm-spring);touch-action:none}
+transition:transform .42s var(--lm-spring);touch-action:none}
 .pz-cell>span{position:relative;z-index:1}
 .pz-cell.is-filled{background:var(--lm-fill);color:var(--lm-on-fill);border-color:var(--lm-fill-edge);box-shadow:inset 0 0 0 2px var(--lm-fill-edge)}
 .pz-cell.is-filled::before{content:"";position:absolute;inset:0;border-radius:6px;background:var(--lm-motif,none);opacity:.42;pointer-events:none}
@@ -68,7 +68,7 @@ transition:background-color .12s,transform .42s var(--lm-spring);touch-action:no
 .pz-cell:focus-visible{outline:3px solid var(--lm-focus);outline-offset:-3px;z-index:3}
 @media (hover:hover){.pz-cell:hover{border-color:var(--lm-ink2)}}
 .is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down,.lm-key.is-down{transform:translateY(1.5px) scale(.965)}
-.pz-btn,.lm-btn,.lm-key{transition:transform .42s var(--lm-spring),background-color .15s}
+.pz-btn,.lm-btn,.lm-key{transition:transform .42s var(--lm-spring)}
 .lm-fx{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--pz-cols),minmax(0,1fr));grid-auto-rows:1fr;padding:inherit;gap:inherit;pointer-events:none;z-index:4;border-radius:inherit}
 .lm-fx>i{border-radius:7px;opacity:0}.lm-fx>i.is-on{opacity:1}
 .lm-fx>svg,.lm-sweep{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.lm-sweep{width:34%;opacity:0}
@@ -206,7 +206,6 @@ transition:background-color .12s,transform .42s var(--lm-spring);touch-action:no
 :not([data-hc]).mw-morning .lm-band{--lm-on-band:#18302a;--lm-on-band2:#2f4a42;--lm-art:#8fa6a0}
 [data-pz-mode=dark].mw-morning .mw-sky{background:linear-gradient(#2c4a5a,#4c6470)}
 [data-pz-mode=dark]:not([data-hc]).mw-morning .lm-band{--lm-on-band:#f4f2ea;--lm-on-band2:#e2e6e4;--lm-art:#38535e}
-.lm-band{transition:color .8s}
 /* Wide Awake: numbered squares, the current word and square, the clue bar and letters; solved, the board turns to night */
 [data-world=words]{--lm-chrome:520px}
 @media (max-width:1179px){[data-world=words]{--pz-cell-max:clamp(49px,calc((100svh - var(--lm-chrome)) / 5),76px)}}
@@ -3183,7 +3182,7 @@ function contrastWatch(prefs){
 // press: .is-down under the pointer (:active misses touch)
 let down=null;
 const up=()=>{if(down) down.classList.remove('is-down');down=null;};
-addEventListener('pointerdown',e=>{const t=e.button===0&&e.target.closest&&e.target.closest('.pz-cell,.pz-btn,.lm-btn,.lm-key');up();if(t&&t.getAttribute('aria-disabled')!=='true') (down=t).classList.add('is-down');},true);
+addEventListener('pointerdown',e=>{const t=e.button===0&&e.target.closest&&e.target.closest('.pz-cell,.pz-btn,.lm-btn,.lm-key');up();if(t&&t.getAttribute('aria-disabled')!=='true'){(down=t).classList.add('is-down');requestAnimationFrame(()=>{if(down===t) t.classList.add('is-down');});}},true);// again after the grid re-renders the cell's classes
 for(const ev of ['pointerup','pointercancel','blur']) addEventListener(ev,up,true);
 
 // light events: set the end state at once, animate opacity/transform into it, finite: skip = finish(), idle = nothing running
@@ -3755,6 +3754,8 @@ LMW.count=W=>function mount(env){
     function morning(L){
       document.documentElement.classList.add('mw-morning');
       L.expose([S.art.querySelector('.mw-sky')],{dur:900});
+      // light mode: the band's words turn from night to morning ink; they develop with the sky, never dark on dark
+      if(!document.documentElement.matches('[data-pz-mode=dark],[data-hc]')) L.expose([...S.band.children].filter(e=>e!==S.art),{step:0,delay:200,dur:420});
       L.douse([...S.art.querySelectorAll('.mw-lamp b')],{step:130,delay:260,dur:380});
       const rows=[];for(let r=0;r<n;r++) rows.push(fx.cells[r*n+SOL[r]]);
       L.ignite(rows,{step:90,max:360,dur:420,from:'scale(.6)',delay:120});
@@ -3783,7 +3784,7 @@ LMW.count=W=>function mount(env){
       if(unsub) unsub();unsub=hist.subscribe(onChange);
       timer.restore(saved?saved.timer:null);
       fx.clear();grid.refresh();highlight(-1);
-      if(done){shell.bindHistory(null);for(const a of ['undo','redo','hint']) shell.setEnabled(a,false);LM.still(morning);}else shell.bindHistory(hist);
+      if(done){shell.bindHistory(null);for(const a of ['undo','redo','hint']) shell.setEnabled(a,false);LM.still(morning);}else{shell.bindHistory(hist);shell.setEnabled('hint',true);}
       shell.setTitle(W.title,'Lost Property · Night shift 1');
       S.say(done?'Morning at Marrowby Halt. Every item is home.':'Tick each lost thing’s owner. O. Marsh\u2019s logbook has every clue.');
       meter();
@@ -3880,6 +3881,11 @@ LMW.count=W=>function mount(env){
       kb.append(rr);
     }
     shell.els.controls.append(cluebar,kb);
+    // short phones: a tap on the board brings the keyboard fully into view, and the whole board stays on screen
+    shell.els.stage.addEventListener('pointerup',()=>requestAnimationFrame(()=>{
+      const k=kb.getBoundingClientRect(),dy=Math.min(k.bottom-innerHeight+8,grid.el.getBoundingClientRect().top-4);
+      if(k.height&&dy>0) scrollBy({top:dy,behavior:PZ.feel.reduced()?'instant':'smooth'});
+    }));
     const lists=el('div',{class:'ww-lists'});
     for(const d of ['A','D']) lists.append(el('h2',{class:'lm-kick',text:d==='A'?'Across':'Down'}),el('ol',{class:'ww-list'},...words[d].map(w=>{
       const b=el('button',{type:'button','data-w':d+w.n},el('b',{text:String(w.n)}),el('span',{text:w.clue}));
@@ -3975,7 +3981,7 @@ LMW.count=W=>function mount(env){
       if(unsub) unsub();unsub=hist.subscribe(onChange);
       timer.restore(saved?saved.timer:null);
       fx.clear();dir='A';grid.moveTo(1,1,{announce:false,focus:false});grid.refresh();bar();
-      if(done){shell.bindHistory(null);for(const a of ['undo','hint','check']) shell.setEnabled(a,false);LM.still(stars);}else shell.bindHistory(hist);
+      if(done){shell.bindHistory(null);for(const a of ['undo','hint','check']) shell.setEnabled(a,false);LM.still(stars);}else{shell.bindHistory(hist);for(const a of ['hint','check']) shell.setEnabled(a,true);}
       shell.setTitle(W.title,'Mini crossword · 5 × 5');
       S.say(done?'Solved. The stars are out.':'Ten clues for the small hours. The meter counts letters, not right answers.');
       meter();
