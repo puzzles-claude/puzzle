@@ -1,7 +1,7 @@
 'use strict';
 // Unit tests for core/src/rng.js. Run: node --test core/test/rng.test.js   (node 22, no npm deps)
 // Covers API.md §5.2 "rng › node": golden vectors, fork/save/restore, property and chi-square checks,
-// the Math.random tripwire, the time-zone/DST sweep, share codes, routes, links and offThread's fallback.
+// the Math.random tripwire, the time-zone/DST sweep and offThread's fallback (codes, routes, links: codes.test.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -50,9 +50,8 @@ const goldenRun = (rng, seed) => {
 test('module shape: node-safe load, frozen API, version, double load keeps the first copy', () => {
   const { PZ, calls, ctx } = load(); // no window, document, navigator, location, crypto, performance
   assert.equal(typeof PZ.rng.version, 'string');
-  for (const k of ['create', 'restore', 'hash', 'seed', 'daily', 'code', 'route', 'link', 'offThread']) assert.ok(k in PZ.rng, k);
-  assert.ok(Object.isFrozen(PZ.rng) && Object.isFrozen(PZ.rng.daily) && Object.isFrozen(PZ.rng.code) && Object.isFrozen(PZ.rng.route));
-  assert.ok(Object.isFrozen(PZ.rng.route.RESERVED) && Object.isFrozen(PZ.rng.create('x')));
+  assert.deepEqual(Object.keys(PZ.rng).sort(), ['create', 'daily', 'hash', 'offThread', 'restore', 'seed', 'version'], 'codes, routes and links moved to PZ.codes in 0.2');
+  assert.ok(Object.isFrozen(PZ.rng) && Object.isFrozen(PZ.rng.daily) && Object.isFrozen(PZ.rng.create('x')));
   const first = PZ.rng;
   vm.runInContext(SRC, ctx);
   assert.equal(ctx.PZ.rng, first);
@@ -86,8 +85,6 @@ test('Math.random tripwire: nothing in the module touches it (no crypto, no perf
   r.next(); r.int(7); r.range(1, 6); r.chance(0.5); r.pick([1, 2]); r.shuffle([1, 2, 3]); r.sample([1, 2, 3], 2);
   r.weighted([1, 2]); r.weighted({ a: 1 }); r.fork('f').next(); PZ.rng.restore(r.save()).next();
   PZ.rng.daily.key(); PZ.rng.daily.number('2026-12-10'); PZ.rng.daily.msToNext();
-  for (let i = 0; i < 50; i++) assert.ok(PZ.rng.code.parse(PZ.rng.code.make()).ok); // LCG fallback path
-  PZ.rng.route.parse('#p-1'); PZ.rng.link('https://claude.ai/x', '#p-1');
   assert.equal(calls.random, 0);
 });
 
@@ -248,164 +245,6 @@ test('daily number across TZ and DST (time-zone sweep in child processes)', () =
   assert.equal(res['Pacific/Kiritimati'].len['2026-11-01'], 24);
 });
 
-test('share codes: make/parse round trip over 10^4 codes, alphabet, lengths', () => {
-  const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', seen = new Set();
-  for (let i = 0; i < 1e4; i++) {
-    const c = R.code.make();
-    assert.equal(c.length, 6); assert.ok([...c].every((ch) => ALPHA.includes(ch)), c);
-    const p = R.code.parse(c);
-    assert.ok(p.ok, c); assert.equal(p.code, c); assert.equal(p.reason, null);
-    assert.ok(R.code.parse(R.code.format(c).toLowerCase()).ok);
-    seen.add(c);
-  }
-  assert.ok(seen.size > 9990, 'codes repeat too often: ' + seen.size);
-  for (const len of [2, 3, 10]) { const c = R.code.make(len); assert.equal(c.length, len); assert.ok(R.code.parse(c).ok); assert.ok(R.code.parse(c, len).ok); }
-  for (const bad of [0, 1, 11, 2.5, '6']) assert.throws(() => R.code.make(bad), RangeError, String(bad));
-});
-
-test('share codes: every single-character substitution is detected (exhaustive), most adjacent swaps too', () => {
-  const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  const codes = Array.from({ length: 40 }, (_, i) => R.code.fromInt(i * 7919 + 13, 6 + (i % 5)));
-  let swaps = 0, caught = 0;
-  for (const c of codes) {
-    for (let i = 0; i < c.length; i++) for (const ch of ALPHA) {
-      if (ch === c[i]) continue;
-      const typo = c.slice(0, i) + ch + c.slice(i + 1), p = R.code.parse(typo);
-      assert.equal(p.ok, false, c + ' -> ' + typo); assert.equal(p.reason, 'check');
-    }
-    for (let i = 0; i + 1 < c.length; i++) {
-      if (c[i] === c[i + 1]) continue;
-      swaps++; if (!R.code.parse(c.slice(0, i) + c[i + 1] + c[i] + c.slice(i + 2)).ok) caught++;
-    }
-  }
-  assert.ok(caught / swaps > 0.9, 'adjacent swaps caught ' + caught + '/' + swaps);
-});
-
-test('share codes: normalisation, reasons, format, toInt/fromInt', () => {
-  const c = R.code.fromInt(123456, 6); // contains no ambiguous letters by itself
-  assert.equal(R.code.toInt(c), 123456);
-  const withO = R.code.fromInt(0, 6); // '000000'
-  assert.equal(R.code.parse('ooo-ooo').code, withO);
-  assert.equal(R.code.parse(' 0o0 O-0o \n').code, withO);
-  const one = R.code.fromInt(32 ** 4 + 32 ** 3 + 1, 6); // starts with 1s
-  assert.equal(R.code.parse(one.replace(/1/g, 'l')).code, one);
-  assert.equal(R.code.parse(one.replace(/1/g, 'I')).code, one);
-  assert.deepEqual(R.code.parse(''), { ok: false, code: null, reason: 'empty' });
-  assert.equal(R.code.parse(null).reason, 'empty');
-  assert.equal(R.code.parse(' - ').reason, 'empty');
-  assert.equal(R.code.parse('K7U2QX').reason, 'chars'); // U is not Crockford
-  assert.equal(R.code.parse('K7M2Q!').reason, 'chars');
-  assert.equal(R.code.parse('A').reason, 'length');
-  assert.equal(R.code.parse('ABCDEFGHJKM').reason, 'length'); // 11
-  assert.equal(R.code.parse(c, 8).reason, 'length');
-  assert.equal(R.code.format('K7M2QX'), 'K7M-2QX');
-  assert.equal(R.code.format('K7M2QXZ', 2), 'K7-M2-QX-Z');
-  assert.equal(R.code.format(''), '');
-  for (let n = 0; n < 5000; n += 37) assert.equal(R.code.toInt(R.code.fromInt(n, 4)), n);
-  const max = 32 ** 9 - 1; assert.equal(R.code.toInt(R.code.fromInt(max, 10)), max);
-  assert.equal(R.code.fromInt(5, 2).length, 2);
-  for (const [n, len] of [[-1, 6], [1.5, 6], [32 ** 5, 6], [0, 1], [0, 11], [NaN, 6]]) assert.throws(() => R.code.fromInt(n, len), RangeError);
-  assert.equal(R.code.toInt('not a code'), null);
-});
-
-test('codes without crypto use the clock LCG and stay valid and varied', () => {
-  const { PZ, calls } = load({ performance: { now: () => 1234.5678 } });
-  const many = Array.from({ length: 300 }, () => PZ.rng.code.make(8));
-  assert.ok(many.every((c) => PZ.rng.code.parse(c).ok));
-  assert.ok(new Set(many).size > 290);
-  assert.equal(calls.random, 0);
-  const broken = load({ crypto: { getRandomValues() { throw new Error('blocked'); } } }); // throwing crypto
-  assert.ok(broken.PZ.rng.code.parse(broken.PZ.rng.code.make()).ok);
-});
-
-test('route.parse / format table', () => {
-  const ok = { '#p-K7M2QX': ['p', 'K7M2QX'], '#daily-2026-12-10': ['daily', '2026-12-10'], 'level-12': ['level', '12'], '#editor': ['editor', ''],
-    '#Level-3': ['Level', '3'], '#settingsx': ['settingsx', ''], '#commentary': ['commentary', ''], ['#' + 'a'.repeat(120)]: ['a'.repeat(120), ''], ['#p-' + 'b'.repeat(118)]: ['p', 'b'.repeat(118)] };
-  for (const [h, [name, arg]] of Object.entries(ok)) assert.deepEqual(R.route.parse(h), { name, arg, raw: h.replace('#', '') }, h);
-  const bad = ['', '#', '#n=4', '#/x', '#/path/x', '#a_b', '#settings', '#Settings', '#SIDEBAR', '#settings-2', '#comment-1', '#comment', '#customize',
-    '#upgrade', '#downloads-1', '#' + 'a'.repeat(121), '#p-' + 'b'.repeat(119), '#a--b', '#-a', '#a-', '#ü', ' #a', '#a b', '#a.b', '#a%20', null, undefined];
-  for (const h of bad) assert.equal(R.route.parse(h), null, String(h));
-  assert.equal(R.route.format('p', 'K7M2QX'), '#p-K7M2QX');
-  assert.equal(R.route.format('level', 12), '#level-12');
-  assert.equal(R.route.format('daily'), '#daily');
-  assert.equal(R.route.format('daily', ''), '#daily');
-  assert.equal(R.route.format('daily', R.daily.key(new Date(2026, 11, 10))), '#daily-2026-12-10');
-  for (const [n, a] of [['a-b', 'c'], ['settings'], ['p', 'a_b'], ['', 'x'], ['p', 'x=1'], ['comment', 'x'], ['a'.repeat(119), 'b'], ['p', 'b'.repeat(119)]]) assert.equal(R.route.format(n, a), null, n + ' ' + a);
-  assert.equal(R.route.MAX, 120);
-  assert.deepEqual([...R.route.RESERVED], ['settings', 'sidebar', 'customize', 'upgrade', 'downloads', 'comment']);
-});
-
-test('C4: route and link refuse a payload over 120 characters with null (the viewer drops a hash over 128)', () => {
-  const long = 'x'.repeat(118);
-  assert.equal(R.route.format('p', long), '#p-' + long); // 120: kept
-  assert.equal(R.link('https://claude.ai/a', '#p-' + long), 'https://claude.ai/a#p-' + long);
-  assert.equal(R.route.format('p', long + 'y'), null); // 121: null, so the caller falls back to a text code
-  assert.equal(R.link('https://claude.ai/a', '#p-' + long + 'y'), null);
-  assert.equal(R.link('https://claude.ai/a', { name: 'p', arg: long + 'y' }), null);
-  assert.equal(R.route.parse('#' + 'a'.repeat(200)), null);
-  for (const ch of ['_', '.', '~', ':', '%', '&', '=', '+', '/', '?']) assert.equal(R.route.parse('#p-a' + ch + 'b'), null, ch); // plain #name only
-});
-
-test('route in node (no location): get null, set false, clear and subscribe harmless', () => {
-  assert.equal(R.route.get(), null);
-  assert.equal(R.route.set('p', 'X'), false);
-  assert.doesNotThrow(() => R.route.clear());
-  const un = R.route.subscribe(() => {});
-  assert.equal(typeof un, 'function'); un(); un();
-});
-
-test('route with a stubbed frame: set, echo suppression, subscribers, errors to __qa, throwing location', () => {
-  const qa = { errors: [], caps: {} }, handlers = [], loc = { hash: '', href: 'https://frame.test/' };
-  const { PZ, calls } = load({
-    PZ: { config: { qa: () => qa } },
-    location: loc,
-    addEventListener: (type, fn) => { assert.equal(type, 'hashchange'); if (!handlers.includes(fn)) handlers.push(fn); },
-  });
-  const fire = (hash) => { loc.hash = hash; handlers.forEach((h) => h({ newURL: 'https://frame.test/' + (hash || '#') })); };
-  const got = [];
-  const un = PZ.rng.route.subscribe((r) => got.push(r && r.raw));
-  PZ.rng.route.subscribe(() => { throw new Error('subscriber bug'); });
-  assert.equal(handlers.length, 1);
-  assert.equal(PZ.rng.route.set('p', 'K7M2QX'), true);
-  assert.equal(loc.hash, '#p-K7M2QX');
-  fire('#p-K7M2QX'); // the echo of our own set
-  assert.deepEqual(got, []);
-  fire('#level-2'); fire('#n=4'); // the viewer navigates
-  assert.deepEqual(got, ['level-2', null]);
-  assert.equal(qa.errors.length, 2); assert.match(calls.error.join('\n'), /subscriber bug/);
-  assert.equal(JSON.stringify(PZ.rng.route.get()), JSON.stringify(null));
-  loc.hash = '#level-2';
-  assert.equal(JSON.stringify(PZ.rng.route.get()), JSON.stringify({ name: 'level', arg: '2', raw: 'level-2' }));
-  assert.equal(PZ.rng.route.set('level', 2), true); // equal: no-op, no new echo
-  assert.equal(PZ.rng.route.set('settings'), false);
-  assert.equal(PZ.rng.route.set('n=4'), false);
-  assert.equal(loc.hash, '#level-2');
-  PZ.rng.route.clear(); assert.equal(loc.hash, '');
-  fire(''); assert.deepEqual(got, ['level-2', null]); // clear's echo skipped
-  PZ.rng.route.set('p', 'A'); PZ.rng.route.set('p', 'B'); // two quick sets: both echoes arrive later, both skipped
-  fire('#p-A'); fire('#p-B');
-  assert.deepEqual(got, ['level-2', null]);
-  fire('#p-A'); // a later navigation back to the same hash is not an echo
-  assert.deepEqual(got, ['level-2', null, 'p-A']);
-  un(); un();
-  fire('#p-1'); assert.deepEqual(got, ['level-2', null, 'p-A']);
-  // a frame whose location.hash setter throws: set() reports false, nothing leaks into later echoes
-  const locked = load({ location: { get hash() { return ''; }, set hash(v) { throw new Error('SecurityError'); } }, addEventListener() {} });
-  assert.equal(locked.PZ.rng.route.set('p', 'A'), false);
-});
-
-test('link: https share links only', () => {
-  assert.equal(R.link('https://claude.ai/public/artifacts/abc', '#p-K7M2QX'), 'https://claude.ai/public/artifacts/abc#p-K7M2QX');
-  assert.equal(R.link('https://claude.ai/public/artifacts/abc#old', 'p-K7M2QX'), 'https://claude.ai/public/artifacts/abc#p-K7M2QX');
-  assert.equal(R.link('https://claude.ai/a?x=1', { name: 'level', arg: 3 }), 'https://claude.ai/a?x=1#level-3');
-  assert.equal(R.link('https://claude.ai', '#daily'), 'https://claude.ai/#daily');
-  assert.equal(R.link('https://claude.ai/a', R.route.parse('#p-1')), 'https://claude.ai/a#p-1');
-  for (const base of ['http://claude.ai/a', 'javascript:alert(1)', '/relative', '', null, undefined, 'claude.ai/a', 'data:text/html,x']) assert.equal(R.link(base, '#p-1'), null, String(base));
-  for (const r of ['#n=4', '#settings', '', null, undefined, { name: 'a-b' }, 0]) assert.equal(R.link('https://claude.ai/a', r), null, String(r));
-  const { PZ } = load(); // no URL global at all
-  assert.equal(PZ.rng.link('https://claude.ai/a', '#p-1'), null);
-});
-
 test('offThread in node: sliced main-thread fallback, results, progress, codes', async () => {
   const gen = function* (input) { const r = PZ.rng.create(input.seed), out = []; for (let i = 0; i < input.n; i++) { out.push(r.int(100)); if (i % 50 === 0) yield i; } return out; };
   const direct = (() => { const it = gen({ seed: 's', n: 500 }); let s; while (!(s = it.next()).done); return s.value; })();
@@ -474,9 +313,6 @@ test('sandbox failure modes: storage throwing SecurityError and missing browser 
   const { PZ, calls } = load(ctx);
   assert.equal(JSON.stringify(goldenRun(PZ.rng, 'a')), JSON.stringify(GOLDEN.a));
   assert.equal(PZ.rng.daily.number('2026-12-10'), 343);
-  assert.ok(PZ.rng.code.parse(PZ.rng.code.make()).ok);
-  assert.equal(PZ.rng.route.get(), null);
-  assert.equal(PZ.rng.route.set('p', 'A'), false);
   assert.equal(calls.error.length, 0);
 });
 
@@ -510,32 +346,6 @@ test('review: daily rejects values that are neither a Date nor epoch ms, and non
   assert.equal(PZ.rng.daily.key(new Date(Date.UTC(2026, 11, 10, 12)), { utc: true }), '2026-12-10');
   // fromNumber('abc') returned 'NaN-NaN-NaN'; fromNumber(1.5) silently gave the next day
   for (const bad of ['abc', undefined, 1.5, NaN, Infinity, '3']) assert.throws(() => d.fromNumber(bad), RangeError, String(bad));
-});
-
-test('review: code.parse len must be 2..10, letters that uppercase into the alphabet are not accepted, format checks its arguments', () => {
-  const c = R.code.make(6);
-  // parse('0', 1) accepted a 1-character code; parse(x, 12) accepted 12; parse(c, '6') always failed with 'length'
-  for (const len of [0, 1, 11, 12, 2.5, '6']) assert.throws(() => R.code.parse(c, len), RangeError, String(len));
-  assert.ok(R.code.parse(c, null).ok && R.code.parse(c, undefined).ok && R.code.parse(c, 6).ok);
-  // 'ß'.toUpperCase() is 'SS', a valid code; 'ﬀ' becomes 'FF'
-  for (const t of ['ß', 'ﬀ', 'ſs']) assert.equal(R.code.parse(t).reason, 'chars', t);
-  // format(c, 0) threw a SyntaxError from the RegExp; 2.5 or null silently returned ''
-  for (const g of [0, -1, 2.5, null, Infinity, '3']) assert.throws(() => R.code.format('K7M2QX', g), RangeError, String(g));
-  // format(parse(bad).code) showed the player 'NUL-L'
-  for (const bad of [null, undefined, 123456]) assert.throws(() => R.code.format(bad), TypeError, String(bad));
-  assert.equal(R.code.format('K7M2QX', 6), 'K7M2QX');
-});
-
-test('review: route.format/set/link refuse a missing name instead of writing #undefined; subscribe needs a function', () => {
-  for (const name of [undefined, null, true, {}, []]) assert.equal(R.route.format(name), null, String(name));
-  assert.equal(R.route.format(7, 'x'), '#7-x');
-  assert.equal(R.link('https://claude.ai/a', {}), null);
-  const loc = { hash: '' };
-  const { PZ } = load({ location: loc, addEventListener() {} });
-  assert.equal(PZ.rng.route.set(undefined), false);
-  assert.equal(PZ.rng.route.set(null, 'x'), false);
-  assert.equal(loc.hash, '');
-  for (const bad of [undefined, null, 'fn', {}]) assert.throws(() => PZ.rng.route.subscribe(bad), { name: 'TypeError' }, String(bad)); // vm realm
 });
 
 test('review: offThread fallback copies input, progress and result like a worker does', async () => {

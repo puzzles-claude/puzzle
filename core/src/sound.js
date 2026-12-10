@@ -3,7 +3,7 @@
  * API
  *   init({prefs, sounds}); play(name, {step, redo, delay}) -> bool   tap place remove undo error hint line solve edge
  *   unlock() -> Promise<state>; state() -> 'unavailable'|'muted'|'locked'|'suspended'|'running'; define(name, recipe(a, opts)); names()
- *   PZ.feel.play and PZ.feel.sound.* call these when the block is on the page
+ *   PZ.feel.init calls init and PZ.feel.play calls play when the block is on the page
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design/game-feel-and-ux.sfx.js; research/platform/probe-runtime.md #22 (resume only in a gesture) */

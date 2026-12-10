@@ -192,7 +192,7 @@ test('the optional story block: own banner and hash, no coreVersion, same export
   const dated = B.bundle([B.STORY.id], [r], '2026-12-10', { story: true });
   assert.match(full.text, /^\/\*! == STORY pz-story [\w.-]+ sha256:[0-9a-f]{16} == Shared @puzzle story code\. Do not edit; to upgrade, replace this whole block\./);
   assert.match(inl.text, /^\/\*! == STORY pz-story [\w.-]+ inline sha256:[0-9a-f]{16} == /);
-  assert.match(full.text, /right after <script id="pz-core">/);
+  assert.match(full.text, /carry it, after <script id="pz-core">/);
   assert.match(full.text, /\/\* == END STORY == \*\/\n$/);
   assert.ok(!full.text.includes('END CORE') && !full.body.includes('coreVersion ='), 'no core end mark and no coreVersion line');
   assert.equal(full.sha, dated.sha, 'the date does not change the hash');
@@ -219,11 +219,13 @@ test('the optional story block: own banner and hash, no coreVersion, same export
   assert.match(vm.runInContext('PZ.config.check({ story: { mode: "loud" } }, { story: {} }).story.errors[0]', both), /^CONFIG\.story\.mode is "loud"\. Fix: use "full", "short" or "off"\.$/);
 });
 
-test('dist holds both blocks as the CLI wrote them: pz-core.* and pz-story.*, banners verified', () => {
+test('dist holds every block as the CLI wrote it: pz-core.* and each kit (pz-story.*, pz-words.*, ...), banners verified', () => {
   const sha = (t, re) => { const m = re.exec(t); return m && m[1]; };
   const body = (t, end) => t.slice(t.indexOf('\n', t.indexOf('*/')) + 1, t.lastIndexOf(end));
   const h = (s) => require('node:crypto').createHash('sha256').update(s).digest('hex').slice(0, 16);
-  for (const [name, re, end] of [['pz-core', /== CORE pz-core [\w.-]+ inline sha256:([0-9a-f]{16}) ==/, '/* == END CORE == */'], ['pz-story', /== STORY pz-story [\w.-]+ inline sha256:([0-9a-f]{16}) ==/, '/* == END STORY == */']]) {
+  const blocks = [['pz-core', /== CORE pz-core [\w.-]+ inline sha256:([0-9a-f]{16}) ==/, '/* == END CORE == */']]
+    .concat(B.KITS.map((k) => [k.name, new RegExp('== ' + k.mark + ' ' + k.name + ' [\\w.-]+ inline sha256:([0-9a-f]{16}) =='), '/* == END ' + k.mark + ' == */']));
+  for (const [name, re, end] of blocks) {
     const f = path.join(CORE, 'dist', name + '.inline.js');
     if (!fs.existsSync(f)) continue; // a fresh checkout before the first build
     const t = fs.readFileSync(f, 'utf8');
@@ -231,5 +233,24 @@ test('dist holds both blocks as the CLI wrote them: pz-core.* and pz-story.*, ba
     const html = fs.readFileSync(path.join(CORE, 'dist', name + '.inline.html'), 'utf8');
     assert.ok(html.includes('<script id="' + name + '">\n' + t), name + '.inline.html holds the inline build in <script id="' + name + '">');
     assert.ok(fs.existsSync(path.join(CORE, 'dist', name + '.js')), name + '.js (full comments) is there too');
+  }
+});
+
+test('the kits (words, sound, codes, canvas): each its own banner, hash, gate and end mark; loads alone; not in the core block', () => {
+  assert.deepEqual(B.KITS.map((k) => k.id), ['story', 'words', 'sound', 'codes', 'canvas']);
+  assert.deepEqual(B.KITS.map((k) => [k.gate.warn / 1024, k.gate.fail / 1024]), [[20, 24], [12, 16], [10, 12], [12, 14], [4, 5]]);
+  const ids = B.MODULES.map((m) => m.id);
+  for (const k of B.KITS) {
+    assert.ok(!ids.includes(k.id), k.id + ' is not a core module');
+    const r = B.checkModule(k.id, path.join(CORE, 'src', k.id + '.js'));
+    assert.deepEqual(r.fails, [], k.id);
+    const inl = B.bundle([k.id], [r], 'dev', { kit: k, inline: true });
+    assert.match(inl.text, new RegExp('^/\\*! == ' + k.mark + ' ' + k.name + ' [\\w.-]+ inline sha256:[0-9a-f]{16} == Shared @puzzle ' + k.id + ' code\\.'));
+    assert.ok(inl.text.endsWith('/* == END ' + k.mark + ' == */\n'), k.id + ' end mark');
+    assert.ok(!inl.body.includes('coreVersion ='), k.id + ': no coreVersion line');
+    assert.ok(B.blockSizes(inl.text).total <= k.gate.fail, k.id + ' is under its gate');
+    const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {} } });
+    vm.runInContext(inl.text, ctx);
+    assert.equal(vm.runInContext('Object.keys(PZ).join()', ctx), k.id, k.id + ' loads alone, node-safe');
   }
 });

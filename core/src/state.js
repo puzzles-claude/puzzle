@@ -327,7 +327,7 @@
   }
 
   // ---- prefs: one settings bus for every module (API.md §2.6); unknown names throw, bad values are refused ----
-  const PREFS = Object.freeze({ sound: false, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true,
+  const PREFS = Object.freeze({ sound: false, haptics: false, motion: 'auto', colors: 'standard', timer: true,
     checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
   const ENUM = Object.freeze({ motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], checking: ['off', 'rules', 'answer'],
     coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'] }); // the settings radios too
@@ -337,7 +337,7 @@
     if (!isObj(defaults)) throw err('prefs', 'defaults must be an object', defaults);
     const key = 'pz.' + app + '.prefs', def = { ...defaults }, h = hub();
     const valid = (k, v) => typeof v == typeof def[k] && (!ENUM[k] || ENUM[k].includes(v)) &&
-      (typeof v != 'number' || (Number.isFinite(v) && (k !== 'volume' || (v >= 0 && v <= 1))));
+      (typeof v != 'number' || Number.isFinite(v));
     const read = () => {
       const out = { ...def };
       try {

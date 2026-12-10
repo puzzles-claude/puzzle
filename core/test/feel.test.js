@@ -1,10 +1,10 @@
 'use strict';
 // Unit tests for core/src/feel.js. Run: node --test core/test/feel.test.js   (node 22, no npm deps)
-// Covers API.md §5.2 "feel › node": the rippleDelays table, motion() normal and reduced, formatTime, the play timer
-// on a fake clock (idle and hidden pauses, toJSON/restore), deterministic confetti particles, and every recipe against
-// a strict mock AudioContext (no ramp to <= 0, every node stopped and disconnected, <= 12 voices, the 35 ms same-sound
-// gap, gain <= 0.9). Also sandbox failure modes: no AudioContext, a throwing constructor, a resume that never settles,
-// storage throwing SecurityError, no WAAPI, no vibrate, a throwing vibrate, a throwing prefs.get, a hidden page.
+// Covers API.md §5.2 "feel › node": the rippleDelays table, pop and shake (normal and reduced), formatTime, the play
+// timer on a fake clock (idle and hidden pauses, toJSON/restore), the light events (ignite, expose, douse, sweep, stars,
+// fx, still), solve (the 120 ms breath, the card by 800 ms, skip and swallow, reduced-motion hold), win, and the C18
+// idle demo (at most twice, cancelled in the same frame, nothing left running). Sound tests are in sound.test.js.
+// Also sandbox failure modes: storage throwing SecurityError, no WAAPI, no vibrate, a throwing vibrate or prefs.get.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -149,11 +149,12 @@ test('header has the module name, an API section and the exact ENGINE line; IIFE
 
 test('loads in a bare vm context (only console), exposes a frozen API, and a second copy keeps the first', () => {
   const { ctx, F, calls } = load();
-  assert.equal(F.version, '0.3.0-pre');
-  assert.ok(Object.isFrozen(F) && Object.isFrozen(F.sound) && Object.isFrozen(F.MOTION) && Object.isFrozen(F.EASE));
-  const names = ['init', 'play', 'sound', 'haptic', 'MOTION', 'EASE', 'reduced', 'motion', 'pop', 'shake', 'pulse', 'flip',
-    'rippleDelays', 'ripple', 'burst', 'celebrate', 'win', 'idle', 'loop', 'timer', 'formatTime'];
-  for (const n of names) assert.ok(n in F, 'exports ' + n);
+  assert.equal(F.version, '0.4.0');
+  assert.ok(Object.isFrozen(F) && Object.isFrozen(F.MOTION) && Object.isFrozen(F.EASE) && Object.isFrozen(F.light));
+  assert.deepEqual(Object.keys(F).sort(), ['EASE', 'MOTION', 'demo', 'formatTime', 'fx', 'haptic', 'idle', 'init', 'light', 'loop', 'play', 'pop',
+    'reduced', 'rippleDelays', 'shake', 'solve', 'still', 'timer', 'version', 'win'].sort());
+  assert.deepEqual(Object.keys(F.light), ['ignite', 'expose', 'douse', 'sweep', 'stars']);
+  for (const gone of ['sound', 'motion', 'pulse', 'flip', 'ripple', 'burst', 'celebrate']) assert.ok(!(gone in F), gone + ' went in 0.2');
   vm.runInContext(SRC, ctx);
   assert.equal(ctx.PZ.feel, F, 'first copy kept');
   assert.match(calls.warn.join('\n'), /PZ\.feel loaded twice/);
@@ -162,65 +163,29 @@ test('loads in a bare vm context (only console), exposes a frozen API, and a sec
 
 test('MOTION and EASE match API.md §3.6', () => {
   const { F } = load();
-  assert.deepEqual(J(F.MOTION), { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winHold: 300, winPanel: 700 });
-  assert.deepEqual(J(F.EASE), { out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
+  assert.deepEqual(J(F.MOTION), { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 });
+  assert.deepEqual(J(F.EASE), { out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   const line = API.split('\n').find((l) => l.startsWith('PZ.feel.MOTION ='));
   for (const [k, v] of Object.entries(F.MOTION)) assert.ok(line.includes(k + ': ' + v), 'API.md lists ' + k);
 });
 
 // ===================================================================== motion
-test('motion(): tokens normally; ms 0, linear and flash instead of shake when reduced (prefs, theme, matchMedia)', () => {
-  const { F } = load();
-  assert.deepEqual(J(F.motion('place')), { ms: 140, easing: F.EASE.back, kind: 'place' });
-  assert.deepEqual(J(F.motion('error')), { ms: 300, easing: 'linear', kind: 'shake' });
-  assert.deepEqual(J(F.motion('shake')), { ms: 300, easing: 'linear', kind: 'shake' });
-  assert.deepEqual(J(F.motion('line')), { ms: 350, easing: F.EASE.out, kind: 'line' });
-  assert.throws(() => F.motion('wiggle'), isErr('RangeError', /PZ\.feel\.motion: unknown kind \(got wiggle\)/));
-  assert.equal(F.reduced(), false, 'node, no prefs: full motion');
-  const prefs = makePrefs({ motion: 'reduce' });
-  F.init({ prefs });
-  assert.equal(F.reduced(), true);
-  assert.deepEqual(J(F.motion('error')), { ms: 0, easing: 'linear', kind: 'flash' });
-  assert.deepEqual(J(F.motion('place')), { ms: 0, easing: 'linear', kind: 'place' });
-  prefs.set('motion', 'full');
-  assert.equal(F.reduced(), false);
-  // auto: theme first, then matchMedia; both may be missing or throw
-  const mm = load({ matchMedia: (q) => ({ matches: q === '(prefers-reduced-motion: reduce)' }) });
-  assert.equal(mm.F.reduced(), true, 'auto follows the OS');
-  const th = load({ PZ: { theme: { reducedMotion: () => true } }, matchMedia: () => ({ matches: false }) });
-  assert.equal(th.F.reduced(), true, 'auto asks PZ.theme first');
-  const boom = load({ matchMedia: () => { throw new Error('SecurityError'); } });
-  assert.equal(boom.F.reduced(), false, 'a throwing matchMedia means full motion');
-  const badPrefs = load();
-  badPrefs.F.init({ prefs: { get() { throw new TypeError('unknown pref'); } } });
-  assert.equal(badPrefs.F.reduced(), false, 'a throwing prefs.get falls back to defaults');
-});
-
 // ===================================================================== rippleDelays
-test('rippleDelays: centre and corner origins, each metric, the maxTotalMs cap', () => {
+test('rippleDelays: rings (Chebyshev) from the centre or any origin, the maxTotalMs cap', () => {
   const { F } = load();
   assert.deepEqual(J(F.rippleDelays(5, 5, { r: 2, c: 2 })), [
     [90, 90, 90, 90, 90], [90, 45, 45, 45, 90], [90, 45, 0, 45, 90], [90, 45, 45, 45, 90], [90, 90, 90, 90, 90]]);
-  assert.deepEqual(J(F.rippleDelays(3, 4, { r: 0, c: 0 }, { metric: 'manhattan' })), [[0, 45, 90, 135], [45, 90, 135, 180], [90, 135, 180, 225]]);
-  assert.throws(() => F.rippleDelays(3, 3, { r: 0, c: 0 }, { metric: 'euclid' }), { name: 'RangeError' }, 'the euclid metric was cut in 0.2');
-  assert.deepEqual(J(F.rippleDelays(2, 3, { r: 1, c: 2 }, { metric: 'chebyshev', stepMs: 10 })), [[20, 10, 10], [20, 10, 0]]);
+  assert.deepEqual(J(F.rippleDelays(2, 3, { r: 1, c: 2 }, { stepMs: 10 })), [[20, 10, 10], [20, 10, 0]]);
   assert.deepEqual(J(F.rippleDelays(1, 1, { r: 0, c: 0 })), [[0]], 'a single cell has no travel');
   assert.deepEqual(J(F.rippleDelays(3, 3)), J(F.rippleDelays(3, 3, { r: 1, c: 1 })), 'default origin is the centre');
-  // cap: a 30x30 board from a corner (max distance 58 manhattan, 29 chebyshev) still finishes within 900 ms
-  for (const metric of ['chebyshev', 'manhattan']) {
-    const d = F.rippleDelays(30, 30, { r: 0, c: 0 }, { metric }).flat();
-    assert.equal(Math.max(...d), 900, metric + ' capped at 900');
-    assert.equal(d[0], 0);
-  }
+  const d = F.rippleDelays(30, 30, { r: 0, c: 0 }).flat(); // a 30x30 board from a corner still finishes within rippleMax
+  assert.equal(Math.max(...d), 560); assert.equal(d[0], 0);
   assert.equal(Math.max(...F.rippleDelays(30, 30, { r: 0, c: 0 }, { maxTotalMs: 300 }).flat()), 300);
   assert.equal(Math.max(...F.rippleDelays(9, 9, { r: 4, c: 4 }).flat()), 180, 'small boards keep the 45 ms step');
-  // origin outside the board is allowed (a ripple from off-board)
-  assert.deepEqual(J(F.rippleDelays(1, 3, { r: 0, c: -1 }, { stepMs: 10 })), [[10, 20, 30]]);
-  // programmer errors
+  assert.deepEqual(J(F.rippleDelays(1, 3, { r: 0, c: -1 }, { stepMs: 10 })), [[10, 20, 30]], 'an origin off the board');
   assert.throws(() => F.rippleDelays(0, 5), isErr('TypeError'));
   assert.throws(() => F.rippleDelays(2.5, 5), /rows and cols must be positive integers \(got 2.5x5\)/);
   assert.throws(() => F.rippleDelays(3, 3, { r: 'a', c: 1 }), /from must be \{r, c\}/);
-  assert.throws(() => F.rippleDelays(3, 3, null, { metric: 'taxi' }), isErr('RangeError', /metric must be/));
 });
 
 // ===================================================================== formatTime
@@ -311,239 +276,7 @@ test('timer: pauses when the page is hidden and resumes when visible again', () 
 });
 
 // ===================================================================== confetti particles
-test('burst(): deterministic for a seed, different across seeds, bounded, no Math.random', () => {
-  const a = load(), b = load();
-  const p1 = J(a.F.burst(80, 7)), p2 = J(b.F.burst(80, 7));
-  assert.deepEqual(p1, p2, 'same seed, same particles, in two separate realms');
-  assert.notDeepEqual(J(a.F.burst(80, 8)), p1);
-  assert.equal(p1.length, 80);
-  for (const p of p1) {
-    assert.ok(p.vx >= -450 && p.vx <= 450 && p.vy <= -300 && p.vy >= -900, 'velocity range');
-    assert.ok(p.w >= 6 && p.w <= 12 && p.h >= 4 && p.h <= 8 && Math.abs(p.spin) <= 10);
-  }
-  assert.deepEqual(J(a.F.burst()), J(a.F.burst(80, 1)), 'defaults: 80 particles, seed 1');
-  assert.equal(a.F.burst(0).length, 0);
-  assert.equal(a.F.burst(10000).length, 500, 'capped at 500');
-  assert.deepEqual(J(a.F.burst(3, 0)), J(a.F.burst(3, 2147483647)), 'seed 0 and 2^31-1 both map to state 1 (Park-Miller)');
-  // golden lock on the first particle of seed 1 (Park-Miller: 16807, 282475249, ...)
-  const s1 = 16807 / 2147483647;
-  assert.equal(a.F.burst(1, 1)[0].vx, (s1 - 0.5) * 900);
-  assert.equal(a.calls.random + b.calls.random, 0);
-});
-
 // ===================================================================== sound: availability
-test('sound: unavailable without AudioContext; a throwing constructor never escapes', async () => {
-  const { F } = load(timers);
-  assert.equal(F.sound.state(), 'unavailable');
-  assert.equal(F.play('tap'), false);
-  assert.equal(await F.sound.unlock(), 'unavailable');
-  const bad = browserish({ audio: makeAudio({ resume: 'ctor-throws' }) });
-  bad.F.init({ prefs: makePrefs() });
-  bad.gesture('click');
-  assert.equal(bad.F.sound.state(), 'unavailable');
-  assert.equal(bad.F.play('place'), false);
-  assert.equal(await bad.F.sound.unlock(), 'unavailable');
-});
-
-test('sound: names(), define() validation, unknown names throw RangeError (a programmer error)', () => {
-  const { F } = load();
-  assert.deepEqual(J(F.sound.names()), ['tap', 'place', 'remove', 'undo', 'error', 'hint', 'line', 'solve', 'edge']);
-  assert.throws(() => F.play('plce'), isErr('RangeError', /PZ\.feel\.play: unknown sound \(got plce\)/));
-  assert.throws(() => F.sound.define('1x', () => {}), isErr('TypeError', /name must be a word/));
-  assert.throws(() => F.sound.define('ok', 'nope'), /recipe must be a function/);
-  F.sound.define('pling', (a) => a.tone(880, 100));
-  F.init({ sounds: { plong: (a) => a.tone(440, 100) } });
-  assert.ok(F.sound.names().includes('pling') && F.sound.names().includes('plong'));
-  assert.equal(F.play('pling'), false, 'defined but locked: false, no throw');
-  assert.throws(() => F.init({ sounds: { bad: 3 } }), isErr('TypeError'));
-});
-
-test('sound: nothing before a gesture; mouse pointerdown, pointerup, keydown and click (capture, passive) unlock; installed once', async () => {
-  const b = browserish();
-  assert.equal(b.F.sound.state(), 'locked');
-  b.F.init({ prefs: makePrefs() });
-  b.F.init({ prefs: makePrefs() });
-  for (const t of ['pointerdown', 'pointerup', 'keydown', 'click']) {
-    assert.equal(b.listeners[t].length, 1, t + ' installed once');
-    assert.deepEqual(J(b.listeners[t][0].o), { capture: true, passive: true });
-  }
-  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'touch' });
-  assert.equal(b.audio.made.length, 0, 'touch pointerdown is not an activation');
-  assert.equal(b.F.play('place'), false, 'before unlock');
-  assert.equal(b.audio.made.length, 0, 'no context before a gesture');
-  b.gesture('keydown');
-  await tick();
-  assert.equal(b.F.sound.state(), 'running');
-  assert.equal(b.F.play('place'), true);
-  b.gesture('click'); b.gesture('pointerup');
-  assert.equal(b.audio.made.length, 1, 'one context, reused');
-  assert.equal(b.audio.made[0].resumes, 1, 'no resume while running');
-  b.audio.made[0].state = 'interrupted'; // iOS after a call: resumed on the next gesture
-  b.gesture('pointerup'); await tick();
-  assert.equal(b.F.sound.state(), 'running');
-});
-
-test('strict mock: every recipe plays; no ramp reaches 0; gains stay quiet; every node is stopped and disconnected', async () => {
-  const { F, ctx, prefs, calls } = await unlocked({}, { volume: 1 });
-  const names = F.sound.names();
-  for (const [i, name] of names.entries()) {
-    const before = ctx.nodes.length;
-    ctx.currentTime = 1 + i * 0.05;
-    assert.equal(F.play(name, { step: 3, redo: i % 2 === 1 }), true, name + ' scheduled');
-    const mine = ctx.nodes.slice(before);
-    const srcs = mine.filter((n) => n.kind === 'osc' || n.kind === 'buffer');
-    assert.ok(srcs.length > 0, name + ' makes sound');
-    for (const s of srcs) {
-      assert.ok(s.started >= ctx.currentTime && s.stopped > s.started, name + ' start/stop');
-      assert.ok(s.stopped - ctx.currentTime < 2, name + ' ends within 2 s');
-    }
-    for (const g of mine.filter((n) => n.kind === 'gain')) {
-      for (const e of g.gain.events) {
-        assert.ok(e.v >= FLOOR, name + ': gain event ' + e.v + ' is at or above the 1e-4 floor');
-        assert.ok(e.v <= 0.3, name + ': voice peak ' + e.v + ' stays quiet');
-      }
-      assert.equal(g.gain.events[0].v, FLOOR, name + ' starts from the floor');
-      assert.equal(g.gain.events.at(-1).v, FLOOR, name + ' ends on the floor, never 0');
-    }
-    for (const n of mine) for (const p of ['frequency']) if (n[p]) for (const e of n[p].events) assert.ok(e.v > 0 && e.v < ctx.sampleRate / 2, name + ' frequency ' + e.v);
-    ctx.end();
-    for (const n of mine) assert.equal(n.disconnected, true, name + ': ' + n.kind + ' disconnected after the sound ended');
-  }
-  // master chain: gain (volume^2 * 0.9, at most 0.9) -> compressor -> destination; never disconnected
-  const [master, comp] = ctx.nodes.filter((n) => n.kind === 'gain' || n.kind === 'comp').slice(0, 2);
-  assert.equal(comp.kind, 'comp'); assert.equal(master.out[0], comp); assert.equal(comp.out[0], ctx.destination);
-  assert.equal(comp.threshold.value, -18); assert.equal(comp.ratio.value, 4);
-  assert.ok(Math.max(...master.gain.events.map((e) => e.v)) <= 0.9);
-  assert.equal(master.gain.events.at(-1).v, 0.9, 'volume 1 -> 0.9');
-  prefs.set('volume', 0.7); ctx.currentTime = 3; F.play('tap');
-  assert.ok(Math.abs(master.gain.events.at(-1).v - 0.441) < 1e-12, 'default volume 0.7 -> 0.441 (squared taper)');
-  prefs.set('volume', 5); ctx.currentTime = 4; F.play('tap');
-  assert.equal(master.gain.events.at(-1).v, 0.9, 'volume above 1 is clamped');
-  assert.equal(master.disconnected, false);
-  assert.equal(calls.random, 0, 'pitch variation uses the internal LCG');
-  assert.equal(calls.warn.length, 0);
-});
-
-test('no ramp reaches zero', async () => { // regression (API.md §5.3): exponentialRampToValueAtTime(0) throws a RangeError
-  const { F, ctx } = await unlocked();
-  const ramps = [];
-  for (const [i, name] of F.sound.names().entries()) { ctx.currentTime = 10 + i; F.play(name, { step: -9 }); F.play(name, { step: 99 }); }
-  for (const n of ctx.nodes) for (const p of ['gain', 'frequency']) if (n[p]) for (const e of n[p].events) if (e.type === 'exp') ramps.push(e.v);
-  assert.ok(ramps.length > 30);
-  assert.ok(ramps.every((v) => v > 0), 'every exponential ramp target is > 0');
-});
-
-test('the same sound twice within 35 ms plays once; different sounds may overlap', async () => {
-  const { F, ctx } = await unlocked();
-  ctx.currentTime = 2;
-  assert.equal(F.play('place'), true);
-  assert.equal(F.play('place', { step: 2 }), false, 'same sound, same instant');
-  ctx.currentTime = 2.03;
-  assert.equal(F.play('place'), false, '30 ms later');
-  assert.equal(F.play('tap'), true, 'another sound is fine');
-  ctx.currentTime = 2.036;
-  assert.equal(F.play('place'), true, '36 ms later');
-});
-
-test('at most 12 live voices; voices free up when they end', async () => {
-  const { F, ctx } = await unlocked();
-  for (let i = 0; i < 20; i++) F.sound.define('v' + i, (a) => a.tone(300 + i * 10, 1000));
-  let ok = 0;
-  for (let i = 0; i < 20; i++) { ctx.currentTime = 5 + i * 0.001; if (F.play('v' + i)) ok++; }
-  assert.equal(ok, 12);
-  ctx.currentTime = 7; // all 1 s voices are over
-  assert.equal(F.play('v19'), true);
-});
-
-test('mute, volume 0 and a hidden page make play() return false; state() says muted', async () => {
-  const { F, ctx, prefs, document } = await unlocked();
-  prefs.set('sound', false);
-  ctx.currentTime = 1;
-  assert.equal(F.play('tap'), false); assert.equal(F.sound.state(), 'muted');
-  prefs.set('sound', true); prefs.set('volume', 0);
-  assert.equal(F.play('tap'), false, 'volume 0');
-  prefs.set('volume', 0.5);
-  document.visibilityState = 'hidden';
-  assert.equal(F.play('tap'), false, 'hidden page');
-  document.visibilityState = 'visible';
-  assert.equal(F.play('tap', null), true, 'null opts are fine');
-  assert.equal(F.sound.state(), 'running');
-});
-
-test('Safari first tap: during a gesture-started pending resume, sounds are scheduled at the resume time', async () => {
-  const b = browserish({ audio: makeAudio({ resume: 'never' }) });
-  b.F.init({ prefs: makePrefs() });
-  b.gesture('pointerup');
-  const ctx = b.audio.made[0];
-  assert.equal(ctx.state, 'suspended');
-  assert.equal(b.F.sound.state(), 'suspended');
-  assert.equal(b.F.play('place'), true, 'scheduled while the resume is pending');
-  const osc = ctx.nodes.find((n) => n.kind === 'osc');
-  assert.ok(Math.abs(osc.started - 0.005) < 1e-9, 'at the frozen currentTime, so it sounds when the resume lands');
-  // no user activation (a resume outside a gesture stays pending forever): nothing is queued
-  const c = browserish({ audio: makeAudio({ resume: 'never' }), activation: false });
-  c.F.init({ prefs: makePrefs() });
-  c.gesture('pointerup');
-  assert.equal(c.F.play('place'), false, 'no activation: no queueing');
-  assert.equal(await c.F.sound.unlock(), 'suspended', 'unlock() settles within 300 ms even if resume never does');
-  // a rejected resume clears the pending state
-  const r = browserish({ audio: makeAudio({ resume: 'reject' }) });
-  r.F.init({ prefs: makePrefs() });
-  r.gesture('click'); await tick();
-  assert.equal(r.F.play('tap'), false);
-});
-
-test('a pending resume only queues for 1 s', async () => {
-  let fake = 1e12;
-  class FakeDate extends Date { static now() { return fake; } }
-  const b = browserish({ audio: makeAudio({ resume: 'never' }), extra: { Date: FakeDate } });
-  b.F.init({ prefs: makePrefs() });
-  b.gesture('pointerup');
-  assert.equal(b.F.play('tap'), true);
-  fake += 1500;
-  b.audio.made[0].currentTime = 1;
-  assert.equal(b.F.play('place'), false, 'a resume that never landed does not keep queueing');
-});
-
-test('turning sound on from a click creates the context in that click; init with new prefs drops the old subscription', async () => {
-  const b = browserish();
-  const prefs = makePrefs({ sound: false });
-  b.F.init({ prefs });
-  b.gesture('click');
-  assert.equal(b.audio.made.length, 0, 'sound off: no context');
-  assert.equal(b.F.sound.state(), 'muted');
-  prefs.set('sound', true); // inside the settings toggle's click
-  await tick();
-  assert.equal(b.audio.made.length, 1);
-  assert.equal(b.F.sound.state(), 'running');
-  const p2 = makePrefs();
-  b.F.init({ prefs: p2 });
-  assert.equal(prefs.subs.size, 0, 'old prefs unsubscribed');
-  assert.equal(p2.subs.size, 1);
-});
-
-test('unlock() resolves with the state after resume; a recipe that throws returns false and frees its nodes', async () => {
-  const b = browserish();
-  assert.equal(await b.F.sound.unlock(), 'running');
-  const ctx = b.audio.made[0];
-  b.F.sound.define('broken', (a) => { a.tone(440, 100); throw new Error('oops'); });
-  b.F.sound.define('silent', () => {});
-  assert.equal(b.F.play('broken'), false);
-  assert.match(b.calls.warn.join('\n'), /PZ\.feel\.play: broken failed: Error: oops/);
-  assert.ok(ctx.nodes.filter((n) => n.kind === 'osc').every((n) => n.disconnected));
-  assert.equal(b.F.play('silent'), false, 'a recipe that makes no sound');
-  // custom recipe kit: a.t, tone and noise with delay, glide, filter
-  let seen = null;
-  b.F.sound.define('kit', (a, o) => { seen = { t: a.t, o }; a.tone(500, 50, { glide: 700, delay: 20, type: 'square' }); a.noise(40, { filter: 'lowpass', freq: 800 }); });
-  ctx.currentTime = 3;
-  assert.equal(b.F.play('kit', { x: 1, delay: 100 }), true);
-  assert.ok(Math.abs(seen.t - 3.105) < 1e-9, 'a.t includes opts.delay');
-  assert.equal(seen.o.x, 1, 'opts pass through');
-  const osc = ctx.nodes.filter((n) => n.kind === 'osc').at(-1);
-  assert.equal(osc.type, 'square'); assert.ok(Math.abs(osc.started - 3.125) < 1e-9);
-  assert.equal(ctx.nodes.filter((n) => n.kind === 'biquad').at(-1).type, 'lowpass');
-});
-
 // ===================================================================== haptics
 test('haptic: opt-in only; true is not proof; missing or throwing vibrate returns false', () => {
   const calls = [];
@@ -578,13 +311,13 @@ function fakeEl(log, { animate = true } = {}) {
   return el;
 }
 
-test('pop, shake, pulse, flip use WAAPI; return null without it; reduced motion skips them and shake flashes', async () => {
+test('pop and shake use WAAPI; return null without it; reduced motion skips them and shake flashes', async () => {
   const head = { kids: [], appendChild(s) { this.kids.push(s); } };
   const docStub = {
     head, createElement: () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, textContent: '' }),
     querySelector: (q) => head.kids.find((s) => q === 'style[data-pz-css="' + s.attrs['data-pz-css'] + '"]') || null,
   };
-  const { F } = load({ ...timers, document: docStub });
+  const { F } = load({ ...timers, document: docStub, PZ: { input: { style: (id, css) => { if (!head.kids.some((k) => k.id === id)) head.kids.push({ id, textContent: '@layer pz{' + css + '}' }); } } } });
   const log = [], el = fakeEl(log);
   const pop = F.pop(el);
   assert.equal(pop.o.duration, 140); assert.equal(pop.o.easing, F.EASE.back);
@@ -594,84 +327,20 @@ test('pop, shake, pulse, flip use WAAPI; return null without it; reduced motion 
   const xs = sh.frames.map((f) => parseFloat(/translateX\((-?[\d.]+)px\)/.exec(f.transform)[1]));
   assert.equal(xs[0], 0); assert.equal(xs.at(-1), 0); assert.equal(Math.max(...xs.map(Math.abs)), 6);
   assert.equal(Math.max(...F.shake(el, { px: 10, ms: 200 }).frames.map((f) => Math.abs(parseFloat(f.transform.slice(11))))), 10);
-  assert.equal(F.pulse(el, { ms: 400 }).o.duration, 400);
-  // no WAAPI (old engine or a stub element): null, never a throw
   const bare = fakeEl(log, { animate: false });
-  assert.equal(F.pop(bare), null); assert.equal(F.shake(bare), null); assert.equal(F.pulse(bare), null); assert.equal(F.pop(null), null);
+  assert.equal(F.pop(bare), null); assert.equal(F.shake(bare), null); assert.equal(F.pop(null), null);
   assert.equal(F.pop({ animate() { throw new Error('NotSupportedError'); } }), null);
-  // flip: measure, move, play
-  const a = fakeEl(log), b = fakeEl(log);
-  const f = F.flip([a, b, null]);
-  a.x = 30; b.y = 0;
-  const n = log.length;
-  await f.play(120);
-  assert.equal(log.length, n + 1, 'only the element that moved animates');
-  assert.equal(log.at(-1).frames[0].transform, 'translate(-30px,0px)');
-  assert.equal(log.at(-1).o.duration, 120);
-  await F.flip([]).play();
-  // reduced: no animations; shake sets is-flash (and the layered CSS once), then removes it
   F.init({ prefs: makePrefs({ motion: 'reduce' }) });
   const m = log.length;
-  assert.equal(F.pop(el), null); assert.equal(F.pulse(el), null);
+  assert.equal(F.pop(el), null);
   assert.equal(F.shake(el, { ms: 30 }), null);
   assert.equal(el.classList.contains('is-flash'), true);
   F.shake(fakeEl(log), { ms: 30 });
-  assert.equal(head.kids.length, 1, 'flash CSS injected once');
+  assert.equal(head.kids.length, 1, 'feel CSS injected once');
   assert.match(head.kids[0].textContent, /^@layer pz\{\.is-flash\{/);
-  a.x = 0; await F.flip([a]).play();
   assert.equal(log.length, m, 'no animation under reduced motion');
   await sleep(60);
   assert.equal(el.classList.contains('is-flash'), false, 'flash class removed after ms');
-});
-
-test('ripple: one animation per cell with rippleDelays delays; resolves at once when reduced; getEl may throw', async () => {
-  const { F } = load(timers);
-  const log = [], els = {};
-  const getEl = (r, c) => { if (r === 1 && c === 1) throw new Error('no cell'); return (els[r + ',' + c] = els[r + ',' + c] || fakeEl(log)); };
-  await F.ripple(getEl, { rows: 3, cols: 4, from: { r: 0, c: 0 } });
-  assert.equal(log.length, 11, '12 cells, one getEl threw');
-  const want = F.rippleDelays(3, 4, { r: 0, c: 0 }).flat().filter((_, i) => i !== 5);
-  assert.deepEqual(log.map((a) => a.o.delay), J(want));
-  assert.ok(log.every((a) => a.o.duration === 320));
-  const custom = [{ opacity: 1 }, { opacity: 0.5 }];
-  await F.ripple(() => fakeEl(log), { rows: 1, cols: 1, keyframes: custom });
-  assert.equal(log.at(-1).frames, custom);
-  assert.throws(() => F.ripple('x', { rows: 2, cols: 2 }), isErr('TypeError', /getEl must be a function/));
-  assert.throws(() => F.ripple(getEl, {}), isErr('TypeError', /rows and cols/), 'rows and cols are required');
-  F.init({ prefs: makePrefs({ motion: 'reduce' }) });
-  const n = log.length;
-  await F.ripple(getEl, { rows: 3, cols: 3 });
-  assert.equal(log.length, n);
-});
-
-test('celebrate and win in node (no document): never throw; win plays solve with the 150 ms settle and resolves on time', async () => {
-  const b = browserish();
-  const vib = [];
-  b.nav.vibrate = (p) => { vib.push(p); return true; };
-  b.F.init({ prefs: makePrefs({ haptics: true }) });
-  assert.equal(await b.F.celebrate(), false, 'no document.body: skipped');
-  await b.F.sound.unlock();
-  const ctx = b.audio.made[0];
-  ctx.currentTime = 1;
-  let t0 = Date.now();
-  await b.F.win();
-  const full = Date.now() - t0;
-  assert.ok(full >= 680 && full < 900, 'full motion resolves at ~700 ms (' + full + ')');
-  const first = ctx.nodes.find((n) => n.kind === 'osc');
-  assert.ok(Math.abs(first.started - 1.155) < 1e-9, 'solve is scheduled after the 150 ms settle');
-  assert.deepEqual(J(vib), [[15, 60, 15, 60, 30]], 'one win haptic, at the settle');
-  assert.throws(() => b.F.win({ cellEl: () => null }), isErr('TypeError', /rows and cols/), 'cellEl without rows/cols throws now');
-  assert.throws(() => b.F.win({ cellEl: 'x', rows: 2, cols: 2 }), /cellEl must be a function/);
-  t0 = Date.now(); await b.F.win({ cardMs: 5000 }); const capped = Date.now() - t0;
-  assert.ok(capped >= 880 && capped < 1100, 'the result card is never later than 900 ms (' + capped + ')');
-  t0 = Date.now(); await b.F.win({ cardMs: 50 }); const floor = Date.now() - t0;
-  assert.ok(floor >= 140 && floor < 400, 'and never before the 150 ms settle (' + floor + ')');
-  const r = browserish();
-  r.F.init({ prefs: makePrefs({ motion: 'reduce' }) });
-  t0 = Date.now();
-  await r.F.win({ cellEl: () => null, rows: 3, cols: 3, from: { r: 0, c: 0 } });
-  const red = Date.now() - t0;
-  assert.ok(red >= 290 && red < 420, 'reduced motion holds the solved board ~300 ms, not 0 (' + red + ')');
 });
 
 test('sandbox: storage that throws SecurityError is never touched; nothing at load reads window, document or navigator', async () => {
@@ -686,7 +355,7 @@ test('sandbox: storage that throws SecurityError is never touched; nothing at lo
   for (const k of ['window', 'document', 'navigator', 'location']) delete ctx[k];
   const F = ctx.PZ.feel;
   F.init({ prefs: makePrefs({ haptics: true }) });
-  F.rippleDelays(4, 4); F.formatTime(5000); F.motion('place'); F.burst(); F.haptic(); F.play('tap'); F.sound.state();
+  F.rippleDelays(4, 4); F.formatTime(5000); F.haptic(); F.play('tap'); F.reduced();
   const tm = F.timer({ now: () => 0 }); tm.start(); tm.toJSON(); tm.restore(null);
   assert.equal(touched, 0, 'feel never touches storage');
 });
@@ -751,33 +420,6 @@ test('review: timer.dispose() removes its visibilitychange listener (no leak per
   t.dispose(); t.dispose(); // twice is harmless
 });
 
-test('review: unknown sound names that exist on Object.prototype throw RangeError too', () => {
-  const { F } = load();
-  for (const n of ['toString', 'constructor', '__proto__', 'valueOf', 'hasOwnProperty']) {
-    assert.throws(() => F.play(n), isErr('RangeError', /unknown sound/), n);
-  }
-  F.sound.define('constructor', (a) => a.tone(440, 50)); // a defined name is fine, even this one
-  assert.equal(F.play('constructor'), false, 'defined, locked: false');
-});
-
-test('review: init() without prefs (e.g. to add sounds) keeps the prefs it already has', async () => {
-  const b = browserish();
-  const prefs = makePrefs({ sound: false, motion: 'reduce', haptics: true });
-  b.F.init({ prefs });
-  b.F.init({ sounds: { pling: (a) => a.tone(880, 60) } });
-  assert.equal(b.F.sound.state(), 'muted', 'a muted player stays muted');
-  assert.equal(b.F.reduced(), true, 'the motion pref still applies');
-  assert.equal(prefs.subs.size, 1, 'still subscribed: turning sound on from a click still unlocks');
-  prefs.set('sound', true); await tick();
-  assert.equal(b.F.sound.state(), 'running');
-  b.F.init({ prefs: null }); // an explicit null disconnects them
-  assert.equal(prefs.subs.size, 0);
-  assert.equal(b.F.reduced(), false);
-  // a prefs stub whose subscribe returns no function must not break the next init
-  b.F.init({ prefs: { get: () => undefined, subscribe: () => ({}) } });
-  b.F.init({ prefs: makePrefs() });
-});
-
 test('review: an unknown motion value follows the OS (like PZ.theme), it does not force full motion', () => {
   const { F } = load({ matchMedia: (q) => ({ matches: q === '(prefers-reduced-motion: reduce)' }) });
   for (const v of [null, 'Reduce', true, 3]) {
@@ -786,23 +428,6 @@ test('review: an unknown motion value follows the OS (like PZ.theme), it does no
   }
   F.init({ prefs: makePrefs({ motion: 'full' }) });
   assert.equal(F.reduced(), false, "'full' still overrides the OS");
-});
-
-test('review: flip() still animates an element that has an infinite animation (finish() throws on those)', async () => {
-  const { F } = load();
-  const log = [];
-  let x = 0, finished = 0;
-  const el = {
-    isConnected: true, getBoundingClientRect: () => ({ left: x, top: 0 }),
-    getAnimations: () => [{ finish() { throw new Error('InvalidStateError: infinite end time'); } }, { finish() { finished++; } }],
-    animate(frames, o) { const a = { frames, o, finished: Promise.resolve() }; log.push(a); return a; },
-  };
-  const f = F.flip([el]);
-  assert.equal(finished, 1, 'finite animations are still finished before measuring');
-  x = 40;
-  await f.play(100);
-  assert.equal(log.length, 1, 'the moved element animates');
-  assert.equal(log[0].frames[0].transform, 'translate(-40px,0px)');
 });
 
 test('review: reduced-motion shake twice on one cell keeps the second flash for its full ms', async () => {
@@ -820,26 +445,6 @@ test('review: reduced-motion shake twice on one cell keeps the second flash for 
   assert.equal(el.classList.contains('is-flash'), false, 'and it ends after its own ms');
 });
 
-test('review: burst() caps huge or infinite counts at 500 instead of wrapping to 0', () => {
-  const { F } = load();
-  assert.deepEqual([Infinity, 2 ** 32, 3e9, 501].map((n) => F.burst(n).length), [500, 500, 500, 500]);
-  assert.deepEqual([2.7, -1, NaN, -Infinity, '3', null].map((n) => F.burst(n).length), [2, 0, 0, 0, 3, 0]);
-});
-
-test('review: a mouse pointerdown unlocks audio (the first drag stroke is not silent); a touch pointerdown does not', async () => {
-  const b = browserish();
-  b.F.init({ prefs: makePrefs() });
-  assert.ok(b.listeners.pointerdown && b.listeners.pointerdown.length === 1, 'pointerdown listener installed once');
-  assert.deepEqual(J(b.listeners.pointerdown[0].o), { capture: true, passive: true });
-  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'touch' });
-  assert.equal(b.audio.made.length, 0, 'touch pointerdown is not a user activation: no context');
-  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'pen' });
-  assert.equal(b.audio.made.length, 0, 'nor is pen');
-  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'mouse' });
-  assert.equal(b.audio.made.length, 1, 'mouse pointerdown is (HTML activation-triggering events)');
-  assert.equal(b.F.play('place'), true, 'a sound during the stroke, before pointerup, is scheduled');
-});
-
 test('review: timer() options are checked when the timer is made, not at the first start()', () => {
   const { F } = load({ performance });
   assert.throws(() => F.timer({ now: Date.now() }), isErr('TypeError', /PZ\.feel\.timer: now must be a function/), 'Date.now() instead of Date.now');
@@ -847,4 +452,185 @@ test('review: timer() options are checked when the timer is made, not at the fir
   for (const bad of [0, -1, NaN]) assert.throws(() => F.timer({ idleMs: bad }), isErr('TypeError'));
   assert.equal(typeof F.timer({ idleMs: Infinity }).start, 'function', 'Infinity: never idle');
   F.timer(); F.timer({}); // defaults
+});
+
+// ===================================================================== light events (C2 §3), solve, the idle demo (C18)
+// A tiny DOM: elements with classList, attributes, children, animate() that records animations (cancel/finish/effect).
+function lightDom() {
+  const anims = [];
+  const mkEl = (tag) => {
+    const cls = new Set(), kids = [], attrs = {};
+    const el = {
+      tag, kids, attrs, parent: null, textContent: '',
+      classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) },
+      get className() { return [...cls].join(' '); }, set className(v) { cls.clear(); String(v).split(/\s+/).filter(Boolean).forEach((c) => cls.add(c)); },
+      setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: (k) => (k in attrs ? attrs[k] : null),
+      append(...k) { for (const x of k) { x.parent = el; kids.push(x); } }, appendChild(x) { el.append(x); return x; },
+      remove() { if (el.parent) el.parent.kids.splice(el.parent.kids.indexOf(el), 1); el.parent = null; },
+      querySelector: (q) => (q === ':scope>.pz-fx' ? kids.find((k) => k.classList.contains('pz-fx')) || null : null),
+      querySelectorAll: () => kids.filter((k) => k.tag === 'svg' || k.classList.contains('pz-sweep')),
+      animate(frames, o) {
+        const a = { frames, o, state: 'running', cancel() { this.state = 'idle'; }, finish() { this.state = 'finished'; },
+          effect: { getComputedTiming: () => ({ endTime: (o.delay || 0) + o.duration }) } };
+        anims.push(a); return a;
+      },
+    };
+    return el;
+  };
+  const listeners = {};
+  const document = {
+    hidden: false, createElement: mkEl, createElementNS: (ns, tag) => mkEl(tag),
+    addEventListener(t, f) { (listeners[t] = listeners[t] || []).push(f); }, removeEventListener(t, f) { listeners[t] = (listeners[t] || []).filter((x) => x !== f); },
+    documentElement: mkEl('html'),
+  };
+  const win = {};
+  const g = { ...timers, document, addEventListener(t, f) { (win[t] = win[t] || []).push(f); }, removeEventListener(t, f) { win[t] = (win[t] || []).filter((x) => x !== f); } };
+  const running = () => anims.filter((a) => a.state === 'running').length;
+  const fire = (t, e = {}) => { const ev = { type: t, key: e.key, preventDefault() { ev.prevented = true; }, stopPropagation() { ev.stopped = true; } }; (win[t] || []).slice().forEach((f) => f(ev)); return ev; };
+  const fireDoc = (t) => (listeners[t] || []).slice().forEach((f) => f({ type: t }));
+  return { g, mkEl, anims, running, fire, fireDoc, win, listeners };
+}
+
+test('light: ignite, expose, douse set their end class at once and animate into it (fill backwards); stars and sweep build their layer', () => {
+  const d = lightDom(), { F } = load(d.g);
+  const cells = [1, 2, 3, 4].map(() => d.mkEl('i'));
+  const ms = F.light.ignite(cells, { step: 50, dur: 400 });
+  assert.equal(ms, 3 * 50 + 400, 'returns ms until the last one is lit');
+  assert.ok(cells.every((c) => c.classList.contains('is-on')), 'the end state is set at once, so a skip or a lost frame still shows it');
+  assert.deepEqual(d.anims.map((a) => [a.o.delay, a.o.fill]), [[0, 'backwards'], [50, 'backwards'], [100, 'backwards'], [150, 'backwards']]);
+  assert.ok(d.anims.every((a) => !JSON.stringify(a.frames).includes('filter')), 'never a filter (C2: opacity and transform only)');
+  const ten = Array.from({ length: 11 }, () => d.mkEl('i'));
+  assert.equal(F.light.ignite(ten, { step: 100, max: 500, dur: 0 }), 500, 'the step shrinks so a long run ends by max');
+  assert.equal(F.light.expose([d.mkEl('i')]), 380, 'expose: a print developing, fade only');
+  assert.equal(d.anims.at(-1).frames[0].transform, 'none');
+  const out = [d.mkEl('i'), d.mkEl('i')];
+  assert.equal(F.light.douse(out, { step: 120, dur: 420 }), 540);
+  assert.ok(out.every((c) => c.classList.contains('is-out')));
+  const layer = d.mkEl('div');
+  assert.equal(F.light.sweep(layer, { dur: 620 }), 620);
+  assert.ok(layer.kids[0].classList.contains('pz-sweep') && layer.kids[0].attrs['aria-hidden'] === 'true');
+  const t = F.light.stars(layer, [[20, 20, 4], [60, 30, 3], [40, 70, 5]], [[0, 1], [1, 2]]);
+  const svg = layer.kids[1];
+  assert.equal(svg.tag, 'svg'); assert.equal(svg.attrs['aria-hidden'], 'true');
+  assert.deepEqual(svg.kids.map((k) => k.tag), ['line', 'line', 'path', 'path', 'path']);
+  assert.ok(t > 0);
+  assert.equal(F.light.ignite([]), 0); assert.equal(F.light.sweep(null), 0); assert.equal(F.light.ignite(null), 0);
+});
+
+test('light: fx() lays one aria-hidden <i> per cell over the board and replaces an old layer; still() gives end states with no motion', () => {
+  const d = lightDom(), { F } = load(d.g);
+  const board = d.mkEl('div');
+  const a = F.fx(board, 3, 4);
+  assert.equal(a.cells.length, 12); assert.equal(a.layer.attrs['aria-hidden'], 'true'); assert.ok(a.layer.classList.contains('pz-fx'));
+  const b = F.fx({ el: board }, 2, 2);
+  assert.equal(board.kids.length, 1, 'a new layer replaces the old one');
+  assert.equal(board.kids[0], b.layer);
+  const n = d.anims.length;
+  F.still((L) => L.ignite(b.cells));
+  assert.equal(d.anims.length, n, 'still: no animation');
+  assert.ok(b.cells.every((c) => c.classList.contains('is-on')), 'but every end state');
+  b.clear();
+  assert.ok(b.cells.every((c) => c.className === ''));
+  assert.throws(() => F.fx(null, 2, 2), isErr('TypeError', /grid must be a Grid or an element/));
+});
+
+test('solve: a 120 ms held breath, then the events; the promise resolves at cardAt (never after 800 ms)', async () => {
+  const d = lightDom(), { F } = load(d.g);
+  let at = 0;
+  const t0 = Date.now();
+  const done = await F.solve((L) => { at = Date.now() - t0; L.ignite([d.mkEl('i')], { dur: 200 }); });
+  const total = Date.now() - t0;
+  assert.equal(done, false, 'not skipped');
+  assert.ok(at >= 110 && at < 250, 'the held breath: events start at ~120 ms (' + at + ')');
+  assert.ok(total >= 740 && total < 900, 'the card at ~760 ms (' + total + ')');
+  const t1 = Date.now(); await F.solve(() => {}, { cardAt: 5000 }); const capped = Date.now() - t1;
+  assert.ok(capped >= 780 && capped < 950, 'cardAt is capped at 800 ms (' + capped + ')');
+  assert.throws(() => F.solve('x'), isErr('TypeError', /compose must be a function/));
+});
+
+test('solve: a tap or key skips to the end at once, finishes every animation and is swallowed (never lands on the board)', async () => {
+  const d = lightDom(), { F } = load(d.g);
+  const cells = [1, 2, 3].map(() => d.mkEl('i'));
+  const p = F.solve((L) => L.ignite(cells, { dur: 2000 }));
+  await sleep(150);
+  assert.ok(d.running() > 0);
+  const shift = d.fire('keydown', { key: 'Shift' });
+  assert.ok(!shift.prevented, 'a modifier alone does not skip');
+  const ev = d.fire('pointerdown');
+  assert.ok(ev.prevented && ev.stopped, 'the skip is swallowed');
+  assert.equal(await p, true, 'resolves true: skipped');
+  assert.equal(d.running(), 0, 'every animation finished');
+  assert.ok(cells.every((c) => c.classList.contains('is-on')), 'the end state shows');
+  const click = d.fire('click');
+  assert.ok(click.prevented, "the skip's own click is swallowed too");
+  // skipped during the breath: the events are still composed, in their end state, with no motion
+  const q = F.solve((L) => L.ignite([d.mkEl('i')]));
+  const n = d.anims.length;
+  d.fire('keydown', { key: 'Enter' });
+  assert.equal(await q, true);
+  assert.equal(d.anims.length, n, 'no motion when skipped before the breath ends');
+});
+
+test('solve under reduced motion holds still: end states at once, no animation, the card after the hold', async () => {
+  const d = lightDom(), { F } = load(d.g);
+  F.init({ prefs: makePrefs({ motion: 'reduce' }) });
+  const cells = [1, 2].map(() => d.mkEl('i'));
+  const t0 = Date.now();
+  await F.solve((L) => { L.ignite(cells); L.sweep(d.mkEl('div')); });
+  const ms = Date.now() - t0;
+  assert.equal(d.anims.length, 0, 'nothing moves');
+  assert.ok(cells.every((c) => c.classList.contains('is-on')));
+  assert.ok(ms >= 280 && ms < 420, 'holds ~300 ms (' + ms + ')');
+});
+
+test('win: the standard light (ignite from the last move) through solve; bad arguments throw at once', async () => {
+  const d = lightDom(), { F } = load(d.g);
+  const board = d.mkEl('div');
+  board.classList.add('pz-grid');
+  const cell = d.mkEl('div'); cell.closest = (q) => (q === '.pz-grid' ? board : null);
+  const t0 = Date.now();
+  assert.equal(await F.win({ cellEl: () => cell, rows: 3, cols: 3, from: { r: 0, c: 0 } }), false);
+  assert.ok(Date.now() - t0 >= 740);
+  const layer = board.kids[0];
+  assert.ok(layer.classList.contains('pz-fx') && layer.kids.length === 9 && layer.kids.every((i) => i.classList.contains('is-on')));
+  assert.deepEqual(d.anims.slice(0, 9).map((a) => a.o.delay), J(F.rippleDelays(3, 3, { r: 0, c: 0 }).flat()));
+  assert.throws(() => F.win({ cellEl: () => null }), isErr('TypeError', /rows and cols/), 'cellEl without rows/cols throws now');
+  assert.throws(() => F.win({ cellEl: 'x', rows: 2, cols: 2 }), /cellEl must be a function/);
+  let used = null;
+  await F.win({ compose: (L) => { used = L; } });
+  assert.equal(used, F.light, 'compose gets the light events');
+});
+
+test('C18 idle demo: after a quiet spell, shown at most twice; any input cancels it in the same frame, and nothing is left running', async () => {
+  const d = lightDom(), { F } = load(d.g);
+  const cells = [1, 2, 3].map(() => d.mkEl('i'));
+  let undone = 0;
+  const dm = F.demo((L) => { L.ignite(cells, { dur: 60, step: 10 }); return () => { undone++; cells.forEach((c) => c.classList.remove('is-on')); }; }, { after: 30, again: 40 });
+  await sleep(45);
+  assert.equal(dm.shown, 1);
+  assert.ok(d.running() > 0, 'the demo plays');
+  await sleep(200); // first showing ends at 30 + 80 + 50 ms, the second starts `again` (40) ms later
+  assert.equal(dm.shown, 2, 'shown again after `again` ms');
+  await sleep(250);
+  assert.equal(dm.shown, 2, 'at most twice');
+  assert.equal(d.running(), 0, 'zero animations afterwards');
+  assert.equal(undone, 2, 'its cleanup ran after each showing');
+  assert.ok(cells.every((c) => !c.classList.contains('is-on')));
+  // a second demo, interrupted mid-play by the first input
+  const e = F.demo((L) => { L.ignite(cells, { dur: 5000 }); return () => cells.forEach((c) => c.classList.remove('is-on')); }, { after: 20 });
+  await sleep(40);
+  assert.equal(e.shown, 1); assert.ok(d.running() > 0);
+  d.fireDoc('pointerdown');
+  assert.equal(d.running(), 0, 'cancelled within the same frame as the input');
+  assert.ok(cells.every((c) => !c.classList.contains('is-on')), 'its classes go too');
+  await sleep(120);
+  assert.equal(e.shown, 1, 'and it never comes back');
+  assert.equal((d.listeners.pointerdown || []).length, 0, 'its listeners are gone');
+  // reduced motion: never shown
+  F.init({ prefs: makePrefs({ motion: 'reduce' }) });
+  const r = F.demo(() => { throw new Error('should not run'); }, { after: 5 });
+  await sleep(30);
+  assert.equal(r.shown, 0);
+  r.stop();
+  assert.throws(() => F.demo('x'), isErr('TypeError', /play must be a function/));
 });

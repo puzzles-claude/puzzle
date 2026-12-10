@@ -138,8 +138,9 @@ test('module shape: header, node-safe load with only console, frozen API, versio
   vm.runInContext(SRC, ctx);
   const S = ctx.PZ.state;
   assert.equal(S.version, '0.2.0-pre');
-  assert.ok(Object.isFrozen(S) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.PREFS) && Object.isFrozen(S.storage) && Object.isFrozen(S.cells));
-  for (const k of ['history', 'store', 'boot', 'prefs', 'migrate', 'exportCode', 'importCode', 'streak', 'freeze']) assert.equal(typeof S[k], 'function', k);
+  assert.ok(Object.isFrozen(S) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.PREFS) && Object.isFrozen(S.storage) && Object.isFrozen(S.ENUM) && Object.isFrozen(S.ENUM.motion));
+  assert.deepEqual(Object.keys(S).sort(), ['ENUM', 'PREFS', 'TEXT', 'boot', 'freeze', 'history', 'migrate', 'prefs', 'storage', 'store', 'version'], 'save codes, streak and cells moved to PZ.codes in 0.2');
+  for (const k of ['history', 'store', 'boot', 'prefs', 'migrate', 'freeze']) assert.equal(typeof S[k], 'function', k);
   assert.deepEqual(J(S.TEXT), EXACT);
   const warns = [];
   ctx.console.warn = (m) => warns.push(m);
@@ -784,7 +785,7 @@ test('boot: claude.hot registers a snapshot envelope and adopts a newer hand-off
 test('prefs: defaults, validation, unknown names, subscribers, persistence, other tabs, custom prefs, reset', () => {
   const storage = fakeStorage();
   const a = load({ storage });
-  assert.deepEqual(J(a.S.PREFS), { sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true, checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
+  assert.deepEqual(J(a.S.PREFS), { sound: false, haptics: false, motion: 'auto', colors: 'standard', timer: true, checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
   const p = a.S.prefs('garden');
   assert.deepEqual(J(p.all()), J(a.S.PREFS));
   const got = [];
@@ -792,23 +793,20 @@ test('prefs: defaults, validation, unknown names, subscribers, persistence, othe
   p.subscribe(() => { throw new Error('bad listener'); });
   assert.equal(p.set('sound', 'no'), false);
   assert.equal(p.set('motion', 'fast'), false);
-  assert.equal(p.set('volume', 1.5), false);
-  assert.equal(p.set('volume', NaN), false);
-  assert.equal(p.set('volume', -0.1), false);
+  assert.throws(() => p.set('volume', 0.5), { name: 'TypeError' }, 'the volume setting went in 0.2');
   assert.throws(() => p.get('theme'), /PZ\.state\.prefs\.get: unknown setting \(got theme\)/);
   assert.throws(() => p.set('nope', 1), { name: 'TypeError' });
-  assert.equal(p.set('sound', false), true);
-  assert.equal(p.set('sound', false), true, 'same value: ok, no event');
+  assert.equal(p.set('sound', true), true);
+  assert.equal(p.set('sound', true), true, 'same value: ok, no event');
   assert.equal(p.set('motion', 'reduce'), true);
-  assert.equal(p.set('volume', 0), true);
-  assert.deepEqual(got, [['sound', false, false], ['motion', 'reduce', false], ['volume', 0, false]]);
+  assert.deepEqual(got, [['sound', true, true], ['motion', 'reduce', true]]);
   assert.match(a.calls.error.join('\n'), /bad listener/);
-  assert.deepEqual(JSON.parse(storage.map.get('pz.garden.prefs')), { v: 1, values: { ...J(a.S.PREFS), sound: false, motion: 'reduce', volume: 0 } });
+  assert.deepEqual(JSON.parse(storage.map.get('pz.garden.prefs')), { v: 1, values: { ...J(a.S.PREFS), sound: true, motion: 'reduce' } });
   // reload: values come back; corrupt or invalid stored values fall back to defaults
   const b = load({ storage });
   assert.equal(b.S.prefs('garden').get('motion'), 'reduce');
   storage.map.set('pz.garden.prefs', JSON.stringify({ v: 1, values: { sound: 'loud', motion: 'full', extra: 1 } }));
-  assert.deepEqual([load({ storage }).S.prefs('garden').get('sound'), load({ storage }).S.prefs('garden').get('motion')], [true, 'full']);
+  assert.deepEqual([load({ storage }).S.prefs('garden').get('sound'), load({ storage }).S.prefs('garden').get('motion')], [false, 'full']);
   storage.map.set('pz.garden.prefs', '{nope');
   assert.equal(load({ storage }).S.prefs('garden').get('motion'), 'auto');
   // another tab changed a setting
@@ -835,112 +833,8 @@ test('prefs: defaults, validation, unknown names, subscribers, persistence, othe
 });
 
 // ------------------------------------------------ transfer codes ------------------------------------------------
-test('exportCode/importCode: round trip, whitespace, checksum, foreign, newer, migrations, corrupt and format', () => {
-  const { S } = load();
-  const data = { moves: [{ type: 'set', i: 3, v: 2 }], name: 'Gärten ✓', day: '2026-12-10' };
-  const code = S.exportCode(data, { app: 'garden' });
-  assert.match(code, /^PZ1\.garden\.[A-Za-z0-9_-]+\.[0-9a-z]+$/);
-  assert.equal(S.exportCode(data, { app: 'garden' }), code, 'deterministic');
-  assert.deepEqual(J(S.importCode(code, { app: 'garden' })), { ok: true, data, reason: '' });
-  assert.deepEqual(J(S.importCode('  ' + code.slice(0, 20) + '\n ' + code.slice(20) + ' ', { app: 'garden' })).ok, true);
-  const body = code.split('.')[2];
-  for (let i = 0; i < body.length; i += 7) {
-    const flipped = body.slice(0, i) + (body[i] === 'A' ? 'B' : 'A') + body.slice(i + 1);
-    assert.equal(S.importCode(code.replace(body, flipped), { app: 'garden' }).reason, 'checksum', 'flip at ' + i);
-  }
-  assert.equal(S.importCode(S.exportCode(data, { app: 'other' }), { app: 'garden' }).reason, 'foreign');
-  assert.equal(S.importCode(S.exportCode(data, { app: 'garden', version: 3 }), { app: 'garden', version: 2 }).reason, 'newer');
-  assert.deepEqual(J(S.importCode(S.exportCode({ grid: '01' }, { app: 'garden' }), { app: 'garden', version: 2, migrations: { 1: (d) => ({ cells: d.grid }) } })), { ok: true, data: { cells: '01' }, reason: '' });
-  assert.equal(S.importCode(S.exportCode({}, { app: 'garden' }), { app: 'garden', version: 2 }).reason, 'gap@1');
-  assert.equal(S.importCode(S.exportCode({}, { app: 'garden' }), { app: 'garden', version: 2, migrations: { 1: () => { throw new Error('x'); } } }).reason, 'threw@1');
-  const fnv = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(36); };
-  const forge = (payload) => { const b = 'PZ1.garden.' + Buffer.from(payload).toString('base64url'); return b + '.' + fnv(b); };
-  assert.equal(S.importCode(forge('{not json'), { app: 'garden' }).reason, 'corrupt');
-  assert.equal(S.importCode(forge('null'), { app: 'garden' }).reason, 'corrupt');
-  assert.equal(S.importCode(forge(JSON.stringify({ app: 'garden', v: 1, data: 7 })), { app: 'garden' }).data, 7, 'the test forge matches');
-  for (const bad of ['', 'PZ2.garden.abc.def', 'hello', null, 42, 'PZ1.Garden.abc.1', 'PZ1.garden.ab$c.1']) assert.equal(S.importCode(bad, { app: 'garden' }).reason, 'format', String(bad));
-  assert.throws(() => S.exportCode({}, {}), { name: 'TypeError' });
-});
-
 // ------------------------------------------------ streak ------------------------------------------------
-test('streak: the event table over 40 days across the 2026 DST dates, with rest days and repair', () => {
-  const { S } = load();
-  const day = (key) => { const [y, m, d] = key.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 0, 1)) / 864e5); };
-  const rngFile = path.join(__dirname, '..', 'src', 'rng.js');
-  if (fs.existsSync(rngFile)) { // cross-check with PZ.rng when that module is present
-    const ctx = { console: { warn() {}, error() {}, log() {} } }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(rngFile, 'utf8'), ctx);
-    for (const k of ['2026-03-08', '2026-03-29', '2026-10-25', '2026-11-01']) assert.equal(ctx.PZ.rng.daily.number(k), day(k), k);
-  }
-  const opts = { maxFreezes: 2, earnFreezeEvery: 7, repairDays: 3 };
-  // [date, event, current, freezes, best]
-  const table = [
-    ['03-01', 'start', 1, 0, 1], ['03-01', 'already', 1, 0, 1], ['03-02', 'extend', 2, 0, 2], ['03-03', 'extend', 3, 0, 3],
-    ['03-04', 'extend', 4, 0, 4], ['03-05', 'extend', 5, 0, 5], ['03-06', 'extend', 6, 0, 6], ['03-07', 'extend', 7, 1, 7],
-    ['03-08', 'extend', 8, 1, 8], ['03-10', 'frozen', 9, 0, 9], ['03-11', 'extend', 10, 0, 10], ['03-14', 'broken', 1, 0, 10],
-    ['03-15', 'extend', 2, 0, 10], ['03-16', 'repaired', 13, 0, 13], ['03-17', 'extend', 14, 0, 14], ['03-10', 'past', 14, 0, 14],
-    ['03-18', 'extend', 15, 0, 15], ['03-19', 'extend', 16, 0, 16], ['03-20', 'extend', 17, 1, 17], ['03-21', 'extend', 18, 1, 18],
-    ['03-29', 'broken', 1, 1, 18], ['03-31', 'frozen', 2, 0, 18], ['04-01', 'repaired', 21, 0, 21], ['04-02', 'extend', 22, 0, 22],
-    ['04-03', 'extend', 23, 0, 23], ['04-04', 'extend', 24, 0, 24], ['04-05', 'extend', 25, 1, 25], ['04-06', 'extend', 26, 1, 26],
-    ['04-07', 'extend', 27, 1, 27], ['04-08', 'extend', 28, 1, 28], ['04-09', 'extend', 29, 1, 29],
-  ];
-  let rec = null;
-  for (const [d, event, current, freezes, best] of table) {
-    const before = rec && JSON.stringify(rec);
-    const r = S.streak(rec, day('2026-' + d), opts);
-    if (before) assert.equal(JSON.stringify(rec), before, 'pure: the input record is not changed');
-    assert.deepEqual([r.event, r.record.current, r.record.freezes, r.record.best], [event, current, freezes, best], '2026-' + d);
-    rec = J(r.record);
-  }
-  assert.equal(day('2026-04-09') - day('2026-03-01'), 39, '40 calendar days');
-  // without repair, a break just restarts; maxFreezes caps the rest days
-  let s = null;
-  for (let d = 0; d < 30; d++) s = S.streak(s, d, { earnFreezeEvery: 2, maxFreezes: 2 }).record;
-  assert.equal(s.freezes, 2);
-  const br = S.streak(s, 40, { repairDays: 0 });
-  assert.deepEqual([br.event, br.record.current, br.record.best, br.record.repair], ['broken', 1, 30, null]);
-  assert.throws(() => S.streak(null, '2026-12-10'), { name: 'TypeError' });
-});
-
-test('C5: the headline is days played in the last 30; no loss copy in core', () => {
-  const { S } = load();
-  let rec = null, r;
-  for (const d of [1, 2, 3, 10, 11, 20, 31]) { r = S.streak(rec, d); rec = J(r.record); }
-  assert.equal(r.played, 6, 'days 2..31: day 1 fell out of the window'); // 2, 3, 10, 11, 20, 31
-  assert.deepEqual(rec.days, [2, 3, 10, 11, 20, 31]);
-  assert.equal(S.streak(rec, 31).event, 'already');
-  assert.equal(S.streak(rec, 31).played, 6);
-  const look = S.streak(rec, 45, { look: true }); // counting only: the record does not change
-  assert.deepEqual([look.event, look.played, J(look.record)], ['look', 2, rec]); // 20 and 31 are inside 16..45
-  assert.equal(S.streak(rec, 70).played, 1, 'a long gap: one day played, never a loss message');
-  assert.equal(S.streak(rec, 5).event, 'past');
-  // a v0.1 record (no days): its current run counts, at most 30 days
-  const old = S.streak({ current: 4, best: 9, last: 100, freezes: 0, earned: 4, repair: null }, 101);
-  assert.deepEqual(J([old.event, old.played, old.record.days]), ['extend', 5, [97, 98, 99, 100, 101]]);
-  assert.equal(S.streak({ current: 50, best: 50, last: 100 }, 100).played, 30);
-  // no loss copy in any core text, CSS or message
-  const strip = require('../build.js').stripComments, dir = path.join(__dirname, '..', 'src');
-  const src = fs.readdirSync(dir).map((f) => strip(fs.readFileSync(path.join(dir, f), 'utf8'))).join('\n'); // code and its strings
-  assert.doesNotMatch(src, /streak (lost|broken|ended|over)|lost your|you missed|don't break/i);
-});
-
 // ------------------------------------------------ cells ------------------------------------------------
-test('cells: encode/decode round trips (seeded property runs) and their errors; rle/unrle were cut in 0.2', () => {
-  const { S } = load();
-  const { encode, decode } = S.cells;
-  assert.deepEqual(Object.keys(S.cells), ['encode', 'decode']);
-  for (let seed = 1; seed <= 200; seed++) {
-    const r = lcg(seed), n = r(300), runs = r(2);
-    const values = []; while (values.length < n) { const v = r(36), k = runs ? 1 + r(20) : 1; for (let i = 0; i < k && values.length < n; i++) values.push(v); }
-    const s = encode(values);
-    assert.equal(s.length, n);
-    assert.deepEqual(J(decode(s, n)), values);
-  }
-  assert.throws(() => encode([36]), { name: 'RangeError' });
-  assert.throws(() => encode([1.5]), { name: 'RangeError' });
-  assert.throws(() => decode('ab!', 3), { name: 'RangeError' });
-  assert.throws(() => decode('abc', 4), { name: 'RangeError' });
-});
-
 // ------------------------------------------------ review regressions (2026-12-10) ------------------------------------------------
 // Each test below failed on the first version of state.js and names the bug it pins.
 
@@ -954,10 +848,10 @@ test('regression: a subscriber that dispatches (auto-fill) does not make later s
   assert.deepEqual(seen, ['1do1', '2do2'], 'a renderer that draws the state it is given ends on the newest one');
   // prefs: a setting changed inside a prefs subscriber is announced once, after the first one
   const p = S.prefs('garden'), got = [];
-  p.subscribe((k, v) => { if (k === 'sound' && v === false) p.set('motion', 'reduce'); });
+  p.subscribe((k, v) => { if (k === 'sound' && v === true) p.set('motion', 'reduce'); });
   p.subscribe((k, v, all) => got.push(k + '=' + v + '/' + all.motion));
-  p.set('sound', false);
-  assert.deepEqual(got, ['sound=false/auto', 'motion=reduce/reduce']);
+  p.set('sound', true);
+  assert.deepEqual(got, ['sound=true/auto', 'motion=reduce/reduce']);
   // a subscriber that answers every change with another change (a game bug) is stopped and reported; the page never hangs
   const { S: S2, calls } = load();
   const pp = S2.history((s, a) => ({ n: a }), { n: 0 });
@@ -1146,9 +1040,7 @@ test('Math.random is never touched across a full session (vm tripwire)', async (
   S.boot({ store, connect: true, snapshot: () => ({ moves: hist.log() }), start(saved) { hist = S.history(toy, { cells: [0, 0, 0] }); if (saved) hist.replay(saved.moves); } });
   hist.dispatch(set(0, 1)); store.save({ moves: hist.log() });
   await p.clock.tick(1000);
-  S.prefs('garden').set('sound', false);
-  S.importCode(S.exportCode({ a: 1 }, { app: 'garden' }), { app: 'garden' });
-  S.streak(null, 5); S.cells.decode(S.cells.encode([1, 1, 2]), 3);
+  S.prefs('garden').set('sound', true);
   assert.equal(p.calls.random, 0);
   assert.deepEqual(p.calls.error, []);
 });

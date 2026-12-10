@@ -207,7 +207,7 @@
     const put = (f) => { const r = rec(); f(r); if (S) S.set(key, q(r)); else mem = r; };
     const seen = () => [].concat(rec().seen[id] || []);
     const now = () => { let p; try { p = o.prefs.get('story'); } catch { /* no story pref */ } return mode(st && st.mode, p, o.ok !== false && !!st); };
-    let chain = Promise.resolve(), slot = null; // the card on show: a new one takes its place (the old one is in Story so far)
+    let chain = Promise.resolve();
     function card(b) { // an inline card under the board: shown in the first frame, never a modal, never over the grid
       const d = G.document, lede = sh.els && sh.els.lede, who = [].concat(st.cast || []).find((c) => c && c.id === b.who), end = b.kind === 'ending';
       if (!lede) return sh.announce(plain(b.text));
@@ -219,7 +219,7 @@
       body.className = end ? 'pz-chap' : 'pz-beat'; el.append(body, acts);
       const go = (v) => {
         const had = el.contains(d.activeElement), cell = sh.els.stage && sh.els.stage.querySelector('[tabindex="0"]');
-        el.remove(); if (slot === el) slot = null;
+        el.remove();
         if (had && cell) cell.focus({ preventScroll: true }); // back to the board, never to <body>
         if (v !== 'skip') return;
         try { o.prefs.set('story', 'short'); } catch { /* no prefs: cards stay on */ }
@@ -228,8 +228,8 @@
       const btn = (label, v, cls) => { const x = mk('button', 'pz-btn' + cls, label); x.type = 'button'; x.addEventListener('click', () => go(v)); acts.append(x); };
       if (!end) btn(T.skip, 'skip', '');
       btn(T.continue, 'go', ' is-primary');
-      if (slot) slot.replaceWith(el); else lede.append(el);
-      slot = el;
+      const old = lede.querySelector('.pz-card'); // one card at a time: the one on show is already in Story so far
+      if (old) old.replaceWith(el); else lede.append(el);
       if (b.on !== 'start') sh.announce((who ? who.name + ': ' : '') + plain(b.text)); // the start card is read in place
     }
     const draw = (b) => (o.show || !sh ? o.show && o.show(b) : b.kind === 'inline' ? sh.announce(plain(b.text)) : card(b));

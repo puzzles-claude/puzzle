@@ -20,103 +20,8 @@ const isErr = (name, re = /./) => (e) => e.name === name && re.test(e.message); 
 const tick = () => new Promise((ok) => setImmediate(ok));
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-// ---- a fake DOM: just what shell.js and input.announce use. Selectors: tag, #id, .class, [attr], [attr="v"], lists.
-function matches(el, sel) {
-  return sel.split(',').some((one) => {
-    const s = one.trim(), re = /([#.]?[\w-]+)|\[([\w-]+)(?:="?([^"\]]*)"?)?\]/g;
-    let m, ok = true, n = 0;
-    while ((m = re.exec(s))) {
-      n++;
-      if (m[2]) ok = ok && el.hasAttribute(m[2]) && (m[3] === undefined || el.getAttribute(m[2]) === m[3]);
-      else if (m[1][0] === '.') ok = ok && el.classList.contains(m[1].slice(1));
-      else if (m[1][0] === '#') ok = ok && el.getAttribute('id') === m[1].slice(1);
-      else ok = ok && el.tagName === m[1].toUpperCase();
-    }
-    return n > 0 && ok;
-  });
-}
-class FText { constructor(t) { this.nodeType = 3; this.data = String(t); this.parentNode = null; } get textContent() { return this.data; } }
-class FEl {
-  constructor(doc, tag) {
-    Object.assign(this, { ownerDocument: doc, tagName: tag.toUpperCase(), nodeType: 1, childNodes: [], parentNode: null, attrs: new Map(), on: {}, checked: false, disabled: false });
-    const self = this;
-    this.dataset = new Proxy({}, {
-      get: (t, k) => self.getAttribute('data-' + String(k).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())) ?? undefined,
-      set: (t, k, v) => { self.setAttribute('data-' + String(k).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()), v); return true; },
-      deleteProperty: (t, k) => { self.removeAttribute('data-' + String(k).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())); return true; },
-    });
-    this.classList = {
-      list: () => (self.getAttribute('class') || '').split(/\s+/).filter(Boolean),
-      add(...c) { self.setAttribute('class', [...new Set([...this.list(), ...c])].join(' ')); },
-      remove(...c) { self.setAttribute('class', this.list().filter((x) => !c.includes(x)).join(' ')); },
-      contains(c) { return this.list().includes(c); },
-    };
-  }
-  setAttribute(k, v) { this.attrs.set(k, String(v)); }
-  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
-  hasAttribute(k) { return this.attrs.has(k); }
-  removeAttribute(k) { this.attrs.delete(k); }
-  get id() { return this.getAttribute('id') || ''; } set id(v) { this.setAttribute('id', v); }
-  get title() { return this.getAttribute('title') || ''; } set title(v) { this.setAttribute('title', v); }
-  get className() { return this.getAttribute('class') || ''; } set className(v) { this.setAttribute('class', v); }
-  get hidden() { return this.hasAttribute('hidden'); } set hidden(v) { if (v) this.setAttribute('hidden', ''); else this.removeAttribute('hidden'); }
-  get open() { return this.hasAttribute('open'); }
-  get value() { return this._v !== undefined ? this._v : this.getAttribute('value') || ''; } set value(v) { this._v = String(v); }
-  get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
-  get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
-  get nextElementSibling() { const p = this.parentNode; if (!p) return null; const k = p.children; return k[k.indexOf(this) + 1] || null; }
-  get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === this.ownerDocument.documentElement; }
-  get textContent() { return this.childNodes.map((n) => n.textContent).join(''); }
-  set textContent(t) { this.replaceChildren(String(t)); }
-  append(...ns) { for (let n of ns) { if (typeof n !== 'object') n = new FText(n); if (n.parentNode) n.remove(); n.parentNode = this; this.childNodes.push(n); } }
-  replaceChildren(...ns) { for (const n of this.childNodes) n.parentNode = null; this.childNodes = []; this.append(...ns); }
-  remove() { const p = this.parentNode; if (p) { p.childNodes.splice(p.childNodes.indexOf(this), 1); this.parentNode = null; } }
-  after(n) { const p = this.parentNode; if (n.parentNode) n.remove(); n.parentNode = p; p.childNodes.splice(p.childNodes.indexOf(this) + 1, 0, n); }
-  contains(n) { for (; n; n = n.parentNode) if (n === this) return true; return false; }
-  matches(s) { return matches(this, s); }
-  closest(s) { for (let n = this; n && n.nodeType === 1; n = n.parentNode) if (matches(n, s)) return n; return null; }
-  querySelectorAll(s) { const out = []; const walk = (n) => { for (const c of n.children) { if (matches(c, s)) out.push(c); walk(c); } }; walk(this); return out; }
-  querySelector(s) { return this.querySelectorAll(s)[0] || null; }
-  addEventListener(t, fn) { (this.on[t] = this.on[t] || []).push(fn); }
-  removeEventListener(t, fn) { this.on[t] = (this.on[t] || []).filter((f) => f !== fn); }
-  dispatchEvent(ev) {
-    ev.target = ev.target || this;
-    for (let n = this; n; n = n.parentNode || (n === this.ownerDocument.documentElement ? this.ownerDocument : null)) {
-      for (const fn of (n.on[ev.type] || []).slice()) fn.call(n, ev);
-      if (n === this.ownerDocument) break;
-    }
-    return !ev.defaultPrevented;
-  }
-  click() { this.dispatchEvent(ev('click')); }
-  // a failing assert.equal on two elements would otherwise inspect the whole fake DOM (it ran out of memory once)
-  [require('node:util').inspect.custom]() { return '<' + this.tagName.toLowerCase() + (this.id ? '#' + this.id : '') + ' ' + JSON.stringify(this.textContent.slice(0, 40)) + '>'; }
-  focus() { this.ownerDocument.activeElement = this; }
-  select() { this.selected = [0, String(this.value).length]; }
-}
-function ev(type, o = {}) { return Object.assign({ type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }, o); }
-function fakeDocument({ dialogs = true } = {}) {
-  const doc = { on: {}, activeElement: null };
-  const make = (tag) => {
-    const el = new FEl(doc, tag);
-    if (dialogs && el.tagName === 'DIALOG') {
-      el.showModal = function () { if (this.open) throw new Error('InvalidStateError'); this.setAttribute('open', ''); this.modal = true; };
-      el.close = function () { if (!this.open) return; this.removeAttribute('open'); setImmediate(() => this.dispatchEvent(ev('close'))); };
-    }
-    return el;
-  };
-  Object.assign(doc, {
-    createElement: make, createElementNS: (ns, tag) => Object.assign(make(tag), { ns }),
-    addEventListener: FEl.prototype.addEventListener, removeEventListener: FEl.prototype.removeEventListener,
-    dispatchEvent(e) { e.target = e.target || doc.body; return e.target.dispatchEvent(e); },
-    querySelector: (s) => doc.documentElement.querySelector(s), querySelectorAll: (s) => doc.documentElement.querySelectorAll(s),
-  });
-  doc.documentElement = make('html'); doc.head = make('head'); doc.body = make('body');
-  doc.documentElement.append(doc.head, doc.body);
-  const app = make('div'); app.id = 'pz-app'; doc.body.append(app);
-  for (const p of ['polite', 'assertive']) { const r = make('div'); r.setAttribute('data-pz-live', p); r.setAttribute('aria-live', p); doc.body.append(r); }
-  doc.activeElement = doc.body;
-  return doc;
-}
+// ---- a fake DOM (test/fake-dom.js): just what shell.js and input.announce use
+const { FEl, ev, fakeDocument } = require('./fake-dom.js');
 
 // ---- load modules into one fresh vm context. Math.random is a tripwire; console output is captured.
 function load(ids = ['shell'], globals = {}) {
@@ -133,11 +38,13 @@ function load(ids = ['shell'], globals = {}) {
   return { ctx, PZ: ctx.PZ, S: ctx.PZ.shell, calls };
 }
 // A page: fake document, input + shell (+ others), and a throwing localStorage unless storage is given.
-function page({ mods = ['input', 'shell'], dialogs = true, nav = { vibrate() { return true; } }, storage = 'throw' } = {}) {
+function page({ mods = ['input', 'sound', 'codes', 'shell'], dialogs = true, nav = { vibrate() { return true; } }, storage = 'throw' } = {}) {
   const document = fakeDocument({ dialogs });
   const g = { document };
   if (nav) g.navigator = nav;
   if (storage === 'throw') Object.defineProperty(g, 'localStorage', { get() { const e = new Error('The operation is insecure.'); e.name = 'SecurityError'; throw e; }, configurable: true });
+  // every page has the core: state (prefs, ENUM for the settings radios) and feel (formatTime) come before shell
+  if (mods.includes('shell')) mods = ['state'].concat(mods.filter((m) => m !== 'state' && m !== 'feel')).flatMap((m) => (m === 'shell' ? ['feel', 'shell'] : [m]));
   const r = load(mods, g);
   r.doc = document;
   r.polite = () => document.querySelector('[data-pz-live="polite"]').textContent;
@@ -159,7 +66,7 @@ test('static: header names the module, lists the API and ends with the ENGINE li
   assert.match(head, /^\/\* PZ\.shell:/);
   assert.match(head, /\n \* API\n/);
   assert.match(head, /ENGINE: games call this API; change CONFIG in the game, not this code/);
-  for (const name of ['init', 'shareText', 'shareGrid', 'shareCurve', 'shareLeaks', 'ICONS', 'TEXT', 'toast', 'ask', 'dialog', 'win', 'copy', 'bindHistory', 'bindStore']) assert.ok(head.includes(name), name);
+  for (const name of ['init', 'shareText', 'shareCurve', 'ICONS', 'TEXT', 'toast', 'ask', 'dialog', 'menu', 'win', 'copy', 'bindHistory', 'bindStore', 'setMeter', 'setHook']) assert.ok(head.includes(name), name);
 });
 test('static: one IIFE on globalThis.PZ, no forbidden APIs, no URLs but the SVG namespace, no localStorage', () => {
   const code = SHELL.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
@@ -175,7 +82,8 @@ test('static: node-safe load (no window, document or navigator read while loadin
   const trap = {};
   for (const k of ['window', 'document', 'navigator', 'localStorage', 'location']) Object.defineProperty(trap, k, { get() { throw new Error(k + ' read at load'); } });
   const { S, calls } = load(['shell'], trap);
-  assert.equal(S.version, '0.2.0-pre');
+  assert.equal(S.version, '0.3.0');
+  assert.deepEqual(Object.keys(S).sort(), ['ICONS', 'TEXT', 'init', 'shareCurve', 'shareText', 'version'], 'shareGrid and shareLeaks went in 0.2');
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.ICONS) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.TEXT.actions) && Object.isFrozen(S.TEXT.rows.motion));
   assert.equal(calls.random, 0);
 });
@@ -193,15 +101,20 @@ test('static: injected CSS is one @layer pz block and every var(--pz-*) has a fa
   assert.ok(css.startsWith('@layer pz{') && css.endsWith('}'));
   assert.deepEqual(css.match(/var\(--pz-[\w-]+\)/g), null, 'var() without fallback');
   assert.ok(!css.includes('light-dark('));
-  for (const must of ['container:pz/inline-size', 'container-type:size', '@container pz (min-width:900px)', '@container pz (min-width:480px)', ':focus-visible', 'forced-colors']) assert.ok(css.includes(must), must);
+  for (const must of ['container:pz/inline-size', '@container pz (min-width:1180px)', '@container pz (min-width:480px)', ':focus-visible', 'forced-colors',
+    '@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}', 'animation:pz-in .15s', '[data-pz-motion=reduce] *', '.pz-band .pz-btn{', 'outline-color:', '"l lede r"', 'data-pz-density=min']) assert.ok(css.includes(must), must);
+  assert.equal(css.match(/@keyframes/g).length, 1, 'one entry, in one place');
   let open = 0;
   for (const ch of css) { open += ch === '{' ? 1 : ch === '}' ? -1 : 0; assert.ok(open >= 0); }
   assert.equal(open, 0, 'balanced braces');
 });
 
 // ========================================================================================================== shareText
+// C7: the share is the shape of the solve (time, moves, hints, a light curve of progress), never its cells. shareGrid
+// and shareLeaks went in 0.2; a grid option throws. shareText needs PZ.feel (formatTime), as every page has it.
+const SH = () => load(['feel', 'shell']);
 test('shareText: default header, separators, alt text', () => {
-  const { S } = load();
+  const { S } = SH();
   const r = S.shareText({ title: 'Lattice', number: 42, time: 125000, moves: 34, hints: 1 });
   assert.equal(r.text, 'Lattice #42 · 2:05 · 34 moves · 1 hint');
   assert.equal(r.alt, 'Lattice #42: solved, time 2 minutes 5 seconds, 34 moves, 1 hint.');
@@ -209,82 +122,49 @@ test('shareText: default header, separators, alt text', () => {
   assert.equal(S.shareText({ title: 'Lattice', time: 3725000 }).alt, 'Lattice: solved, time 1 hour 2 minutes 5 seconds.');
 });
 test('shareText: empty tokens drop their separator and their line; hints 0 is left out; number 0 is kept', () => {
-  const { S } = load();
+  const { S } = SH();
   assert.equal(S.shareText({ title: 'Lattice', hints: 0 }).text, 'Lattice');
   assert.equal(S.shareText({ title: 'Lattice', number: 0, hints: 3 }).text, 'Lattice #0 · 3 hints');
   assert.equal(S.shareText({ title: 'X', moves: 5 }).text, 'X · 5 moves');
-  assert.deepEqual(J(S.shareText()), { text: '', alt: 'Puzzle: solved.' });
-  assert.deepEqual(J(S.shareText({})), { text: '', alt: 'Puzzle: solved.' });
+  assert.deepEqual(J(S.shareText()), { text: '', alt: 'Puzzle: solved.', curve: [] });
+  assert.deepEqual(J(S.shareText({})), { text: '', alt: 'Puzzle: solved.', curve: [] });
   assert.equal(S.shareText({ title: 'X', time: -5, moves: NaN }).text, 'X', 'negative or non-finite counts are left out');
   assert.equal(S.shareText({ title: 'X', time: 0 }).text, 'X · 0:00');
 });
-test('shareText: grid rows in the contrast set; C7: a link only when the template names {link}', () => {
-  const { S } = load();
-  const r = S.shareText({ title: 'Lattice', number: 7, grid: [[1, 0, 2], [3, 1, 1]], link: 'https://claude.ai/x#p-K7M2QX' });
-  assert.equal(r.text, 'Lattice #7\n🟧⬜🟦\n⬛🟧🟧', 'no URL by default, even when a link is passed');
+test('shareText: C7: no grid (it throws since 0.2); a link only when the template names {link}', () => {
+  const { S } = SH();
+  assert.throws(() => S.shareText({ title: 'L', grid: [[1, 0]] }), isErr('TypeError', /^PZ\.shell\.shareText: shares no grid since core 0.2; pass curve \(got grid\)$/));
+  const r = S.shareText({ title: 'Lattice', number: 7, link: 'https://claude.ai/x#p-K7M2QX' });
+  assert.equal(r.text, 'Lattice #7', 'no URL by default, even when a link is passed');
   assert.equal(S.shareText({ title: 'L', link: 'https://claude.ai/x', template: '{title}\n{link}' }).text, 'L\nhttps://claude.ai/x', '{link} opts in');
-  assert.equal(S.shareText({ title: 'L', grid: [[1, 2]], glyphs: 'color' }).text, 'L\n🟩🟨');
-  assert.equal(r.alt, 'Lattice #7: solved.', 'alt never reads the emoji');
-  assert.equal(S.shareText({ title: 'L', grid: [[1, 2]], glyphs: 'contrast' }).text, 'L\n🟧🟦');
-  assert.equal(S.shareText({ title: 'L', grid: '🟩🟩' }).text, 'L\n🟩🟩', 'a ready-made grid string');
 });
 test('shareText: custom templates, every token, blank lines kept, unknown token throws TypeError', () => {
-  const { S } = load();
-  const all = S.shareText({ title: 'T', number: 3, time: 61000, moves: 2, hints: 1, grid: [[1]], link: 'L', template: '{title}|{number}|{time}|{moves}|{hints}|{grid}|{link}' });
-  assert.equal(all.text, 'T|#3|1:01|2 moves|1 hint|🟧|L');
-  assert.equal(S.shareText({ title: 'T', number: 1, grid: [[1]], template: '{title} {number}\n\n{grid}' }).text, 'T #1\n\n🟧');
+  const { S } = SH();
+  const all = S.shareText({ title: 'T', number: 3, time: 61000, moves: 2, hints: 1, curve: [1], link: 'L', template: '{title}|{number}|{time}|{moves}|{hints}|{curve}|{link}' });
+  assert.equal(all.text, 'T|#3|1:01|2 moves|1 hint|█|L');
+  assert.equal(S.shareText({ title: 'T', number: 1, curve: [1], template: '{title} {number}\n\n{curve}' }).text, 'T #1\n\n█');
   assert.equal(S.shareText({ title: 'T', template: 'I solved {title}!\n{link}' }).text, 'I solved T!', 'a line of only empty tokens goes');
   assert.throws(() => S.shareText({ template: '{title} {score}' }), isErr('TypeError', /unknown template token \(got \{score\}\)/));
+  assert.throws(() => S.shareText({ template: '{grid}' }), isErr('TypeError', /unknown template token/), '{grid} went with the grid');
   assert.throws(() => S.shareText({ template: '{}' }), isErr('TypeError', /unknown template token/));
   assert.throws(() => S.shareText(5), isErr('TypeError'));
 });
-test('shareText: identical output with and without PZ.feel (formatTime)', () => {
-  const a = load(['shell']).S, b = load(['feel', 'shell']).S;
-  for (const o of [{ title: 'A', time: 0 }, { title: 'A', time: 59999 }, { title: 'A', time: 3600000 }, { title: 'A', time: 3725000, moves: 9 }, { title: 'A', time: 7 * 3600e3 + 5000 }]) {
-    assert.deepEqual(J(a.shareText(o)), J(b.shareText(o)), JSON.stringify(o));
-  }
+test('shareText uses PZ.feel.formatTime, so the clock reads the same everywhere', () => {
+  const { S, PZ } = SH();
+  for (const t of [0, 59999, 3600000, 3725000, 7 * 3600e3 + 5000]) assert.ok(S.shareText({ title: 'A', time: t }).text.endsWith(PZ.feel.formatTime(t)), String(t));
 });
 const J = (v) => JSON.parse(JSON.stringify(v));
 
-// ========================================================================================================== shareGrid
-test('shareGrid: colour and contrast sets, the "standard" pref value, custom glyphs', () => {
-  const { S } = load();
-  const rows = [[0, 1, 2, 3]];
-  assert.equal(S.shareGrid(rows), '⬜🟧🟦⬛', 'C7: contrast by default');
-  assert.equal(S.shareGrid(rows, { glyphs: 'color' }), '⬜🟩🟨⬛');
-  assert.equal(S.shareGrid(rows, { glyphs: 'standard' }), '⬜🟩🟨⬛');
-  assert.equal(S.shareGrid(rows, { glyphs: 'contrast' }), '⬜🟧🟦⬛');
-  assert.equal(S.shareGrid([[1, 0], [0, 1]], { glyphs: ['.', '#'] }), '#.\n.#');
-  assert.equal(S.shareGrid([]), '');
-  assert.equal(S.shareGrid([[]]), '');
-  for (const ch of [...S.shareGrid(rows, { glyphs: 'contrast' }) + S.shareGrid(rows)]) {
-    assert.ok([0x2B1C, 0x2B1B, 0x1F7E9, 0x1F7E8, 0x1F7E7, 0x1F7E6].includes(ch.codePointAt(0)), 'basic squares only');
-  }
-});
-test('shareGrid: bad input throws TypeError or RangeError', () => {
-  const { S } = load();
-  assert.throws(() => S.shareGrid([[4]]), isErr('RangeError', /got 4/));
-  assert.throws(() => S.shareGrid([[-1]]), isErr('RangeError'));
-  assert.throws(() => S.shareGrid([[1.5]]), isErr('RangeError'));
-  assert.throws(() => S.shareGrid([['1']]), isErr('RangeError'));
-  assert.throws(() => S.shareGrid([[2]], { glyphs: ['a', 'b'] }), isErr('RangeError'));
-  assert.throws(() => S.shareGrid([[0]], { glyphs: 'rainbow' }), isErr('RangeError', /rainbow/));
-  assert.throws(() => S.shareGrid([[0]], { glyphs: 'toString' }), isErr('RangeError'));
-  assert.throws(() => S.shareGrid([[0]], { glyphs: [] }), isErr('RangeError'));
-  assert.throws(() => S.shareGrid('0101'), isErr('TypeError'));
-  assert.throws(() => S.shareGrid([0, 1]), isErr('TypeError'));
-});
-
 // ============================================================================================ C7: the shape of the solve
 test('C7: shareCurve draws progress samples in time order, scaled to the largest (or to 1), at most width bars', () => {
-  const { S } = load();
+  const { S } = SH();
   assert.equal(S.shareCurve([0, 0.25, 0.5, 0.75, 1]), '▁▃▅▆█');
-  assert.equal(S.shareCurve([0, 3, 6, 9, 12, 15, 18, 21, 24, 25]), '▂▃▄▄▆▇██', 'counts scale to the largest; 10 samples in 8 slices');
-  assert.equal(S.shareCurve([0, 3, 6, 9, 12, 15, 18, 21, 24, 25]).length, 8);
+  assert.equal(S.shareCurve([0, 3, 6, 9, 12, 15, 18, 21, 24, 25]), '▁▂▃▄▄▅▆▇██', 'counts scale to the largest; 10 samples in 10 slices');
+  assert.equal(S.shareCurve([0, 3, 6, 9, 12, 15, 18, 21, 24, 25], { width: 8 }), '▂▃▄▄▆▇██');
   assert.equal(S.shareCurve([5, 2, 9], { width: 2 }), '▃█', 'the last sample of each slice; dips are allowed');
   assert.equal(S.shareCurve([-4, 0.5]), '▁▅', 'negatives draw as the floor');
   assert.equal(S.shareCurve([]), '');
-  assert.equal(S.shareCurve(Array.from({ length: 1e5 }, (_, i) => i)).length, 8, 'long logs');
+  assert.equal(S.shareCurve(Array.from({ length: 1e5 }, (_, i) => i)).length, 10, 'long logs');
   assert.throws(() => S.shareCurve([1, NaN]), isErr('TypeError'));
   assert.throws(() => S.shareCurve('▁▃'), isErr('TypeError'));
   assert.throws(() => S.shareCurve([1], { width: 0 }), isErr('RangeError'));
@@ -292,49 +172,21 @@ test('C7: shareCurve draws progress samples in time order, scaled to the largest
   const r = S.shareText({ title: 'Lantern Beds', number: 39, time: 252000, hints: 0, curve: [0, 0.1, 0.4, 0.4, 0.8, 1] });
   assert.equal(r.text, 'Lantern Beds #39 · 4:12\n▁▂▄▄▇█', 'the default template: header, then the curve');
   assert.equal(r.alt, 'Lantern Beds #39: solved, time 4 minutes 12 seconds.', 'alt never reads the bars');
+  assert.deepEqual(J(r.curve), [0, 0.1, 0.4, 0.4, 0.8, 1], 'the samples the result card draws');
   assert.equal(S.shareText({ title: 'T', curve: '▁█', template: '{title} {curve}' }).text, 'T ▁█', 'a ready-made curve string');
-});
-test('C7: shareLeaks catches a grid that is the solution (any glyph mapping, rows or flat, 90% rule)', () => {
-  const { S } = load();
-  const sol = [[1, 0, 1], [0, 1, 0], [1, 1, 0]];
-  assert.equal(S.shareLeaks(sol, sol), true, 'the board itself');
-  assert.equal(S.shareLeaks(sol.map((r) => r.map((x) => 3 - 3 * x)), sol), true, 'renamed glyphs still leak');
-  assert.equal(S.shareLeaks(sol, sol.flat()), true, 'flat solution');
-  assert.equal(S.shareLeaks(S.shareGrid(sol, { glyphs: ['.', '#'] }), ['101', '010', '110']), true, 'strings: a ready-made grid against row strings');
-  assert.equal(S.shareLeaks([[0, 0, 0], [0, 0, 0], [0, 0, 0]], sol), false, 'one glyph says nothing');
-  assert.equal(S.shareLeaks([[1, 1, 0], [2, 2, 0], [0, 3, 3]], sol), false, 'a heat grid that does not follow the answer');
-  assert.equal(S.shareLeaks([[1, 0]], sol), false, 'another shape is not compared');
-  assert.equal(S.shareLeaks([[1, 1], [1, 1]], [[2, 2], [2, 2]]), false, 'a one-value solution has nothing to leak');
-  const big = Array.from({ length: 100 }, (_, i) => (i * 7) % 3), near = big.map((x, i) => (i < 5 ? (x + 1) % 3 : x));
-  assert.equal(S.shareLeaks(near, big), true, '95 of 100 cells right still leaks');
-  assert.equal(S.shareLeaks(big.map((x, i) => (i < 30 ? (x + 1) % 3 : x)), big), false, '70 of 100 does not');
-  assert.equal(S.shareLeaks(['A', 'A', 'B'], [{ a: 1 }, null, 3]), false, 'cells compare as strings; no throw on odd values');
-  assert.equal(S.shareLeaks(['A', 'B', 'C'], [{ a: 1 }, null, 3]), true, 'one glyph per value is the answer');
-});
-test('C7: shareGrid refuses to draw the solution; shareText drops such a grid and tells QA, never the viewer', () => {
-  const { S, PZ, calls } = load(['config', 'shell']);
-  const sol = [[1, 0], [0, 1]];
-  assert.throws(() => S.shareGrid(sol, { solution: sol }), isErr('RangeError', /the grid shows the solution\. Fix: share the shape of the solve/));
-  assert.equal(S.shareGrid([[2, 2], [2, 2]], { solution: sol }), '🟦🟦\n🟦🟦', 'a grid that does not follow the answer draws');
-  const r = S.shareText({ title: 'L', time: 5000, grid: sol, solution: sol });
-  assert.equal(r.text, 'L · 0:05', 'the grid is left out, the rest is shared');
-  assert.ok(PZ.config.qa().errors.some((e) => /^PZ\.shell\.shareText: the grid shows the solution\. Fix: /.test(e)), 'QA error');
-  assert.ok(calls.error.some((a) => /the grid shows the solution/.test(a)), 'console.error');
-  assert.equal(S.shareText({ title: 'L', grid: '🟦⬜\n⬜🟦', solution: sol }).text, 'L', 'a ready-made grid string is checked too');
-  assert.equal(S.shareText({ title: 'L', grid: [[2, 2]], solution: [[1, 0]] }).text, 'L\n🟦🟦');
-  assert.equal(load(['shell']).S.shareText({ title: 'L', grid: sol, solution: sol }).text, 'L', 'without config: still dropped, no throw');
 });
 test('ICONS and TEXT', () => {
   const { S } = load();
-  assert.deepEqual([...S.ICONS], ['undo', 'redo', 'restart', 'hint', 'check', 'new', 'settings', 'help', 'close', 'copy', 'next']);
+  assert.deepEqual([...S.ICONS], ['undo', 'redo', 'restart', 'hint', 'check', 'new', 'settings', 'help', 'close', 'copy', 'next', 'menu', 'mark']);
   assert.equal(S.TEXT.actions.copy, 'Copy result');
+  assert.equal(S.TEXT.actions.mark, 'Mark');
+  assert.equal(S.TEXT.contents, 'Contents');
   assert.equal(S.TEXT.moves(1), '1 move');
   assert.equal(S.TEXT.hints(2), '2 hints');
   assert.deepEqual([...S.TEXT.rows.motion], ['Motion', 'Auto (follow device)', 'Reduce', 'Full']);
-  assert.ok(!Object.keys(S.TEXT.rows).some((k) => /theme|dark/i.test(k)), 'no theme switch');
+  assert.ok(!Object.keys(S.TEXT.rows).some((k) => /theme|dark|volume/i.test(k)), 'no theme switch, no volume slider');
 });
 
-// ============================================================================================== init: validation
 test('init: programmer errors throw TypeError or RangeError with the module prefix', () => {
   const p = page();
   const S = p.S;
@@ -391,7 +243,7 @@ test('init: builds the parts with data-pz-part, a labelled toolbar of icon butto
   assert.match(p.doc.body.querySelector('.pz-sub').textContent, /Daily #4/);
   sh.setTitle('Garden 2', '');
   assert.equal(sh.els.title.textContent, 'Garden 2');
-  assert.ok(p.doc.body.querySelector('.pz-sub').hidden);
+  assert.equal(p.doc.body.querySelector('.pz-sub').textContent, '', 'empty: hidden by CSS (:empty)');
   sh.destroy();
   p.S.init({ title: 'Again', root: root, toolbar: [] });
   assert.equal(p.doc.querySelectorAll('style[data-pz-css="shell"]').length, 1);
@@ -546,26 +398,22 @@ test('ask: native <dialog>, focus on OK (or Cancel when danger), Escape gives fa
   p.dlg().close(); // e.g. a form method=dialog or the platform
   assert.equal(await res, false);
 });
-test('ask/dialog fallback without <dialog>.showModal: role=dialog, aria-modal, Escape, Tab wraps, focus returns', async () => {
+test('ask without <dialog>.showModal (old engines): the dialog is shown, not modal, and still answers; focus returns', async () => {
   const p = page({ dialogs: false });
   const sh = p.S.init({ title: 'T' });
   const opener = p.btn('help'); opener.focus();
   const res = sh.ask('Sure?');
   const d = p.dlg();
-  assert.equal(d.getAttribute('role'), 'dialog');
-  assert.equal(d.getAttribute('aria-modal'), 'true');
-  assert.ok(d.open && d.classList.contains('is-fallback'));
+  assert.ok(d.open, 'shown');
+  assert.ok(!d.classList.contains('is-fallback'), 'the 0.1 focus-trap fallback went in 0.2');
   const [cancel, ok] = d.querySelectorAll('button');
   assert.equal(p.doc.activeElement, ok);
-  let k = ev('keydown', { key: 'Tab' }); ok.dispatchEvent(k);
-  assert.ok(k.defaultPrevented); assert.equal(p.doc.activeElement, cancel, 'Tab from the last wraps to the first');
-  k = ev('keydown', { key: 'Tab', shiftKey: true }); cancel.dispatchEvent(k);
-  assert.equal(p.doc.activeElement, ok, 'Shift+Tab from the first wraps to the last');
-  cancel.dispatchEvent(ev('keydown', { key: 'Escape' }));
+  cancel.click();
   assert.equal(await res, false);
   assert.equal(p.dlg(), null);
   assert.equal(p.doc.activeElement, opener);
 });
+
 test('dialog: labelled by its heading, action values, default Close, not dismissible, bad actions throw', async () => {
   const p = page();
   const sh = p.S.init({ title: 'T' });
@@ -621,7 +469,7 @@ test('help: title, body and the input.helpText lines; "?" opens it except in tex
 
 // =========================================================================================================== settings
 test('settings: rows bound to prefs both ways (real PZ.state.prefs, storage throwing), no theme switch', async () => {
-  const p = page({ mods: ['state', 'input', 'shell'], nav: {} });
+  const p = page({ mods: ['state', 'input', 'sound', 'shell'], nav: {} });
   const prefs = p.PZ.state.prefs('shelltest');
   const sh = p.S.init({ title: 'T', prefs, settings: ['sound', 'volume', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', { name: 'motion', label: 'Animation', options: [{ value: 'auto', label: 'Device' }, { value: 'full', label: 'All' }], help: 'Custom row' }] });
   const done = sh.settings();
@@ -631,17 +479,14 @@ test('settings: rows bound to prefs both ways (real PZ.state.prefs, storage thro
   const sw = d.querySelectorAll('input[role="switch"]');
   assert.equal(sw.length, 2);
   const [sound, timer] = sw;
-  assert.equal(sound.checked, true);
-  sound.checked = false; sound.dispatchEvent(ev('change'));
-  assert.equal(prefs.get('sound'), false, 'applies at once');
-  prefs.set('sound', true);
-  assert.equal(sound.checked, true, 'follows changes made elsewhere');
+  assert.equal(sound.checked, false, 'C20: sound is off by default');
+  sound.checked = true; sound.dispatchEvent(ev('change'));
+  assert.equal(prefs.get('sound'), true, 'applies at once');
+  prefs.set('sound', false);
+  assert.equal(sound.checked, false, 'follows changes made elsewhere');
   timer.checked = false; timer.dispatchEvent(ev('change'));
   assert.equal(prefs.get('timer'), false);
-  const vol = d.querySelector('input[type="range"]');
-  assert.equal(vol.value, '70');
-  vol.value = '40'; vol.dispatchEvent(ev('input'));
-  assert.equal(prefs.get('volume'), 0.4);
+  assert.equal(d.querySelector('input[type="range"]'), null, "the volume slider went in 0.2: an old 'volume' row is dropped quietly");
   const radios = d.querySelectorAll('input[type="radio"]');
   const byVal = (v, i = 0) => radios.filter((r) => r.value === v)[i];
   assert.equal(byVal('auto').checked, true);
@@ -662,7 +507,7 @@ test('settings: rows bound to prefs both ways (real PZ.state.prefs, storage thro
   const before = [...prefs.subs || []];
   p.btn('close', d).click();
   assert.equal(await done, null);
-  prefs.set('sound', false); // the closed dialog's subscription is gone: no throw on detached nodes
+  prefs.set('sound', true); // the closed dialog's subscription is gone: no throw on detached nodes
   assert.deepEqual(before, []);
 });
 test('settings: C12 Story row (full, short, off) is stored in prefs, where PZ.story reads it', async () => {
@@ -683,19 +528,23 @@ test('settings: C12 Story row (full, short, off) is stored in prefs, where PZ.st
   p.btn('close', d).click();
   assert.equal(await done, null);
 });
-test('settings: without the pz-story block (no PZ.story) the Story row is hidden, with no error', async () => {
+test('settings: without the pz-story or pz-sound block the Story or Sound row is hidden, with no error', async () => {
   const p = page({ mods: ['state', 'input', 'shell'], nav: {} });
   assert.equal(p.PZ.story, undefined);
   const sh = p.S.init({ title: 'T', prefs: p.PZ.state.prefs('nostory'), settings: ['sound', 'story', 'timer'] });
   const done = sh.settings();
   const d = p.dlg();
   assert.deepEqual(d.querySelectorAll('input[type="radio"]').map((r) => r.value), [], 'no Story radios');
-  assert.equal(d.querySelectorAll('input[role="switch"]').length, 2, 'sound and timer stay');
+  assert.deepEqual(d.querySelectorAll('label').map((l) => l.textContent), ['Show timer'], 'no Sound switch without the sound block');
   p.btn('close', d).click();
   assert.equal(await done, null);
+  const q = page({ mods: ['state', 'input', 'sound', 'shell'], nav: {} });
+  q.S.init({ title: 'T', prefs: q.PZ.state.prefs('withsound'), settings: ['sound', 'story', 'timer'] }).settings();
+  assert.deepEqual(q.dlg().querySelectorAll('label').map((l) => l.textContent), ['Sound', 'Show timer'], 'with it, the Sound switch');
 });
+
 test('settings: haptics test buzz through PZ.feel when switched on; a refused value re-syncs the control', async () => {
-  const p = page({ mods: ['input', 'feel', 'shell'] });
+  const p = page({ mods: ['input', 'feel', 'sound', 'shell'] });
   const prefs = stubPrefs();
   const buzz = [];
   p.ctx.navigator.vibrate = (x) => { buzz.push(x); return true; };
@@ -738,7 +587,8 @@ test('settings: transfer (copy and paste save codes) and reset behind a danger a
   ta.value = 'good'; p.btn('load', pd).click();
   await tick();
   assert.equal(p.doc.querySelectorAll('dialog').length, 1, 'paste dialog closed');
-  assert.equal(d.querySelector('.pz-toast').textContent, 'Progress loaded', 'toast inside the open settings dialog');
+  assert.equal(p.doc.querySelector('[data-pz-part="toast"]').textContent, 'Progress loaded', 'the toast in the caption line');
+  assert.match(d.querySelector('.pz-sr[role="status"]').textContent, /^Progress loaded/, 'and spoken inside the open settings dialog');
   p.btn('reset', d).click();
   const ad = p.doc.querySelectorAll('dialog')[1];
   assert.equal(ad.getAttribute('data-pz-dialog'), 'ask');
@@ -750,25 +600,28 @@ test('settings: transfer (copy and paste save codes) and reset behind a danger a
 });
 
 // ===================================================================================================== toast and copy
-test('toast: announced politely, never takes focus, one at a time, hides itself, tone checked; no action button (0.2 cut)', async () => {
+test('toast: in the caption line in place of the status, announced politely, never takes focus, one at a time, then the status is back', async () => {
   const p = page();
   const sh = p.S.init({ title: 'T' });
+  sh.setStatus('3 left');
   const focus = p.btn('undo'); focus.focus();
   sh.toast('Saved', { ms: 30 });
   assert.equal(p.polite(), 'Saved');
   assert.equal(p.doc.activeElement, focus);
+  const t = p.doc.querySelector('[data-pz-part="toast"]');
+  assert.equal(t.textContent, 'Saved'); assert.ok(!t.hidden); assert.ok(sh.els.status.hidden, 'the status steps aside');
   sh.toast('Saved', { ms: 30, tone: 'ok' });
-  assert.equal(p.polite(), 'Saved\u00a0', 'a repeat still changes the region');
-  const ts = p.doc.querySelectorAll('[data-pz-part="toast"]');
-  assert.equal(ts.length, 1, 'one at a time');
-  assert.equal(ts[0].getAttribute('data-tone'), 'ok');
-  assert.equal(ts[0].querySelectorAll('button').length, 0, 'nothing to press in a toast');
+  assert.equal(p.polite(), 'Saved ', 'a repeat still changes the region');
+  assert.equal(p.doc.querySelectorAll('[data-pz-part="toast"]').length, 1, 'one at a time');
+  assert.equal(t.getAttribute('data-tone'), 'ok');
+  assert.equal(t.querySelectorAll('button').length, 0, 'nothing to press in a toast (the action button went in 0.2)');
   assert.equal(p.doc.activeElement, focus);
   await sleep(60);
-  assert.equal(p.doc.querySelectorAll('[data-pz-part="toast"]').length, 0, 'hides itself');
+  assert.ok(t.hidden, 'hides itself');
+  assert.ok(!sh.els.status.hidden); assert.equal(sh.els.status.textContent, '3 left');
   assert.throws(() => sh.toast('x', { tone: 'error' }), isErr('RangeError', /tone/));
-  assert.throws(() => sh.toast('x', { action: { label: 'Undo', run() {} } }), isErr('TypeError', /no action button since core 0\.2 \(use ask or dialog\)/), 'a removed option fails loudly');
 });
+
 test('copy: clipboard works -> "clipboard", label "Copied" for 2 s, announced', async () => {
   let got = null;
   const p = page({ nav: { clipboard: { writeText: (t) => { got = t; return Promise.resolve(); } } } });
@@ -801,8 +654,8 @@ test('copy: no navigator, no clipboard, or writeText rejecting -> "manual" with 
     assert.deepEqual(ta.selected, [0, 9]);
     assert.equal(p.doc.querySelector('label[for="' + ta.id + '"]').textContent, 'Press Ctrl+C (or long-press) to copy');
     await sh.copy('second', { button: b });
-    assert.equal(p.dlg().querySelectorAll('textarea').length, 1, 'reused, not stacked');
-    assert.equal(ta.value, 'second');
+    assert.equal(p.dlg().querySelectorAll('textarea').length, 1, 'replaced, not stacked');
+    assert.equal(p.dlg().querySelector('textarea').value, 'second');
     b.click(); await res;
     // a button outside a dialog (toolbar, game controls) or no button: the text appears in its own dialog
     assert.equal(await sh.copy('toolbar', { button: p.btn('undo') }), 'manual');
@@ -822,7 +675,7 @@ test('win: stats, Copy result and Next, __qa.state solved, revealed has no share
   let got = null;
   const p = page({ mods: ['config', 'input', 'shell'], nav: { clipboard: { writeText: (t) => { got = t; return Promise.resolve(); } } } });
   const sh = p.S.init({ title: 'T' });
-  const share = p.S.shareText({ title: 'Lattice', number: 3, time: 65000, grid: [[1, 1]] });
+  const share = p.S.shareText({ title: 'Lattice', number: 3, time: 65000, curve: [0, 0.5, 1] });
   let ran = 0;
   let res = sh.win({ stats: [{ label: 'Time', value: '1:05' }, { label: 'Moves', value: 12 }], share, link: 'https://claude.ai/x#p-AB', code: 'K7M2QX', next: { run: () => ran++ } });
   assert.equal(p.PZ.config.qa().state, 'solved');
@@ -834,6 +687,7 @@ test('win: stats, Copy result and Next, __qa.state solved, revealed has no share
   assert.ok(d.textContent.includes('Puzzle code: K7M2QX'));
   assert.equal(d.querySelector('pre').getAttribute('aria-hidden'), 'true');
   assert.equal(d.querySelector('p.pz-sr').textContent, share.alt);
+  assert.ok(d.querySelector('.pz-curve'), 'the light curve from share.curve');
   assert.equal(p.doc.activeElement.getAttribute('data-pz-action'), 'next', 'focus on Next');
   assert.equal(p.doc.activeElement.textContent, 'Next puzzle');
   p.btn('copy', d).click();
@@ -966,12 +820,13 @@ test('review: ask with a title is described by its message, so screen readers re
   assert.ok(d.getAttribute('aria-describedby'), 'aria-describedby set');
   assert.equal(p.doc.querySelector('#' + d.getAttribute('aria-describedby')).textContent, 'Start this puzzle again?');
 });
-test('review: shareText keeps the whitespace of lines that have no empty token (custom glyphs, indented templates)', () => {
-  const { S } = load();
-  assert.equal(S.shareText({ title: 'T', grid: [[0, 1], [1, 0]], glyphs: [' ', '#'] }).text, 'T\n #\n# ');
+test('review: shareText keeps the whitespace of lines that have no empty token (indented templates)', () => {
+  const { S } = load(['feel', 'shell']);
+  assert.equal(S.shareText({ title: 'T', template: '  {title}' }).text, '  T');
   assert.equal(S.shareText({ title: 'T', template: '{title}\n  indented {title}' }).text, 'T\n  indented T');
   assert.equal(S.shareText({ title: 'Lattice', number: 42, time: 125000, moves: 34, hints: 1 }).text, 'Lattice #42 · 2:05 · 34 moves · 1 hint', 'default unchanged');
 });
+
 test('review: programmer errors throw at the call: win share without text, help that is not an object', () => {
   const p = page();
   assert.throws(() => p.S.init({ title: 'T', help: 'Light every lamp.' }), isErr('TypeError', /help/));
@@ -993,18 +848,6 @@ test('review: Next puts __qa.state back to playing before next.run (the new puzz
   p.btn('close', p.dlg()).click(); await res2;
   assert.equal(p.PZ.config.qa().state, 'solved', 'Close keeps solved: the board is still solved');
 });
-test('review: a toast stays while the pointer is over it', async () => {
-  const p = page();
-  const sh = p.S.init({ title: 'T' });
-  sh.toast('Saved', { ms: 20 });
-  const t = p.doc.querySelector('[data-pz-part="toast"]');
-  t.matches = (s) => s === ':hover';
-  await sleep(60);
-  assert.ok(t.isConnected, 'hovered: still shown');
-  t.matches = () => false;
-  await sleep(60);
-  assert.ok(!t.isConnected, 'gone once the pointer leaves');
-});
 test('review: a custom haptics row is not doubled by the automatic one', async () => {
   const p = page();
   const sh = p.S.init({ title: 'T', prefs: stubPrefs(), settings: ['sound', { name: 'haptics', label: 'Buzz on moves' }] });
@@ -1021,7 +864,7 @@ test('review: without a timer row the automatic haptics row goes before transfer
   assert.deepEqual(order, ['Sound', 'Haptics', 'Transfer progress', 'copy-code', 'paste-code', 'reset']);
 });
 test('review: win stats items must be objects (TypeError before anything opens); the paste error describes the textarea', () => {
-  const p = page({ mods: ['config', 'input', 'shell'] });
+  const p = page({ mods: ['config', 'input', 'codes', 'shell'] });
   const sh = p.S.init({ title: 'T', prefs: stubPrefs(), settings: ['transfer'], on: { exportCode: () => 'c', importCode: () => false } });
   assert.throws(() => sh.win({ stats: [null] }), isErr('TypeError', /stats/));
   assert.equal(p.dlg(), null);

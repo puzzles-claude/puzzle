@@ -18,7 +18,7 @@
   'use strict';
   if (PZ.shell) return void console.warn('PZ.shell loaded twice; keeping the first copy');
   const err = (fn, what, got, E = TypeError) => new E('PZ.shell.' + fn + ': ' + what + ' (got ' + String(got) + ')');
-  const isFn = (f) => typeof f === 'function', noop = () => {}, NBSP = ' ', SVG = 'http://www.w3.org/2000/svg';
+  const isFn = (f) => typeof f === 'function', noop = () => {}, NBSP = ' ', SVG = 'http://www.w3.org/2000/svg';
   const report = (e) => { console.error('PZ.shell: a game callback threw', e); try { PZ.config.qa().errors.push(String(e && e.message || e)); } catch { /* no config */ } };
   function call(fn, ...a) { // game callbacks never break the shell; a rejected promise is reported too
     if (!isFn(fn)) return undefined;

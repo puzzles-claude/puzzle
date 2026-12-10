@@ -260,45 +260,51 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 - `@media (forced-colors: active)`: cells keep a 1 px border and focus keeps its outline. Core sets no `forced-color-adjust: none`. **0.2.0-pre:** input's board rules in this query are `!important` inside `@layer pz`. A layered `!important` beats every unlayered rule, so no game CSS can make a filled cell look empty, hide the grid or drop the focus ring in Windows High Contrast. Overlay boards (`.is-overlay`) draw their own and are left alone. `input.browser.js` proves it with Playwright `forcedColors: 'active'` against hostile game CSS.
 - `.is-down` (0.2.0-pre, `PZ.input.press`): set on a pressed `.pz-btn`, `[data-pz-press]` or board cell from pointer and key events (Space, Enter), and cleared on release, cancel, blur or leaving the element. Core gives it no look of its own; the house style decides the pressed state (§3.5).
 
-**Owner input: a world per mode (0.2.0-pre, SYNTHESIS C2).** `CONFIG.theme.light` and `CONFIG.theme.dark` each take a small world: `bg`, `ink`, `board`, `accent`, `line` and an optional `fill`, as `#rrggbb` or `oklch(L C h)`. Every token below is derived from it: surface, ink-muted, cell, cell-alt, peer, same and sel from bg and board; primary, accent-text, focus and sel-ring from accent; on-accent, on-primary and on-fill as the best of ink, white or black; grid and edge from line, grid-strong one step past it. Then every pair in the table is solved, grounds first (each must leave room for 7:1 text), then each foreground in table order. A colour that fails moves in OKLCH lightness only, keeping its chroma and hue, and a note names it with the fix: REMIX F3's own example line gives `CONFIG.theme.light.line "#d8ccb6" was changed to "#938773" so grid lines keep 3:1 on the board. Fix: use "#938773", or a colour further from the board.` Unknown keys and unreadable colours get a note too, and the generated value stays. Notes go to `console.warn` and `__qa.warnings`, never to the page: the owner sees them, viewers never do. Token names stay abstract (role, not colour), so any house style can map onto them; a style changes the generator or the world, not the names.
+**Owner input: five world inputs ("Light as material", core 0.2.0).** `CONFIG.theme` takes five colours, as `#rrggbb`, `oklch(L C h)` or `[L, C, h]`: `band` (the title band and the board frame's hue), `tile` (the board surface), `ink` (text and givens), `fill` (the lit or filled state) and `glow` (the light: the meter, the solve sweep, accents). Any input left out comes from `hue` (or the seed's hue, `PZ.rng.hash(seed) % 360`). One derivation gives every token below, for light, dark and high contrast: dark mode derives from the light inputs (the band at most L 0.33, tiles at L 0.255, ink near white, fill and glow at least L 0.74 and 0.80), so an owner sets one world, not two. High contrast (C2 §11) is a separate set: the poles (near black on white, or the reverse), one fill and one light, Okabe–Ito pieces; the contrast layer holds only the tokens that differ. `CONFIG.theme.light` and `CONFIG.theme.dark` take an input or any token below for that mode only. Then every pair in the table is solved, grounds first (each must leave room for 7:1 text), then each foreground in table order. A colour that fails moves in OKLCH lightness only, keeping its chroma and hue, and a note names it with the fix, for example `CONFIG.theme.light.entry "#ddd" was changed to "#505050" so it keeps 4.5:1 on cell, cell-alt, sel, peer and same. Fix: use "#505050", or a colour further from its background.` A pale `fill` (under 3:1 on the tile, like pink `#FF4F9A` or lemon `#FFF27A`) keeps its colour and gets an ink edge (`fill-edge` = ink): the fill is never darkened into mud. Unknown keys and unreadable colours get a note too, and the generated value stays. Notes go to `console.warn` and `__qa.warnings`, never to the page: the owner sees them, viewers never do. Token names stay abstract (role, not colour), so any house style can map onto them. `init({tokens})` went in 0.2 and throws, naming `theme.light` and `theme.dark`.
 
-**Per-mode colour tokens** (`--pz-<name>`; the JS name is camelCase). theme emits them for light and dark, and for contrast mode where they differ. The "must meet" column is the audit contract (§3.4 `audit`).
+**Per-mode colour tokens** (`--pz-<name>`; the JS name is camelCase). theme emits them for light and dark, and for contrast mode where they differ. The "must meet" column is the audit contract (§3.4 `audit`); `core/test/contrast.test.js` is its CI check.
 
 | token | role | must meet |
 |---|---|---|
 | `bg` | page background | — |
-| `surface` | panels, toolbar, dialogs | — |
-| `ink` | main text, given digits | 7:1 on bg, surface, board, cell, cell-alt, sel, peer, same, region-1..8 |
-| `ink-muted` | secondary text, pencil marks | 4.5:1 on bg, surface, board, cell, cell-alt, sel, peer, same |
+| `surface` | panels, cards, dialogs | — |
+| `band` / `on-band` / `on-band-2` | the title band (and the primary button) / its text / its second voice (subtitle, hook) | on-band 4.5:1 on band; on-band-2 4.5:1 on band |
+| `art` | the band's motif (decorative) | — |
+| `ink` | main text, given digits | 7:1 on bg, surface, mark, cell, cell-alt, sel, peer, same, region-1..8 |
+| `ink-muted` | secondary text, pencil marks | 4.5:1 on bg, surface, cell, cell-alt, sel, peer, same |
 | `edge` | control borders | 3:1 on bg, surface |
-| `primary` / `on-primary` | primary button fill / its text | on-primary 4.5:1 on primary |
-| `accent` / `on-accent` / `accent-text` | brand or highlight fill / text on it / accent text and links | on-accent 4.5:1 on accent; accent-text 4.5:1 on bg, surface |
-| `focus` | focus ring | 3:1 on bg, surface, board, cell |
-| `board` | board background and gaps | — |
-| `cell` / `cell-alt` | cell fill / checker or box shading | — |
-| `grid` / `grid-strong` | thin cell lines / box and region borders | 3:1 on board and cell-alt / 3:1 on board and cell |
+| `primary` / `on-primary` | primary button fill (the band) / its text | on-primary 4.5:1 on primary |
+| `glow` | the light: meter fill, sweep, star reveal (decorative) | — |
+| `accent` / `on-accent` / `accent-text` | the light where it must read / text on it / accent text and links | accent 3:1 on bg, surface; on-accent 4.5:1 on accent; accent-text 4.5:1 on bg, surface |
+| `mark` | highlighter behind a word or a fresh logbook line (dark: the band's hue, never olive) | ink 7:1 on it |
+| `focus` | focus ring | 3:1 on bg, surface, cell |
+| `board` | the board frame (dark in both modes) | — |
+| `cell` / `cell-alt` | cell fill (the tile) / checker or box shading | — |
+| `grid` / `grid-strong` | thin cell lines / box and region borders | 3:1 on cell and cell-alt / 3:1 on cell |
+| `line` / `rule` / `well` / `tick` | dividers / ruled lines / the meter's well / its tick marks (decorative) | — |
 | `entry` | player-entered values (givens use ink) | 4.5:1 on cell, cell-alt, sel, peer, same |
-| `fill` / `on-fill` | filled cell (nonogram black etc.) / marks on it | fill 3:1 on board and cell; on-fill 4.5:1 on fill |
+| `fill` / `fill-edge` / `on-fill` | the lit or filled cell / its edge (ink when the fill is pale) / marks on it | fill-edge 3:1 on cell; on-fill 4.5:1 on fill |
 | `sel` / `sel-ring` | selected cell fill / its outline | ink 7:1 on sel; sel-ring 3:1 on sel and cell |
 | `peer` / `same` | same row/col/box highlight / same-value highlight | ink 7:1 on each |
 | `ok` / `warn` / `bad` | success, warning, error text and marks | 4.5:1 on bg, surface, cell (bad also on cell-alt, sel, peer, same) |
 | `frame` / `frame-hi` / `frame-lo` | board housing and bevel | decorative, no requirement |
 | `piece-1`..`piece-6` | piece fills (Paul Tol bright; Okabe–Ito in contrast mode) | pairwise ΔE(OKLab) ≥ 0.10; ≥ 0.04 under protan and deutan simulation |
 | `on-piece-1`..`on-piece-6` | text or symbols on a piece | 4.5:1 on its piece |
-| `piece-edge` | rim around pieces | 3:1 on board and cell |
+| `piece-edge` | rim around pieces | 3:1 on cell |
 | `region-1`..`region-8` | region tints (cages, jigsaw regions) | ink 7:1; every pair ΔE ≥ 0.03 (C9: a graph colouring can put any two side by side) |
 
 **Fixed tokens** (same in every mode; theme emits them, and games may override them in their own CSS):
 
 | token | default |
 |---|---|
-| `--pz-radius` / `--pz-radius-sm` | `14px` / `8px` |
+| `--pz-radius` / `--pz-radius-sm` | `14px` / `10px` (`CONFIG.theme.radius` sets both) |
 | `--pz-stroke` / `--pz-focus-w` | `2px` / `3px` |
-| `--pz-font` | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` (core loads no fonts; a game may load Figtree and override) |
-| `--pz-font-num` | `var(--pz-font)`, used with `font-variant-numeric: tabular-nums` |
-| `--pz-font-display` | `var(--pz-font)` |
+| `--pz-font` | `"Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` (core loads no fonts; `CONFIG.theme.font` names one) |
+| `--pz-font-num` / `--pz-font-display` | `var(--pz-font)`; numbers use `font-variant-numeric: tabular-nums` |
+| `--pz-font-voice` | `"Newsreader", "Iowan Old Style", Charter, Georgia, serif`: the story voice, the hook, drop caps |
+| `--pz-font-mono` | `"IBM Plex Mono", ui-monospace, Menlo, monospace`: logbook numerals, codes |
 | `--pz-dur` / `--pz-dur-fast` | `180ms` / `100ms`; both `0ms` when `data-pz-motion="reduce"` |
-| `--pz-ease` / `--pz-ease-back` | `cubic-bezier(.2,.8,.2,1)` / `cubic-bezier(.34,1.56,.64,1)` |
+| `--pz-ease` / `--pz-ease-back` / `--pz-spring` | `cubic-bezier(.16,1,.3,1)` / `cubic-bezier(.34,1.56,.64,1)` / a `linear()` spring (keycap return) |
 | `--pz-target` / `--pz-target-min` | `44px` / `24px` |
 | `--pz-gutter` | `16px` |
 
@@ -1157,7 +1163,7 @@ PZ.feel.sound -> {
 
 ```
 PZ.feel.haptic(pattern = 10) -> bool     only when prefs.haptics and navigator.vibrate exist; try/catch; the result is not proof
-PZ.feel.MOTION = { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winHold: 300, winPanel: 700 }
+PZ.feel.MOTION = { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 }
 PZ.feel.EASE   = { out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' }
 PZ.feel.reduced() -> bool                prefs.motion 'reduce'/'full' wins; on 'auto' (or any other value, as in theme),
                                          PZ.theme.reducedMotion() if present, else matchMedia

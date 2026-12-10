@@ -325,7 +325,7 @@ function fakeDoc() {
       setAttribute(k, v) { this.attrs[k] = String(v); }, addEventListener(t, f) { this.on[t] = f; },
       remove() { if (this.parent) { this.parent.kids = this.parent.kids.filter((x) => x !== this); this.parent = null; } },
       replaceWith(n) { const p = this.parent; p.kids[p.kids.indexOf(this)] = n; n.parent = p; this.parent = null; },
-      contains: () => false, querySelector: () => null, get childNodes() { return this.kids.slice(); }, get firstChild() { return this.kids[0]; } };
+      contains: () => false, querySelector(q) { return q === '.pz-card' ? this.kids.find((k) => k && k.className === 'pz-card') || null : null; }, get childNodes() { return this.kids.slice(); }, get firstChild() { return this.kids[0]; } };
     made.push(e); return e;
   };
   return { made, document: { createElement: el, activeElement: null }, el };
@@ -366,7 +366,7 @@ test('run: the default look: a card is an inline card under the board (no modal)
   await R.showJournal();
   const j = calls[calls.length - 1][1];
   assert.equal(j.title, 'Story so far');
-  assert.deepEqual(j.body.kids.map((k) => [k.tag, k.className]), [['p', ''], ['p', 'pz-kick'], ['p', ''], ['p', '']].filter((x, i) => i !== 0 || true).slice(0, j.body.kids.length));
+  assert.deepEqual(j.body.kids.map((k) => [k.tag, k.className]), [['p', ''], ['p', ''], ['p', 'pz-kick'], ['p', '']], 'slip, open, then the kicker and the owner card');
 });
 test('run: a new card takes the place of the one on show; an ending is a chapter card (drop cap) with Continue only; ~~ is <s> with a hidden prefix', async () => {
   const p = page();
@@ -393,10 +393,12 @@ test('run: a new card takes the place of the one on show; an ending is a chapter
   assert.deepEqual(btns(end).map((b) => b.textContent), ['Continue'], 'no Skip story on an ending');
   const t = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look3', shell, prefs: p.prefs, text: { skip: 'Passer', continue: 'Continuer', struck: 'barré :' } });
   await t.fire('start');
+  assert.equal(lede.kids.length, 1, 'a new run (the next puzzle) replaces the card too');
   assert.deepEqual(btns(lede.kids[0]).map((b) => b.textContent), ['Passer', 'Continuer'], 'text overrides');
   assert.equal(lede.kids[0].kids.find((k) => k.className === 'pz-beat').kids[0].kids[1].kids[0].textContent, 'barré : ');
-  const none = p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look4', shell: { announce: (x) => (none.said = x) } });
-  void none;
+  let said = '';
+  await p.S.run({ story: c2.story, item: c2.episodes[0], app: 'look4', shell: { announce: (x) => (said = x) } }).fire('start');
+  assert.equal(said, 'My last first night.\n\nSecond card.', 'a shell with no lede: the card is announced');
 });
 test('look: prose, chapter, logbook and roman build the editorial surfaces', () => {
   const p = page();

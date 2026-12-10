@@ -7,7 +7,7 @@
  *     '#rrggbb', 'oklch(L C h)' or [L, C, h]; light/dark: {input or TOKENS name: colour} for that mode
  *   palette({seed, hue, ground, pieces, regions, inputs, world}) -> {seed, hue, inputs, light, dark, contrast, weak, audit, notes}
  *   css(palette); mode(); color(name, mode?) -> hex; tokens(mode?); reducedMotion(); highContrast(); subscribe(fn) -> off
- *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens); TOKENS, INPUTS
+ *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens, hc); TOKENS, INPUTS
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design-system/direction-c2/DESIGN.md §6 (derive, the 14 pairs, pink and lemon), jury-2/VERDICT.md;
@@ -78,13 +78,14 @@
   const Q = { pieces: 0.1, cvd: 0.04, regions: 0.03 }; // deltaEOK floors: pieces, pieces under CVD, adjacent regions
   const many = (t, p) => Object.keys(t).filter((k) => k.startsWith(p) && /^\d+$/.test(k.slice(p.length)));
   const bgs = (bg, t, n) => bg.flatMap((b) => (!b.endsWith('*') ? [b] : n ? [b.replace('*', n)] : many(t, b.slice(0, -1))));
-  function audit(tokens) {
+  const lift = (fg, n, hc) => (hc && n == 4.5 && !fg.includes('*') ? 7 : +n); // high contrast: text at 7:1 (C2 §11)
+  function audit(tokens, hc) {
     const t = flat(tokens), failures = [];
     const fail = (pair, x, need) => { if (x < need) failures.push({ pair, ratio: Math.floor(x * 1000) / 1000, need }); };
     for (const [fg, need, ...bg] of RULES) {
       const per = fg.endsWith('*');
       for (const f of per ? many(t, fg.slice(0, -1)) : [fg]) {
-        for (const b of bgs(bg, t, per && f.slice(fg.length - 1))) fail(f + '/' + b, t[f] && t[b] ? contrast(t[f], t[b]) : 0, +need);
+        for (const b of bgs(bg, t, per && f.slice(fg.length - 1))) fail(f + '/' + b, t[f] && t[b] ? contrast(t[f], t[b]) : 0, lift(fg, need, hc));
       }
     }
     const ps = many(t, 'piece-').map((k) => t[k]);
@@ -133,7 +134,7 @@
     const hf = D ? [0.9, Math.min(0.08, g[1]), g[2]] : [0.3, Math.min(0.08, bC), h]; // high contrast: one light, one fill
     const tile = hc ? [D ? 0.12 : 1, 0, 0] : A.tile, th = tile[2], page = hc ? tile : D ? [0.165, Math.min(0.03, bC * 0.3), h] : [gr[0], Math.min(gr[1], tile[1]), th];
     X('bg', page); X('surface', hc ? tile : D ? [0.225, 0.02, h] : [0.995, 0.004, th]); X('cell', hc ? tile : I.tile);
-    X('band', hc && D ? [0.3, bC, h] : I.band); X('board', pole || [D ? 0.12 : 0.27, bC * (D ? 0.35 : 0.55), h]);
+    X('band', hc ? [Math.min(0.3, bL), bC, h] : I.band); X('board', pole || [D ? 0.12 : 0.27, bC * (D ? 0.35 : 0.55), h]);
     const c = lch(t.cell)[0], [pL, pC] = page, sh = (d, C) => [pL + dir * d, C, th];
     X('cell-alt', [c + dir * 0.035, 0.02, th]); X('peer', [c + dir * 0.04, 0.025, th]); X('same', [c + dir * 0.09, 0.06, g[2]]); X('sel', [c + dir * 0.13, 0.09, h]);
     X('mark', D ? [0.37, Math.min(0.09, bC * 0.8), h] : [0.92, g[1] * 0.6, g[2]]); // dark: the band's hue, never a muddy olive
@@ -158,12 +159,14 @@
     if (!own['fill-edge']) t['fill-edge'] = weak ? t.ink : t.fill;
     for (const [fg, need, ...bg] of RULES) { // every foreground in table order; a failing one walks away from its grounds
       const b = bgs(bg, t).map((k) => t[k]);
-      if (!fg.includes('*') && !fg.startsWith('on-') && t[fg] && b.some((y) => contrast(t[fg], y) < +need)) t[fg] = walk(t[fg], dir, b, +need);
+      const n = lift(fg, need, hc);
+      if (!fg.includes('*') && !fg.startsWith('on-') && t[fg] && b.some((y) => contrast(t[fg], y) < n)) t[fg] = walk(t[fg], dir, b, n);
     }
     const on = (k, x) => { if (!own['on-' + k]) t['on-' + k] = onColor(t[k], { hue: lch(t[k])[2], target: x }); };
-    on('band', hc ? 7 : 4.5); on('primary', hc ? 7 : 4.5); on('accent', 4.5); on('fill', 4.5);
+    const x = hc ? 7 : 4.5;
+    on('band', x); on('primary', x); on('accent', x); on('fill', x);
     const ci = contrast(t.ink, t.fill); // ink on the fill when it reads at least as well (C2: best of black, white, ink)
-    if (!own['on-fill'] && ci >= 4.5 + MARGIN && ci >= contrast(t['on-fill'], t.fill)) t['on-fill'] = t.ink;
+    if (!own['on-fill'] && ci >= x + MARGIN && ci >= contrast(t['on-fill'], t.fill)) t['on-fill'] = t.ink;
     const ob = lch(t['on-band']), b0 = lch(t.band)[0]; // the band's second voice: as soft as the band allows
     if (!own['on-band-2']) t['on-band-2'] = walk(oklch(ob[0] + (b0 - ob[0]) * 0.3, ob[1], ob[2]), ob[0] > b0 ? 1 : -1, [t.band], hc ? 7 : 4.6);
     pieces.forEach((p, k) => on('piece-' + (k + 1), 4.5));
@@ -181,8 +184,8 @@
   }
   function finish(p, light, dark, con) { // audit all four variants, then freeze
     const failures = [], F = Object.freeze;
-    [['light', light], ['dark', dark], ['light-contrast', { ...light, ...con.light }], ['dark-contrast', { ...dark, ...con.dark }]]
-      .forEach(([mode, t]) => audit(t).failures.forEach((f) => failures.push({ mode, ...f })));
+    [['light', light], ['dark', dark], ['light-contrast', { ...light, ...con.light }, 1], ['dark-contrast', { ...dark, ...con.dark }, 1]]
+      .forEach(([mode, t, hc]) => audit(t, hc).failures.forEach((f) => failures.push({ mode, ...f })));
     return F({ ...p, light: F(light), dark: F(dark), contrast: F({ light: F(con.light), dark: F(con.dark) }),
       audit: F({ ok: !failures.length, failures: F(failures) }), notes: F(p.notes || []) });
   }

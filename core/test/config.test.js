@@ -559,10 +559,10 @@ test('C1: each message starts with the CONFIG path, says the problem and gives t
   const { C } = fresh();
   const bad = F3();
   bad.lang = 'English';
-  bad.theme.light.accent = 'orange';
+  bad.theme.band = 'orange';
   bad.theme.radius = 40;
   bad.theme.font = 'x;}body{';
-  bad.theme.light.glow = '#fff';
+  bad.theme.tint = '#fff';
   bad.puzzles[1].id = 'garden';
   bad.puzzles.push({ id: 'Big Room', name: 'Big', words: ['OVEN2'] });
   bad.extra = [];
@@ -570,7 +570,7 @@ test('C1: each message starts with the CONFIG path, says the problem and gives t
   assert.equal(r.ok, false);
   assert.deepEqual(r.errors, [
     'CONFIG.lang must be a language code such as "en" or "pt-BR". It is "English".',
-    'CONFIG.theme.light.accent must be a colour like "#3a7bd5". It is "orange".',
+    'CONFIG.theme.band must be a colour like "#3a7bd5". It is "orange".',
     'CONFIG.theme.radius must be a whole number from 0 to 30. It is 40.',
     'CONFIG.theme.font must be a font family name such as "Fredoka", or "". It is "x;}body{".',
     'CONFIG.puzzles[2].id must be lowercase letters, digits and dashes, 1 to 30 long. It is "Big Room".',
@@ -578,7 +578,7 @@ test('C1: each message starts with the CONFIG path, says the problem and gives t
     'CONFIG.puzzles[1].id repeats "garden". Each one must be different.',
   ]);
   assert.deepEqual(r.warnings, [
-    'CONFIG.theme.light.glow is not a setting this game reads. Fix: delete it, or check its spelling.',
+    'CONFIG.theme.tint is not a setting this game reads. Did you mean "tile"?',
     'CONFIG.extra is not a setting this game reads. Fix: delete it, or check its spelling.',
   ]);
   for (const m of [...r.errors, ...r.warnings]) assert.match(m, /^CONFIG\.[\w.[\]]+ (must be .+\. It is .+\.|repeats .+\. Each one must be different\.|is not a setting this game reads\. (Fix: .+\.|Did you mean ".+"\?))$/, m);
