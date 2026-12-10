@@ -1,6 +1,6 @@
 {
  "coreSrc": "/tmp/claude-0/s/745098434361/scratchpad/gap4/snap",
- "measured": "2026-12-10T12:47:16.894Z",
+ "measured": "2026-12-10T12:57:17.571Z",
  "modules": {
   "config": {
    "sha256_16": "a191bcbb4e87e080",
@@ -395,6 +395,30 @@
    },
    "headers": 9510,
    "sameApiAfterMinify": true
+  },
+  "headersKept": {
+   "raw": {
+    "raw": 158442,
+    "lines": 2456,
+    "gzip": 52230,
+    "brotli": 44841
+   },
+   "tokens": {
+    "chars": 158404,
+    "div4": 39601,
+    "legacyClaude": 53640,
+    "o200k": 49979
+   },
+   "sameApi": true,
+   "perModule": {
+    "config": 14759,
+    "rng": 13229,
+    "state": 25195,
+    "theme": 16900,
+    "input": 33951,
+    "feel": 20022,
+    "shell": 34386
+   }
   },
   "apiIndex": {
    "raw": {

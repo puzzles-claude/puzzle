@@ -1,0 +1,49 @@
+| page | raw B | KiB | lines | gzip KiB | core block B | core share | core starts at line | game part B | chars/4 | legacy Claude | o200k |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| base | 28,349 | 27.7 | 306 | 10.7 | 0 | 0 | - | 28,349 | 7087 | 9620 | 8811 |
+| fat-full | 208,454 | 203.6 | 2895 | 71.3 | 180,046 | 0.864 | 138 | 28,408 | 52099 | 68602 | 64281 |
+| fat-headers-kept | 187,213 | 182.8 | 2766 | 61.6 | 158,823 | 0.848 | 138 | 28,390 | 46793 | 63398 | 58922 |
+| fat-min | 138,996 | 135.7 | 420 | 52.7 | 110,598 | 0.796 | 138 | 28,398 | 34736 | 56507 | 47601 |
+| fat-lantern-subset | 202,159 | 197.4 | 2806 | 69.3 | 173,751 | 0.859 | 138 | 28,408 | 50525 | 66569 | 62377 |
+| base-comma | 28,348 | 27.7 | 306 | 10.7 | 0 | 0 | - | 28,348 | 7087 | 9620 | 8811 |
+| fat-full-comma | 208,453 | 203.6 | 2895 | 71.3 | 180,046 | 0.864 | 138 | 28,407 | 52099 | 68602 | 64281 |
+| base-field | 28,348 | 27.7 | 306 | 10.7 | 0 | 0 | - | 28,348 | 7087 | 9618 | 8807 |
+| fat-full-field | 208,453 | 203.6 | 2895 | 71.3 | 180,046 | 0.864 | 138 | 28,407 | 52099 | 68600 | 64277 |
+
+anchor candidates 347, unique in base 319
+
+fat-full: 7 of 319 base-unique anchors no longer unique; banners 1,1; by kind {"guide line":{"unique":29,"broken":0},"CONFIG line":{"unique":38,"broken":1},"CONFIG key:":{"unique":25,"broken":5},"CONFIG key: value":{"unique":29,"broken":0},"CONFIG string value":{"unique":51,"broken":0},"marker":{"unique":3,"broken":0},"ENGINE line":{"unique":144,"broken":1}}
+  [CONFIG line] x2  text: {
+  [CONFIG key:] x4  title:
+  [CONFIG key:] x4  hint:
+  [CONFIG key:] x3  theme:
+  [CONFIG key:] x5  light:
+  [CONFIG key:] x5  dark:
+  [ENGINE line] x24  return false;
+
+fat-headers-kept: 6 of 319 base-unique anchors no longer unique; banners 1,1; by kind {"guide line":{"unique":29,"broken":0},"CONFIG line":{"unique":38,"broken":0},"CONFIG key:":{"unique":25,"broken":5},"CONFIG key: value":{"unique":29,"broken":0},"CONFIG string value":{"unique":51,"broken":0},"marker":{"unique":3,"broken":0},"ENGINE line":{"unique":144,"broken":1}}
+  [CONFIG key:] x3  title:
+  [CONFIG key:] x4  hint:
+  [CONFIG key:] x3  theme:
+  [CONFIG key:] x5  light:
+  [CONFIG key:] x5  dark:
+  [ENGINE line] x24  return false;
+
+fat-min: 8 of 319 base-unique anchors no longer unique; banners 1,1; by kind {"guide line":{"unique":29,"broken":0},"CONFIG line":{"unique":38,"broken":0},"CONFIG key:":{"unique":25,"broken":7},"CONFIG key: value":{"unique":29,"broken":0},"CONFIG string value":{"unique":51,"broken":1},"marker":{"unique":3,"broken":0},"ENGINE line":{"unique":144,"broken":0}}
+  [CONFIG key:] x7  title:
+  [CONFIG key:] x3  win:
+  [CONFIG key:] x4  hint:
+  [CONFIG key:] x2  cellLabel:
+  [CONFIG key:] x3  theme:
+  [CONFIG key:] x5  light:
+  [CONFIG key:] x5  dark:
+  [CONFIG string value] x2  "Hint"
+
+fat-lantern-subset: 7 of 319 base-unique anchors no longer unique; banners 1,1; by kind {"guide line":{"unique":29,"broken":0},"CONFIG line":{"unique":38,"broken":1},"CONFIG key:":{"unique":25,"broken":5},"CONFIG key: value":{"unique":29,"broken":0},"CONFIG string value":{"unique":51,"broken":0},"marker":{"unique":3,"broken":0},"ENGINE line":{"unique":144,"broken":1}}
+  [CONFIG line] x2  text: {
+  [CONFIG key:] x4  title:
+  [CONFIG key:] x4  hint:
+  [CONFIG key:] x3  theme:
+  [CONFIG key:] x5  light:
+  [CONFIG key:] x5  dark:
+  [ENGINE line] x24  return false;

@@ -50,6 +50,11 @@ async function variants(code) { // every size we report for one piece of code
   fs.writeFileSync(path.join(OUT, 'core.stripped.js'), fv._stripped);
   fs.writeFileSync(path.join(OUT, 'core.min.js'), fv._min);
   fs.writeFileSync(path.join(OUT, 'core.minlines.js'), fv._minLines);
+  // The recommended inline build: module headers kept, in-body comments removed.
+  const hk = L.stripKeepHeaders(full);
+  res.bundles.headersKept = { raw: L.sizes(hk), tokens: L.tokens(hk), sameApi: same(fullApi, load(hk)),
+    perModule: Object.fromEntries(L.ORDER.map((m) => [m, L.bytes(L.stripKeepHeaders(mods[m]))])) };
+  fs.writeFileSync(path.join(OUT, 'core.headers-kept.js'), hk);
   // Module headers only: the API index a remixer would still want next to a minified block.
   const apiIndex = L.ORDER.map((m) => firstComment(mods[m])).join('\n');
   fs.writeFileSync(path.join(OUT, 'core.api-index.txt'), apiIndex);

@@ -1,0 +1,35 @@
+core: /tmp/claude-0/s/745098434361/scratchpad/gap4/snap
+
+| part | raw B | raw KiB | stripped KiB | gzip KiB | stripped gzip KiB | terser KiB | terser gzip KiB | terser per-line KiB | esbuild KiB |
+|---|---|---|---|---|---|---|---|---|---|
+| config | 16,332 | 15.9 | 13.1 | 6.4 | 5.1 | 9.0 | 4.2 | 9.0 | 9.1 |
+| rng | 15,720 | 15.4 | 12.1 | 6.3 | 4.6 | 7.9 | 3.7 | 7.9 | 7.9 |
+| state | 28,912 | 28.2 | 23.2 | 9.8 | 7.6 | 14.7 | 6.2 | 14.7 | 14.8 |
+| theme | 19,853 | 19.4 | 15.3 | 8.2 | 6.2 | 10.5 | 5.1 | 10.6 | 10.7 |
+| input | 38,648 | 37.7 | 31.4 | 13.4 | 10.4 | 21.1 | 8.8 | 21.2 | 21.3 |
+| feel | 22,945 | 22.4 | 18.4 | 8.7 | 6.7 | 12.0 | 5.4 | 12.0 | 12.0 |
+| shell | 37,293 | 36.4 | 31.9 | 13.0 | 10.9 | 23.1 | 9.3 | 23.1 | 23.2 |
+| **all seven** | 179,709 | 175.5 | 145.4 | 60.8 | 47.3 | 98.3 | 38.3 | 98.6 | 99.9 |
+| subset base-4.1 | 165,782 | 161.9 | 133.6 | 56.3 | 43.7 | 90.2 | 35.2 | 90.4 | 91.6 |
+| subset lantern-beds | 173,393 | 169.3 | 139.8 | 58.8 | 45.7 | 94.2 | 36.7 | 94.4 | 95.6 |
+| subset crossing-notes | 170,297 | 166.3 | 137.1 | 57.8 | 44.8 | 92.4 | 36.0 | 92.6 | 93.8 |
+
+headers total 9510 B; API index file 9516 B; same API after strip/minify: true
+base-4.1: missing after load []; added by cross-module calls {"config":[],"rng":[],"state":["storage"],"theme":["color","reducedMotion"],"input":["helpText"],"feel":["haptic"],"shell":[]}; kept {"config":{"raw":15986,"keptOfAll":"34/35 units"},"rng":{"raw":10862,"keptOfAll":"29/35 units"},"state":{"raw":24323,"keptOfAll":"29/35 units"},"theme":{"raw":19170,"keptOfAll":"55/58 units"},"input":{"raw":38397,"keptOfAll":"35/36 units"},"feel":{"raw":19804,"keptOfAll":"41/50 units"},"shell":{"raw":37234,"keptOfAll":"31/31 units"}}
+lantern-beds: missing after load []; added by cross-module calls {"config":[],"rng":[],"state":["storage"],"theme":["color","reducedMotion"],"input":["helpText"],"feel":["haptic"],"shell":[]}; kept {"config":{"raw":15986,"keptOfAll":"34/35 units"},"rng":{"raw":15267,"keptOfAll":"33/35 units"},"state":{"raw":27339,"keptOfAll":"32/35 units"},"theme":{"raw":19170,"keptOfAll":"55/58 units"},"input":{"raw":38466,"keptOfAll":"35/36 units"},"feel":{"raw":19914,"keptOfAll":"42/50 units"},"shell":{"raw":37245,"keptOfAll":"31/31 units"}}
+crossing-notes: missing after load []; added by cross-module calls {"config":[],"rng":[],"state":["storage"],"theme":["color","reducedMotion"],"input":["helpText"],"feel":["haptic"],"shell":[]}; kept {"config":{"raw":15986,"keptOfAll":"34/35 units"},"rng":{"raw":15267,"keptOfAll":"33/35 units"},"state":{"raw":24323,"keptOfAll":"29/35 units"},"theme":{"raw":19170,"keptOfAll":"55/58 units"},"input":{"raw":38397,"keptOfAll":"35/36 units"},"feel":{"raw":19914,"keptOfAll":"42/50 units"},"shell":{"raw":37234,"keptOfAll":"31/31 units"}}
+
+kits:
+lantern-kit (gap-2): raw 34377 gzip 10487 stripped 28967 terser 17019 terser-gzip 6879 tokens {"chars":34368,"div4":8592,"legacyClaude":11072,"o200k":10608}
+crossing-layout (gap-1): raw 39015 gzip 12810 stripped 33524 terser 23134 terser-gzip 9134 tokens {"chars":38996,"div4":9749,"legacyClaude":13239,"o200k":12240}
+USE gift/pack code: raw 12736 gzip 5098 stripped 11081 terser 8722 terser-gzip 3924 tokens {"chars":12702,"div4":3176,"legacyClaude":4177,"o200k":3815}
+remix-mini page (whole): raw 28349 gzip 11001 tokens {"chars":28349,"div4":7087,"legacyClaude":9620,"o200k":8811}
+
+tokens (chars/4 | legacy Claude | o200k):
+full raw 44913 | 58852 | 55349 (chars 179653)
+full stripped 37227 | 50680 | 47297 (chars 148906)
+full terser 25160 | 43777 | 35971 (chars 100641)
+api index 2374 | 2959 | 2676 (chars 9497)
+base-4.1 raw 41432 | 54481 | 51200 (chars 165726) / terser 23084 | 40302 | 33093 (chars 92337)
+lantern-beds raw 43334 | 56811 | 53436 (chars 173337) / terser 24110 | 42031 | 34517 (chars 96439)
+crossing-notes raw 42560 | 55824 | 52469 (chars 170241) / terser 23641 | 41239 | 33860 (chars 94563)

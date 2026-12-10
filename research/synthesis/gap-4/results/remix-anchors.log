@@ -1,0 +1,15 @@
+r1-space: 21 hunks (21 unique in base), 59 distinct old lines (59 unique in base)
+   fat-full: hunks still unique 21/21; lines still unique 59/59; broken []
+   fat-headers-kept: hunks still unique 21/21; lines still unique 59/59; broken []
+   fat-min: hunks still unique 21/21; lines still unique 59/59; broken []
+   fat-lantern-subset: hunks still unique 21/21; lines still unique 59/59; broken []
+r2-spanish: 18 hunks (18 unique in base), 75 distinct old lines (75 unique in base)
+   fat-full: hunks still unique 18/18; lines still unique 75/75; broken []
+   fat-headers-kept: hunks still unique 18/18; lines still unique 75/75; broken []
+   fat-min: hunks still unique 18/18; lines still unique 75/75; broken []
+   fat-lantern-subset: hunks still unique 18/18; lines still unique 75/75; broken []
+r3-timer: 20 hunks (20 unique in base), 57 distinct old lines (57 unique in base)
+   fat-full: hunks still unique 20/20; lines still unique 57/57; broken []
+   fat-headers-kept: hunks still unique 20/20; lines still unique 57/57; broken []
+   fat-min: hunks still unique 20/20; lines still unique 57/57; broken []
+   fat-lantern-subset: hunks still unique 20/20; lines still unique 57/57; broken []

@@ -1,0 +1,15 @@
+config: orig 29 pass / 0 fail; minified 28 / 1; headers kept 29 / 0
+   min-only fail: source rules: no forbidden APIs, header has the ENGINE line, no DOM access at load
+rng: orig 33 pass / 0 fail; minified 32 / 1; headers kept 33 / 0
+   min-only fail: module shape: node-safe load, frozen API, version, double load keeps the first copy
+state: orig 45 pass / 0 fail; minified 44 / 1; headers kept 45 / 0
+   min-only fail: module shape: header, node-safe load with only console, frozen API, version, double load keeps the first copy
+theme: orig 45 pass / 0 fail; minified 44 / 1; headers kept 45 / 0
+   min-only fail: header names the module, its API and the ENGINE line
+input: orig 24 pass / 0 fail; minified 23 / 1; headers kept 24 / 0
+   min-only fail: static checks (API.md §4): header, ENGINE line, IIFE shape, forbidden APIs, no storage
+feel: orig 38 pass / 0 fail; minified 37 / 1; headers kept 38 / 0
+   min-only fail: header has the module name, an API section and the exact ENGINE line; IIFE shape; no forbidden APIs
+shell: orig 42 pass / 5 fail; minified 40 / 7; headers kept 42 / 5
+   min-only fail: static: header names the module, lists the API and ends with the ENGINE line
+   min-only fail: static: one IIFE on globalThis.PZ, no forbidden APIs, no URLs but the SVG namespace, no localStorage
