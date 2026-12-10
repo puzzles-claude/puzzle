@@ -425,8 +425,9 @@ var Engine = (function () {
   const sentence = (s) => cap(s) + '.';
   function np(puz, x, text, role) { // noun phrase of a value: "the cake tin", "Priya's", "whatever came from carriage 2"
     const a = Math.floor(x / puz.N), key = puz.keys[a], l = label(puz, x), T = text.np;
-    const base = puz.np && puz.np[l] ? puz.np[l] : /\d/.test(l) || /^[A-Z]/.test(l) ? l : fmt(T.article, { label: l });
-    if (key === 'owner') return fmt(T.owner, { label: l });
+    const own = (puz.np && puz.np[l]) || (T.labels && T.labels[l]); // e.g. "Ticket E" -> "the item on Ticket E"
+    const base = own || (/\d/.test(l) || /^[A-Z]/.test(l) ? l : fmt(T.article, { label: l }));
+    if (key === 'owner' && !own) return fmt(T.owner, { label: l });
     if (key === 'place' && role === 'subject') return fmt(T.placeSubject, { np: base });
     return base;
   }
@@ -480,20 +481,27 @@ var Engine = (function () {
     const wrong = mistakes(puz, s);
     if (wrong.length) {
       return { kind: 'mistake', tier: 0, line: null, where: H.where.mistake, why: H.why.mistake,
-        which: { cells: wrong, text: fmt(H.which, { cells: wrong.map((c) => cellText(puz, c, text)).join(H.list.sep) }) },
-        what: { actions: wrong.map((c) => ({ type: 'set', a: c.a, v: c.v, h: c.h, mark: 0 })), text: H.what.mistake } };
+        which: { cells: wrong, text: fmt(H.which, { cells: cellText(puz, wrong, text) }) },
+        what: { actions: wrong.map((c) => ({ type: 'set', a: c.a, v: c.v, h: c.h, mark: 0 })), text: fmt(H.what.mistake, { moves: moveText(puz, wrong.map((c) => ({ a: c.a, v: c.v, h: c.h, mark: 0 })), text) }) } };
     }
     const dom = knownDom(puz, s);
     let step = null;
-    for (let x = 0; x < dom.length && !step; x++) if (pc(dom[x]) === 1 && s.marks[x * N + loBit(dom[x])] !== 2) step = { tier: 1, rule: 'choose', item: x, house: loBit(dom[x]), dom: dom.map((m, i) => (i === x ? m : m)) };
+    for (let x = 0; x < dom.length && !step; x++) if (pc(dom[x]) === 1 && s.marks[x * N + loBit(dom[x])] !== 2) step = { tier: 1, rule: 'choose', item: x, house: loBit(dom[x]), dom: dom.slice() };
     if (!step) step = nextDeduction(puz, dom, 3);
     if (!step) { // never leave a player stuck: give one true choice
       const x = puz.solution.findIndex((h, i) => s.marks[i * N + h] !== 2), h = puz.solution[x];
       const cell = { a: Math.floor(x / N), v: x % N, h };
-      return { kind: 'stuck', tier: 4, line: null, where: H.where.stuck, why: H.why.stuck, which: { cells: [cell], text: fmt(H.which, { cells: cellText(puz, cell, text) }) },
+      return { kind: 'stuck', tier: 4, line: null, where: H.where.stuck, why: H.why.stuck, which: { cells: [cell], text: fmt(H.which, { cells: cellText(puz, [cell], text) }) },
         what: { actions: [Object.assign({ type: 'set', mark: 2 }, cell)], text: fmt(H.what.step, { moves: moveText(puz, [Object.assign({ mark: 2 }, cell)], text) }) } };
     }
-    // the moves this step makes: a hook narrowed to one becomes a choice; other lost hooks become "ruled out"
+    // One value per hint, so every hint has one reason. A clue step that narrows two values is split: this hint
+    // explains the first; the next hint finds the second (the revision is sound for either side alone).
+    if (step.rule === 'clue') {
+      const c = puz.clues[step.clue], first = [c.x, c.y].find((x) => x !== undefined && step.dom[x] !== dom[x]);
+      const d = dom.slice(); d[first] = step.dom[first];
+      step = Object.assign({}, step, { dom: d, item: first });
+    }
+    // the moves: a value narrowed to one hook becomes a choice; other lost hooks become "ruled out"
     const acts = [], cells = [];
     if (step.rule === 'choose') { acts.push({ type: 'set', a: Math.floor(step.item / N), v: step.item % N, h: step.house, mark: 2 }); }
     else for (let x = 0; x < dom.length; x++) {
@@ -502,35 +510,69 @@ var Engine = (function () {
       if (pc(step.dom[x]) === 1) { if (s.marks[x * N + loBit(step.dom[x])] !== 2) acts.push({ type: 'set', a, v, h: loBit(step.dom[x]), mark: 2 }); }
       else for (const h of bitsOf(dom[x] & ~step.dom[x])) if (s.marks[x * N + h] === 0) acts.push({ type: 'set', a, v, h, mark: 1 });
     }
-    for (const q of acts) cells.push({ a: q.a, v: q.v, h: q.h });
+    for (const q of acts) cells.push({ a: q.a, v: q.v, h: q.h, mark: q.mark });
     const r = { kind: 'step', tier: step.tier, rule: step.rule, line: null, lineId: null, withHelp: true };
-    const then = (x) => (pc(step.dom[x]) === 1 ? fmt(H.then.on, { X: X(x), hook: loBit(step.dom[x]) + 1 }) : fmt(H.then.off, { X: X(x), hooks: hookList(bitsOf(dom[x] & ~step.dom[x]), text) }));
+    const full = (1 << N) - 1;
+    // what the board says about a value, in the shorter form: "is on hook 4", "is on hook 3 or 5", "is not on hook 1"
+    const state = (x, m) => (pc(m) === 1 ? fmt(H.then.on, { X: X(x), hook: loBit(m) + 1 })
+      : pc(m) < N - pc(m) ? fmt(H.then.on, { X: X(x), hook: hookList(bitsOf(m), text) }) : fmt(H.then.off, { X: X(x), hooks: hookList(bitsOf(full & ~m), text) }));
+    // the conclusion: direct when the other value is pinned ("is on hook 2"), else what is ruled out and what that leaves
+    const then = (x, direct) => {
+      const lost = hookList(bitsOf(dom[x] & ~step.dom[x]), text);
+      if (pc(step.dom[x]) !== 1) return fmt(H.then.off, { X: X(x), hooks: lost });
+      return direct ? fmt(H.then.on, { X: X(x), hook: loBit(step.dom[x]) + 1 }) : fmt(H.then.leaves, { X: X(x), hooks: lost, hook: loBit(step.dom[x]) + 1 });
+    };
     if (step.rule === 'clue') {
-      const c = puz.clues[step.clue], L = puz.lines[c.line], fact = factText(puz, c, text);
-      const main = [c.x, c.y].find((x) => x !== undefined && step.dom[x] !== dom[x]);
+      const c = puz.clues[step.clue], L = puz.lines[c.line], fact = factText(puz, c, text), main = step.item;
+      const other = c.y === undefined ? undefined : main === c.x ? c.y : c.x;
       r.line = L.n; r.lineId = L.id;
       r.where = fmt(H.where.clue, { line: L.n });
-      const other = main === c.x ? c.y : c.x;
       if (c.t === 'at') r.why = fmt(H.why.at, { line: L.n, fact, hook: c.p + 1 });
-      else if ((c.t === 'same' || c.t === 'notSame') && other !== undefined) {
-        const known = pc(dom[other]) === 1 ? fmt(H.then.on, { X: X(other), hook: loBit(dom[other]) + 1 }) : fmt(H.then.off, { X: X(other), hooks: hookList(bitsOf(dom[main] & ~step.dom[main]), text) });
-        const tail = c.t === 'notSame' ? fmt(H.then.not, { X: X(main) }) : pc(step.dom[main]) === 1 && pc(dom[other]) === 1 ? fmt(H.then.too, { X: X(main) }) : fmt(H.then.neither, { X: X(main) });
-        r.why = fmt(H.why.known, { line: L.n, fact, known: cap(known), then: tail });
-      } else r.why = fmt(H.why.clue, { line: L.n, fact, then: then(main) });
+      else if (other !== undefined && dom[other] !== full && !(() => { const d = dom.slice(); d[other] = full; revise(c, d, full); return (d[main] & dom[main]) === step.dom[main]; })()) {
+        // the reason needs what the board says about the other value (not just the edge of the hooks)
+        // "Line 5 says the cake tin is Priya's. Priya's is on hook 4, so the cake tin is on hook 4 too."
+        // "Line 2 says ... straight after the violin case. The violin case is not on hook 1, so the red glove is not on hook 2."
+        const tail = c.t === 'same' && pc(dom[other]) === 1 ? fmt(H.then.too, { X: X(main), hook: loBit(dom[other]) + 1 }) : then(main, pc(dom[other]) === 1);
+        r.why = fmt(H.why.known, { line: L.n, fact, known: cap(state(other, dom[other])), then: tail });
+      } else r.why = fmt(H.why.clue, { line: L.n, fact, then: then(main, false) });
     } else {
       const x = step.item, hook = step.house + 1, row = text.rows[puz.keys[Math.floor(x / N)]].toLowerCase();
-      r.where = fmt(H.where[step.rule], { X: X(x), hook });
-      r.why = cap(fmt(H.why[step.rule], { X: X(x), hook, row }));
+      r.where = fmt(H.where[step.rule], { X: name(puz, x, text), hook });
+      r.why = fmt(H.why[step.rule], { X: name(puz, x, text), hook, row });
       if (step.rule === 'whatIf') { cells.length = 0; cells.push({ a: Math.floor(x / N), v: x % N, h: step.house }); }
     }
-    r.which = { cells, text: fmt(H.which, { cells: cells.map((c) => cellText(puz, c, text)).join(H.list.sep) }) };
+    r.which = { cells, text: fmt(H.which, { cells: cellText(puz, cells, text) }) };
     r.what = { actions: acts, text: fmt(H.what.step, { moves: moveText(puz, acts, text) }) };
     r.where = cap(r.where); r.why = cap(r.why);
     return r;
   }
-  const cellText = (puz, c, text) => fmt(text.hints.cell, { X: np(puz, c.a * puz.N + c.v, text, 'subject'), hook: c.h + 1 });
+  // Grid talk names a chip, not a find: "Priya, hook 4", "the cake tin, hook 4".
+  function name(puz, x, text) {
+    const l = label(puz, x);
+    if (puz.keys[Math.floor(x / puz.N)] === 'owner') return l;
+    return puz.np && puz.np[l] ? puz.np[l] : /\d/.test(l) || /^[A-Z]/.test(l) ? l : fmt(text.np.article, { label: l });
+  }
+  // Cells of one value are named once: "the cottage gate, hooks 2 and 3".
+  function groups(cells) {
+    const out = [];
+    for (const c of cells) {
+      const g = out.find((q) => q.a === c.a && q.v === c.v && q.mark === c.mark);
+      if (g) g.hs.push(c.h); else out.push({ a: c.a, v: c.v, mark: c.mark, hs: [c.h] });
+    }
+    return out;
+  }
+  const hooksAnd = (hs, text) => hs.map((h) => h + 1).slice(0, -1).join(text.hints.list.sep) + text.hints.list.and + (hs[hs.length - 1] + 1);
+  function cellText(puz, cells, text) {
+    const H = text.hints;
+    return groups(cells).map((g) => (g.hs.length === 1 ? fmt(H.cell, { X: name(puz, g.a * puz.N + g.v, text), hook: g.hs[0] + 1 })
+      : fmt(H.cells, { X: name(puz, g.a * puz.N + g.v, text), hooks: hooksAnd(g.hs, text) }))).join(H.list.cells);
+  }
   function moveText(puz, acts, text) {
-    return acts.map((q) => fmt(q.mark === 2 ? text.hints.move.yes : q.mark === 1 ? text.hints.move.no : text.hints.move.blank, { X: np(puz, q.a * puz.N + q.v, text, 'subject'), hook: q.h + 1 })).join(text.hints.list.sep);
+    const M = text.hints.move;
+    return groups(acts).map((g) => {
+      const X = name(puz, g.a * puz.N + g.v, text), k = g.mark === 2 ? 'yes' : g.mark === 1 ? 'no' : 'blank';
+      return g.hs.length === 1 ? fmt(M[k], { X, hook: g.hs[0] + 1 }) : fmt(M[k + 'Many'], { X, hooks: hooksAnd(g.hs, text) });
+    }).join(text.hints.list.cells);
   }
   // Share line, opt-in and spoiler-free: "Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home"
   function shareLine(text, o) {
@@ -652,10 +694,13 @@ var Engine = (function () {
   const TRIGGERS = Object.freeze({ start: 'card', unit: 'card', progress: 'inline', mistake: 'inline', hint: 'inline', idle: 'inline', solved: 'ending', revealed: 'ending', return: 'inline' });
   const RUNGS = Object.freeze(['where', 'why', 'which', 'what', 'check', 'reveal']);
   const CAPS = { hook: [12, 70], card: [60, 320], intro: [40, 240], inline: [null, 90], ending: [80, 640], recap: [25, 160], line: [null, 92], log: [null, 90], alt: [null, 120], episode: 450 };
-  const MARKS = ['Wordle', 'Worldle', 'Connections', 'Spelling Bee', 'Letter Boxed', 'Strands', 'Scrabble', 'Boggle', 'Bananagrams', 'Jumble', 'Tetris',
-    '2048', 'Threes', 'Candy Crush', 'Bejeweled', 'Flow Free', 'Rush Hour', 'Mastermind', 'Rubik', 'KenKen', 'Kakuro', 'Slitherlink', 'Masyu', 'Nikoli',
-    'Picross', 'Griddlers', 'Hidato', 'Sokoban', 'Memory', 'Simon', 'Battleship', 'Connect Four', 'Othello', 'Zip', 'Tango', 'Queens', 'Pinpoint', 'Murdle',
-    'Akinator', 'Cluedo', 'Clue', 'Obra Dinn', 'Golden Idol', 'Bridges', 'Loopy', 'Keen', 'Unruly', 'Pips', 'Codebreaker', 'Lights Out', 'Sudoku', 'Minesweeper'];
+  // Marks from the puzzle-artifact name-lint (MIT) that are not also everyday words; those (Memory, Keen, Bridges…) are
+  // left to the name-lint's human review so a teacher's "keen" never raises a warning here.
+  const MARKS = ['Wordle', 'Worldle', 'Spelling Bee', 'Letter Boxed', 'Crossplay', 'Scrabble', 'Boggle', 'Bananagrams', 'Words With Friends',
+    'Tetris', 'Tetrimino', 'Candy Crush', 'Bejeweled', 'Flow Free', 'Rush Hour', 'Unblock Me', 'Mastermind', 'Rubik', 'KenKen', 'KenDoku',
+    'Kakuro', 'Slitherlink', 'Masyu', 'Nikoli', 'Picross', 'Griddlers', 'Hidato', 'Numbrix', 'Binairo', 'Takuzu', 'Sokoban', 'Connect Four',
+    'Connect 4', 'Othello', 'Murdle', 'Quordle', 'Nerdle', 'Akinator', 'Loopy', 'Unruly', 'Calcudoku', 'Word Wheel', 'Color Link', 'Colour Link',
+    'Codebreaker', 'Lights Out', 'Sudoku', 'Minesweeper', 'Numberlink', 'Hashiwokakero', 'Nurikabe', 'Hitori', 'LinkedIn', 'New York Times', 'NYT', 'Cluedo'];
   const words = (s) => String(s).replace(/~~/g, '').trim().split(/\s+/).filter(Boolean).length;
   const chars = (s) => [...String(s).replace(/~~/g, '')].length;
   const markHits = (s) => MARKS.filter((m) => new RegExp('(^|[^A-Za-z0-9])' + m.replace(/ /g, '[\\s_-]*') + '(?![A-Za-z0-9])', 'i').test(s));
@@ -834,30 +879,38 @@ var Engine = (function () {
     lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
     text: obj({
       title: Object.assign(str(40), { example: 'Marrowby Lost Property' }), subtitle: str(80, null, 0), rule: str(600),
+      start: str(30), rungs: obj({ where: str(18), why: str(18), which: str(18), what: str(18), check: str(18), reveal: str(18) }),
       rows: obj({ item: str(20), owner: str(20), place: str(20) }), marks: obj({ blank: str(20), no: str(20), yes: str(20) }),
       chip: str(60, ['value', 'hook', 'state']), hook: str(20, ['n']), line: str(20, ['n']),
       skipStory: str(18), continue: str(18), journal: str(30), storyMenu: str(18), storyModes: obj({ full: str(18), short: str(18), off: str(18) }),
       sealedWait: str(60), windowEmpty: str(90), winTitle: str(40), winLine: str(90), helpedLine: str(90),
       sceneAlt: obj({ dawn: str(120), window: str(120, ['name']), empty: str(120) }),
       ordinals: list(6), numbers: list(7, 7, 12),
-      np: obj({ article: str(30, ['label']), owner: str(30, ['label']), placeSubject: str(40, ['np']) }),
+      np: obj({ article: str(30, ['label']), owner: str(30, ['label']), placeSubject: str(40, ['np']), labels: { type: 'object', default: {} } }),
       facts: obj({ at: str(80, ['X', 'o']), notAt: str(80, ['X', 'o']), same: pairs(['A', 'B']), notSame: pairs(['A', 'B']),
         directLeft: str(80, ['X', 'Y']), leftOf: str(80, ['X', 'Y']), nextTo: str(80, ['X', 'Y']), oneBetween: str(80, ['X', 'Y']) }),
       hints: obj({
         where: obj({ clue: str(60, ['line']), only: str(60, ['hook']), choose: str(60, ['X']), placed: str(60, ['hook']), whatIf: str(60, ['X']), mistake: str(90), stuck: str(90) }),
         why: obj({ clue: str(140, ['line', 'fact', 'then']), at: str(140, ['line', 'fact', 'hook']), known: str(140, ['line', 'fact', 'known', 'then']),
           only: str(140, ['hook', 'row']), choose: str(140, ['X']), placed: str(140, ['X', 'hook']), whatIf: str(140, ['X', 'hook']), mistake: str(140), stuck: str(140) }),
-        then: obj({ on: str(60, ['X', 'hook']), off: str(60, ['X', 'hooks']), too: str(60, ['X']), neither: str(60, ['X']), not: str(60, ['X']) }),
-        which: str(200, ['cells']), cell: str(60, ['X', 'hook']), move: obj({ yes: str(60, ['X', 'hook']), no: str(60, ['X', 'hook']), blank: str(60, ['X', 'hook']) }),
-        what: obj({ step: str(200, ['moves']), mistake: str(90) }), check: obj({ none: str(90), one: str(90), some: str(90, ['n']) }),
-        reveal: str(90), solved: str(90), list: obj({ sep: str(5, null, 1), or: str(8, null, 1) }),
+        then: obj({ on: str(60, ['X', 'hook']), off: str(60, ['X', 'hooks']), too: str(60, ['X']), leaves: str(80, ['X', 'hooks', 'hook']) }),
+        which: str(200, ['cells']), cell: str(60, ['X', 'hook']), cells: str(60, ['X', 'hooks']),
+        move: obj({ yes: str(60, ['X', 'hook']), no: str(60, ['X', 'hook']), blank: str(60, ['X', 'hook']), noMany: str(60, ['X', 'hooks']), blankMany: str(60, ['X', 'hooks']) }),
+        what: obj({ step: str(200, ['moves']), mistake: str(200, ['moves']) }), check: obj({ none: str(90), one: str(90), some: str(90, ['n']) }),
+        reveal: str(90), solved: str(90), list: obj({ sep: str(5, null, 1), or: str(8, null, 1), and: str(8, null, 1), cells: str(5, null, 1) }),
       }),
       share: obj({ line: str(120, ['title', 'label', 'time', 'help', 'home']), shift: str(30, ['n']), casebook: str(30, ['week']),
         help: obj({ none: str(30), one: str(30), some: str(30, ['n']), revealed: str(30) }), home: obj({ all: str(40, ['count']), some: str(40, ['n', 'count']) }) }),
       dates: obj({ format: str(40, ['day', 'd', 'month']), days: list(7, 7, 20), months: list(12, 12, 20) }),
       casebook: obj({ title: str(40, ['week']), subtitle: str(90), items: list(0, 40, 30), owners: list(0, 40, 30), places: list(0, 40, 30) }),
     }),
-    theme: { type: 'object', default: {} }, // the visual design is chosen later; core's PZ.theme reads this
+    // The visual design is chosen later and core's PZ.theme reads it; here every colour value must at least be a colour.
+    theme: { type: 'object', default: {}, check(t) {
+      for (const mode of ['light', 'dark']) for (const [k, v] of Object.entries((t && t[mode]) || {})) {
+        if (typeof v === 'string' && !/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) && !/^(rgb|hsl|oklch)a?\(/i.test(v)) return mode + '.' + k + ' is ' + JSON.stringify(v) + ', which is not a colour. Fix: use a hex colour such as "#2f6f6a".';
+      }
+      return undefined;
+    } },
     rules: { type: 'object', default: {}, props: {
       gen: { type: 'int', default: GEN, min: 1, max: 999 },
       confirm: { type: 'string', default: 'row', enum: ['row'] },
@@ -900,7 +953,14 @@ var Engine = (function () {
   });
 
   // ------------------------------------------------------------------ 14. selfTest(cfg, PZ): the proofs engine-test.mjs runs (< 1 s)
-  const GOLDEN = { weeks: ['2027-W05', '2027-W06', '2027-W07', '2027-W30', '2028-W01'], hash: 0 };
+  const GOLDEN = { weeks: ['2027-W05', '2027-W06', '2027-W07', '2027-W30', '2028-W01'], hash: 751894542 };
+  // Goldens cover the generator itself (solution + clue structure), so a remixer's new word pools never break them.
+  function goldenHash(PZ) {
+    return PZ.rng.hash(JSON.stringify(GOLDEN.weeks.map((w) => {
+      const z = generateZebra(PZ.rng.create(PZ.rng.seed('marrowby', GEN, 'golden', w)), { N: 5, M: 3, maxTier: 2, minTier: 2 });
+      return [z.solution, z.clues.map((c) => [c.t, c.x, c.y === undefined ? -1 : c.y, c.p === undefined ? -1 : c.p])];
+    })));
+  }
   function casebookFor(PZ, cfg, week) {
     return casebook(PZ.rng.create(PZ.rng.seed('marrowby', cfg.rules.gen, 'casebook', week)), cfg.text, { week, size: cfg.rules.casebook.size, tier: cfg.rules.casebook.tier });
   }
@@ -944,9 +1004,9 @@ var Engine = (function () {
     ok(20, 'story check names a bad unit key', bad((c) => { c.episodes[ep0].beats.push({ id: 'zz', on: 'unit', key: 'hook-9', text: 'x' }); }).errors.some((m) => /hook-9" is not a unit/.test(m)));
     ok(20, 'story check names an over-long card', bad((c) => { c.episodes[ep0].beats.push({ id: 'zz', on: 'unit', key: 'hook-1', text: 'word '.repeat(70) }); }).errors.some((m) => /is 70 words; the limit is 60/.test(m)));
     // casebook: goldens made with PZ.rng.create, determinism, and a sweep of generated weeks
-    const cases = GOLDEN.weeks.map((w) => casebookFor(PZ, cfg, w)), h = PZ.rng.hash(JSON.stringify(cases));
-    ok(9, 'casebook goldens (PZ.rng.create, GEN ' + cfg.rules.gen + ')', cfg.rules.gen !== GEN || h === GOLDEN.hash, 'hash ' + h);
-    ok(9, 'casebook: the same week gives the same case', JSON.stringify(casebookFor(PZ, cfg, '2027-W05')) === JSON.stringify(cases[0]));
+    const h = goldenHash(PZ);
+    ok(9, 'generator goldens (PZ.rng.create, GEN ' + GEN + ', text-independent)', h === GOLDEN.hash, 'hash ' + h);
+    ok(9, 'casebook: the same week gives the same case', JSON.stringify(casebookFor(PZ, cfg, '2027-W05')) === JSON.stringify(casebookFor(PZ, cfg, '2027-W05')));
     let good = 0;
     const T = cfg.rules.casebook.tier, n = 24;
     for (let k = 0; k < n; k++) { const r = load(casebookFor(PZ, cfg, 'self-' + k), [T, T], cfg.text); if (r.ok && r.proof.twoSided && sc && solveByHints(r.puz, cfg.text).solved) good++; }
@@ -961,7 +1021,7 @@ var Engine = (function () {
     compile, prove, load, band, lint, newState, apply, isSolved, hookState, events, chipLabel, knownDom, mistakes,
     hint, check, reveal, factText, shareLine, casebook, casebookFor, solveByHints,
     weekKey, dayNum, serialDate, serialIndex, formatDate, solutionKey, sealKey, seal, open,
-    storyCheck, storyMode, beatsFor, journal, markup, markHits, selfTest, GOLDEN,
+    storyCheck, storyMode, beatsFor, journal, markup, markHits, selfTest, GOLDEN, goldenHash,
   });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;

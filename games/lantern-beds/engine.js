@@ -17,6 +17,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
  *
  * API (README.md has examples)
  *   generate(rng, {lane, lanes}) -> puzzle      lane: id or lane object; never null (pool, then nearest-tier fallback)
+ *   generateIter(rng, {lane, lanes})            the same search as a generator (for PZ.rng.offThread); revive(clone)
  *   board({beds, givens, id, name}) -> puzzle   a CONFIG garden; throws Error(phrase) if not unique or not solvable
  *   puzzle.start -> state; apply(state, action) -> new state | same state (no-op) | null (invalid)
  *   isSolved(state), check(state) -> {cells, count} wrong marks, conflicts(state) -> rule conflicts, progress(state)
@@ -725,44 +726,66 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     const t = traceSolve(n, regions, { record: false });
     return t.solved ? { pos, regions, t } : null;
   }
-  function generate(rng, opts = {}) {
+  // generateIter is the same search as a generator: it yields {attempt, of} after each attempt, so PZ.rng.offThread's
+  // main-thread fallback can slice it (8 ms at a time) when there is no Worker. generate() just drains it.
+  function* generateIter(rng, opts = {}) {
     if (!rng || typeof rng.int !== 'function') throw new TypeError('Engine.generate: pass an rng from PZ.rng.create (got ' + rng + ')');
     const lane = laneOf(opts.lane, opts.lanes), n = lane.size, [lo, hi] = lane.tiers, tries = lane.maxTries || 200;
     let near = null;
     for (let k = 1; k <= tries; k++) {
       const a = attempt(n, rng);
-      if (!a) continue;
-      const { pos, regions, t } = a;
-      const make = (source) => finish({ n, regions, solution: pos, tier: t.maxTier, tierCounts: t.tierCounts, lane: lane.id, source, attempts: k });
-      if (t.maxTier >= lo && t.maxTier <= hi) return make('generated');
-      const d = t.maxTier < lo ? lo - t.maxTier : t.maxTier - hi;
-      if (!near || d < near.d) near = { d, make };
+      if (a) {
+        const { pos, regions, t } = a;
+        const make = (source) => finish({ n, regions, solution: pos, tier: t.maxTier, tierCounts: t.tierCounts, lane: lane.id, source, attempts: k });
+        if (t.maxTier >= lo && t.maxTier <= hi) return make('generated');
+        const d = t.maxTier < lo ? lo - t.maxTier : t.maxTier - hi;
+        if (!near || d < near.d) near = { d, make };
+      }
+      yield { attempt: k, of: tries };
     }
     // Never a blank board: a stored pool board that fits the lane, else the nearest-tier board this search found.
-    const fit = poolBoards().filter((b) => b.n === n && b.tier >= lo && b.tier <= hi);
-    if (fit.length) return finish(Object.assign({}, fit[rng.int(fit.length)], { lane: lane.id, source: 'pool', attempts: tries }));
+    const fit = fromPool(rng, n, lo, hi);
+    if (fit) return finish(Object.assign({}, fit, { lane: lane.id, source: 'pool', attempts: tries }));
     if (near) return near.make('nearest');
     return board({ beds: FALLBACK }, { lane: lane.id, source: 'fallback' });
+  }
+  function generate(rng, opts) {
+    const it = generateIter(rng, opts);
+    for (;;) { const r = it.next(); if (r.done) return r.value; }
+  }
+  // A puzzle that crossed a Worker boundary (structured clone drops .start and the freeze) -> a full puzzle again.
+  // The solution is re-checked against the rules, so a damaged message throws instead of giving a wrong board.
+  function revive(o) {
+    if (!o || !Number.isInteger(o.n) || !o.regions || !o.solution) throw new TypeError('Engine.revive: pass a puzzle from Engine.generate (got ' + o + ')');
+    const n = o.n, p = finish(Object.assign({}, o, { givens: parseGivens(o.givens, n) }));
+    if (!isSolved(apply(p.start, { type: 'step', lit: p.solution.map((x, y) => y * n + x).filter((i) => p.start.m[i] === '.'), dots: [] }) || p.start)) {
+      throw new Error('Engine.revive: the stored solution breaks the rules');
+    }
+    return p;
   }
   const FALLBACK = 'aaabbb/aacbdd/aacbee/fccbee/ccccce/ccccee'; // tutorial 5, 6x6 T2: the last resort for impossible lanes
 
   // POOL: 24 Expert boards (8x8, T5, unique, two-sided, distinct under the 8 symmetries), bed ids as digits, made by
   // tools/make-pool.js from seeds lantern-beds:g1:pool:<i>. Leave it alone; selfTest re-proves every board.
   const POOL = '0011122200111112000311120003144255033344566633345656633455566337 0001122201111112341155553444445533444655777446667444466676666666 0000111100001111022113312221133422233334225536442275666655555666 0011111100022221030224450302664533077665300777653007777530077755 0000111122200133222333332223333324233355442336554466365547666655 0111122200011322440113324405532244466337464666374666663766666677 0000011100203331022233312233333123333431225444662777744677766666 0001111100011122330111123001441250000444560044445666744455667744 0011112200133142000311440003114503333345336664453367777536677775 0011111100021211342212153422225533322226333322263373272637777766 0001111100010111220000002200034025500344553333446533374466666774 0111112201331112003331124003333344444444444544444645454466555577 0000011100001123004011220044552204444526074665560777666677766666 0000011120033333222322332222233322244433556664775555444755554477 0001112203044222030442220333222200332255633222256337555566775555 0111112200012222333124443311444433334454333344556336655566666677 0111111201011132000112320000122240405222444555524446555574666655 0011111200133322011133320101333400056644000564440005544470555555 0001112233113222333332423333444253444422566777776667777766666677 0001111100011112003341123333444453556666555576765575777657777777 0000111100001112003031134333313343333333566677335566777766666677 0011122200111212033311110003444405633344556444445554444455555577 0012222304111113444415534444555346445553466457734464557746665577 0111222300011323001133330011455300644477006644770666444766444444';
-  let poolCache = null;
-  function poolBoards() {
-    if (poolCache) return poolCache;
-    poolCache = POOL.split(/\s+/).filter(Boolean).map((s) => {
-      const n = Math.round(Math.sqrt(s.length)), regions = Int8Array.from(s, (ch) => parseInt(ch, 36));
+  const POOL_LIST = POOL.split(/\s+/).filter(Boolean), poolCache = new Map();
+  function poolEntry(i) { // decoded and re-proved on first use only (about 3 ms a board), so a visit pays for one
+    if (!poolCache.has(i)) {
+      const s = POOL_LIST[i], n = Math.round(Math.sqrt(s.length)), regions = Int8Array.from(s, (ch) => parseInt(ch, 36));
       const c = countSolutions(n, regions, { limit: 2 }), t = traceSolve(n, regions, { record: false });
-      return { n, regions, solution: c.solutions[0], tier: t.maxTier, tierCounts: t.tierCounts, ok: c.count === 1 && t.solved };
-    }).filter((b) => b.ok);
-    return poolCache;
+      poolCache.set(i, { n, regions, solution: c.solutions[0], tier: t.maxTier, tierCounts: t.tierCounts, ok: c.count === 1 && !c.aborted && t.solved && n * n === s.length });
+    }
+    return poolCache.get(i);
+  }
+  const poolBoards = () => POOL_LIST.map((_, i) => poolEntry(i)).filter((b) => b.ok);
+  function fromPool(rng, n, lo, hi) { // one stored board that fits size n and tiers lo..hi, or null
+    if (!POOL_LIST.length || POOL_LIST[0].length !== n * n) return null;
+    const b = poolEntry(rng.int(POOL_LIST.length));
+    return b.ok && b.tier >= lo && b.tier <= hi ? b : null;
   }
   function poolBoard(rng) { // the first Expert board of a visit, with no wait
-    const list = poolBoards();
-    const b = list[rng.int(list.length)];
-    return finish(Object.assign({}, b, { lane: 'expert', source: 'pool' }));
+    const b = fromPool(rng, 8, 5, 5);
+    return b ? finish(Object.assign({}, b, { lane: 'expert', source: 'pool' })) : generate(rng, { lane: 'expert' });
   }
 
   // ================================================================ 8. puzzles and play state
@@ -810,7 +833,10 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
   //   {type: 'step', lit: [cells], dots: [cells]}   rung 4 (hint action); counts as help
   //   {type: 'reveal'}   rung 6: the solution, no celebration after it
   // autoDots: placing a lantern also dots its empty neighbours (lanes with autoDots: true).
+  // PZ.input.grid's onAction names work as they are: primary = cycle, secondary = dot, clear = set empty.
+  const ALIAS = { primary: 'cycle', secondary: 'dot', clear: 'set' };
   function apply(s, a) {
+    if (a && ALIAS[a.type]) a = Object.assign({}, a, { type: ALIAS[a.type] }, a.type === 'clear' ? { value: 'empty' } : null);
     if (!s || !s.p || !a || typeof a !== 'object') return null;
     const p = s.p, n = p.n;
     if (a.type === 'reveal') {
@@ -1080,8 +1106,8 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
           const lanes = rootCfg.rules.lanes;
           for (const d of DAYS) {
             const l = lanes.find((x) => x.id === w[d]);
-            if (!l) return `.${d} is "${w[d]}", which is not a lane. Fix: use one of ${lanes.map((x) => '"' + x.id + '"').join(', ')}.`;
-            if (l.practiceOnly) return `.${d} is "${w[d]}", a practice-only lane. Fix: use a lane without practiceOnly.`;
+            if (!l) return `has ${d}: "${w[d]}", which is not a lane. Fix: use one of ${lanes.map((x) => '"' + x.id + '"').join(', ')}.`;
+            if (l.practiceOnly) return `has ${d}: "${w[d]}", a practice-only lane. Fix: use a lane without practiceOnly.`;
           }
         } },
       dailyStart: { type: 'string', default: DAILY_START, pattern: '^\\d{4}-\\d{2}-\\d{2}$', hint: 'a date like "2027-01-04"', check: (v) => (realDate(v) ? undefined : 'is not a real date. Fix: use YYYY-MM-DD.') },
@@ -1119,7 +1145,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
         if (item.givens) { if (givensProblem(item.givens, n, regions)) return; givens = parseGivens(item.givens, n); } // givens reports it
         const band = item.tier ? [item.tier, item.tier] : [1, 5];
         const r = suggestRepair(n, regions, { letters, givens, band, rng: repairRng(v) });
-        if (!r.ok) return r.phrase + (r.status === 'band' ? ` Or set tier: ${r.tier}.` : '');
+        if (!r.ok) return r.phrase + (r.status === 'band' ? ` Or set tier: ${r.tier}.` : item.tier && r.after && r.after.tier !== item.tier ? ` Then set tier: ${r.after.tier}.` : '');
       } },
       givens: { type: 'string', pattern: '^[.x*/]*$', hint: 'rows of "." (open), "x" (dot) and "*" (lantern) separated by "/"', check(v, rootCfg) {
         const item = findItem(rootCfg, 'givens', v);
@@ -1134,7 +1160,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       for (const [i, p] of list.entries()) {
         if (validateBeds(p.beds)) continue;
         const b = parseBeds(p.beds), k = canonical(b.n, b.regions);
-        if (seen.has(k)) return `[${i}].beds repeats the garden of puzzles[${seen.get(k)}] (turned or mirrored counts too). Each garden must be different.`;
+        if (seen.has(k)) return `has the same garden twice, at puzzles[${seen.get(k)}] and puzzles[${i}] (turned or mirrored counts too). Fix: change or remove one.`;
         seen.set(k, i);
       }
     } },
@@ -1144,7 +1170,17 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
   // ================================================================ 12. selfTest: the proofs engine-test.mjs runs (< 1 s)
   // GOLDEN: PZ.rng.create(seed) -> beds, frozen at GEN 1 in Node and checked byte-identical in Chromium (test/run.js).
   // If you change the generator, add 1 to GEN and regenerate with `node test/run.js --write-goldens`.
-  const GOLDEN = {};
+  const GOLDEN = {
+    'lantern-beds:g1:practice:1:relaxed': 'aabbbb/abbccc/aaadcc/aaaaee/aaeeee/affeee',
+    'lantern-beds:g1:practice:1:standard': 'aaabbbb/aabbbcc/aaaaccc/aaaaddc/eeedddd/eeefggg/eeeeggg',
+    'lantern-beds:g1:practice:1:tricky': 'aabbbbcc/addbdbec/addddeee/ddffeegg/hdffgggg/hdfggggg/hhffgggg/hhhhgggg',
+    'lantern-beds:g1:practice:1:expert': 'aaabcccc/aabbcdcc/abbbddde/bbbdddde/fbbddeee/fddddeee/fgddgeee/fggggggh',
+    'lantern-beds:g1:practice:2:expert': 'aaaaaabc/aaaaaacc/dddaaacc/ddaaaacc/deefcccg/defffccg/eehhhhhg/ehhggggg',
+    'lantern-beds:g1:daily:2027-01-04': 'aaaaab/aaaaaa/caaaad/ceeedd/fffeed/ffeeed',
+    'lantern-beds:g1:daily:2027-01-06': 'aaabbbb/aacccdd/eeccddd/eecccdd/effccdd/gfggddd/gggggdd',
+    'lantern-beds:g1:daily:2027-01-08': 'aabbcccc/aaadcddd/aaadddee/aaadffee/gaafffee/gfffeeee/gfgfhhhe/ggghhhhh',
+    'lantern-beds:g1:daily:2027-01-10': 'aabbbbb/aaabbbb/accdbbb/adddeee/afdgeee/afgggee/fffggge',
+  };
   function selfTest(cfg, PZ) {
     const out = [], add = (ref, name, ok, detail) => out.push({ ref, name, ok: !!ok, detail: detail == null ? '' : String(detail) });
     const R = PZ.rng, rules = (cfg && cfg.rules) || {}, text = cfg && cfg.text;
@@ -1207,7 +1243,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       add(23, 'validateBeds names all six faults in one sentence each', msgs.every(([, m]) => m && /\.$/.test(m)), msgs.map(([k, m]) => k + ': ' + m).join(' | '));
       const amb = parseBeds('aabb/aabb/ccdd/ccdd'), r = suggestRepair(4, amb.regions, { letters: amb.letters, where: 'CONFIG.puzzles[0].beds' });
       add(23, 'an ambiguous garden gets a one-move fix', r.message === 'CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.', r.message);
-      const none = parseBeds('aaaaa/bbbbb/ccccc/ddddd/eeeee'), rn = suggestRepair(5, none.regions, { letters: none.letters });
+      const none = parseBeds('abcc/dccc/cccc/cccc'), rn = suggestRepair(4, none.regions, { letters: none.letters });
       add(23, 'a garden with no solution says so and names a fix', rn.status === 'none' && /^has no solution\. /.test(rn.phrase), rn.phrase);
       const g4 = parseBeds('abbb/aabb/ccdd/ccdd');
       const gm = ['*.../*.../..../....', '*x../..../..../....', '..*./.*../..../....', '..*./x.../...*/xxx.', '..*./*.../...*/...'].map((s) => givensProblem(s, 4, g4.regions));
@@ -1248,7 +1284,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     guard(48, 'rule text', () => {
       if (!text) return;
       const words = text.rule.trim().split(/\s+/).length;
-      add(48, `the rule text is ${words} words (limit 120) and its worked example (the first garden) is proved above`, words <= 120);
+      add(48, `the rule text is ${words} words (limit 120); the first garden, which shows it, is proved above`, words <= 120);
     });
     return out;
   }
@@ -1257,7 +1293,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     version: VERSION, APP, GEN, LANES, WEEK, POOL, SPEC, TEXT,
     parseBeds, validateBeds, formatBeds, parseGivens, formatGivens, validateGivens, givensProblem,
     countSolutions, traceSolve, grade, hintText, nextHint, borderMoves, suggestRepair, autoRepair, applyMoves, verdict,
-    bedColouring, canonical, relabel, randomStars, growRegions, attempt, generate, poolBoards, poolBoard, board,
+    bedColouring, canonical, relabel, randomStars, growRegions, attempt, generateIter, generate, revive, poolBoards, poolBoard, board,
     apply, isSolved, check, conflicts, conflictText, checkText, progress, view, statusText, hint, rung, fill,
     encode, decode, daily, dailyBoard, practiceSeed, noteFor, selfTest,
   });

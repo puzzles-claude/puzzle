@@ -1,0 +1,670 @@
+Lantern Beds contact sheet: 20 boards per lane, seeds lantern-beds:g1:contact:<i>:<lane>
+columns: seed index, tier, passes T1/T2/T3/T4/T5, opening (lanterns by T1 before anything harder), 1-square beds, bed sizes
+
+== relaxed (6x6, T1-T2)
+# 1 T1 [6/0/0/0/0] opening 6/6, 1-square beds 2, sizes 1,1,6,7,7,14, nearest #9 (25% walls differ)
+    a B c c d d
+    a c c d d D
+    a c c C d d
+    A a a a e e
+    a a a a E e
+    a a F a e e
+# 2 T2 [6/1/0/0/0] opening 2/6, 1-square beds 1, sizes 1,2,7,8,9,9, nearest #8 (27% walls differ)
+    a a a b b B
+    a a a C b b
+    A a a b b d
+    e e E e e d
+    e e e e D d
+    f F d d d d
+# 3 T1 [6/0/0/0/0] opening 6/6, 1-square beds 1, sizes 1,3,5,8,9,10, nearest #12 (22% walls differ)
+    a b b b B b
+    a A b b b c
+    a d d D c c
+    a e e e c C
+    F e e e c c
+    e e E e c c
+# 4 T1 [6/0/0/0/0] opening 6/6, 1-square beds 1, sizes 1,2,5,5,9,14, nearest #7 (25% walls differ)
+    A a a b b b
+    a c d D b b
+    a C c c b b
+    a c b b b B
+    a a E f b b
+    a f f f F b
+# 5 T2 [6/1/0/0/0] opening 3/6, 1-square beds 1, sizes 1,5,7,7,8,8, nearest #20 (28% walls differ)
+    a B c c c c
+    a c c C d d
+    A a c d d d
+    e a e d f D
+    e e E f f d
+    e e f f F f
+# 6 T2 [6/1/0/0/0] opening 1/6, 1-square beds 1, sizes 1,4,5,5,7,14, nearest #10 (27% walls differ)
+    a a a A b b
+    C a a a d b
+    c d d d d B
+    c E d d d d
+    c f f d D d
+    c f F f d d
+# 7 T1 [6/0/0/0/0] opening 6/6, 1-square beds 1, sizes 1,4,6,7,7,11, nearest #4 (25% walls differ)
+    A a b b b b
+    a a a a B b
+    a C c c b d
+    c c c E d d
+    f f f f f D
+    f f F f f f
+# 8 T2 [6/2/0/0/0] opening 0/6, 1-square beds 0, sizes 2,4,4,5,10,11, nearest #2 (27% walls differ)
+    a A b b b b
+    a a b b B b
+    C a d b b b
+    c d d D d d
+    e d d d d F
+    e e E f f f
+# 9 T1 [6/0/0/0/0] opening 6/6, 1-square beds 1, sizes 1,5,6,7,7,10, nearest #1 (25% walls differ)
+    A a a a b c
+    a a B b b c
+    a b b b D c
+    e E f f c c
+    e e f c c C
+    e e f F c c
+#10 T2 [6/2/0/0/0] opening 0/6, 1-square beds 0, sizes 3,5,5,6,6,11, nearest #6 (27% walls differ)
+    a a a a a A
+    B b b a a a
+    b b b C a a
+    d E e c c c
+    d e f f F c
+    d d D f f f
+#11 T2 [6/1/0/0/0] opening 0/6, 1-square beds 0, sizes 2,4,4,8,8,10, nearest #3 (32% walls differ)
+    a a a b b B
+    c a a A b b
+    C a a a d b
+    c e E a d b
+    c e e d D b
+    f F d d d d
+#12 T2 [6/1/0/0/0] opening 2/6, 1-square beds 2, sizes 1,1,6,7,9,12, nearest #3 (22% walls differ)
+    A b c c c c
+    b b c C c d
+    b b b b b D
+    b B e b d d
+    b e e e F d
+    e e E e e d
+#13 T2 [6/1/0/0/0] opening 1/6, 1-square beds 1, sizes 1,3,5,7,7,13, nearest #1 (32% walls differ)
+    a a a a b C
+    a a b B b c
+    a A a b c c
+    a a d d E c
+    F a a d d c
+    f f D d d c
+#14 T1 [6/0/0/0/0] opening 6/6, 1-square beds 1, sizes 1,2,4,6,11,12, nearest #3 (25% walls differ)
+    a a a a a B
+    c c A a a a
+    C a a d d d
+    c c a D d d
+    c E d d d d
+    e e e d F f
+#15 T2 [6/2/0/0/0] opening 0/6, 1-square beds 0, sizes 2,5,5,6,8,10, nearest #13 (32% walls differ)
+    A a b b c d
+    a a b C c d
+    a B b c c d
+    a b b c c D
+    b b E e c d
+    b e e e F f
+#16 T2 [6/1/0/0/0] opening 1/6, 1-square beds 1, sizes 1,2,4,7,11,11, nearest #4 (27% walls differ)
+    a a a b b B
+    c a a D b b
+    C e a d d b
+    e e A d b b
+    e e e e F b
+    e E e e b b
+#17 T2 [6/1/0/0/0] opening 0/6, 1-square beds 0, sizes 2,4,7,7,8,8, nearest #10 (28% walls differ)
+    a a A b b b
+    c a b b B d
+    C a a b b d
+    e a f F d d
+    e E f f f d
+    e f f d d D
+#18 T1 [6/0/0/0/0] opening 6/6, 1-square beds 1, sizes 1,4,7,8,8,8, nearest #3 (25% walls differ)
+    a A a a b b
+    a a a a B b
+    C c c d b b
+    c c D d b b
+    c c d d e E
+    c d d F e e
+#19 T2 [6/2/0/0/0] opening 0/6, 1-square beds 0, sizes 3,3,4,6,6,14, nearest #16 (32% walls differ)
+    a a A b c c
+    d d a b B c
+    D a a c c c
+    d d d c c C
+    e e f F c c
+    e E f c c c
+#20 T1 [6/0/0/0/0] opening 6/6, 1-square beds 1, sizes 1,5,6,6,6,12, nearest #5 (28% walls differ)
+    a A a a a b
+    a a a B b b
+    a a a b c C
+    D d a b c c
+    d d E e e c
+    d e e e F c
+
+== standard (7x7, T3-T3)
+# 1 T3 [7/1/1/0/0] opening 1/7, 1-square beds 1, sizes 1,2,5,8,8,11,14, nearest #8 (30% walls differ)
+    A b c c c d d
+    a b c C c c d
+    b B c c c c d
+    b e e e e d D
+    b e e e F d d
+    b e E e e g g
+    b e e e g G g
+# 2 T3 [7/1/1/0/0] opening 1/7, 1-square beds 1, sizes 1,5,6,8,8,9,12, nearest #4 (29% walls differ)
+    A a a b b c c
+    a a a D b c c
+    a E a b b c c
+    e e e b B b c
+    f f e f g g C
+    g f F f g g c
+    g g g g g G g
+# 3 T3 [7/1/3/0/0] opening 1/7, 1-square beds 1, sizes 1,3,5,8,9,9,14, nearest #19 (23% walls differ)
+    a a a b b b C
+    A a b b b d d
+    b b B b b d d
+    b b e f b D d
+    e e e F d d d
+    e E g f g g g
+    e e g g G g g
+# 4 T3 [7/2/1/0/0] opening 2/7, 1-square beds 1, sizes 1,5,5,5,6,13,14, nearest #20 (25% walls differ)
+    a a A a b b b
+    a a c b b B b
+    d D c c b b b
+    d c c C b b b
+    d c c c e f F
+    d c c c E e f
+    G c c e e f f
+# 5 T3 [7/3/1/0/0] opening 1/7, 1-square beds 1, sizes 1,6,6,7,9,10,10, nearest #11 (31% walls differ)
+    A a a b b b b
+    a b b b B c c
+    a D d b b c c
+    a d d e e c C
+    d d F e e e c
+    d g g e e E c
+    g g g G e e c
+# 6 T3 [7/2/1/0/0] opening 2/7, 1-square beds 1, sizes 1,5,5,7,7,11,13, nearest #11 (29% walls differ)
+    a a a a b B b
+    a c A a b d d
+    c c e e b d D
+    c c c e E d d
+    c C c c e d d
+    c c c F d d d
+    G f f f f f f
+# 7 T3 [7/3/1/0/0] opening 1/7, 1-square beds 1, sizes 1,3,7,8,10,10,10, nearest #11 (30% walls differ)
+    a a A a a b b
+    C c a a a a b
+    c c a D b b b
+    c e e e e B b
+    c E e f e e b
+    c c e f F e b
+    f f f f g g G
+# 8 T3 [7/2/2/0/0] opening 0/7, 1-square beds 0, sizes 2,3,3,5,7,12,17, nearest #4 (27% walls differ)
+    a A b c d d d
+    e e b c c c D
+    E b b c c c d
+    b b b C c c f
+    b b b c c F f
+    b b B g g f f
+    b b b b G f f
+# 9 T3 [7/4/1/0/0] opening 0/7, 1-square beds 0, sizes 4,4,5,6,6,9,15, nearest #4 (33% walls differ)
+    A a a a b b c
+    a a D d b b c
+    d d d d b C c
+    d d d B b c e
+    b b b b f f E
+    b b b b F e e
+    g G g g f e e
+#10 T3 [7/2/1/0/0] opening 1/7, 1-square beds 1, sizes 1,5,7,8,8,10,10, nearest #19 (33% walls differ)
+    A b c d d d d
+    b b c d d D d
+    b b c C c d e
+    b B c e e d e
+    c c c f E e e
+    g g c f e f F
+    g g G f f f f
+#11 T3 [7/2/1/0/0] opening 1/7, 1-square beds 1, sizes 1,3,3,7,9,12,14, nearest #6 (29% walls differ)
+    a a a A a a b
+    a C a a a b b
+    d d a a B b b
+    D d a a e e b
+    d d d f f E g
+    d f F f f f g
+    d f f f f f G
+#12 T3 [7/1/1/0/0] opening 2/7, 1-square beds 1, sizes 1,2,7,8,9,10,12, nearest #20 (27% walls differ)
+    a b b b c c C
+    a B b b c d c
+    a b d d d D c
+    a b E d d d c
+    a a e d F g g
+    A a g g g g g
+    a a g G g g g
+#13 T3 [7/1/1/0/0] opening 1/7, 1-square beds 1, sizes 1,2,5,6,6,13,16, nearest #11 (29% walls differ)
+    a b b b b b C
+    a A b b b b b
+    d a a B b e e
+    D b b b b e e
+    f f f f f E g
+    f f F f g e g
+    f f f f G g g
+#14 T3 [7/1/1/0/0] opening 1/7, 1-square beds 1, sizes 1,4,5,6,7,11,15, nearest #19 (27% walls differ)
+    A b b b c c c
+    b b b b b d C
+    b b B b b d c
+    b b e f f D d
+    e e e F f f f
+    e E e g g g g
+    e e e e G g g
+#15 T3 [7/3/2/0/0] opening 0/7, 1-square beds 0, sizes 2,3,6,7,7,12,12, nearest #2 (33% walls differ)
+    a A a b b b b
+    c a a b b B b
+    C a a b b b b
+    c d d D e e e
+    c f f f e f E
+    c f f f F f e
+    c c G g f f f
+#16 T3 [7/1/1/0/0] opening 0/7, 1-square beds 0, sizes 2,2,5,7,9,10,14, nearest #2 (30% walls differ)
+    a a a b b B b
+    a a C c d b b
+    a a e e d b D
+    a e e E d d d
+    a F f g d d d
+    a a a g G d g
+    A a g g g g g
+#17 T3 [7/1/1/0/0] opening 1/7, 1-square beds 1, sizes 1,5,7,7,7,9,13, nearest #4 (35% walls differ)
+    a a b b b B b
+    a c c C d d d
+    a A c c d d d
+    a e c f d d D
+    a e c f F f d
+    G e e e f f d
+    e e E e f d d
+#18 T3 [7/2/1/0/0] opening 3/7, 1-square beds 1, sizes 1,3,4,7,7,8,19, nearest #20 (27% walls differ)
+    a b b b b C c
+    a a B d b b c
+    a a d d D d d
+    e A a d d d d
+    e f f F d d d
+    E e e f d d d
+    e e e d d d G
+#19 T3 [7/1/1/0/0] opening 2/7, 1-square beds 1, sizes 1,6,6,9,9,9,9, nearest #3 (23% walls differ)
+    a a b c c c C
+    a a B c c c c
+    a a b b d E c
+    A f f b d d d
+    a a f b D d g
+    f F f g g g g
+    f f f G g g g
+#20 T3 [7/3/1/0/0] opening 1/7, 1-square beds 1, sizes 1,5,6,6,9,10,12, nearest #4 (25% walls differ)
+    a A a b b b b
+    a c c b b B b
+    a a C c c b b
+    a c c c D b b
+    a e c c d f F
+    a e e E d f f
+    G e e d d f f
+
+== tricky (8x8, T4-T4)
+# 1 T4 [8/2/2/1/0] opening 1/8, 1-square beds 1, sizes 1,3,5,7,8,10,11,19, nearest #18 (33% walls differ)
+    a a a b b b c C
+    a a d d b B c e
+    A a d d d e e e
+    f d d d D e e e
+    f f F f d e e e
+    f f g g g e E e
+    f f f G g e e e
+    f H g g g e e e
+# 2 T4 [8/0/2/2/0] opening 1/8, 1-square beds 1, sizes 1,4,5,6,6,10,15,17, nearest #4 (33% walls differ)
+    a a A b b c c c
+    a a d b b c C e
+    a d d d B c e e
+    d D d d d e e e
+    d d f F d e e e
+    G d d f f e e e
+    f d f f h H e e
+    f f f h h e e E
+# 3 T4 [8/3/2/1/0] opening 0/8, 1-square beds 0, sizes 2,3,7,7,7,10,12,16, nearest #16 (34% walls differ)
+    a a a B b b c c
+    d A a e e e c c
+    d a a e E c c c
+    d d D d e e c c
+    f d f f g G c c
+    f f f f h c c C
+    F h h h h h h c
+    f f f f h h H c
+# 4 T4 [8/4/2/1/0] opening 0/8, 1-square beds 0, sizes 2,3,3,9,10,10,11,16, nearest #2 (33% walls differ)
+    a B c c a d d d
+    a b a C a d d d
+    A a a a a d d d
+    e a d d d D f f
+    e e d d d f f F
+    e e g g G f f f
+    e e E g g g h f
+    e e g g g h H f
+# 5 T4 [8/4/3/2/0] opening 0/8, 1-square beds 0, sizes 2,6,7,8,9,10,11,11, nearest #17 (35% walls differ)
+    a a b b b B b c
+    a a a b b c c C
+    a a a A b c d c
+    a e e a b c D c
+    F f e e d d d d
+    g g E h d d d h
+    g g e h H d d h
+    g G e h h h h h
+# 6 T4 [8/1/1/1/0] opening 0/8, 1-square beds 0, sizes 2,5,6,7,9,11,11,13, nearest #19 (37% walls differ)
+    a a a a b b C d
+    e A f a b b c d
+    e e f f f B d d
+    e e f f f f d D
+    e e e F f g d g
+    E e e e f g g g
+    e h h h G g g g
+    h h H h h h h h
+# 7 T4 [8/3/1/1/0] opening 0/8, 1-square beds 0, sizes 2,4,5,6,9,10,11,17, nearest #2 (35% walls differ)
+    a a A a a a a b
+    a a a a C b b b
+    a D a a c c c b
+    a d e E e b b b
+    a d d d e B b b
+    a f e e e e e G
+    F f e h h h h g
+    f f f h h h H h
+# 8 T4 [8/1/1/1/0] opening 0/8, 1-square beds 0, sizes 5,5,5,7,7,10,12,13, nearest #16 (35% walls differ)
+    a a a b b B c c
+    a a a b b c c C
+    a a a A b b b c
+    D d d a b b c c
+    d e E a b b b c
+    d e e e e f F c
+    g e g h H f f f
+    g G g h h h f f
+# 9 T4 [8/1/3/2/0] opening 0/8, 1-square beds 0, sizes 2,3,5,8,9,10,12,15, nearest #16 (36% walls differ)
+    a a a a b b C c
+    A d a a b e e e
+    a d b a b b b E
+    d D b a b e e e
+    d d b B b f e f
+    d d d b b F f f
+    d d G b f f h f
+    d g g h H h h f
+#10 T4 [8/1/1/1/0] opening 1/8, 1-square beds 1, sizes 1,6,6,8,9,11,11,12, nearest #16 (35% walls differ)
+    a a B c c c c c
+    a a a c c C d d
+    A a a c d d d e
+    a f a d d d D e
+    a F g g d d d e
+    f f f g G e e e
+    h h f g g e e E
+    h h h H g g e e
+#11 T4 [8/0/4/3/0] opening 0/8, 1-square beds 0, sizes 3,4,6,7,7,8,11,18, nearest #3 (37% walls differ)
+    a a a A b b b b
+    a C a d e b e b
+    c c c d e e e B
+    D d d d e e f f
+    g g d g E f f f
+    g g g g g g G f
+    g g H g g f g f
+    g h h g g F f f
+#12 T4 [8/2/2/1/0] opening 1/8, 1-square beds 1, sizes 1,4,6,8,9,10,12,14, nearest #9 (38% walls differ)
+    a b B b c c c c
+    a b d d d d C c
+    a b d d D d e c
+    A b d d e d e c
+    a a a d e e e F
+    g a e e e E e e
+    g a h H e e h h
+    g G h h h h h h
+#13 T4 [8/2/0/1/0] opening 0/8, 1-square beds 0, sizes 5,5,6,6,8,8,10,16, nearest #15 (33% walls differ)
+    a A b b b c c c
+    a b b B b b b c
+    a b b b b b b C
+    a a d b D c c c
+    E d d d d d d d
+    e e e e f F d g
+    h h H f f f g g
+    h h h f f f G g
+#14 T4 [8/2/2/1/0] opening 1/8, 1-square beds 1, sizes 1,5,5,6,9,10,13,15, nearest #19 (30% walls differ)
+    a a b b b c C d
+    A a b c c c d d
+    e a B b d d d d
+    e e e d d D f f
+    e E e d d d f f
+    g e e H f f f f
+    g g e g f f f F
+    g g g g G f f f
+#15 T4 [8/2/2/1/0] opening 0/8, 1-square beds 0, sizes 4,4,4,6,6,11,13,16, nearest #13 (33% walls differ)
+    a a a a B b c c
+    a a a a a b d C
+    e e f A a b d c
+    e f f a a g D d
+    E f f f f g g d
+    h f F f f g g d
+    h f f f f G g g
+    h H h h f g g g
+#16 T4 [8/3/3/1/0] opening 0/8, 1-square beds 0, sizes 2,7,8,8,8,8,10,13, nearest #3 (34% walls differ)
+    a a b b b b B c
+    a a A d b d b c
+    e a a d D d b c
+    e a f d d d c C
+    e f f F c c c c
+    e E e f f f c c
+    g e e h f H c c
+    G e e h h h h h
+#17 T4 [8/3/3/2/0] opening 0/8, 1-square beds 0, sizes 2,5,6,7,9,10,11,14, nearest #5 (35% walls differ)
+    A a a a b b b b
+    a a a c B c b b
+    a C c c c c c c
+    a c c d c c e E
+    a c D d f f e e
+    d d d f f f G e
+    d d d F f h g h
+    d d f f h H h h
+#18 T4 [8/1/2/1/0] opening 3/8, 1-square beds 1, sizes 1,2,8,8,8,10,12,15, nearest #1 (33% walls differ)
+    a a B b c c d d
+    a a a c c C d d
+    A a a c c c d e
+    f f f c f c D e
+    f f f f F d d e
+    f g f f f f f E
+    g g g G e e e e
+    g H g g e e e e
+#19 T4 [8/2/1/1/0] opening 1/8, 1-square beds 1, sizes 1,4,5,7,7,8,16,16, nearest #14 (30% walls differ)
+    a a a b b B b b
+    A a a a b b c c
+    a a a a D c c c
+    a a e f c c C c
+    a a e F c c c c
+    a E e f f f c c
+    e e g g f f c H
+    e e G g h h h h
+#20 T4 [8/3/1/1/0] opening 0/8, 1-square beds 0, sizes 2,2,3,9,11,11,11,15, nearest #8 (37% walls differ)
+    a b C c c d d d
+    A b b e e d f d
+    b b b b e e F d
+    b b g B e e e d
+    g g g b e h e D
+    g g g e E h h d
+    g G h h h h h h
+    g g h h h H h h
+
+== expert (8x8, T5-T5)
+# 1 T5 [8/1/4/2/8] opening 0/8, 1-square beds 0, sizes 3,5,6,8,9,9,10,14, nearest #15 (33% walls differ)
+    a a A a b b c c
+    d d d a a b b C
+    D a a a e e b b
+    d d f E e e b b
+    f f f f e B b g
+    f F e e e h h g
+    f f f f H h h g
+    f f f h h h G g
+# 2 T5 [8/0/3/1/1] opening 1/8, 1-square beds 1, sizes 1,4,5,5,10,10,14,15, nearest #3 (34% walls differ)
+    a a a a b b C d
+    a a a a B b d d
+    A e a e e b d d
+    a e e e d D d d
+    a a E e e e f d
+    a a e e e e f F
+    g G g h h f f f
+    g h h H f f f f
+# 3 T5 [8/4/4/1/1] opening 2/8, 1-square beds 1, sizes 1,4,4,8,10,12,12,13, nearest #15 (33% walls differ)
+    a a A a b b b c
+    d d d a b C c c
+    d D a a b b e e
+    d a a a B b e e
+    d d d f e e E e
+    d d d F e f e e
+    g g g f f f e H
+    G f f f f f f f
+# 4 T5 [8/2/4/2/7] opening 1/8, 1-square beds 1, sizes 1,6,6,8,8,10,11,14, nearest #17 (36% walls differ)
+    A a a a b b b c
+    a a a a B b b c
+    a D d d d c c c
+    a d e d d c f C
+    a d E d d f f c
+    e e e g g H f f
+    e e g G f f f f
+    e g g f f f F f
+# 5 T5 [8/2/2/1/2] opening 0/8, 1-square beds 0, sizes 2,2,5,7,8,12,13,15, nearest #18 (35% walls differ)
+    a a a a b B c c
+    d d d A c c c c
+    d d d d d c e C
+    D f f f d c e e
+    d d d f f c E e
+    g g F f f c c e
+    g g f f H h e e
+    g G g f f f f f
+# 6 T5 [8/1/3/2/1] opening 0/8, 1-square beds 0, sizes 2,2,5,8,8,12,13,14, nearest #2 (37% walls differ)
+    a a a a b b c C
+    d a a a b B b b
+    d A e e e f b b
+    d a a a e f F f
+    d d a d E g g f
+    d d D d g g g f
+    H d d g g g g f
+    h d d G g g g f
+# 7 T5 [8/4/4/1/1] opening 0/8, 1-square beds 0, sizes 2,3,4,8,8,13,13,13, nearest #13 (34% walls differ)
+    a a a A a a b b
+    a a a c a B b c
+    a a a c c c c C
+    d d D d d d d c
+    d d d d E e e c
+    F d d e e e c c
+    f f g e e g G c
+    h H g g g g g c
+# 8 T5 [8/3/3/1/1] opening 1/8, 1-square beds 1, sizes 1,4,6,6,7,8,13,19, nearest #3 (37% walls differ)
+    a a a A a a b c
+    D a a a b b b c
+    a a a a B b c c
+    a e F f f f f c
+    a e e e f f C c
+    a E e e f g g g
+    a a e e h h h G
+    a e e e e H h h
+# 9 T5 [8/3/1/0/1] opening 2/8, 1-square beds 2, sizes 1,1,4,7,10,11,13,17, nearest #5 (36% walls differ)
+    a b b b c c c D
+    a a a B b c c c
+    a a a a b C c c
+    e A a a b c c c
+    e e e e E e c f
+    e e G e e f f f
+    e h e e e e F f
+    H h h e f f f f
+#10 T5 [8/2/3/2/1] opening 1/8, 1-square beds 1, sizes 1,5,5,9,9,9,11,15, nearest #15 (30% walls differ)
+    a a a a a B b b
+    a A a b a a b b
+    c d a b b b b E
+    c d D b b f f f
+    C d b b b f f f
+    c d d d F f g g
+    c d d h f g G g
+    h h h H g g g g
+#11 T5 [8/2/2/1/2] opening 1/8, 1-square beds 1, sizes 1,2,6,8,9,11,13,14, nearest #18 (31% walls differ)
+    A a b c c c c c
+    a a b b b c d C
+    a E b b b d d c
+    a e b d D d d c
+    f b B b b g d g
+    f f b f g g G g
+    f f b F f g g g
+    f f f f f H g g
+#12 T5 [8/4/2/1/2] opening 0/8, 1-square beds 0, sizes 2,3,4,5,9,10,14,17, nearest #19 (33% walls differ)
+    a a b b B c c c
+    a a D b c c c c
+    a a d b a C e e
+    a A a a a c e e
+    a a f f f e E e
+    G f f f f e e f
+    g f h f f f e F
+    g g h H f f f f
+#13 T5 [8/2/3/3/6] opening 0/8, 1-square beds 0, sizes 2,6,6,8,9,10,11,12, nearest #16 (30% walls differ)
+    a a a b b c C c
+    a A b b b c d c
+    e a b B c c d d
+    E b b b d c d d
+    f b b g d D d h
+    f g g g h h h H
+    f f F g g h h h
+    f g g g G h h h
+#14 T5 [8/2/2/0/1] opening 2/8, 1-square beds 2, sizes 1,1,6,8,9,10,12,17, nearest #11 (33% walls differ)
+    a a a a b b b C
+    a a a B b b d d
+    A a a a b b d d
+    a e a e b D d f
+    a e E e b f f f
+    a e g e b b F f
+    a g g e G g f f
+    a H g g g g f f
+#15 T5 [8/2/2/0/1] opening 0/8, 1-square beds 0, sizes 5,5,6,7,7,8,9,17, nearest #10 (30% walls differ)
+    A a a a b b b b
+    a c a c B d d e
+    a C c c f f d e
+    a c c F f f d e
+    g g g g f D d e
+    g g g g f h h E
+    h h G h h h h h
+    h h h h h h H h
+#16 T5 [8/2/5/3/1] opening 0/8, 1-square beds 0, sizes 3,3,4,9,10,11,11,13, nearest #17 (29% walls differ)
+    a a a a b b b B
+    a a A c c d d e
+    a a c c c c D e
+    f a a g C c e e
+    f F g g c e e e
+    g g g g c E e h
+    G h h g h h h h
+    g g h H h h h h
+#17 T5 [8/1/4/0/3] opening 2/8, 1-square beds 1, sizes 1,2,6,6,8,12,13,16, nearest #16 (29% walls differ)
+    a a a a a B b c
+    a a A a d d d c
+    a a a a D d c c
+    a a e e e d C f
+    a g e E e c c f
+    H g e e e c f f
+    g g e f e f f F
+    g G e f f f f f
+#18 T5 [8/1/2/2/2] opening 1/8, 1-square beds 1, sizes 1,4,6,8,8,10,11,16, nearest #11 (31% walls differ)
+    a a B b c c c c
+    a a d b b e c C
+    A a d e e e c f
+    a d d e E e c f
+    a D d e d e e f
+    d d d d d d G f
+    d d d H h f f f
+    h h h h f F f f
+#19 T5 [8/2/5/3/2] opening 0/8, 1-square beds 0, sizes 3,4,5,5,9,10,11,17, nearest #12 (33% walls differ)
+    a a b b B c c c
+    a a A b c c c c
+    d d e b c f C f
+    D e e g c f f f
+    e e g g c F f f
+    e E g g g g h f
+    e g g G g g h f
+    e g g g g g h H
+#20 T5 [8/1/2/2/1] opening 0/8, 1-square beds 0, sizes 3,4,6,6,8,11,13,13, nearest #2 (36% walls differ)
+    a A a a b b b c
+    a a b b b b C c
+    a a B a a d e e
+    D a a a d d e e
+    d d d d d E e f
+    g d d H h h f f
+    g g h h g h g F
+    g g g g G g g g
