@@ -14,7 +14,7 @@ module.exports = {
   },
   "sun-hat": {
     "dawn-2": {
-      text: "Dawn. Tomasz plays in the booking hall, as promised, for anyone awake. Even the pigeons stay to listen.\n\nOn the back of Ticket E, in Marsh's hand: Spring, perhaps. Or the one after. Or… At the end of the platform, the cottage light is on.",
+      text: "Dawn. Tomasz plays in the booking hall, as promised, for anyone awake. Even the pigeons stay to listen.\n\nOn the back of Ticket E, in Marsh's hand: Spring, perhaps. Or the one after. Or… Down the platform, the cottage light is on.",
       log: "Tomasz played at dawn. On the back of Ticket E: Spring, perhaps. Or…"
     },
     "helped-2": {

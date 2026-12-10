@@ -27,16 +27,16 @@ var CONFIG = {
     sceneAlt: { dawn: "Dawn comes up over the platform.", window: "{name} comes to the window.", empty: "The window stays empty." },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
-    np: { article: "the {label}", owner: "{label}'s", placeSubject: "whatever came from {np}", labels: { "Ticket E": "the item on Ticket E" } },
+    np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
     facts: {
-      at: "{X} was found {o}",
-      notAt: "{X} was not found {o}",
+      at: "{X} came {o}",
+      notAt: "{X} did not come {o}",
       same: { "item-owner": "{A} is {B}", "item-place": "{A} came from {B}", "owner-place": "{A} came from {B}" },
       notSame: { "item-owner": "{A} is not {B}", "item-place": "{A} did not come from {B}", "owner-place": "{A} did not come from {B}" },
       directLeft: "{Y} turned up straight after {X}",
       leftOf: "{X} turned up before {Y}",
-      nextTo: "{X} and {Y} hang on hooks side by side",
-      oneBetween: "{X} and {Y} have one hook between them"
+      nextTo: "{X} and {Y} hung side by side",
+      oneBetween: "{X} and {Y} had one hook between them"
     },
     hints: {
       where: {
@@ -177,10 +177,10 @@ var CONFIG = {
         { id: "slip-2", on: "mistake", who: "marsh", text: "A margin note: Wrong is only the long way round.", log: "Wrong is only the long way round." },
         { id: "margin-2", on: "hint", who: "marsh", text: "In pencil, in the margin: Read the line again. It hasn't moved.", log: "Read the line again. It hasn't moved." },
         { id: "train-2", on: "progress", key: "0.5", text: "The night train rattles through without stopping. The kettle clicks off.", log: "The night train went through without stopping." },
-        { id: "dawn-2", on: "solved", who: "tomasz", sealed: "v1:OhxuoJPPzQyGL7H_Qk4X8Q:x9petpKf3Mmixzyi:xni3B30DXLoKHKG62-JvRRrBuGsze94P5RehoH_WxIOjU3efqLj326iAJBKn5jlW-5rsrZYshiNI-Y7GOR4KeScBwSsY1bP0moKewSzd70z2y08CUsvfqBbyjoe719bxUyLTgw7FYAj1XM65kHUUAR19nz8vZy72u-CEcwcygifpQFkUw3_IboX4grEkzupcShyfTSPtQ2mnnfEeITbirwYZJOCu1-unqSeZZYBpUMVZcHcbM4VrtWC5dWRDLdikqQF5AY0VVfLeqUXq8IYr1I1a_TCO-EBI5FQxxY6CwbJ74G8teniurzCj1GG2dOV_hcb44mfCsSAOOdvPcHZVFuRnz2TSu61OOqpPIXhSQJ9sm4NPGvAPb7kgHXJ91tqrhdIpzWIpeiKlYiMYExEdglnQvm6E25cjw8t-fDaZ0TZ2X-WgwtRf15Oc32olD3Yv-UJ-WHXwZ5BuPEbb" },
+        { id: "dawn-2", on: "solved", who: "tomasz", sealed: "v1:B_ZF4iJx5EjJWToY_jFhfQ:0AyLRkl2a0XNUmYz:kvcCzH2giplwCWyktBb-AR-5qDzDGD5Xif-6IuNYjxVZRfwxV1QZA45kVK4haWUNbbKjhKRx_f04JZAiyTPI1JhUlGyy_fU-604pfFENa2RVstNGedfQmkRhVtszcvrOGXfgIiSoQANnm_O9KTPODwbocATC2n9n_quurcU8w9i03UD_h-BA6ImgDi-vX3juwpiM7PRolEEPJAaMdizkDaZIFlAfyYZbB0aiR14ZCQdsE8V2x0FSMH2gx89tqtSl5IRhOKum00n2F8r0UhWzEpuLkkDWISSCsf6AxpJNKMJyR_SszUZN2sKq9yX0eVH1L4rMhdXZPN2M7zmFBQVNtKDF5LQxzB5njEvtW_Y9LFA0lwXzMAq7jpGB9VdWdgUF46cILaL5HfxlGiAvI7mcNYdEjycAkrtKZLV9QSDNYE2JeIY8sa_tTbj7SHxFA1r09-0X" },
         { id: "helped-2", on: "revealed", sealed: "v1:z1CsokHvnGAdX1s5xpjw8g:eirjI6dskTgU016-:rehJHegFnchBYFOIsKB6UUzU6GWjk8J6bPNDnTqrtb2L61KbVcPVqdbjb1_Tjt7dUUjVFlv7xckAQjqMDQthmUmNsiG5ccM7J5JZl2WeagP5jm-85IUmt29KK-h4fhtmUixNjn5iN5s3Hh8cRKO61T1RHSyEDFMixhWzL4ekvAhSWgSwohuFfkiwbtnpk3JD_j57lencAJ1zDDsRwp1n9LRZweGThT1byq_dSnU3GZMf6jXdJXF1RCyC33TImA1mZxjVvRah81nD_UAg_aKwNxemXwLbzw" }
       ],
-      short: "Dawn. Tomasz plays in the booking hall, and the sun hat stays on its hook.",
+      short: "Morning: music from the booking hall, and a sun hat still on its hook.",
       recap: "Your second shift: herons, a rabbit, Tomasz at dawn, and a sun hat in February.",
       next: "Next shift: {date}. The nights are getting shorter." },
 

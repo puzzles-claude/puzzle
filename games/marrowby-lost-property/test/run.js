@@ -53,7 +53,7 @@ const code = SRC.engine.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''
 ok(!/Math\.random/.test(code), 'engine.js never calls Math.random');
 ok(!/mulberry32/.test(code), 'engine.js has no mulberry32');
 ok(!/Date\.now|new Date\b/.test(code), 'engine.js never reads the clock');
-ok(!/\b(document|window|localStorage|fetch|XMLHttpRequest)\b/.test(code), 'engine.js touches no DOM, storage or network');
+ok(!/\b(document|window|localStorage|sessionStorage|navigator)\s*\.|\bfetch\s*\(|XMLHttpRequest/.test(code), 'engine.js touches no DOM, storage or network');
 ok(!/\b(crypto)\s*\./.test(code), 'engine.js never reaches for crypto itself (subtle is passed in)');
 ok(/^\/\*! Marrowby Lost Property engine[\s\S]*?MIT/.test(SRC.engine), 'engine.js keeps its /*! … MIT */ notice for the vendored research code');
 ok(!/Math\.random|Date\.now/.test(SRC.story), 'story.js has no randomness or clock');
@@ -67,11 +67,11 @@ for (const i of EPS.keys()) {
   const ms = Number(process.hrtime.bigint() - t) / 1e6;
   const p = r.proof || {};
   const facts = ep.lines.reduce((s, l) => s + l.facts.length, 0);
-  proofs.push({ id: ep.id, count: p.count, tier: p.tier, band, steps: p.steps, lines: ep.lines.length, facts, twoSided: p.twoSided, needed: p.needed, ms });
+  proofs.push({ id: ep.id, count: p.count, tier: p.tier, band, steps: p.steps, lines: ep.lines.length, facts, twoSided: p.twoSided, needed: p.essential, ms });
   ok(r.ok && p.count === 1, ep.id + ': exactly one solution', 'countSolutions(…, 2) = ' + p.count);
   ok(p.tier >= band[0] && p.tier <= band[1] && p.tier !== 4, ep.id + ': grade T' + p.tier + ' inside band T' + band.join('-T'), JSON.stringify(p.steps));
   ok(p.twoSided, ep.id + ': two-sided (not solvable one tier lower)');
-  ok(p.needed && p.needed.every(Boolean), ep.id + ': every line is needed (dropping any line breaks uniqueness)', p.needed && p.needed.map((n) => (n ? 1 : 0)).join(''));
+  ok(p.essential && p.essential.every(Boolean), ep.id + ': every line is needed (dropping any line breaks uniqueness)', p.essential && p.essential.map((n) => (n ? 1 : 0)).join(''));
   ok(ms < 50, ep.id + ': proved in ' + ms.toFixed(1) + ' ms');
 }
 for (const i of shifts) ok(Engine.band(EPS, i)[0] === 2 && Engine.band(EPS, i)[1] === 2, EPS[i].id + ' is one of shifts 1-3, so its band is exactly T2');
@@ -186,7 +186,7 @@ const subtle = webcrypto.subtle;
 const phrases = [];
 for (const [epId, beats] of Object.entries(ENDINGS)) for (const [bid, p] of Object.entries(beats)) {
   const ws = p.text.replace(/\s+/g, ' ').split(' ');
-  for (let k = 0; k + 5 <= ws.length; k += 3) phrases.push({ epId, bid, s: ws.slice(k, k + 5).join(' ') });
+  for (let k = 0; k + 5 <= ws.length; k += 1) phrases.push({ epId, bid, s: ws.slice(k, k + 5).join(' ') });
   phrases.push({ epId, bid, s: p.log });
 }
 const shippedText = SRC.engine + '\n' + SRC.story;
@@ -234,7 +234,7 @@ const storyFixtures = [
   ['spoiler in a hook beat', (c) => { c.episodes[S1].beats[1].text += ' He nods at the violin case.'; }, /^CONFIG\.episodes\[1\]\.beats\[1\]\.text mentions "violin case", which hook-1 does not reveal\. Fix: move the line to that hook's beat or remove the word\.$/, 'warnings'],
   ['a web address', (c) => { c.episodes[S1].beats[1].text = 'See www.example.com for more.'; }, /contains a web address/, 'errors'],
   ['unclosed crossing-out', (c) => { c.episodes[S1].lines[0].says = 'First find of my ~~last shift.'; }, /^CONFIG\.episodes\[1\]\.lines\[0\]\.says has an unclosed ~~/, 'errors'],
-  ['hook over 12 words', (c) => { c.episodes[S1].hook = 'Five lost things hang on five hooks at Marrowby Halt tonight and one has no name.'; }, /^CONFIG\.episodes\[1\]\.hook is 17 words; the limit is 12\. Fix: cut 5 words\.$/, 'errors'],
+  ['hook over 12 words', (c) => { c.episodes[S1].hook = 'Five lost things hang on five hooks at Marrowby Halt tonight and one has no name.'; }, /^CONFIG\.episodes\[1\]\.hook is 16 words; the limit is 12\. Fix: cut 4 words\.$/, 'errors'],
   ['hook missing', (c) => { delete c.episodes[S1].hook; }, /^CONFIG\.episodes\[1\]\.hook is missing\. Fix: add a hook line/, 'errors'],
   ['sealed text broken', (c) => { c.episodes[S1].beats.find((b) => b.sealed).sealed = 'v1:oops'; }, /is not a sealed text \("v1:salt:iv:text"\)/, 'errors'],
   ['both text and sealed', (c) => { c.episodes[S1].beats.find((b) => b.sealed).text = 'Dawn.'; }, /needs either text or sealed \(not both\)/, 'errors'],
@@ -260,12 +260,12 @@ for (const [name, mutate, re, kind] of storyFixtures) {
 const contentFixtures = [
   ['unknown label', (c) => { c.episodes[S1].lines[0].facts[0][1] = 'umbrela'; }, /^CONFIG\.episodes\[1\]\.lines\[0\]\.facts\[0\] names "umbrela", which is not in this shift's sets\. Fix: did you mean "umbrella"\?$/],
   ['two solutions', (c) => { c.episodes[S1].lines.splice(7, 1); }, /^CONFIG\.episodes\[1\] has 2 solutions\. Fix: add a line such as ".+"\.$/],
-  ['no solution', (c) => { c.episodes[S1].lines[7].facts = [['before', 'June', 'carriage 2']]; }, /^CONFIG\.episodes\[1\] has no solution: lines .+ cannot (both|all) be true\./],
+  ['no solution', (c) => { c.episodes[S1].lines[7].facts = [['hook', 'umbrella', 3]]; }, /^CONFIG\.episodes\[1\] has no solution: lines l1 and l8 cannot both be true\. Fix: /],
   ['over band (T3 in shift 1)', (c) => { c.episodes[S1].lines[2].facts = [['oneBetween', 'red glove', 'Mr Abara']]; c.episodes[S1].lines[2].says = 'One find between the red glove and Mr Abara\'s.'; }, /^CONFIG\.episodes\[1\] is graded T3; this shift allows T2\. Fix: add a line such as ".+" or replace one that only narrows things down\.$/],
   ['unknown verb', (c) => { c.episodes[S1].lines[1].facts[0][0] = 'rightbefore'; }, /uses "rightbefore", which is not a fact this logbook knows\. Fix: use one of .* Did you mean "rightBefore"\?$/],
   ['hook out of range', (c) => { c.episodes[S1].lines[5].facts[0][2] = 6; }, /names hook 6; this shift has hooks 1 to 5\.$/],
   ['same-list link', (c) => { c.episodes[S1].lines[2].facts[0] = ['same', 'Tomasz', 'June']; }, /links two values from the same list/],
-  ['lists of different lengths', (c) => { c.episodes[S1].sets.place.pop(); }, /sets\.place has 4 values but sets\.item has 5/],
+  ['lists of different lengths', (c) => { c.episodes[S1].sets.place.push('bus stop'); }, /^CONFIG\.episodes\[1\] sets\.place has 6 values but sets\.item has 5\. Fix: give every list the same number of values\.$/],
   ['duplicate label across lists', (c) => { c.episodes[S1].sets.place[4] = 'umbrella'; }, /repeats "umbrella"/],
 ];
 for (const [name, mutate, re] of contentFixtures) {
@@ -299,11 +299,13 @@ for (let k = 0; k < N_GEN; k++) {
   if (good) {
     gen.ok++;
     gen.clues.push(ep.lines.length);
+    if (r.proof.essential.every(Boolean)) gen.essential = (gen.essential || 0) + 1;
     if (k < (QUICK ? 40 : 200)) { const p = playByHints(r.puz); if (p.solved && !p.bad.length) gen.hints.push(p.hints); }
   } else if (gen.ok === k) info('week ' + week + ' failed: ' + (r.message || JSON.stringify(r.proof && { tier: r.proof.tier, two: r.proof.twoSided })));
 }
-ok(gen.ok === N_GEN, N_GEN + ' generated weeks: unique, T2, two-sided, every line needed, lines <= 92 chars', gen.ok + '/' + N_GEN + ', tiers ' + JSON.stringify(gen.tiers));
+ok(gen.ok === N_GEN, N_GEN + ' generated weeks: unique, T2, two-sided, every line needed (for uniqueness or for T2), lines <= 92 chars', gen.ok + '/' + N_GEN + ', tiers ' + JSON.stringify(gen.tiers));
 ok(gen.hints.length === gen.ok, 'a hint-following player solves every generated week', gen.hints.length + '/' + gen.ok + ', hints p50 ' + pct(gen.hints, 0.5));
+info((gen.essential || 0) + '/' + gen.ok + ' generated weeks need every line for uniqueness; the rest keep a line that holds the grade at T2');
 info('lines per case p10/p50/p90: ' + [0.1, 0.5, 0.9].map((p) => pct(gen.clues, p)).join('/') + '; generate ms p50/p90/max: ' + [0.5, 0.9, 1].map((p) => pct(gen.ms, p).toFixed(1)).join('/'));
 ok(pct(gen.ms, 0.9) < 100, 'generation p90 under 100 ms', pct(gen.ms, 0.9).toFixed(1) + ' ms');
 ok(JSON.stringify(Engine.casebookFor(PZ, CONFIG, '2027-W05')) === JSON.stringify(Engine.casebookFor(PZ, CONFIG, '2027-W05')), 'same week, same case');
@@ -358,7 +360,9 @@ async function browser() {
   const b = await chromium.launch();
   try {
     const page = await b.newPage();
-    await page.setContent('<!doctype html><meta charset="utf-8"><title>marrowby-test</title><body></body>');
+    // crypto.subtle needs a secure context: serve a blank page as http://localhost/ from memory (no network)
+    await page.route('http://localhost/marrowby-test.html', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>marrowby-test</title><body></body>' }));
+    await page.goto('http://localhost/marrowby-test.html');
     for (const f of [CORE, path.join(ROOT, 'story.js'), path.join(ROOT, 'engine.js')]) await page.addScriptTag({ content: fs.readFileSync(f, 'utf8') });
     const res = await page.evaluate(async ([fnSrc]) => {
       const fn = new Function('return ' + fnSrc)();
@@ -424,7 +428,8 @@ function nameLint() {
   const names = [...owners].filter((o) => o !== 'Ticket E');
   const firsts = names.map((n) => n.replace(/^(Mr|Mrs|Ms|Dr)\s+/, ''));
   ok(new Set(firsts.map((n) => n.toLowerCase())).size === firsts.length, 'every owner name is distinct across the house story', names.join(', '));
-  ok(EPS.every((ep) => new Set(ep.sets.owner.map((o) => o[0])).size === ep.sets.owner.length || ep.practice), 'within a shift, owners start with different letters (easy to scan)');
+  const initial = (o) => o.replace(/^(Mr|Mrs|Ms|Dr)\s+/, '')[0];
+  ok(EPS.every((ep) => { const os = ep.sets.owner.filter((o) => o !== 'Ticket E'); return new Set(os.map(initial)).size === os.length; }), 'within a shift, named owners start with different letters (easy to scan)');
   const cast = CONFIG.story.cast.map((c) => c.name);
   ok(names.every((n) => cast.includes(n)), 'every named owner is in story.cast');
 }

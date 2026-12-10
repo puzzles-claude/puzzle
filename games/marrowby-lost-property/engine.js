@@ -266,7 +266,7 @@ var Engine = (function () {
     const N = sets.item.length, M = keys.length, ix = new Map();
     if (N < 3 || N > 6) bad('.sets.item', 'has ' + N + ' values; a shift has 3 to 6 hooks.');
     keys.forEach((k, a) => {
-      if (sets[k].length !== N) bad('.sets.' + k, 'has ' + sets[k].length + ' values but sets.item has ' + N + '. Fix: give every list the same number of values.');
+      if (sets[k].length !== N) return bad('.sets.' + k, 'has ' + sets[k].length + ' values but sets.item has ' + N + '. Fix: give every list the same number of values.');
       sets[k].forEach((l, v) => {
         const key = String(l).trim().toLowerCase();
         if (!key) return bad('.sets.' + k + '[' + v + ']', 'is empty.');
@@ -274,6 +274,7 @@ var Engine = (function () {
         ix.set(key, a * N + v);
       });
     });
+    if (problems.length) return { puz: null, problems };
     const values = keys.map((k) => sets[k].slice()), labels = [...ix.keys()].map((k) => values[Math.floor(ix.get(k) / N)][ix.get(k) % N]);
     const clues = [], lines = [];
     (ep.lines || []).forEach((ln, li) => {
@@ -324,7 +325,10 @@ var Engine = (function () {
     const g = grade(puz);
     out.solution = c.sols[0]; out.tier = g.maxTier; out.steps = g.steps;
     out.twoSided = g.maxTier <= 1 || !trace(puz, null, g.maxTier - 1).solved;
-    out.needed = puz.lines.map((L, li) => (L.clues.length ? countSolutions(without(puz, li), 2).count > 1 : null));
+    // essential: without the line the shift has more than one solution. needed: essential, or without it the grade
+    // leaves the band (a line can keep a shift fair without being required for uniqueness; generated cases have these).
+    out.essential = puz.lines.map((L, li) => (L.clues.length ? countSolutions(without(puz, li), 2).count > 1 : null));
+    out.needed = out.essential.map((e, li) => (e === null ? null : e || grade(without(puz, li)).maxTier > band[1]));
     out.inBand = g.maxTier >= band[0] && g.maxTier <= band[1];
     return out;
   }
@@ -428,7 +432,7 @@ var Engine = (function () {
     const own = (puz.np && puz.np[l]) || (T.labels && T.labels[l]); // e.g. "Ticket E" -> "the item on Ticket E"
     const base = own || (/\d/.test(l) || /^[A-Z]/.test(l) ? l : fmt(T.article, { label: l }));
     if (key === 'owner' && !own) return fmt(T.owner, { label: l });
-    if (key === 'place' && role === 'subject') return fmt(T.placeSubject, { np: base });
+    if (key === 'place' && role === 'subject') return fmt(T.placeSubject, { np: base, label: l });
     return base;
   }
   function factText(puz, c, text) {
@@ -628,7 +632,7 @@ var Engine = (function () {
   }
   const serialDate = (serial, i) => keyOf(dayNum(serial.start) + i * serial.every);
   // The newest episode index open on this local day (-1 before the start). Every earlier one stays playable.
-  const serialIndex = (serial, day, count) => Math.min(count - 1, Math.floor((dayNum(day) - dayNum(serial.start)) / serial.every));
+  const serialIndex = (serial, day, count) => Math.max(-1, Math.min(count - 1, Math.floor((dayNum(day) - dayNum(serial.start)) / serial.every)));
   function formatDate(key, text) { const z = dayNum(key), c = civil(z); return fmt(text.dates.format, { day: text.dates.days[weekday(z)], d: c[2], month: text.dates.months[c[1] - 1] }); }
 
   // ------------------------------------------------------------------ 10. Sealed endings (spoiler protection, not security)
@@ -835,7 +839,7 @@ var Engine = (function () {
       const b = band(cfg.episodes, i), r = load(ep, b);
       if (!r.ok) return;
       if (r.proof.tier < b[0]) out.push('CONFIG.episodes[' + i + '] is graded T' + r.proof.tier + '; this shift expects T' + b[0] + '. Fix: remove a line it does not need, or accept an easy shift.');
-      r.proof.needed.forEach((nd, li) => { if (nd === false && !ep.lines[li].colour) out.push('CONFIG.episodes[' + i + '].lines[' + li + '] is not needed: the shift has one solution without it. Fix: remove it, or add colour: true to keep it as colour.'); });
+      r.proof.needed.forEach((nd, li) => { if (nd === false && !ep.lines[li].colour) out.push('CONFIG.episodes[' + i + '].lines[' + li + '] is not needed: without it the shift still has one solution in its band. Fix: remove it, or add colour: true to keep it as colour.'); });
     });
     return out;
   }
@@ -886,7 +890,7 @@ var Engine = (function () {
       sealedWait: str(60), windowEmpty: str(90), winTitle: str(40), winLine: str(90), helpedLine: str(90),
       sceneAlt: obj({ dawn: str(120), window: str(120, ['name']), empty: str(120) }),
       ordinals: list(6), numbers: list(7, 7, 12),
-      np: obj({ article: str(30, ['label']), owner: str(30, ['label']), placeSubject: str(40, ['np']), labels: { type: 'object', default: {} } }),
+      np: obj({ article: str(30, ['label']), owner: str(30, ['label']), placeSubject: str(40), labels: { type: 'object', default: {} } }),
       facts: obj({ at: str(80, ['X', 'o']), notAt: str(80, ['X', 'o']), same: pairs(['A', 'B']), notSame: pairs(['A', 'B']),
         directLeft: str(80, ['X', 'Y']), leftOf: str(80, ['X', 'Y']), nextTo: str(80, ['X', 'Y']), oneBetween: str(80, ['X', 'Y']) }),
       hints: obj({
@@ -945,7 +949,8 @@ var Engine = (function () {
       beats: { type: 'array' },
     }, check(ep, root) {
       const i = root.episodes.indexOf(ep), c = compile(ep);
-      if (c.problems.some((q) => !/^\.lines\[\d+\]\.facts/.test(q.path))) return c.problems.find((q) => !/^\.lines\[\d+\]\.facts/.test(q.path)).path.replace(/^\./, 'has a problem in ') + ': ' + c.problems[0].msg;
+      const own = c.problems.find((q) => !/^\.lines\[\d+\]\.facts/.test(q.path));
+      if (own) return own.path.slice(1) + ' ' + own.msg;
       if (c.problems.length) return undefined; // reported on the fact itself
       const r = load(ep, band(root.episodes, i), root.text);
       return r.ok ? undefined : r.message;
