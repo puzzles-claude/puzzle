@@ -6,7 +6,7 @@
  *   store({app, slot='save', version=1, migrations, account=false, delayMs=600, text}) -> {info, text(), load(), save(data),
  *     flush(), clear(), connect({timeoutMs=15000}), subscribe(fn('status'|'remote', payload))}
  *   boot({store, start(data, source), snapshot, isPristine, connect}) -> {source, status}
- *   PREFS, prefs(app, defaults) -> {get, set, all, reset, subscribe}; storage {ok, get, set, remove, keys, clear}
+ *   PREFS, ENUM, prefs(app, defaults) -> {get, set, all, reset, subscribe}; storage {ok, get, set, remove, keys, clear}
  *   migrate(env, {app, version, migrations}) -> {status, data}; freeze(obj); TEXT, version
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
@@ -329,8 +329,9 @@
   // ---- prefs: one settings bus for every module (API.md §2.6); unknown names throw, bad values are refused ----
   const PREFS = Object.freeze({ sound: false, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true,
     checking: 'rules', coords: 'after', edge: 'speech', story: 'full' });
-  const ENUM = { motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], checking: ['off', 'rules', 'answer'],
-    coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'] };
+  const ENUM = Object.freeze({ motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], checking: ['off', 'rules', 'answer'],
+    coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'] }); // the settings radios too
+  for (const k in ENUM) Object.freeze(ENUM[k]);
   function prefs(app, defaults = PREFS) {
     checkApp('prefs', app);
     if (!isObj(defaults)) throw err('prefs', 'defaults must be an object', defaults);
@@ -362,5 +363,5 @@
     });
   }
 
-  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, history, store, boot, prefs, storage, migrate, freeze });
+  PZ.state = Object.freeze({ version: '0.2.0-pre', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
 })(globalThis.PZ = globalThis.PZ || {});

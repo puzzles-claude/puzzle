@@ -53,9 +53,6 @@
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1', next: 'M5 12h14m-6-6 6 6-6 6', menu: 'M4 7h16M4 12h16M4 17h10', mark: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
   };
   const ACTIONS = ['undo', 'redo', 'hint', 'check', 'restart', 'new', 'mark', 'settings', 'help'];
-  const ROWS = { sound: 0, motion: ['auto', 'reduce', 'full'], colors: ['standard', 'contrast'], timer: 0, haptics: 0,
-    checking: ['off', 'rules', 'answer'], coords: ['before', 'after', 'none'], edge: ['speech', 'sound', 'none'], story: ['full', 'short', 'off'],
-    transfer: 0, reset: 0 };
 
   // ---- pure: share text. The shape of the solve (time, moves, hints, a light curve of progress), never its cells
   const clock = (ms, long) => PZ.feel.formatTime(ms, { long });
@@ -212,13 +209,13 @@
     });
     const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).filter((r) => r !== 'volume'); // the volume row went in 0.2
     const canBuzz = typeof navigator === 'object' && navigator && isFn(navigator.vibrate) && pref('haptics', null) !== null;
-    if (canBuzz && !rows.some((r) => (r && r.name || r) === 'haptics')) { // after timer, else before transfer and reset, else last
+    if (canBuzz && !rows.some((r) => (r && r.name || r) === 'haptics')) { // before transfer and reset, else last
       const end = rows.findIndex((r) => r === 'transfer' || r === 'reset');
-      rows.splice(rows.indexOf('timer') + 1 || (end < 0 ? rows.length : end), 0, 'haptics');
+      rows.splice(end < 0 ? rows.length : end, 0, 'haptics');
     }
     for (const r of rows) {
       const name = typeof r === 'string' ? r : r && r.name;
-      if (typeof r === 'string' ? !Object.keys(ROWS).includes(r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
+      if (typeof r === 'string' ? !Object.keys(ROWS_TEXT).includes(r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
       if (r === 'transfer' && !(isFn(on.exportCode) && isFn(on.importCode))) throw err('init', 'the transfer row needs on.exportCode and on.importCode', on.exportCode);
       if (r === 'reset' && !isFn(on.reset)) throw err('init', 'the reset row needs on.reset', on.reset);
       if (prefs && r !== 'transfer' && r !== 'reset') prefs.get(name); // an unknown pref throws its TypeError now, not in a click
@@ -434,7 +431,7 @@
         for (const r of rows) {
           if (!PZ[{ story: 'story', sound: 'sound', transfer: 'codes' }[r] || 'shell']) continue; // its block is not on this page: no row
           const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : [].concat(T.rows[name] || name);
-          const vals = own ? r.options && r.options.map((p) => p.value) : ROWS[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
+          const vals = own ? r.options && r.options.map((p) => p.value) : PZ.state.ENUM[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
           const nid = note ? uid() : null;
           let el;
           if (name === 'transfer') el = PZ.codes.row({ h, btn, uid, modal, closeBtn, copy, toast, say, call, on, T, label: L[0] });
