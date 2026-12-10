@@ -12,13 +12,14 @@ fixtures in `evals/files/`. This file says how to run the cheap checks now and t
 
 ```bash
 node .claude/skills/puzzle-artifact/evals/cheap-checks.mjs                  # ~30 s, static
-node .claude/skills/puzzle-artifact/evals/cheap-checks.mjs --ports A,B      # + emulator: template matrix and win as anon (~1 min)
+node .claude/skills/puzzle-artifact/evals/cheap-checks.mjs --ports A,B      # + emulator: template matrix, win as owner and anon (~2 min)
 ```
 
 It checks both SKILL.md files (frontmatter, length < 500 lines, every referenced file exists), that every script parses,
 the shape of both `evals.json` files and their input files, that the template passes every static gate except the
 core-side #58 core block, and that each fixture fails in exactly its planted ways (so the critic evals stay meaningful).
-Last result (2026-12-10): **CHEAP CHECKS PASS** (static: 80 checks; with ports 6041,6042 also the emulator pair).
+Last result (2026-12-10): **CHEAP CHECKS PASS** (static: 80 checks; with ports 6041,6042: 82, adding the
+emulator matrix and the win run).
 
 ## 2. Full evals (model runs; do later, with a person watching the cost)
 

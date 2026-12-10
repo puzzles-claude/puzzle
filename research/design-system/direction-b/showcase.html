@@ -257,6 +257,8 @@ body { background: var(--c-table); color: var(--c-ink); font: 400 var(--t-body)/
 .pz-grid .pz-cell.is-current { outline: 2px dashed var(--w-focus); outline-offset: -5px; }
 .pz-grid:not(:has(:focus-visible)) .pz-cell.is-current { outline: none; }
 .pz-grid .pz-cell:focus-visible { outline: 3px solid var(--w-focus); outline-offset: 1px; box-shadow: 0 0 0 1px var(--w-grout), inset 0 1.5px 0 var(--w-tile-hi), inset 0 -3px 0 var(--w-tile-lo); }
+.pz-grid .pz-cell.is-hint:focus-visible { box-shadow: 0 0 0 1px var(--w-grout), inset 0 0 0 4px var(--w-hint); } /* focus never hides the hint */
+.pz-grid .pz-cell.is-filled.is-hint:focus-visible { box-shadow: 0 0 0 1px var(--w-grout), inset 0 0 0 4px var(--w-hint), inset 0 0 0 6px var(--w-tile); }
 @media (hover: hover) { .pz-grid .pz-cell:hover { border: 0; box-shadow: inset 0 0 0 2px var(--w-mark), inset 0 -3px 0 var(--w-tile-lo); } .pz-grid .pz-cell.is-filled:hover { box-shadow: inset 0 0 0 2px var(--w-fill-hi), inset 0 -3px 0 var(--w-fill-lo); } }
 /* seedling: soil cells, clue numbers on pale plant labels */
 :root[data-world=seed] .pz-grid .pz-cell:not(.is-filled):not(.has-clue) { background-image: radial-gradient(circle at 50% 46%, var(--w-tile-lo) 0 9%, transparent 10%); }
