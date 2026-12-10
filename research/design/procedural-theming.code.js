@@ -72,7 +72,12 @@ function oklabToLin([L, a, b]) {
 const lchToLab = (L, C, h) => [L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)];
 function labToLch([L, a, b]) { const C = Math.hypot(a, b); const h = C <= 0.000004 ? 0 : wrapH(Math.atan2(b, a) * 180 / Math.PI); return [L, C, h]; }
 const inGamut = (c) => c[0] >= -1e-6 && c[0] <= 1 + 1e-6 && c[1] >= -1e-6 && c[1] <= 1 + 1e-6 && c[2] >= -1e-6 && c[2] <= 1 + 1e-6;
-// Largest sRGB-displayable OKLCH chroma at (L, h): binary search (the in-gamut chroma interval at fixed L,h starts at 0).
+// Largest sRGB-displayable OKLCH chroma at (L, h): binary search, i.e. the FIRST exit from the gamut along the
+// constant-L, constant-h ray. (Verification note: near pure blue the OKLab hue is not monotonic along the blue-cyan
+// edge (#0000ff 264.05 deg, #0020ff 264.20 deg, #0040ff 263.82 deg), so at h = 264.05 the ray leaves the gamut
+// (linear R dips to -0.0007) and only touches it again at #0000ff: maxChroma(0.452, 264.05) = 0.265, not 0.313.
+// A 0.5-degree grid of L 0.2..0.99 found no other hue where first exit and true maximum differ by > 0.001. Every
+// returned colour is in gamut, so the contrast guarantees are unaffected; blue is only slightly less vivid.)
 function maxChroma(L, h) {
   if (L <= 0 || L >= 1) return 0;
   let lo = 0, hi = 0.4;
@@ -619,7 +624,9 @@ function selfTest(log = console.log) {
   for (const k of ['protan', 'deutan']) { const wt = mvec(CVD[k], [1, 1, 1]); wt.forEach((v) => near(v, 1, 1e-6, k + ' keeps white')); const bl = mvec(CVD[k], [0, 0, 1]); near(bl[2], 1, 1e-6, k + ' keeps blue'); }
   near(dist(cvdLab('#ff0000', 'deutan'), cvdLab('#00a000', 'deutan')), 0, 0.2, 'sanity'); // red and green collapse toward each other
   log('reference values: 21:1, 8.59:1, 2.44:1, 13.28:1 reproduced; CVD matrices keep white and blue');
-  log('cusp (L, C) red 29deg', cusp(29.23).map((v) => v.toFixed(3)).join(' '), '| yellow 110deg', cusp(109.77).map((v) => v.toFixed(3)).join(' '), '| blue 264deg', cusp(264.05).map((v) => v.toFixed(3)).join(' '));
+  // cusp() rounds the hue to 0.5 deg, so these are the cusps at 29.0, 110.0 and 264.0 deg. At 264.0 the cusp is near
+  // #013bff (L 0.495, C 0.284); pure #0000ff (264.05 deg) is L 0.452, C 0.313 (see the maxChroma note).
+  log('cusp (L, C) red 29deg', cusp(29.23).map((v) => v.toFixed(3)).join(' '), '| yellow 110deg', cusp(109.77).map((v) => v.toFixed(3)).join(' '), '| blue-side 264.0deg', cusp(264.05).map((v) => v.toFixed(3)).join(' '), '| #0000ff itself', hexToLch('#0000ff').slice(0, 2).map((v) => v.toFixed(3)).join(' '));
   // C. themes: every guarantee holds on N seeds, both modes, and all are valid against the schema
   const N = Number((typeof process !== 'undefined' && process.env.PT_N) || 1000);
   const t0 = Date.now(); let attempts = 0, warns = 0; const min = {}; const names = new Set(); const schemes = {};
