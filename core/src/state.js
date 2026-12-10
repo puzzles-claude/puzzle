@@ -15,10 +15,10 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.state) { console.warn('PZ.state loaded twice; keeping the first copy'); return; }
+  if (PZ.state) return void console.warn('PZ.state loaded twice; keeping the first copy');
   const G = globalThis, isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v), plain = (v) => JSON.parse(JSON.stringify(v));
   const err = (fn, what, got, T = TypeError) => new T('PZ.state.' + fn + ': ' + what + ' (got ' + String(got) + ')');
-  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch (e) { /* no config */ } };
+  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { /* no config */ } };
   const on = (t, ev, fn) => { if (t && typeof t.addEventListener == 'function') t.addEventListener(ev, fn); };
   const checkApp = (fn, app) => { if (typeof app != 'string' || !/^[a-z0-9-]{2,32}$/.test(app)) throw err(fn, 'app must match /^[a-z0-9-]{2,32}$/', app); };
   function hub() { // a subscriber that throws is reported; the others still run
@@ -122,24 +122,24 @@
   const ls = () => {
     if (real !== undefined) return real;
     real = null;
-    try { const s = G.localStorage; s.setItem('__pz_probe__', '1'); s.removeItem('__pz_probe__'); real = s; } catch (e) { /* blocked */ }
+    try { const s = G.localStorage; s.setItem('__pz_probe__', '1'); s.removeItem('__pz_probe__'); real = s; } catch { /* blocked */ }
     return real;
   };
   const storage = Object.freeze({
     get ok() { return !!ls(); },
     get(k) { // a value kept in memory (storage blocked, or the write failed) is newer than the device copy
       if (mem.has(k)) return mem.get(k);
-      const s = ls(); if (s) try { return s.getItem(k); } catch (e) { /* blocked */ }
+      const s = ls(); if (s) try { return s.getItem(k); } catch { /* blocked */ }
       return null;
     },
     set(k, v) { // false: kept in memory only (blocked, or QuotaExceededError)
-      v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch (e) { /* quota */ }
+      v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch { /* quota */ }
       mem.set(k, v); return false;
     },
     remove(k) { mem.delete(k); const s = ls(); if (s) try { s.removeItem(k); } catch (e) { return false; } return true; },
     keys(prefix = '') {
       const out = new Set(mem.keys()), s = ls();
-      if (s) try { for (let i = 0; i < s.length; i++) out.add(s.key(i)); } catch (e) { /* blocked */ }
+      if (s) try { for (let i = 0; i < s.length; i++) out.add(s.key(i)); } catch { /* blocked */ }
       return [...out].filter((k) => typeof k == 'string' && k.startsWith(prefix));
     },
     clear(prefix = '') { const ks = storage.keys(prefix); ks.forEach((k) => storage.remove(k)); return ks.length; },
@@ -190,13 +190,13 @@
     let seen = 0, lastAt = 0, lastData = null, last = null, n = 0, newer = false, dirty = false, cloud = null, unwatch = null;
     let pending = null, timer = 0, chain = Promise.resolve(), opening = null, retriedRead = false, retriedWrite = false;
     const copy = () => Object.freeze({ ...info });
-    const caps = () => { try { PZ.config.qa({ caps: { save: info.mode, storage: storage.ok } }); } catch (e) { /* no config */ } };
+    const caps = () => { try { PZ.config.qa({ caps: { save: info.mode, storage: storage.ok } }); } catch { /* no config */ } };
     function note(mode, reason, extra) {
       const before = JSON.stringify(info);
       Object.assign(info, { mode, reason, canSubmit: mode === 'account' }, extra);
       if (JSON.stringify(info) !== before) { caps(); h.emit('status', copy()); }
     }
-    const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch (e) { /* gone */ } unwatch = null; };
+    const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch { /* gone */ } unwatch = null; };
     function consider(env, source) { // a copy from another tab, the account or the hot hand-off: emit it when newer
       try { env = plain(env); } catch (e) { return false; } // the game gets plain data it may change (db data is frozen)
       const t = isObj(env) ? +env.savedAt : NaN, r = t > seen && !String(env.gen).startsWith(sid + '.') && migrate(env, spec);
@@ -247,7 +247,7 @@
       if (!newer) storage.remove(key);
       await chain;
       if (n === mark) { clearTimeout(timer); timer = 0; pending = null; } // a failed write may have queued a retry of old data
-      if (cloud) try { await withTimeout(cloud.delete(), 15000); } catch (e) { /* stale account copy; the next save replaces it */ }
+      if (cloud) try { await withTimeout(cloud.delete(), 15000); } catch { /* stale account copy; the next save replaces it */ }
     }
     async function reach() { // capability, identity, permission, then the account copy
       const c = G.claude;
@@ -277,7 +277,7 @@
       if (!consider(r.env, 'account') && last && !(m && isLoaded(m.status) && +r.env.savedAt >= lastAt)) { pending = last; flush(); }
       try { // another tab or device saved; our own writes carry our gen and are skipped
         unwatch = r.ref.onSnapshot((s) => { if (s && s.exists && !(s.metadata && s.metadata.hasPendingWrites)) consider(s.data(), 'account'); }, () => {});
-      } catch (e) { /* no live updates */ }
+      } catch { /* no live updates */ }
       return copy();
     }
     function connect({ timeoutMs = 15000 } = {}) {
@@ -286,7 +286,7 @@
     }
     on(G, 'pagehide', flush);
     on(G.document, 'visibilitychange', () => { if (G.document.visibilityState === 'hidden') flush(); });
-    on(G, 'storage', (e) => { if (e.key === key && e.newValue) try { consider(JSON.parse(e.newValue), 'tab'); } catch (x) { /* not JSON */ } });
+    on(G, 'storage', (e) => { if (e.key === key && e.newValue) try { consider(JSON.parse(e.newValue), 'tab'); } catch { /* not JSON */ } });
     caps();
     const api = Object.freeze({
       get info() { return copy(); },
@@ -342,7 +342,7 @@
       try {
         const o = JSON.parse(storage.get(key));
         if (o && o.v === 1 && isObj(o.values)) for (const k in def) if (valid(k, o.values[k])) out[k] = o.values[k];
-      } catch (e) { /* corrupt: defaults */ }
+      } catch { /* corrupt: defaults */ }
       return out;
     };
     let vals = read();

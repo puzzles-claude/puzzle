@@ -1,8 +1,8 @@
 /* PZ.feel: motion tokens, micro-animations, the light events, the win sequence, the idle demo, haptics and a fair
  * play timer. Sound is the optional pz-sound block (off by default). Contract: core/API.md §3.6.
  * API
- *   init({prefs, sounds}); play(name, o) -> bool; sound.unlock/state/define/names (silent without PZ.sound); haptic(ms)
- *   MOTION, EASE, reduced(), motion(kind); pop(el), shake(el, o), pulse(el, o); rippleDelays(rows, cols, from, o)
+ *   init({prefs, sounds}); play(name, o) -> bool (PZ.sound.play, or false: silent without the block); haptic(ms)
+ *   MOTION, EASE, reduced(); pop(el), shake(el, o); rippleDelays(rows, cols, from, o)
  *   light: ignite(els, o), expose(els, o), douse(els, o), sweep(layer, o), stars(layer, points, links, o) -> ms;
  *     each sets its end class (is-on / is-out) at once and animates into it
  *   fx(grid, rows, cols) -> {layer, cells, clear}; still(compose(light)): end states, no motion
@@ -17,10 +17,9 @@
  * research/design-system/direction-c2/DESIGN.md §3, §8, §9 (light events, the card at 760 ms) */
 (function (PZ) {
   'use strict';
-  if (PZ.feel) { console.warn('PZ.feel loaded twice; keeping the first copy'); return; }
+  if (PZ.feel) return void console.warn('PZ.feel loaded twice; keeping the first copy');
   const err = (fn, what, got, T = TypeError) => new T('PZ.feel.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
-  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'toString' is not a sound or a motion kind
   const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 });
   const EASE = Object.freeze({ out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   let prefs = null;
@@ -28,14 +27,11 @@
 
   // ---- sound lives in the optional pz-sound block (PZ.sound); without it the page is silent and play() returns false
   const hidden = () => { const d = doc(); return !!d && d.visibilityState === 'hidden'; };
-  const S = () => PZ.sound || null;
-  const play = (name, o) => (S() ? S().play(name, o) : false);
-  const sound = Object.freeze({ unlock: () => (S() ? S().unlock() : Promise.resolve('unavailable')), state: () => (S() ? S().state() : 'unavailable'),
-    define: (n, r) => (S() ? S().define(n, r) : undefined), names: () => (S() ? S().names() : []) });
+  const play = (name, o) => (PZ.sound ? PZ.sound.play(name, o) : false);
   function init(o) {
     o = o || {};
     if (o.prefs !== undefined) prefs = o.prefs || null;
-    if (S()) S().init(o);
+    if (PZ.sound) PZ.sound.init(o);
   }
   function haptic(pattern = 10) { // opt-in; vibrate() returns true even when the frame blocks it, so true is not proof
     const n = typeof navigator === 'object' ? navigator : null;
@@ -43,26 +39,17 @@
     try { return n.vibrate(pattern) !== false; } catch (e) { return false; }
   }
 
-  // ---- motion: tokens, reduced-motion variants and WAAPI helpers (null when WAAPI is missing or motion is reduced)
+  // ---- motion: tokens and WAAPI helpers (null when WAAPI is missing or motion is reduced)
   function reduced() {
     const m = pref('motion', 'auto'); // 'reduce' or 'full' decide; 'auto' or anything else follows the OS, as in PZ.theme
     if (m === 'reduce' || m === 'full') return m === 'reduce';
-    try { if (PZ.theme && PZ.theme.reducedMotion) return !!PZ.theme.reducedMotion(); } catch (e) { /* fall through */ }
+    try { if (PZ.theme && PZ.theme.reducedMotion) return !!PZ.theme.reducedMotion(); } catch { /* fall through */ }
     try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
-  }
-  function motion(kind) {
-    const k = kind === 'shake' ? 'error' : kind;
-    if (!own(MOTION, k)) throw err('motion', 'unknown kind', kind, RangeError);
-    const out = k === 'error' ? 'shake' : k;
-    return reduced() ? { ms: 0, easing: 'linear', kind: out === 'shake' ? 'flash' : out }
-      : { ms: MOTION[k], easing: k === 'place' ? EASE.back : k === 'error' ? 'linear' : EASE.out, kind: out };
   }
   const anim = (el, frames, o) => { try { return el && typeof el.animate === 'function' ? el.animate(frames, o) : null; } catch (e) { return null; } };
   const settle = (list) => Promise.all(list.filter(Boolean).map((x) => x.finished.catch(() => {}))).then(() => {});
   const POP = [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }];
   const pop = (el) => (reduced() ? null : anim(el, POP, { duration: MOTION.place, easing: EASE.back }));
-  const PULSE = [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }]; // never filter: it repaints
-  const pulse = (el, { ms = MOTION.line } = {}) => (reduced() ? null : anim(el, PULSE, { duration: ms, easing: EASE.out }));
   const flashes = new WeakMap(); // el -> its flash timer, so a second wrong move on a cell gets its full flash
   function shake(el, { px = 6, ms = MOTION.error } = {}) {
     if (!reduced()) return anim(el, [0, -1, 1, -.7, .7, -.4, .4, -.15, 0].map((k) => ({ transform: 'translateX(' + k * px + 'px)' })), { duration: ms, easing: 'linear' });
@@ -171,7 +158,7 @@
         W.removeEventListener('pointerdown', skip, true); W.removeEventListener('keydown', skip, true);
         setTimeout(() => W.removeEventListener('click', click, true), skipped ? 800 : 0);
       }
-      if (skipped) { A.forEach((a) => { try { a.finish(); } catch (x) { /* gone */ } }); A = []; }
+      if (skipped) { A.forEach((a) => { try { a.finish(); } catch { /* gone */ } }); A = []; }
       done(skipped);
     };
     const t2 = setTimeout(() => finish(false), red ? hold : Math.min(MOTION.cardMax, Math.max(MOTION.winSettle, +cardAt || MOTION.winPanel)));
@@ -188,7 +175,7 @@
       haptic([15, 60, 15, 60, 30]);
       if (compose) return compose(L);
       let g = null;
-      try { g = f && cellEl(f.r, f.c).closest('.pz-grid'); } catch (e) { /* no such cell */ }
+      try { g = f && cellEl(f.r, f.c).closest('.pz-grid'); } catch { /* no such cell */ }
       if (g) fx(g, rows, cols).cells.forEach((e, i) => L.ignite(e, { delay: d[Math.floor(i / cols)][i % cols] }));
     }, { cardAt: cardMs });
   }
@@ -198,7 +185,7 @@
     if (typeof play !== 'function') throw err('demo', 'play must be a function(light) -> cleanup?', play);
     const d = doc();
     let n = 0, t = 0, mine = [], undo = null, off = false;
-    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (typeof undo === 'function') try { undo(); } catch (e) { /* game code */ } undo = null; };
+    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (typeof undo === 'function') try { undo(); } catch { /* game code */ } undo = null; };
     const end = () => { off = true; stop(); if (d) for (const k of EV) d.removeEventListener(k, end, true); };
     const show = () => {
       if (off || reduced() || (d && d.hidden)) return;
@@ -292,6 +279,6 @@
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
 
-  PZ.feel = Object.freeze({ version: '0.4.0', init, play, sound,
-    haptic, MOTION, EASE, reduced, motion, pop, shake, pulse, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime });
+  PZ.feel = Object.freeze({ version: '0.4.0', init, play,
+    haptic, MOTION, EASE, reduced, pop, shake, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime });
 })(globalThis.PZ = globalThis.PZ || {});

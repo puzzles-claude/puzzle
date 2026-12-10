@@ -19,11 +19,11 @@
   const CSS = '.pz-cell.is-word{background:$mark}.pz-cell.is-word.is-filled{background:$fill}' +
     '.pz-clue{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;width:min(100%,34rem);margin:10px auto 8px}' +
     '.pz-clue>.pz-btn{padding:0}.pz-clue-t{min-height:52px;border:0;border-radius:12px;background:$mark;color:$ink;text-align:left;padding:6px 12px;' +
-    'font:500 16px/1.25 var(--pz-font,system-ui);cursor:pointer}.pz-clue-t b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}' +
+    'font:500 16px/1.25 $font;cursor:pointer}.pz-clue-t b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}' +
     '.pz-clue-t:focus-visible,.pz-key:focus-visible{outline:3px solid $focus;outline-offset:2px}' +
     '.pz-keys{display:grid;gap:6px;width:min(100%,34rem);margin:0 auto 4px}.pz-keys>div{display:flex;gap:4px;justify-content:center}' +
     '.pz-key{flex:1 1 0;max-width:46px;min-width:24px;height:48px;padding:0;border:0;border-radius:8px;background:$well;color:$ink;' +
-    'font:700 17px var(--pz-font,system-ui);cursor:pointer;box-shadow:0 2px 0 $line;touch-action:manipulation;transition:transform .42s var(--pz-spring,ease)}' +
+    'font:700 17px $font;cursor:pointer;box-shadow:0 2px 0 $line;touch-action:manipulation;transition:transform .42s $spring}' +
     '.pz-key.is-wide{max-width:70px;flex-grow:1.6}.pz-key.is-down{transform:translateY(1.5px) scale(.965);box-shadow:none}' +
     '.pz-key svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}' +
     '.pz-root[data-pz-density=min] .pz-key{height:44px}.pz-words-off{display:none!important}' +

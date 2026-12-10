@@ -114,9 +114,9 @@
       if (gain !== vol) { master.gain.setValueAtTime(gain, now); vol = gain; }
       r(a, opts);
       if (!srcs.length) return false;
-    } catch (e) { console.warn('PZ.sound.play: ' + name + ' failed: ' + e); nodes.forEach((n) => { try { n.disconnect(); } catch (x) { /* already */ } }); return false; }
+    } catch (e) { console.warn('PZ.sound.play: ' + name + ' failed: ' + e); nodes.forEach((n) => { try { n.disconnect(); } catch { /* already */ } }); return false; }
     let left = srcs.length; // free every node once the last source has ended
-    srcs.forEach((s) => { s.onended = () => { if (--left === 0) nodes.forEach((n) => { try { n.disconnect(); } catch (x) { /* already */ } }); }; });
+    srcs.forEach((s) => { s.onended = () => { if (--left === 0) nodes.forEach((n) => { try { n.disconnect(); } catch { /* already */ } }); }; });
     ends.push(end); last[name] = now;
     return true;
   }

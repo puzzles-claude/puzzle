@@ -105,7 +105,9 @@ box-shadow:0 3px 0 var(--lm-line),inset 0 1px 0 color-mix(in oklab,var(--lm-surf
 .toast .btn{min-height:40px;background:transparent;border-color:color-mix(in oklab,var(--lm-page) 40%,transparent);color:var(--lm-page);box-shadow:none}
 /* desktop poster (1200 x 630): C2's three-column layout under a spanning band */
 .wide .band{padding:4px 28px calc(var(--lap) + 18px)}
-.wide .cols{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;gap:40px;margin-top:calc(-1*var(--lap));padding:0 28px}
+.wide .cols{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;column-gap:max(40px,calc(50vh - var(--bw) / 2));margin-top:calc(-1*var(--lap));padding:0 20px}
+/* side columns sit wholly outside the centred 1:1 crop (gap = half the card height minus half the board) */
+.wide .side .btn{white-space:nowrap;font-size:14px;padding:0 14px}
 .wide .side{padding-top:calc(var(--lap) + 18px);min-width:0}
 .wide .side.l{text-align:left}.wide .side.r{text-align:left}
 .wide .board{width:var(--bw)}
@@ -422,7 +424,7 @@ C.firstFrame=function(root,W,m){
   if(W.art) W.art(band.querySelector('.art'),{kind:'first',m,band,board:b,L});
 };
 C.poster=function(root,W,m){
-  root.classList.add('wide');
+  root.classList.add('wide');root.style.setProperty('--bw',(W.posterBoard||392)+'px');
   const L=C.week(),band=el('section',{class:'band','aria-label':'Crossing Notes'},el('div',{class:'art'}),mast(W.mast),
     el('p',{class:'kick',text:W.copy.kick}),el('h1',{class:'title',text:W.copy.title||'Crossing Notes'}),el('p',{class:'hook',text:W.copy.hook}));
   if(W.bandExtra) W.bandExtra(band,{kind:'poster',m});

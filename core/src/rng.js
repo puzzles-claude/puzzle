@@ -10,10 +10,10 @@
 /* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-runtime.md §5-6 */
 (function (PZ) {
   'use strict';
-  if (PZ.rng) { console.warn('PZ.rng loaded twice; keeping the first copy'); return; }
+  if (PZ.rng) return void console.warn('PZ.rng loaded twice; keeping the first copy');
   const err = (fn, what, got, T = RangeError) => new T('PZ.rng.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isInt = Number.isInteger;
-  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch (e) { /* no config */ } };
+  const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { /* no config */ } };
 
   function xmur3(s) { // bryc, public domain: string -> stream of uint32 seeds
     let h = 1779033703 ^ s.length;

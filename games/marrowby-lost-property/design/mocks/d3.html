@@ -1,0 +1,573 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marrowby Lost Property · D3 · Signed For (static mock)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* == MOCK KIT CSS == after direction-c2 shell.css + kit-story.css (press, buttons, sheets, story voice, contents, meter).
+   Tokens (--lm-*) come from K.paint(): .lt = light frame, .dk = dark frame. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:#1b1b1f;color:#eee;font:400 14px/1.4 "Archivo",system-ui,sans-serif}
+body:not(.only){padding:24px}
+#frames{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.fw{margin:0}.fw figcaption{font:600 13px/1.3 "IBM Plex Mono",monospace;color:#bbb;margin:0 0 8px}
+body.only{padding:0;background:transparent}body.only #frames{display:block}body.only .doc{display:none}
+.doc{max-width:900px;margin:0 0 24px;color:#ddd}.doc h1{font:700 22px/1.2 "Archivo";margin:0 0 6px}.doc p{margin:0 0 6px;color:#bbb}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fr{--lm-f:"Archivo",system-ui,sans-serif;--lm-fv:"Newsreader",Georgia,serif;--lm-fm:"IBM Plex Mono",ui-monospace,monospace;
+  position:relative;overflow:hidden;background:var(--lm-page);color:var(--lm-ink);font:400 16px/1.45 var(--lm-f);isolation:isolate}
+.fr button{font:inherit;color:inherit}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pzm{width:16px;height:16px;flex:none}
+/* buttons (C2: 48 px, 12 px radius, primary = band ground) + B's keycap skirt (jury graft 3) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:48px;padding:0 16px;border-radius:12px;
+  border:1px solid var(--lm-line);background:var(--lm-surf);color:var(--lm-ink);font:650 16px/1 var(--lm-f);box-shadow:0 2px 0 var(--lm-line);cursor:pointer}
+.btn.pri{border:0;background:var(--lm-band);color:var(--lm-on-band);box-shadow:0 2px 0 color-mix(in oklab,var(--lm-band),#000 35%)}
+.btn.ico{width:48px;padding:0}.btn.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.btn.is-down{transform:translateY(2px);box-shadow:0 0 0 var(--lm-line)}
+.btn:disabled{opacity:.45}
+/* mast */
+.mast{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 4px 0 14px}
+.mark{display:inline-flex;align-items:center;gap:7px;font:700 15px/1 var(--lm-f)}
+.mast .btn{background:transparent;border:0;box-shadow:none;color:inherit;width:44px;min-height:44px;padding:0}
+.kick{font:700 12px/1.25 var(--lm-f);letter-spacing:.13em;text-transform:uppercase;color:var(--lm-ink2)}
+/* story voice (A's editorial surfaces via C2 kit-story) */
+.serif{font-family:var(--lm-fv)}
+.beat p{margin:0;font:400 18px/1.5 var(--lm-fv)}
+.chap p{margin:0 0 10px;font:400 18px/1.5 var(--lm-fv)}
+.chap p.dc::first-letter{float:left;font:600 3.3em/.8 var(--lm-fv);margin:.07em .09em 0 0}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:2.1em 1fr;padding:7px 0;border-bottom:1px solid var(--lm-rule);font:italic 400 17px/1.4 var(--lm-fv)}
+.log li>b{font:500 12px/2 var(--lm-fm);font-style:normal;color:var(--lm-ink2)}.log p{margin:0}
+.log s,.ln s{text-decoration-thickness:2px}
+.log li.is-mark .t,.ln.is-mark .t{background:linear-gradient(transparent 56%,var(--lm-mark) 56%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* sheets (C2: bottom sheet under the board, never over it; entry = opacity + 8 px rise, 150 ms) */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:var(--lm-surf);color:var(--lm-ink);border-radius:20px 20px 0 0;
+  box-shadow:0 -18px 40px -22px rgb(0 0 0/.55);padding:16px 18px 16px}
+.sheet .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.sheet h2{margin:0;font:600 26px/1.1 var(--lm-fv)}
+.grab{display:block;width:40px;height:4px;border-radius:2px;background:var(--lm-line);margin:0 auto 10px}
+/* contents list with dotted leaders and page numbers (A's TOC graft) */
+.toc{list-style:none;margin:0;padding:0}
+.toc li{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:12px 0 0;font:500 17px/1.2 var(--lm-f)}
+.toc li::after{content:"";order:2;flex:1;border-bottom:2px dotted var(--lm-line);transform:translateY(-4px)}
+.toc small{order:3;font:600 14px var(--lm-f);color:var(--lm-ink2);font-variant-numeric:tabular-nums}
+.colo{margin-top:14px;padding-top:10px;border-top:1px solid var(--lm-line);font-size:13px;line-height:1.5;color:var(--lm-ink2)}
+/* segmented control */
+.seg{display:inline-flex;border:1px solid var(--lm-line);border-radius:12px;overflow:hidden}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 14px;font:650 15px/1 var(--lm-f)}
+.seg span.on{background:var(--lm-ink);color:var(--lm-page)}
+/* toast */
+.toast{position:absolute;left:12px;right:12px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:4px 6px 4px 16px;
+  border-radius:14px;background:var(--lm-ink);color:var(--lm-page);font:500 15px/1.3 var(--lm-f);box-shadow:0 12px 30px -12px rgb(0 0 0/.5)}
+.toast .btn{background:transparent;border:0;box-shadow:none;color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+/* result card bits */
+.curve{display:block;width:100%;height:46px;margin:6px 0 10px}
+.stats{display:flex;gap:22px;margin:0 0 4px}.stats div{display:flex;flex-direction:column}
+.stats dt{font:600 12px/1.2 var(--lm-f);letter-spacing:.1em;text-transform:uppercase;color:var(--lm-ink2)}.stats dd{margin:0;font:800 22px/1.1 var(--lm-f);font-stretch:85%;font-variant-numeric:tabular-nums}
+.sharebox{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--lm-well);font:500 13px/1.45 var(--lm-fm);white-space:pre-wrap;color:var(--lm-ink)}
+.note{font:400 14px/1.4 var(--lm-f);color:var(--lm-ink2)}
+.ann{position:absolute;z-index:40;padding:3px 7px;border-radius:6px;background:#ffeb3b;color:#111;font:700 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:0;box-shadow:0 2px 6px rgb(0 0 0/.35)}
+.timebadge{position:absolute;right:8px;top:8px;z-index:50;padding:4px 8px;border-radius:8px;background:rgb(0 0 0/.65);color:#fff;font:700 13px/1 "IBM Plex Mono",monospace}
+/* shared story-sheet parts */
+.mono{font-family:var(--lm-fm)}
+.leave{display:block;margin:12px 0 0}.leave .kick{display:block;margin-bottom:4px}
+.field{display:block;min-height:46px;padding:12px 12px;border-radius:10px;border:1px solid var(--lm-line);background:var(--lm-page);font:italic 400 16px/1.3 var(--lm-fv)}
+.nextl{display:flex;align-items:center;gap:10px;margin:12px 0 0;font:400 15px/1.35 var(--lm-f)}
+.jl{list-style:none;margin:8px 0 0;padding:0}.jl li{padding:8px 0;border-bottom:1px solid var(--lm-rule)}.jl p{margin:2px 0 0;font:400 17px/1.4 var(--lm-fv)}
+.srow{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+
+/* == D3 · Signed For == the logbook is the world. Manila cover, ruled paper, copying-pencil violet (the old indelible
+   ledger pencil, violet when wet). Marks are pencil notation: a ring chooses a hook, a stroke rules it out. Logbook and
+   Hooks are two pages; a logbook line opens to the rows it names. Owners sign for their things on a counterfoil. */
+.d3{--fv:"Newsreader",Georgia,serif;--ft:"Instrument Serif",Georgia,serif}
+.d3 .pg{position:absolute;inset:0;display:flex;flex-direction:column}
+/* the cover band: manila board with a cloth spine tape on the left */
+.d3 .band{position:relative;flex:none;background:var(--lm-band);color:var(--lm-on-band);padding:0 0 14px 0;overflow:hidden}
+.d3 .band::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:var(--spine);box-shadow:1px 0 0 rgb(0 0 0/.18)}
+.d3 .band::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background:repeating-linear-gradient(0deg,rgb(0 0 0/.025) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.03) 0 1px,transparent 1px 4px)}
+.d3 .band>*{position:relative;z-index:1}
+.d3 .band .mast{padding-left:24px}
+.d3 .band .kick{color:var(--lm-on-band2);padding:0 24px}
+.d3 .ib{color:var(--lm-on-band)}
+.d3 .label{margin:6px 22px 0 26px;padding:10px 14px 12px;border:1.5px solid color-mix(in oklab,var(--lm-on-band),transparent 55%);border-radius:4px;outline:1px solid color-mix(in oklab,var(--lm-on-band),transparent 75%);outline-offset:3px}
+.d3 h1{margin:0;font:400 54px/.95 var(--ft);letter-spacing:-.01em}
+.d3 h1 small{display:block;margin-top:6px;font:600 12px/1 var(--lm-fm);letter-spacing:.32em;text-transform:uppercase;color:var(--lm-on-band2)}
+.d3 .hookline{margin:10px 0 0;font:italic 400 17px/1.35 var(--fv);color:var(--lm-on-band)}
+/* counterfoil stubs: one per hook; perforated right edge; stamped when the owner signs */
+.stubs{position:relative;flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:10px 10px 0;background:var(--lm-page)}
+.stub{position:relative;height:64px;padding:6px 6px 0 7px;border-radius:4px;background:var(--lm-surf);border:1px solid var(--lm-line);overflow:hidden}
+.stub::after{content:"";position:absolute;right:-3px;top:4px;bottom:4px;width:6px;background:radial-gradient(circle at 3px 3px,var(--lm-page) 2px,transparent 2.4px) 0 0/6px 7px}
+.stub b{display:block;font:500 12px/1 var(--lm-fm);color:var(--lm-ink2)}
+.stub span{display:block;margin-top:3px;font:600 13px/1.12 var(--lm-f);font-stretch:72%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--lm-ink)}
+.stub span.q{color:var(--lm-ink2);font-weight:400}
+.stub .st{position:absolute;right:3px;bottom:3px;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--lm-fill);color:var(--lm-fill);display:grid;place-items:center;font:700 8px/1 var(--lm-fm);letter-spacing:.06em;transform:rotate(-14deg);opacity:.92}
+.stub .st::before{content:"";position:absolute;inset:2px;border-radius:50%;border:1px solid var(--lm-fill)}
+.stub.sig{border-color:color-mix(in oklab,var(--lm-fill),var(--lm-line) 40%)}
+/* page tabs: two index tabs cut into the page edge */
+.ptabs{display:flex;gap:6px;flex:none;padding:10px 10px 0;background:var(--lm-page)}
+.ptabs span{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px 12px 0 0;background:var(--lm-well);font:650 15px/1 var(--lm-f);color:var(--lm-ink2);border:1px solid transparent;border-bottom:0}
+.ptabs span.on{background:var(--paper);color:var(--lm-ink);border-color:var(--lm-line)}
+.ptabs small{font:500 12px/1 var(--lm-fm);color:var(--lm-ink2)}
+/* the page: ruled paper with a double margin rule */
+.paper{position:relative;flex:1;min-height:0;margin:0 10px;background:var(--paper);border:1px solid var(--lm-line);border-top:0;border-radius:0 0 14px 14px;overflow:hidden;
+  background-image:linear-gradient(90deg,transparent 33px,var(--margin) 33px 34px,transparent 34px 37px,var(--margin) 37px 38px,transparent 38px),repeating-linear-gradient(transparent 0 29px,var(--ruled) 29px 30px);background-position:0 0,0 9px}
+.paper .inner{position:relative;padding:8px 12px 16px 0}
+.lines{list-style:none;margin:0;padding:0}
+.lines>li{position:relative;display:grid;grid-template-columns:44px 1fr;padding:6px 0 7px}
+.lines>li>b{font:500 12px/1.9 var(--lm-fm);color:var(--lm-ink2);text-align:center;padding-right:6px}
+.lines>li p{margin:0;font:400 17px/1.4 var(--fv);color:var(--lm-ink)}
+.lines>li.open{background:color-mix(in oklab,var(--lm-mark),transparent 55%);border-radius:0 10px 10px 0}
+.lines>li.open p .t{background:linear-gradient(transparent 58%,var(--lm-mark) 58%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lines>li.done p{color:var(--lm-ink2)}
+.lines>li .tick{position:absolute;left:4px;top:30px;font:500 11px/1 var(--lm-fm);color:var(--lm-fill)}
+.lines s{text-decoration-thickness:2px}
+/* pencil rows: a label and five hook digits */
+.prow{display:grid;grid-template-columns:var(--plab,100px) repeat(5,minmax(0,1fr));gap:5px;align-items:center;margin-top:4px}
+.prow .nm{font:650 15px/1.1 var(--lm-f);font-stretch:85%;color:var(--lm-ink)}
+.dg{position:relative;height:44px;display:grid;place-items:center;border-radius:10px;font:500 18px/1 var(--lm-fm);color:var(--lm-ink);background:color-mix(in oklab,var(--lm-tile),transparent 35%);border:1px solid color-mix(in oklab,var(--lm-edge),transparent 45%)}
+.dg.x{color:var(--lm-ink2)}
+.dg.x::after{content:"";position:absolute;left:22%;right:22%;top:50%;height:2.5px;margin-top:-1px;border-radius:2px;background:var(--lm-ink);transform:rotate(-24deg);opacity:.85}
+.dg.y{color:var(--lm-on-fill);background:transparent;border-color:transparent}
+.dg.y::before{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:var(--lm-fill);box-shadow:0 0 0 2px var(--lm-fill-edge);transform:rotate(-8deg) scaleX(1.06)}
+.dg.y i{position:relative;font-style:normal}
+.dg.hint{outline:3px solid var(--lm-focus);outline-offset:-3px}
+.mini{grid-column:1/-1;margin:8px 8px 4px 0;padding:6px 8px 8px;border-radius:12px;background:var(--lm-surf);border:1px solid var(--lm-line);box-shadow:0 8px 18px -14px rgb(0 0 0/.5)}
+.mini .mh{display:flex;justify-content:space-between;align-items:center;font:600 12px/1.2 var(--lm-f);letter-spacing:.1em;text-transform:uppercase;color:var(--lm-ink2);padding:2px 0 2px 2px}
+.mini .hdr,.blk3 .hdr{display:grid;grid-template-columns:var(--plab,100px) repeat(5,minmax(0,1fr));gap:5px;font:500 11px/1 var(--lm-fm);color:var(--lm-ink2);text-align:center;margin-top:4px}
+/* the Hooks page: three blocks of pencil rows */
+.blk3{padding:4px 0 6px 44px}
+.blk3 h3{margin:10px 0 2px;font:700 12px/1.2 var(--lm-f);letter-spacing:.13em;text-transform:uppercase;color:var(--lm-ink2)}
+.ribbon{position:relative;margin:0 0 6px 0;padding:8px 12px 9px 44px;background:var(--lm-surf);border-bottom:1px solid var(--lm-line);box-shadow:0 8px 14px -12px rgb(0 0 0/.45)}
+.ribbon::before{content:"";position:absolute;left:14px;top:-2px;width:14px;height:30px;background:var(--lm-fill);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.ribbon p{margin:0;font:italic 400 16px/1.35 var(--fv)}
+.ribbon b{position:absolute;left:40px;top:10px;font:500 11px/1 var(--lm-fm);color:var(--lm-ink2)}
+.ribbon p{padding-left:22px}
+.bracket{position:absolute;left:30px;width:8px;border:2.5px solid var(--lm-focus);border-right:0;border-radius:6px 0 0 6px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:6px 10px 10px;background:var(--lm-page)}
+.foot .note{font:italic 400 15px/1.3 var(--fv);color:var(--lm-ink2)}
+.foot .btn{width:48px;padding:0}
+/* light layers for the solve: daylight behind the page, the back of the last page showing through, the paper seal */
+.paper .day{position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 70% at 60% 40%,color-mix(in oklab,var(--lm-light),transparent 10%),transparent 75%)}
+.paper .sweep3{position:absolute;top:0;bottom:0;width:70%;pointer-events:none;background:linear-gradient(100deg,transparent,color-mix(in oklab,var(--lm-light),transparent 40%) 50%,transparent)}
+.paper .back{position:absolute;left:44px;right:18px;top:120px;pointer-events:none;transform:scaleX(-1);font:italic 400 22px/1.4 var(--fv);color:var(--lm-ink)}
+.seal{position:absolute;left:-1px;right:-1px;top:46%;height:46px;display:flex;pointer-events:none;z-index:3}
+.seal i{flex:1;background:var(--sealc);box-shadow:0 4px 10px -6px rgb(0 0 0/.5);display:flex;align-items:center;font:600 12px/1 var(--lm-fm);letter-spacing:.2em;text-transform:uppercase;color:var(--seal-ink)}
+.seal i:first-child{justify-content:flex-end;padding-right:6px;clip-path:polygon(0 0,100% 0,96% 25%,100% 50%,95% 75%,100% 100%,0 100%)}
+.seal i:last-child{padding-left:6px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,5% 75%,0 50%,4% 25%)}
+.turning{transform-origin:0 50%}
+.under{position:absolute;inset:0;margin:0 10px;border-radius:0 0 14px 14px;background:var(--paper);border:1px solid var(--lm-line);border-top:0}
+/* counterfoil (the window) */
+.cf{position:relative;margin:-2px 0 12px;padding:14px 14px 12px;border-radius:6px;background:var(--paper);color:var(--lm-ink);border:1px solid var(--lm-line);box-shadow:0 10px 22px -16px rgb(0 0 0/.55)}
+.cf::before{content:"";position:absolute;left:8px;right:8px;top:-4px;height:8px;background:radial-gradient(circle at 4px 4px,var(--lm-surf) 2.6px,transparent 3px) 0 0/10px 8px}
+.cf .cfh{display:flex;justify-content:space-between;align-items:baseline;font:600 11px/1.2 var(--lm-fm);letter-spacing:.14em;text-transform:uppercase;color:var(--lm-ink2)}
+.cf .cfr{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0 0;font:400 14px/1.35 var(--lm-f)}
+.cf .cfr dt{color:var(--lm-ink2)}.cf .cfr dd{margin:0;font-weight:650}
+.cf .sign{position:relative;display:flex;align-items:flex-end;gap:10px;margin-top:12px;min-height:58px}
+.cf .sign small{font:600 11px/1 var(--lm-fm);letter-spacing:.12em;text-transform:uppercase;color:var(--lm-ink2);padding-bottom:6px;flex:none}
+.cf .sign .ln{flex:1;border-bottom:1.5px solid var(--lm-ink2);min-height:44px;display:flex;align-items:flex-end;padding:0 0 2px 6px;font:italic 400 32px/1 var(--ft);color:var(--lm-ink)}
+.cf .sign .ln.blank{border-bottom-style:dashed}
+.stampbig{position:absolute;right:6px;top:-6px;padding:6px 10px;border:3px double var(--lm-fill);border-radius:8px;color:var(--lm-fill);font:700 15px/1.05 var(--lm-fm);letter-spacing:.14em;text-align:center;transform:rotate(-9deg);background:color-mix(in oklab,var(--lm-fill),transparent 92%)}
+.stampbig small{display:block;font:600 9px/1.2 var(--lm-fm);letter-spacing:.12em}
+/* the last page (sealed ending) */
+.lastp{position:relative;margin:0 -4px;padding:16px 16px 6px;border-radius:10px;background:var(--paper);border:1px solid var(--lm-line);
+  background-image:linear-gradient(90deg,transparent 22px,var(--margin) 22px 23px,transparent 23px 26px,var(--margin) 26px 27px,transparent 27px),repeating-linear-gradient(transparent 0 26px,var(--ruled) 26px 27px)}
+.lastp .chap{padding-left:20px}
+.lastp .chap p{font-size:18px;line-height:1.5}
+.lastp .sigline{display:flex;align-items:flex-end;gap:10px;margin:4px 0 6px 20px}
+.lastp .sigline small{font:600 11px/1 var(--lm-fm);letter-spacing:.12em;text-transform:uppercase;color:var(--lm-ink2);padding-bottom:7px}
+.lastp .sigline .ln{flex:1;min-height:46px;border-bottom:1.5px dashed var(--lm-ink2);display:flex;align-items:flex-end;padding:0 0 4px 6px;font:italic 400 28px/1 var(--ft);color:var(--lm-ink2)}
+.d3 .beat p,.d3 .chap p,.d3 .jl p{font-family:var(--fv)}
+.d3 .sheet h2{font-family:var(--ft);font-weight:400;font-size:32px}
+/* receipt-book row on the result card */
+.rbook{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0 4px}
+.rbook .stub{height:56px;background:var(--paper)}
+/* thumb index (shifts) */
+.thumbs{list-style:none;margin:8px 0 0;padding:0}
+.thumbs li{position:relative;display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--lm-rule)}
+.thumbs .tb{display:grid;place-items:center;width:44px;height:44px;border-radius:10px 0 0 10px;background:var(--lm-well);font:500 16px/1 var(--lm-fm);color:var(--lm-ink)}
+.thumbs li.new .tb{background:var(--lm-fill);color:var(--lm-on-fill)}
+.thumbs li.lock .tb{background:transparent;border:2px dashed var(--lm-line);color:var(--lm-ink2)}
+.thumbs .tt{font:650 16px/1.2 var(--lm-f)}.thumbs .ts{display:block;font:400 14px/1.3 var(--lm-f);color:var(--lm-ink2)}
+.thumbs .tr{font:500 12px/1 var(--lm-fm);color:var(--lm-ink2);text-align:right}
+.thumbs li.new .tr{color:var(--lm-ink)}
+.newline{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--lm-line);font:italic 400 17px/1.4 var(--fv)}
+/* compact (360 x 640) */
+.d3.short .band{padding-bottom:8px}
+.d3.short .band>.kick,.d3.short .hookline{display:none}
+.d3.short .label{margin:0 14px 0 24px;padding:6px 12px 8px;display:flex;align-items:baseline;gap:10px}
+.d3.short h1{font-size:34px;display:flex;align-items:baseline;gap:10px}
+.d3.short h1 small{margin:0;font-size:10px;letter-spacing:.26em}
+.d3.short .stub{height:52px;padding:5px 5px 0 6px}
+.d3.short .stub .st{width:26px;height:26px;font-size:0}
+.d3.short .lines>li p{font-size:16px}
+.d3.short{--plab:84px}
+.d3.short .mini{margin-left:-40px}
+.d3.short .blk3{padding-left:40px}
+/* poster */
+.d3p .band{position:absolute;inset:0;padding:0}
+.d3p .label{position:absolute;left:50%;top:56px;width:600px;margin:0 0 0 -300px;text-align:center;padding:18px 20px 20px}
+.d3p h1{font-size:112px;line-height:.9}
+.d3p h1 small{font-size:16px;margin-top:10px}
+.d3p .hookline{font-size:22px;margin-top:14px}
+.d3p .spread{position:absolute;left:50%;top:320px;width:640px;height:340px;margin-left:-320px;display:grid;grid-template-columns:1fr 1fr;border-radius:10px 10px 0 0;box-shadow:0 -10px 30px -16px rgb(0 0 0/.45);overflow:hidden;z-index:2}
+.d3p .spread>div{position:relative;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 29px,var(--ruled) 29px 30px);padding:12px 14px 0 0}
+.d3p .spread>div:first-child{box-shadow:inset -14px 0 18px -14px rgb(0 0 0/.35);background-image:linear-gradient(90deg,transparent 33px,var(--margin) 33px 34px,transparent 34px 37px,var(--margin) 37px 38px,transparent 38px),repeating-linear-gradient(transparent 0 29px,var(--ruled) 29px 30px)}
+.d3p .spread>div:last-child{box-shadow:inset 14px 0 18px -14px rgb(0 0 0/.3);padding-left:14px}
+.d3p .pencil{position:absolute;left:150px;top:400px;width:250px;height:14px;border-radius:2px 7px 7px 2px;background:linear-gradient(90deg,var(--lm-fill) 0 86%,#e9d7b4 86% 95%,#3b3340 95%);transform:rotate(-24deg);box-shadow:0 6px 10px -6px rgb(0 0 0/.5);z-index:1}
+.d3p .stampbig{position:absolute;right:120px;top:410px;transform:rotate(-12deg);font-size:22px;padding:10px 16px;opacity:.85}
+/* v2: corner stamp, Ticket E glow, seal in flow with a lit slot under it, named rows, compact mini */
+.stub b{line-height:20px}
+.stub .st{left:auto;right:4px;top:4px;bottom:auto;width:22px;height:22px;border-width:2px;transform:rotate(-10deg)}
+.stub .st::before{inset:1.5px}
+.stub .st svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.stub .glw{position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 2px var(--lm-glow),inset 0 0 18px color-mix(in oklab,var(--lm-light),transparent 45%);pointer-events:none}
+.paper .day{top:auto;height:55%;background:linear-gradient(transparent,color-mix(in oklab,var(--lm-light),transparent 82%))}
+.sealwrap{position:relative;margin:10px -12px 0 0;height:50px}
+.sealwrap .seal{position:absolute;inset:2px 0 2px -1px;top:2px;height:auto}
+.slot{position:absolute;left:24px;right:24px;top:0;bottom:0;display:grid;place-items:center;border-radius:4px;background:var(--slotbg);color:#26222e;font:italic 400 19px/1 var(--fv)}
+.slotglow{position:absolute;left:10%;right:10%;top:-10px;bottom:-10px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--lm-light),transparent 30%),transparent);pointer-events:none}
+.lt{--slotbg:#fbf7ec}.dk{--slotbg:#e9eef4}
+.under{background:var(--slotbg)}
+.under p{margin:110px 26px 0 56px;font:italic 400 21px/1.45 var(--fv);color:#26222e}
+.prow.named .nm .t{background:linear-gradient(transparent 52%,var(--lm-mark) 52%)}
+.prow.named{position:relative}
+.prow.named::before{content:"";position:absolute;left:-14px;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--lm-focus)}
+.lines>li{padding:5px 0 6px}
+.lines>li p{font-size:16.5px;line-height:1.36}
+.d3 .label{margin-top:2px;padding:8px 14px 10px}
+.d3 h1{font-size:50px}
+.d3 .hookline{font-size:16px;margin-top:8px}
+.d3.short .mini{margin:8px 0 4px 2px;padding:6px 6px 8px}
+.d3.short{--plab:74px}
+.d3.short .mini .prow{gap:4px}
+.d3.short .prow .nm{font-size:14px}
+.stub b{font-size:11px}
+.stub .st{width:20px;height:20px;right:3px;top:3px}
+.d3.short .stub{height:58px}
+.sealwrap{height:64px;margin-top:12px}
+.seal i{font-size:13px;letter-spacing:.24em}
+.slot{font-size:21px}
+.paper .day{height:70%;background:linear-gradient(transparent,color-mix(in oklab,var(--lm-light),transparent 74%))}
+.under p{margin:150px 24px 0 128px;font-size:22px}
+.slotglow{top:-34px;bottom:-34px;left:4%;right:4%;background:radial-gradient(closest-side,color-mix(in oklab,var(--lm-light),transparent 45%),transparent)}
+.under p{margin:176px 18px 0 156px;font-size:20px}
+.d3.short .stub{height:62px}
+.prow.named::before{width:5px;left:-15px}
+.prow.named .nm .t{background:linear-gradient(transparent 50%,color-mix(in oklab,var(--lm-focus),transparent 55%) 50%)}
+.dg i{font-style:normal}
+.d3.d3p h1{font-size:124px;line-height:.9}
+.d3.d3p h1 small{font-size:17px;margin-top:12px}
+.d3.d3p .label{top:50px;padding:20px 20px 22px}
+.d3.d3p .hookline{font-size:23px;margin-top:14px}
+.d3.d3p .spread{top:338px}
+.d3.d3p .label{width:640px;margin-left:-320px}
+.d3.d3p .hookline{font-size:21px;max-width:none}
+.lines>li{padding:4px 0 5px}
+.sealwrap{height:56px;margin-top:6px}
+
+</style></head><body>
+<div class="doc"><h1>Marrowby Lost Property · D3 · Signed For</h1><p>The logbook as the world: pencil marks (a ring to choose, a strike to rule out), Logbook and Hooks as two pages, owners sign for their things, the last page is sealed with a paper band.</p><p>Static mock, no game logic. Built on direction-c2 showcase tokens (derive), shell look and story kit. Add <code>?only=&lt;frame id&gt;</code> to render one frame at its real size.</p></div>
+<div id="frames"></div>
+<script>
+/* == MOCK KIT == shared by d1/d2/d3. Static mocks, no game logic.
+   Token derivation is copied verbatim from direction-c2 shell.js (derive, fit, soft, best, oklch, hex).
+   Story text is quoted from games/marrowby-lost-property/story.js and authoring/endings.js (shift 1). */
+(function(){
+'use strict';
+const M=Math;
+const enc=c=>(c<=.0031308?12.92*c:1.055*M.pow(c,1/2.4)-.055),dec=c=>(c<=.04045?c/12.92:M.pow((c+.055)/1.055,2.4));
+function lin([L,C,h]){const t=c=>{const a=c*M.cos(h*M.PI/180),b=c*M.sin(h*M.PI/180),l=(L+.3963378*a+.2158038*b)**3,m=(L-.1055613*a-.06385417*b)**3,s=(L-.08948418*a-1.291486*b)**3;
+  return [4.076742*l-3.307712*m+.2309699*s,-1.268438*l+2.609757*m-.3413194*s,-.004196086*l-.7034186*m+1.707615*s];};
+  const out=v=>v.some(x=>x<-1e-4||x>1.0001);let v=t(C);
+  if(out(v)){let lo=0,hi=C;for(let k=0;k<14;k++){const mid=(lo+hi)/2;out(t(mid))?(hi=mid):(lo=mid);}v=t(lo);}
+  return v.map(x=>M.min(1,M.max(0,x)));}
+function oklch(x){if(Array.isArray(x))return x.slice();const n=parseInt(String(x).slice(1),16),[R,G,B]=[n>>16,(n>>8)&255,n&255].map(c=>dec(c/255));
+  const l=M.cbrt(.4122215*R+.5363325*G+.05144599*B),m=M.cbrt(.2119035*R+.6806995*G+.107397*B),s=M.cbrt(.08830246*R+.2817188*G+.6299787*B);
+  const a=1.977998*l-2.428592*m+.4505937*s,b=.02590404*l+.7827718*m-.8086758*s;return [.2104543*l+.7936178*m-.004072047*s,M.hypot(a,b),(M.atan2(b,a)*180/M.PI+360)%360];}
+const hex=c=>'#'+lin(c).map(x=>M.round(enc(x)*255).toString(16).padStart(2,'0')).join('');
+const Y=c=>{const [r,g,b]=lin(c);return .2126*r+.7152*g+.0722*b;};
+const cr=(a,b)=>(M.max(Y(a),Y(b))+.05)/(M.min(Y(a),Y(b))+.05);
+const fit=(c,bg,min)=>{const d=Y(bg)<.18?.01:-.01,x=c.slice();for(let k=0;k<100&&cr(x,bg)<min&&x[0]>0&&x[0]<1;k++)x[0]=M.min(1,M.max(0,x[0]+d));return x;};
+const soft=(c,bg,min)=>{let lo=0,hi=1;const at=t=>[c[0]+(bg[0]-c[0])*t,c[1]+(bg[1]-c[1])*t,c[2]];for(let k=0;k<16;k++){const t=(lo+hi)/2;cr(at(t),bg)>=min?(lo=t):(hi=t);}return at(lo);};
+const best=(bg,...cs)=>cs.reduce((p,c)=>(cr(c,bg)>cr(p,bg)?c:p));
+function derive(I,dark,hc){
+  const [band0,tile0,ink0,fill0,light0]=['band','tile','ink','fill','light'].map(k=>oklch(I[k])),h=band0[2];
+  const white=[.995,.004,tile0[2]],black=[.17,.02,ink0[2]];
+  let page,band,tile,ink,fill,light,board,surf;
+  if(hc){page=tile=surf=dark?[.12,0,0]:[1,0,0];ink=board=dark?[.99,0,0]:[.13,0,0];band=fit(dark?[.3,band0[1],h]:band0,dark?ink:white,7);fill=light=dark?[.9,M.min(.08,light0[1]),light0[2]]:[.3,M.min(.08,band0[1]),h];}
+  else if(dark){page=[.165,M.min(.03,band0[1]*.3),h];band=[M.min(.33,band0[0]),band0[1]*.85,h];tile=[.255,M.min(.02,M.max(.012,tile0[1]*.4)),tile0[2]];
+    ink=[.955,.01,ink0[2]];fill=[M.max(.74,fill0[0]),fill0[1],fill0[2]];light=[M.max(.8,light0[0]),light0[1],light0[2]];board=[.12,band0[1]*.35,h];surf=[.225,.02,h];}
+  else{page=[.972,M.min(.014,tile0[1]),tile0[2]];band=band0;tile=tile0;ink=ink0;fill=fill0;light=light0;board=[.27,band0[1]*.55,h];surf=white;}
+  const sh=(d,c)=>[page[0]+(dark?d:-d),c,page[2]];
+  const onBand=fit(best(band,white,black),band,hc?7:4.5);
+  let focus=dark?light:band;if(cr(focus,page)<3||cr(focus,tile)<3)focus=fit(focus,page,3.2);if(cr(focus,tile)<3)focus=ink;
+  const T={page,band,tile,ink,fill,light,board,surf,focus,'on-fill':fit(best(fill,black,white,ink),fill,4.5),'on-band':onBand,'on-band2':soft(onBand,band,hc?7:4.6),
+    ink2:soft(ink,dark?surf:page,hc?7:4.6),edge:fit([tile[0]+(dark?.2:-.2),tile[1],tile[2]],tile,3),bad:fit([dark?.72:.5,.19,27],tile,4.5),
+    glow:fit(light,page,3),well:sh(.068,page[1]+.01),tick:sh(.2,.01),line:sh(.15,.015),rule:sh(.095,.015),
+    art:[band[0]+(dark?.1:.12),band[1],h],mark:[dark?.38:.92,light0[1]*.6,light0[2]]};
+  T['fill-edge']=cr(fill,tile)<3?ink:fill;
+  const report=[['on-fill','fill',4.5],['ink','tile',4.5],['ink','page',4.5],['ink2','page',4.5],['ink2','surf',4.5],['ink','mark',4.5],['on-band','band',4.5],['on-band2','band',4.5],
+    ['fill','tile',3],['edge','tile',3],['focus','page',3],['focus','tile',3],['glow','page',3],['bad','tile',4.5]].map(([a,b,min])=>{const r=cr(T[a],T[b]);return {pair:a+'/'+b,ratio:+r.toFixed(2),min,ok:r>=min};});
+  for(const k in T)T[k]=hex(T[k]);
+  return {tokens:T,report};
+}
+// Scoped token sets: .lt = light frame, .dk = dark frame. extra = {lt:{k:v}, dk:{k:v}} world additions (art colours).
+function paint(I,extra){
+  const L=derive(I,0,0),D=derive(I,1,0),css=(sel,T,x)=>sel+'{'+Object.entries(T).map(([k,v])=>'--lm-'+k+':'+v).concat(Object.entries(x||{}).map(([k,v])=>'--'+k+':'+v)).join(';')+'}';
+  const st=document.createElement('style');st.id='lm-tokens';st.textContent=css('.lt',L.tokens,extra&&extra.lt)+'\n'+css('.dk',D.tokens,extra&&extra.dk);document.head.append(st);
+  window.__tokens={light:L,dark:D};
+  const fails=[];[['light',L],['dark',D]].forEach(([n,s])=>s.report.forEach(r=>{if(!r.ok)fails.push(n+' '+r.pair+' '+r.ratio);}));
+  window.__contrastFails=fails;if(fails.length)console.warn('contrast: '+fails.join('; '));
+}
+const el=(tag,a,...kids)=>{const e=document.createElement(tag);for(const k in a||{})if(a[k]!=null&&a[k]!==false)k==='class'?(e.className=a[k]):k==='text'?(e.textContent=a[k]):k==='html'?(e.innerHTML=a[k]):e.setAttribute(k,a[k]);
+  e.append(...kids.flat().filter(x=>x!=null&&x!==false).map(x=>typeof x==='string'?document.createTextNode(x):x));return e;};
+// "my ~~last~~ shift" -> text, <s><span class=vh>crossed out: </span>last</s>, text
+function prose(t,tag){const p=el(tag||'p'),w=el('span',{class:'t'});p.append(w);String(t).split(/(~~[^~]+~~)/).forEach(s=>{if(/^~~/.test(s))w.append(el('s',{},el('span',{class:'vh',text:'crossed out: '}),s.slice(2,-2)));else if(s)w.append(s);});return p;}
+const ROMAN=['i','ii','iii','iv','v','vi','vii','viii','ix'];
+const ICON={undo:'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',redo:'m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
+  bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',menu:'M4 7h16M4 12h16M4 17h16',
+  book:'M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5ZM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5Z',
+  prev:'m15 18-6-6 6-6',next:'m9 18 6-6-6-6',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',share:'M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5',
+  close:'M6 6l12 12M18 6 6 18',lock:'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',check:'m5 12 5 5 9-10'};
+const ico=(k,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','ic '+(cls||''));s.innerHTML='<path d="'+ICON[k]+'"/>';return s;};
+const MARK='<svg viewBox="0 0 16 16" aria-hidden="true" class="pzm"><rect x="1" y="1" width="14" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="5" width="6" height="6" rx="1.5" fill="currentColor"/></svg>';
+
+// ---- Story data (shift 1 "The seed tray"; quoted verbatim) ----
+const S1={
+  n:1,title:'The seed tray',hook:'Five lost things hang at Marrowby Halt tonight. One has no name.',
+  rows:{item:['umbrella','violin case','red glove','cake tin','seed tray'],owner:['Mr Abara','Tomasz','June','Priya','Ticket E'],place:['waiting room','carriage 2','footbridge','platform bench','windowsill']},
+  lines:['22:05, waiting room: one umbrella. First find of my ~~last~~ shift, so hook 1.','The red glove turned up straight after the violin case.',
+    'Tomasz rang from the city. He left his in carriage 2, under the seat.','June crosses the footbridge every evening for the view. That\'s where hers fell.',
+    'Priya rang about a tin. Birthday tomorrow, so it had better be in one piece.','Ticket E goes on the last hook. Don\'t let anyone talk you out of it.',
+    'The windowsill find came straight after the one from the platform bench.','Whatever came out of carriage 2, I found it before June\'s.'],
+  open:'Your first night at Marrowby Halt. The clerk before you has gone home. Five things hang on the lost-property hooks, and her logbook says whose they are, if you read it carefully.',
+  beats:[
+    {who:'Mr Abara',text:'Mr Abara opens the umbrella indoors to check the spokes. ‘It was my wife’s,’ he says. ‘She never trusted the sky here.’ He closes it again. It is not raining.',log:'Mr Abara takes home his late wife’s umbrella. It is not raining.'},
+    {who:'Tomasz',text:'Tomasz runs the length of the platform. He played his audition on a borrowed violin, he says, and they took him anyway. He hugs the case like a dog that found its way home.',log:'Tomasz gets his violin case back. The audition went his way anyway.'},
+    {who:'June',text:'June takes the glove and pulls its partner from her coat pocket. ‘Nine winters, these two.’ She doesn’t put them on. She goes back up the footbridge for the view.',log:'June’s red glove goes home to its partner. Nine winters, those two.'},
+    {who:'Priya',text:'Priya lifts the lid an inch and lets it fall shut. ‘Still in one piece.’ She leaves you a slice on a paper napkin. It still has a candle in it.',log:'Priya’s birthday cake survives the night. You get a slice.'},
+    {who:null,text:'Ticket E has no name on it, only the letter. Nobody comes to the window. The seed tray stays on the sill.',log:'Ticket E is a seed tray. Nobody comes for it.'}],
+  clock:'The station clock says three. Somewhere down the line, a goods train sighs.',
+  margin:'In the margin, in pencil: Read it twice. Nobody minds.',
+  slip:'Crossings-out are allowed. Mine has plenty.',
+  ending:['The last page of the logbook opens. Ticket E is filled in, in the same hand: For whoever comes next.',
+    'That’s you. The seedlings have lived on that sill through forty years of night shifts. Water them on Thursdays. Leave something for the next one. — O. Marsh, night clerk, last shift.'],
+  next:'Next shift: Wednesday 10 February. Tomasz has promised to play something.',
+  recap:'Your first shift: five lost things, a logbook in a careful hand, and one ticket with no name.',
+  arrival:[0,3,1,2,4] // the order hooks came home in the mocked run (Mr Abara, Priya, Tomasz, June, Ticket E)
+};
+const S2={n:2,title:'The sun hat',hook:'Marsh has retired from Marrowby Halt. Her logbook has not.'};
+const S3={n:3,title:'The suitcase'};
+const TEXT={rule:'Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found.',
+  rows:{item:'Item',owner:'Owner',place:'Place'},rungs:['Show me where','Tell me why','Show which','Do it for me','Check my marks','Reveal all'],
+  skip:'Skip story',go:'Go on',journal:'Story so far',sealedWait:'Turning to the last page…',windowEmpty:'Nobody comes to the window yet. Look at that hook again.',
+  winTitle:'All home',winLine:'Every hook is right. The logbook agrees.',prompt:'Leave a line for the next clerk',
+  share:'Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home',bars:'▁▂▂▃▄▄▆▇▇█',
+  whyIII:'Line iii puts Tomasz with carriage 2. Whatever hook one is on, the other is too.'};
+// Board states. marks[key][v][h]: 0 blank, 1 ruled out, 2 chosen. Shift 1's answer is value v on hook v.
+const KEYS=['item','owner','place'];
+const blank=()=>({item:[0,1,2,3,4].map(()=>[0,0,0,0,0]),owner:[0,1,2,3,4].map(()=>[0,0,0,0,0]),place:[0,1,2,3,4].map(()=>[0,0,0,0,0])});
+const solved=()=>{const s=blank();KEYS.forEach(k=>s[k].forEach((r,v)=>r.forEach((_,h)=>{r[h]=v===h?2:1;})));return s;};
+const mid=()=>({ // after lines i, vi, iii-v, vii worked a little: hook 1 is complete (Mr Abara came); hook 5 has owner + place
+  item:[[2,1,1,1,1],[1,0,0,0,1],[1,0,0,0,0],[1,0,0,0,0],[1,0,0,0,0]],
+  owner:[[2,1,1,1,1],[1,0,0,0,1],[1,0,0,0,1],[1,0,0,0,1],[1,1,1,1,2]],
+  place:[[2,1,1,1,1],[1,0,0,0,1],[1,0,0,0,1],[1,0,0,0,1],[1,1,0,0,2]]});
+// Frames
+const FR=[];
+function F(id,o,build){FR.push(Object.assign({id,build},o));}
+function boot(){
+  const q=new URLSearchParams(location.search).get('only'),host=document.getElementById('frames');
+  for(const f of FR){
+    if(q&&q!==f.id)continue;
+    const fr=el('div',{class:'fr '+(f.mode==='dark'?'dk':'lt'),id:'f-'+f.id,'data-theme':f.mode,style:'width:'+f.w+'px;height:'+f.h+'px'});
+    const after=f.build(fr,f);
+    const fig=el('figure',{class:'fw'});if(!q)fig.append(el('figcaption',{text:f.id+' · '+f.label+' · '+f.w+'×'+f.h+' '+f.mode}));fig.append(fr);host.append(fig);
+    if(typeof after==='function')after();
+  }
+  if(q){const f=FR.find(x=>x.id===q);document.documentElement.dataset.theme=f?f.mode:'light';document.body.classList.add('only');}
+  window.__frames=FR.map(f=>({id:f.id,w:f.w,h:f.h,mode:f.mode,label:f.label}));
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{document.documentElement.dataset.ready='1';});
+}
+window.K={derive,paint,el,prose,ico,MARK,ROMAN,S1,S2,S3,TEXT,KEYS,blank,solved,mid,F,boot,hex,oklch};
+})();
+
+/* == D3 · Signed For == frames. Static states; solve frames sample ignite (stamps), expose (daylight behind the page),
+   the seal band splitting, and turn (the page) at 0/120/300/500/800 ms. */
+(function(){
+const {el,prose,ico,MARK,ROMAN,S1,S2,TEXT,KEYS,blank,solved,mid,F,paint}=K;
+paint({band:[.83,.065,82],tile:[.985,.006,95],ink:[.21,.02,270],fill:[.44,.17,295],light:[.95,.035,240]},{
+  lt:{paper:'#fffdf8',margin:'#c7b6e4',ruled:'#dde3ea',spine:'#5b4a2e',sealc:'#d9c38f','seal-ink':'#4b3b1c'},
+  dk:{paper:'#24221d',margin:'#54476e',ruled:'#33312b',spine:'#1c1a12',sealc:'#4d4632','seal-ink':'#e6dcc0'}});
+const R=S1.rows;
+// which rows each logbook line names: [key, value]
+const NAMES=[[['item',0],['place',0]],[['item',2],['item',1]],[['owner',1],['place',1]],[['owner',2],['place',2]],[['owner',3],['item',3]],[['owner',4]],[['place',4],['place',3]],[['place',1],['owner',2]]];
+const SHORT={'Mr Abara':'Abara','Ticket E':'Ticket E','violin case':'violin','platform bench':'bench','waiting room':'waiting rm'};
+function band(o){
+  return el('header',{class:'band'},
+    el('div',{class:'mast'},el('span',{class:'mark',html:MARK+'@puzzle'}),el('button',{class:'btn ib','aria-label':'Contents'},ico('menu'))),
+    el('div',{class:'kick',text:'Night shift 1 · The seed tray'}),
+    el('div',{class:'label'},el('h1',{},'Marrowby',el('small',{text:'Lost Property'})),o.noHook?null:el('p',{class:'hookline',text:S1.hook})));
+}
+function chosen(m,k,h){const v=m[k].findIndex(r=>r[h]===2);return v<0?null:R[k][v];}
+function stubs(o){
+  const S=el('div',{class:'stubs','aria-label':'Counterfoils, one per hook'});
+  for(let h=0;h<5;h++){const signed=o.signed&&o.signed[h],it=chosen(o.marks,'item',h),ow=chosen(o.marks,'owner',h);
+    const s=el('div',{class:'stub'+(signed?' sig':'')+(o.glow5&&h===4?' glow':'')},el('b',{text:'No. '+(h+1)}),
+      el('span',{class:it?'':'q',text:it?(SHORT[it]||it):'—'}),el('span',{class:ow?'':'q',text:ow?(SHORT[ow]||ow):'—'}));
+    if(signed)s.append(el('i',{class:'st','aria-label':'signed for',html:'<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>'}));
+    if(o.glow5&&h===4)s.append(el('i',{class:'glw',style:'opacity:'+o.glow5}));
+    S.append(s);}
+  return S;
+}
+function ptabs(o){const n=KEYS.reduce((a,k)=>a+o.marks[k].filter(r=>r.includes(2)).length,0);
+  return el('div',{class:'ptabs',role:'tablist'},el('span',{class:o.page==='hooks'?'':'on',role:'tab'},'Logbook',el('small',{text:'8 lines'})),el('span',{class:o.page==='hooks'?'on':'',role:'tab'},'Hooks',el('small',{text:n+'/15'})));}
+function prow(m,k,v,hint,named){
+  const isN=named&&named.some(([a,b])=>a===k&&b===v);
+  const r=el('div',{class:'prow'+(isN?' named':'')},el('span',{class:'nm'},el('span',{class:'t',text:R[k][v]})));
+  for(let h=0;h<5;h++){const x=m[k][v][h],c=el('span',{class:'dg'+(x===1?' x':x===2?' y':'')+(hint&&hint[0]===k&&hint[1]===v&&hint[2]===h?' hint':''),'aria-label':R[k][v]+', hook '+(h+1)+(x===1?', ruled out':x===2?', chosen':'')},el('i',{text:String(h+1)}));r.append(c);}
+  return r;
+}
+function logbook(o){
+  const ol=el('ol',{class:'lines'});
+  S1.lines.forEach((t,i)=>{if(i<(o.from||0))return;const open=o.open===i,li=el('li',{class:(open?'open':'')+((o.done||[]).includes(i)?' done':'')},el('b',{text:ROMAN[i]}),prose(t));
+    if(open){const mn=el('div',{class:'mini'},el('div',{class:'mh'},el('span',{text:'Line '+ROMAN[i]+' names'}),el('span',{text:'1 tap strikes · 2 ring'})));
+      NAMES[i].forEach(([k,v])=>mn.append(prow(o.marks,k,v,o.hint)));li.append(mn);}
+    ol.append(li);});
+  return ol;
+}
+function hookspage(o){
+  const W=el('div',{});
+  if(o.ribbon!=null)W.append(el('div',{class:'ribbon'},el('b',{text:ROMAN[o.ribbon]}),el('p',{text:S1.lines[o.ribbon]})));
+  const b=el('div',{class:'blk3'});
+  (o.blocks||KEYS).forEach(k=>{b.append(el('h3',{text:TEXT.rows[k]}));R[k].forEach((_,v)=>b.append(prow(o.marks,k,v,o.hint,o.named)));});
+  W.append(b);return W;
+}
+function paper(o){
+  const P=el('section',{class:'paper','aria-label':o.page==='hooks'?'Hooks':'Logbook'}),sv=o.solve||{};
+  if(sv.day)P.append(el('i',{class:'day',style:'opacity:'+sv.day}));
+  const inner=el('div',{class:'inner'});
+  inner.append(o.page==='hooks'?hookspage(o):logbook(o));
+  if(o.seal!==false&&o.page!=='hooks'){const sp=sv.split||0;
+    inner.append(el('div',{class:'sealwrap','aria-label':'The last page, sealed'},
+      el('div',{class:'slot',style:'opacity:'+(sv.slot||0)},el('span',{text:'For whoever comes next.'})),
+      el('i',{class:'slotglow',style:'opacity:'+(sv.glow||0)}),
+      el('div',{class:'seal'},el('i',{style:'transform:translateX('+(-sp)+'%)',text:'Last page'}),el('i',{style:'transform:translateX('+sp+'%)',text:'sealed'}))));}
+  P.append(inner);
+  return P;
+}
+function foot(o){
+  if(!o.foot)return null;
+  return el('div',{class:'foot'},el('button',{class:'btn ghost','aria-label':'Undo'},ico('undo')),el('span',{class:'note',style:'flex:1',text:o.foot}),el('button',{class:'btn ghost','aria-label':'Hint'},ico('bulb')));
+}
+function screen(fr,o){
+  const d=el('div',{class:'d3'+(o.w===360?' short':'')}),pg=el('div',{class:'pg'});
+  const sv=o.solve||{};
+  let P=paper(o);
+  if(sv.turn){const wrap=el('div',{style:'position:relative;flex:1;min-height:0;display:flex;flex-direction:column;perspective:1400px;overflow:hidden'});
+    wrap.append(el('div',{class:'under'},el('p',{text:'The last page of the logbook opens.'})));
+    P.classList.add('turning');P.style.transform='rotateY('+sv.turn+'deg)';P.style.flex='1';wrap.append(P);P=wrap;}
+  pg.append(...[band(o),stubs(o),ptabs(o),P,foot(o)].filter(Boolean));d.append(pg);
+  if(o.toast)d.append(o.toast);
+  if(o.sheet)d.append(o.sheet);
+  fr.append(d);
+}
+// ---- story surfaces ----
+function counterfoil(h){
+  const b=S1.beats[h],empty=!b.who;
+  const cf=el('div',{class:'cf'},el('div',{class:'cfh'},el('span',{text:'Marrowby Halt · Lost property'}),el('span',{text:'No. '+(h+1)})),
+    el('dl',{class:'cfr'},el('dt',{text:'Item'}),el('dd',{text:R.item[h]}),el('dt',{text:'Found'}),el('dd',{text:R.place[h]})),
+    el('div',{class:'sign'},el('small',{text:'Received by'}),el('span',{class:'ln'+(empty?' blank':''),text:empty?'':(b.who==='Mr Abara'?'Abara':b.who)}),
+      empty?null:el('span',{class:'stampbig',html:'RETURNED<small>Marrowby Halt</small>'})));
+  return cf;
+}
+function winSheet(h){
+  const b=S1.beats[h],empty=!b.who;
+  return el('div',{class:'sheet',role:'dialog','aria-labelledby':'wn'+h},el('i',{class:'grab'}),
+    el('p',{class:'kick',text:empty?'Hook 5 · nobody at the window':'At the window · hook '+(h+1)}),
+    el('h2',{id:'wn'+h,style:'margin:0 0 10px',text:empty?'Ticket E':b.who}),
+    counterfoil(h),
+    el('div',{class:'beat'},el('p',{text:b.text})),
+    el('div',{class:'acts'},el('button',{class:'btn ghost'},TEXT.skip),el('button',{class:'btn pri'},TEXT.go)));
+}
+function lastPage(p){
+  const s=el('div',{class:'sheet',role:'dialog','aria-labelledby':'lp'+p},el('i',{class:'grab'}),el('p',{class:'kick',text:p===0?'The last page':'The last page, continued'}),el('h2',{id:'lp'+p,class:'vh',text:'The last page'}));
+  const L=el('div',{class:'lastp'});
+  if(p===0){L.append(el('div',{class:'chap'},el('p',{class:'dc',text:S1.ending[0]})));s.append(L,el('div',{class:'acts'},el('button',{class:'btn pri'},'Turn the page',ico('next'))));}
+  else{const main=S1.ending[1].replace(/ — O\. Marsh.*$/,'');
+    L.append(el('div',{class:'chap'},el('p',{text:main}),el('p',{style:'text-align:right;font-style:italic',text:'— O. Marsh, night clerk, last shift.'})),
+      el('div',{class:'sigline'},el('small',{text:'Received by'}),el('span',{class:'ln',text:'you'})));
+    s.append(L,el('div',{class:'acts'},el('button',{class:'btn ghost'},'Not yet'),el('button',{class:'btn pri'},'Sign for it')));}
+  return s;
+}
+function rbook(sig5){
+  const g=el('div',{class:'rbook'});
+  ['Abara','Tomasz','June','Priya','E'].forEach((n,h)=>{const s=el('div',{class:'stub sig'},el('b',{text:'No. '+(h+1)}),el('span',{text:h===4?(sig5||'—'):n}));s.append(el('i',{class:'st',text:h===4?'YOU':'SIGNED'}));g.append(s);});
+  return g;
+}
+function result(){
+  return el('div',{class:'sheet',role:'dialog','aria-labelledby':'rt'},el('i',{class:'grab'}),
+    el('p',{class:'kick',text:'End of the night shift · Shift 1'}),
+    el('h2',{id:'rt',text:TEXT.winTitle}),
+    el('p',{class:'serif',style:'margin:2px 0 0;font-style:italic;font-size:17px',text:TEXT.winLine}),
+    rbook('K. L.'),
+    el('dl',{class:'stats'},...[['Time','9:42'],['Hints','0'],['Crossings-out','11']].map(([a,b])=>el('div',{},el('dt',{text:a}),el('dd',{text:b})))),
+    el('label',{class:'leave'},el('span',{class:'kick',text:TEXT.prompt}),el('span',{class:'field',text:'Water them on Thursdays. I will.'})),
+    el('p',{class:'nextl',text:S1.next}),
+    el('div',{class:'sharebox',text:TEXT.share+'\nSigned for: 5 of 5'}),
+    el('div',{class:'acts'},el('button',{class:'btn'},TEXT.journal),el('button',{class:'btn pri'},ico('share'),'Share')));
+}
+function journal(){
+  const s=el('div',{class:'sheet',role:'dialog','aria-labelledby':'jt',style:'max-height:92%'},el('i',{class:'grab'}),
+    el('div',{style:'display:flex;justify-content:space-between;align-items:baseline'},el('h2',{id:'jt',text:TEXT.journal}),el('span',{class:'note',text:'Shift 1 · 3 of 8'})));
+  const L=el('ol',{class:'jl'});
+  [['Opening','Your first night shift: five things on the hooks and a logbook.'],['No. 1 · signed Abara','Mr Abara takes home his late wife’s umbrella. It is not raining.'],['No. 4 · signed Priya','Priya’s birthday cake survives the night. You get a slice.']]
+    .forEach(([k,t])=>L.append(el('li',{},el('span',{class:'kick',text:k}),el('p',{text:t}))));
+  s.append(L,el('div',{class:'srow'},el('span',{class:'kick',text:'Story'}),el('div',{class:'seg'},el('span',{class:'on',text:'Full'}),el('span',{text:'Short'}),el('span',{text:'Off'}))),
+    el('div',{class:'acts'},el('button',{class:'btn'},TEXT.skip),el('button',{class:'btn pri'},'Close')));
+  return s;
+}
+function contents(){
+  const s=el('div',{class:'sheet',role:'dialog','aria-labelledby':'ct',style:'max-height:94%'},el('i',{class:'grab'}),el('h2',{id:'ct',text:'Contents'}));
+  const t=el('ol',{class:'toc'});[['How to play','?'],[TEXT.journal,'8 of 8'],['Settings','']].forEach(([a,b])=>t.append(el('li',{},a,el('small',{text:b}))));
+  const th=el('ol',{class:'thumbs'});
+  [['P','Three hooks','signed for','',''],['1','The seed tray','signed for','',''],['2','The sun hat','Wed 10 Feb','new','new'],['3','The suitcase','opens after shift 2','lock','']].forEach(([n,a,b,c])=>
+    th.append(el('li',{class:c},el('span',{class:'tb',text:n}),el('span',{},el('span',{class:'tt',text:a}),el('span',{class:'ts',text:b})),c==='lock'?ico('lock'):el('span',{class:'tr',text:c==='new'?'NEW':'✓'}))));
+  s.append(t,el('p',{class:'kick',style:'margin:14px 0 0',text:'Shifts'}),th,
+    el('p',{class:'newline',text:S2.hook}),
+    el('p',{class:'colo',text:'A new shift every other Wednesday, in order. Saved on this device.'}));
+  return s;
+}
+// ---- frames ----
+const W=390,H=844,B=blank(),M=mid(),SOL=solved(),ALL=[1,1,1,1,0];
+const first=(fr)=>screen(fr,{w:W,marks:B,page:'logbook'});
+F('a-lt',{w:W,h:H,mode:'light',label:'first frame'},first);
+F('a-dk',{w:W,h:H,mode:'dark',label:'first frame'},first);
+function poster(fr){
+  const d=el('div',{class:'d3 d3p'}),pg=el('div',{class:'pg'});
+  const L=el('div',{});const ol=el('ol',{class:'lines'});[0,1,2,3].forEach(i=>ol.append(el('li',{},el('b',{text:ROMAN[i]}),prose(S1.lines[i]))));L.append(ol);
+  const Rt=el('div',{},el('div',{class:'blk3',style:'padding-left:0;--plab:92px'},el('h3',{style:'margin-top:4px',text:'Item'}),...R.item.map((_,v)=>prow(B,'item',v))));
+  pg.append(band({}),el('i',{class:'pencil'}),el('span',{class:'stampbig',html:'RETURNED<small>Marrowby Halt</small>'}),el('div',{class:'spread'},L,Rt));d.append(pg);fr.append(d);
+}
+F('b-lt',{w:1200,h:630,mode:'light',label:'gallery poster'},poster);
+F('b-dk',{w:1200,h:630,mode:'dark',label:'gallery poster'},poster);
+F('c',{w:W,h:H,mode:'light',label:'mid-play: line iii open, its rows inline'},(fr)=>screen(fr,{w:W,marks:M,page:'logbook',noHook:true,signed:[1,0,0,0,0],open:2,done:[0,5],seal:false,foot:'Line iii is open. Rings choose; strokes rule out.'}));
+// solve: hooks 1-4 already signed during play (per full answer); Ticket E has no signature. 0/120/300/500/800 ms.
+const at=(t)=>{const c=x=>Math.max(0,Math.min(1,x)),e=x=>1-Math.pow(1-c(x),3);
+  return {glow5:+e((t-120)/180).toFixed(2),day:+(.9*e((t-200)/400)).toFixed(2),glow:+e((t-240)/300).toFixed(2),slot:+e((t-420)/200).toFixed(2),
+    split:t<380?0:Math.round(112*Math.pow(c((t-380)/280),1.5)),turn:t<620?0:-Math.round(96*(x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2)(c((t-620)/300)))};};
+[[0,'Every hook is right. The logbook agrees.'],[120,'Every hook is right. The logbook agrees.'],[300,'Daylight, under the last page.'],[500,'Daylight, under the last page.'],[800,TEXT.sealedWait]].forEach(([t,cap],k)=>{
+  F('d'+k,{w:W,h:H,mode:'dark',label:'solve '+t+' ms'},(fr)=>{const a=at(t);screen(fr,{w:W,marks:SOL,page:'logbook',noHook:true,signed:ALL,glow5:a.glow5,done:[0,1,2,3,4,5,6,7],from:1,solve:a,foot:cap});fr.append(el('span',{class:'timebadge',text:t+' ms'}));});
+});
+F('d5',{w:W,h:H,mode:'dark',label:'card: the last page'},(fr)=>{screen(fr,{w:W,marks:SOL,page:'logbook',noHook:true,signed:ALL,done:[0,1,2,3,4,5,6,7],glow5:1,solve:Object.assign(at(2000),{turn:0}),sheet:lastPage(0)});fr.append(el('span',{class:'timebadge',text:'~960 ms'}));});
+F('e',{w:W,h:H,mode:'dark',label:'result card'},(fr)=>screen(fr,{w:W,marks:SOL,page:'logbook',noHook:true,signed:[1,1,1,1,1],done:[0,1,2,3,4,5,6,7],seal:false,sheet:result()}));
+F('f',{w:W,h:H,mode:'light',label:'the window: Mr Abara signs'},(fr)=>screen(fr,{w:W,marks:M,page:'logbook',noHook:true,signed:[1,0,0,0,0],sheet:winSheet(0)}));
+const w3=360,h3=640;
+F('g',{w:w3,h:h3,mode:'light',label:'360: line vii open, its rows inline'},(fr)=>screen(fr,{w:w3,marks:M,page:'logbook',noHook:true,signed:[1,0,0,0,0],open:6,from:4,done:[5],seal:false,foot:'Line vii names two places.'}));
+F('l',{w:w3,h:h3,mode:'light',label:'360: Hooks page, line iii pinned, hint'},(fr)=>{screen(fr,{w:w3,marks:M,page:'hooks',noHook:true,signed:[1,0,0,0,0],ribbon:2,blocks:['owner','place'],named:[['owner',1],['place',1]],foot:'Show me where: line iii. Read it again.'});});
+F('h',{w:w3,h:h3,mode:'dark',label:'360: Ticket E, nobody signs'},(fr)=>screen(fr,{w:w3,marks:SOL,page:'logbook',noHook:true,signed:[1,0,0,1,0],sheet:winSheet(4)}));
+F('i',{w:w3,h:h3,mode:'dark',label:'360: the last page, continued'},(fr)=>screen(fr,{w:w3,marks:SOL,page:'logbook',noHook:true,signed:ALL,seal:false,sheet:lastPage(1)}));
+F('j',{w:w3,h:h3,mode:'light',label:'360: Story so far + Skip story'},(fr)=>screen(fr,{w:w3,marks:M,page:'logbook',noHook:true,signed:[1,0,0,1,0],sheet:journal()}));
+F('k',{w:w3,h:h3,mode:'dark',label:'360: shifts, a new thumb tab'},(fr)=>screen(fr,{w:w3,marks:SOL,page:'logbook',noHook:true,signed:[1,1,1,1,1],seal:false,sheet:contents()}));
+K.boot();
+})();
+
+</script></body></html>

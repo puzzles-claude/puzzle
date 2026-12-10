@@ -1,25 +1,23 @@
 /* PZ.theme: the house colours, "Light as material". Five world inputs (band, tile, ink, fill, glow), or a hue, give
- * every --pz-* token for light, dark and high contrast in one OKLCH derivation, judged on the final hex: a token that
- * fails its pair (API.md §2.7) moves in lightness, and a moved owner colour is a note in __qa.warnings. The mode follows
- * the platform's data-theme, then the OS; high contrast follows the Colours setting or prefers-contrast. §3.4.
+ * every --pz-* token for light, dark and high contrast in OKLCH; a token that fails its pair (API.md §2.7) moves in
+ * lightness, and a moved owner colour is a note in __qa.warnings. Contract: core/API.md §3.4.
  * API
- *   init({prefs, seed, hue, ground, pieces, regions, theme, tokens}) -> {palette, mode, notes}
+ *   init({prefs, seed, hue, ground, pieces, regions, theme}) -> {palette, mode, notes}
  *     theme = CONFIG.theme {band, tile, ink, fill, glow, hue, ground, light, dark, radius: 0-30, font}; a colour is
  *     '#rrggbb', 'oklch(L C h)' or [L, C, h]; light/dark: {input or TOKENS name: colour} for that mode
  *   palette({seed, hue, ground, pieces, regions, inputs, world}) -> {seed, hue, inputs, light, dark, contrast, weak, audit, notes}
  *   css(palette); mode(); color(name, mode?) -> hex; tokens(mode?); reducedMotion(); highContrast(); subscribe(fn) -> off
  *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens); TOKENS, INPUTS
- * Game CSS is unlayered and wins over @layer pz.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design-system/direction-c2/DESIGN.md §6 (derive, the 14 pairs, pink and lemon), jury-2/VERDICT.md;
  * research/design/procedural-theming.code.js (maths, CVD); research/platform/probe-runtime.md */
 (function (PZ) {
   'use strict';
-  if (PZ.theme) { console.warn('PZ.theme loaded twice; keeping the first copy'); return; }
+  if (PZ.theme) return void console.warn('PZ.theme loaded twice; keeping the first copy');
   const err = (fn, what, got, T = TypeError) => new T('PZ.theme.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
-  const note = (list, x) => { console[list === 'errors' ? 'error' : 'warn'](x); try { PZ.config.qa()[list].push(String(x)); } catch (e) { /* no config */ } };
+  const note = (list, x) => { console[list === 'errors' ? 'error' : 'warn'](x); try { PZ.config.qa()[list].push(String(x)); } catch { /* no config */ } };
 
   // ---- colour maths on 8-bit hex: linear sRGB, OKLab (Ottosson 2021 matrices), WCAG 2 contrast, deltaEOK
   function norm(x, fn = 'color', name) { // '#rgb' or '#rrggbb' -> '#rrggbb'; fn and name make the error say where
@@ -171,12 +169,6 @@
     pieces.forEach((p, k) => on('piece-' + (k + 1), 4.5));
     return [t, weak];
   }
-  function hash(s) { // xmur3's first output, the same as PZ.rng.hash
-    let h = 1779033703 ^ s.length;
-    for (let j = 0; j < s.length; j++) h = Math.imul(h ^ s.charCodeAt(j), 3432918353), h = h << 13 | h >>> 19;
-    h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909);
-    return (h ^ h >>> 16) >>> 0;
-  }
   const kebab = (k) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/([a-z])(\d)/, '$1-$2');
   function flat(t) { // camelCase or kebab names -> kebab; hex only, so css() output can't be broken by a value
     const o = {};
@@ -202,7 +194,7 @@
     if (!(Number.isInteger(regions) && regions >= 0 && regions <= 12)) throw err('palette', 'regions must be 0 to 12', regions, RangeError);
     const ps = pieces === 'tol' ? TOL : pieces === 'okabe' ? OKABE : pieces;
     if (!Array.isArray(ps) || ps.length !== 6) throw err('palette', "pieces must be 'tol', 'okabe' or 6 hex colours", pieces);
-    const notes = [], say = (m) => notes.push(m), q = JSON.stringify, n = hash(String(seed)), ins = {};
+    const notes = [], say = (m) => notes.push(m), q = JSON.stringify, n = PZ.rng ? PZ.rng.hash(String(seed)) : 0, ins = {}; // the seed's hue: PZ.rng loads first in the core
     const read = (v, at) => { const x = parse(v); if (!x) say(`${at} is ${q(v)}. Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".`); return x; };
     for (const k of Object.keys(In || {})) if (In[k] != null) { const x = read(In[k], 'CONFIG.theme.' + k); if (x) ins[k] = x; }
     const h = hue != null ? ((hue % 360) + 360) % 360 : ins.band ? Math.round(lch(ins.band)[2]) : n % 360, base = DEF(h), I = {};
@@ -212,7 +204,7 @@
       const at = 'CONFIG.theme.' + m, w = W && W[m] && typeof W[m] == 'object' ? W[m] : {}, M = {}, own = {};
       for (const k of INPUTS) M[k] = D ? DARK[k](arr(I[k])) : I[k];
       for (const k of Object.keys(w)) {
-        if (!INPUTS.includes(k) && !TOKENS.includes(k)) { say(`${at}.${k} is not a colour this page uses. Fix: use ${INPUTS.join(', ')} or a name in PZ.theme.TOKENS.`); continue; }
+        if (!INPUTS.includes(k) && !TOKENS.includes(k)) { say(`${at}.${k} is not a colour name. Fix: use ${INPUTS.join(', ')} or a PZ.theme.TOKENS name.`); continue; }
         const x = read(w[k], at + '.' + k);
         if (x && (k === 'band' || k === 'tile' || k === 'glow')) M[k] = x; else if (x) own[k] = M[k] = x;
       }
@@ -274,20 +266,15 @@
   function watch(el) { // data-theme arrives 50-181 ms late, and the system scheme can change while the page is open
     if (watching) return;
     watching = true;
-    try { new MutationObserver(() => apply()).observe(el, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* none */ }
-    for (const q of QS) try { mq(q).addEventListener('change', () => apply()); } catch (e) { /* none */ }
+    try { new MutationObserver(() => apply()).observe(el, { attributes: true, attributeFilter: ['data-theme'] }); } catch { /* none */ }
+    for (const q of QS) try { mq(q).addEventListener('change', () => apply()); } catch { /* none */ }
   }
   function init(o) {
     o = o || {};
     const th = o.theme || {}, ins = {};
     for (const k of INPUTS) if (th[k] != null) ins[k] = th[k];
-    let p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, inputs: ins, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
-    if (o.tokens) { // the game's own colours over the generated ones; a mistyped shape throws rather than doing nothing
-      const T = o.tokens, C = T.contrast || {}, mix = (a, b) => ({ ...a, ...flat(b) });
-      const shape = (x, ok) => { for (const k of Object.keys(x)) if (!ok.includes(k)) throw err('init', 'tokens takes { light, dark, contrast: { light, dark } }', k); };
-      shape(T, ['light', 'dark', 'contrast']); shape(C, ['light', 'dark']);
-      p = finish(p, mix(p.light, T.light), mix(p.dark, T.dark), { light: mix(p.contrast.light, C.light), dark: mix(p.contrast.dark, C.dark) });
-    }
+    if (o.tokens) throw err('init', 'tokens went in core 0.2: put colours in theme.light and theme.dark (inputs or TOKENS names)', 'tokens');
+    const p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, inputs: ins, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
     // radius and font from CONFIG.theme; a value that could break the CSS is refused with a note
     let shape = '';
     const r = th.radius, f = typeof th.font == 'string' ? th.font.trim() : th.font;

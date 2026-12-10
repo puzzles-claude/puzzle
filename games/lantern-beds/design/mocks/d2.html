@@ -157,7 +157,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-board{--pz-gap:0px;gap:0;padding:5px;border-radius:13px;background:var(--lm-board);--lb-pc:color-mix(in oklab,var(--lm-ink) 16%,transparent);--lb-hair:color-mix(in oklab,var(--lm-ink) 13%,transparent)}
 [data-pz-mode=dark] .lb-board{--lb-pc:color-mix(in oklab,var(--lm-ink) 15%,transparent);--lb-hair:color-mix(in oklab,var(--lm-ink) 16%,transparent)}
 .lb-board .pz-row{gap:0}
-.lb-board .pz-cell,.lb-board .pz-cell.is-filled{border:0;border-radius:0;background-color:var(--lb-bg);background-image:var(--lb-pat,none);box-shadow:none;color:var(--lm-ink)}
+.lb-board .pz-cell,.lb-board .pz-cell.is-filled{border:0;border-radius:0;background-color:var(--lb-bg);background-image:var(--lb-pat,none);box-shadow:0 0 0 .75px var(--lb-bg);color:var(--lm-ink)}
 .lb-board .k-tl{border-top-left-radius:8px}.lb-board .k-tr{border-top-right-radius:8px}.lb-board .k-bl{border-bottom-left-radius:8px}.lb-board .k-br{border-bottom-right-radius:8px}
 .lb-board .t0{--lb-bg:var(--lb-t0);--lb-pat:var(--lb-p0)}.lb-board .t1{--lb-bg:var(--lb-t1);--lb-pat:var(--lb-p1)}.lb-board .t2{--lb-bg:var(--lb-t2);--lb-pat:var(--lb-p2)}.lb-board .t3{--lb-bg:var(--lb-t3);--lb-pat:var(--lb-p3)}
 .lb-board .pz-cell>span{position:relative;z-index:3;width:100%;height:100%;display:grid;place-items:center}
@@ -283,6 +283,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-week .pl-n{font:500 12px/1 var(--lm-fm);color:var(--lm-ink2)}
 .lb-offer p.pl-hand{font:400 18px/1.35 var(--pl-hand)}
 @media (forced-colors:active){.lb-board .pz-row .pz-cell.pz-cell::before{display:none}.pl-cloud{stroke:CanvasText}.pl-beam{stroke:GrayText}.lb-lan{background:Canvas;color:CanvasText;box-shadow:0 0 0 2px CanvasText}.lm-fx,.pl-stamp{display:none}}
+@media (min-width:1180px) and (max-height:700px){.lm-band .pz-head h1{font-size:60px}}
 </style>
 <style id="mock">html[data-index] body{background:#1c1b1f;color:#eee;font:14px system-ui;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}html[data-index] #pz-app{display:contents}.ix-h{width:100%;margin:0;font-size:18px}.ix-f{margin:0}.ix-f figcaption{margin-bottom:4px;color:#bbb}</style>
 </head>

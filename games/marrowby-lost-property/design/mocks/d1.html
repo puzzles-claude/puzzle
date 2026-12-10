@@ -67,6 +67,13 @@ body.only{padding:0;background:transparent}body.only #frames{display:block}body.
 .note{font:400 14px/1.4 var(--lm-f);color:var(--lm-ink2)}
 .ann{position:absolute;z-index:40;padding:3px 7px;border-radius:6px;background:#ffeb3b;color:#111;font:700 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:0;box-shadow:0 2px 6px rgb(0 0 0/.35)}
 .timebadge{position:absolute;right:8px;top:8px;z-index:50;padding:4px 8px;border-radius:8px;background:rgb(0 0 0/.65);color:#fff;font:700 13px/1 "IBM Plex Mono",monospace}
+/* shared story-sheet parts */
+.mono{font-family:var(--lm-fm)}
+.leave{display:block;margin:12px 0 0}.leave .kick{display:block;margin-bottom:4px}
+.field{display:block;min-height:46px;padding:12px 12px;border-radius:10px;border:1px solid var(--lm-line);background:var(--lm-page);font:italic 400 16px/1.3 var(--lm-fv)}
+.nextl{display:flex;align-items:center;gap:10px;margin:12px 0 0;font:400 15px/1.35 var(--lm-f)}
+.jl{list-style:none;margin:8px 0 0;padding:0}.jl li{padding:8px 0;border-bottom:1px solid var(--lm-rule)}.jl p{margin:2px 0 0;font:400 17px/1.4 var(--lm-fv)}
+.srow{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 
 /* == D1 · Marrowby Halt: Last Lamp == the C2 world pushed: a station nameboard, five platform lamps hung over the five
    hook columns, the ledger folds, the logbook is a drawer docked at the counter. Morning douses the lamps in the order
@@ -213,6 +220,7 @@ body.only{padding:0;background:transparent}body.only #frames{display:block}body.
 .d1p .cols3{grid-template-columns:270px 440px 270px}
 .lcard{margin-top:30px;padding:14px 14px 12px;border-radius:14px;background:var(--lm-surf);box-shadow:0 10px 24px -16px rgb(0 0 0/.4)}
 .lcard .ln{font-size:16px}
+.d1p .side{padding-right:46px}
 
 </style></head><body>
 <div class="doc"><h1>Marrowby Lost Property · D1 · Marrowby Halt: Last Lamp</h1><p>Pushes C2 Marrowby Halt: the ledger with five lamps over five hooks, a docked logbook drawer, the ticket window, morning douses the lamps in the order the owners came; one stays on.</p><p>Static mock, no game logic. Built on direction-c2 showcase tokens (derive), shell look and story kit. Add <code>?only=&lt;frame id&gt;</code> to render one frame at its real size.</p></div>
@@ -312,7 +320,7 @@ const TEXT={rule:'Lost things hang on numbered hooks, in the order they were fou
   skip:'Skip story',go:'Go on',journal:'Story so far',sealedWait:'Turning to the last page…',windowEmpty:'Nobody comes to the window yet. Look at that hook again.',
   winTitle:'All home',winLine:'Every hook is right. The logbook agrees.',prompt:'Leave a line for the next clerk',
   share:'Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home',bars:'▁▂▂▃▄▄▆▇▇█',
-  whyIII:'Line 3 says Tomasz came from carriage 2, so Tomasz is on hook 2.'};
+  whyIII:'Line iii puts Tomasz with carriage 2. Whatever hook one is on, the other is too.'};
 // Board states. marks[key][v][h]: 0 blank, 1 ruled out, 2 chosen. Shift 1's answer is value v on hook v.
 const KEYS=['item','owner','place'];
 const blank=()=>({item:[0,1,2,3,4].map(()=>[0,0,0,0,0]),owner:[0,1,2,3,4].map(()=>[0,0,0,0,0]),place:[0,1,2,3,4].map(()=>[0,0,0,0,0])});

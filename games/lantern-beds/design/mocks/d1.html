@@ -157,7 +157,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-board{--pz-gap:0px;gap:0;padding:5px;border-radius:13px;background:var(--lm-board);--lb-pc:color-mix(in oklab,var(--lm-ink) 16%,transparent);--lb-hair:color-mix(in oklab,var(--lm-ink) 13%,transparent)}
 [data-pz-mode=dark] .lb-board{--lb-pc:color-mix(in oklab,var(--lm-ink) 15%,transparent);--lb-hair:color-mix(in oklab,var(--lm-ink) 16%,transparent)}
 .lb-board .pz-row{gap:0}
-.lb-board .pz-cell,.lb-board .pz-cell.is-filled{border:0;border-radius:0;background-color:var(--lb-bg);background-image:var(--lb-pat,none);box-shadow:none;color:var(--lm-ink)}
+.lb-board .pz-cell,.lb-board .pz-cell.is-filled{border:0;border-radius:0;background-color:var(--lb-bg);background-image:var(--lb-pat,none);box-shadow:0 0 0 .75px var(--lb-bg);color:var(--lm-ink)}
 .lb-board .k-tl{border-top-left-radius:8px}.lb-board .k-tr{border-top-right-radius:8px}.lb-board .k-bl{border-bottom-left-radius:8px}.lb-board .k-br{border-bottom-right-radius:8px}
 .lb-board .t0{--lb-bg:var(--lb-t0);--lb-pat:var(--lb-p0)}.lb-board .t1{--lb-bg:var(--lb-t1);--lb-pat:var(--lb-p1)}.lb-board .t2{--lb-bg:var(--lb-t2);--lb-pat:var(--lb-p2)}.lb-board .t3{--lb-bg:var(--lb-t3);--lb-pat:var(--lb-p3)}
 .lb-board .pz-cell>span{position:relative;z-index:3;width:100%;height:100%;display:grid;place-items:center}
@@ -223,8 +223,8 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 </style>
 <style id="world">/* == WORLD CSS: Frostwatch == a hill orchard on frost nights. Beds keep their colour only where a candle keeps the frost off. */
 :root{--lm-tf:"Bodoni Moda",Georgia,serif;--lm-tw:500;--lm-tx:100%;--lm-tc:none;--lm-tl:-.012em;--lm-ts:clamp(46px,13.5vw,86px);--lm-kf:"IBM Plex Mono",monospace;
---fw-flame:#f0a64e;--fw-warm:#ffd29a;--fw-rime:#e6f0f5;--fw-rime2:#b9ccd8}
-[data-pz-mode=dark]{--fw-rime:#cfdbe4;--fw-rime2:#8fa6b6;--fw-warm:#ffc982}
+--fw-flame:#f0a64e;--fw-warm:#fff1df;--fw-rime:#e6f0f5;--fw-rime2:#b9ccd8}
+[data-pz-mode=dark]{--fw-rime:#cfdbe4;--fw-rime2:#8fa6b6;--fw-warm:#f6ead8}
 .lm-band .pz-head h1{font-style:italic;font-variation-settings:"opsz" 96}
 .lm-band .pz-sub{letter-spacing:.08em;font-weight:500}
 .lm-hook{font-size:17px}
@@ -234,7 +234,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .lb-board .t3{background-image:repeating-linear-gradient(135deg,var(--lb-pc) 0 1.2px,transparent 1.2px 6px)}
 /* a candle's reach: a warm rounded square round its eight neighbours (the no-touch rule, rule-visible, never the answer) */
 .fw-reach{fill:none;stroke:var(--fw-warm);stroke-width:1.6px;vector-effect:non-scaling-stroke;opacity:.7}
-[data-pz-mode=light] .fw-reach{stroke:color-mix(in oklab,var(--fw-flame),var(--lm-ink) 25%)}
+[data-pz-mode=light] .fw-reach{stroke:color-mix(in oklab,var(--lm-ink) 55%,transparent)}
 .fw-flame{fill:var(--fw-flame);stroke:none}
 .lb-lan .fw-pot{fill:currentColor;fill-opacity:.18}
 /* scorch: two candles too close; a zigzag joins them, both rings dash */
@@ -251,10 +251,10 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .fw-sky{position:absolute;inset:0;opacity:0;background:linear-gradient(transparent 40%,color-mix(in oklab,#b9d3e3 34%,transparent))}
 .fw-sky.is-on{opacity:1}
 .lm-art .fw-branch{position:absolute;inset:0 0 auto;top:0;height:62px;width:100%}
-.fw-branch path{fill:none;stroke:var(--lm-art);stroke-width:2.4;stroke-linecap:round}
+.fw-branch path{fill:none;stroke:color-mix(in oklab,var(--lm-art),var(--lm-on-band) 18%);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .fw-bud{fill:color-mix(in oklab,var(--lm-art),#fff 22%)}
-.fw-bud{transform-box:fill-box;transform-origin:center}.fw-bud.is-open{fill:#f7dfe7;transform:scale(1.7)}
-[data-wide] .lm-art .fw-branch{height:74px}
+.fw-bud{transform-box:fill-box;transform-origin:center;transform:rotate(var(--a,0deg))}.fw-bud.is-open{fill:#f7dfe7;transform:rotate(var(--a,0deg)) scale(1.7)}
+[data-wide] .lm-art .fw-branch{height:130px}
 /* frost log (story surface) */
 .fw-log{list-style:none;margin:0;padding:0}
 .fw-log li{display:grid;grid-template-columns:5.2em 1fr 44px;gap:4px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--lm-rule)}
@@ -267,7 +267,7 @@ transition:transform .42s var(--lm-spring);touch-action:none}
 .fw-bar i{position:absolute;inset:0 auto 0 0;background:var(--fw-rime2)}
 .fw-log li.is-today{background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--lm-mark) 60%,transparent))}
 .lb-week .fw-sev{display:flex;gap:2px;height:12px;align-items:end}.lb-week .fw-sev i{width:4px;border-radius:2px;background:var(--fw-rime2)}
-@media (forced-colors:active){.fw-flame{fill:Canvas}.lm-fx{display:none}}
+@media (forced-colors:active){.fw-flame{fill:Canvas}.lm-fx{display:none}.lm-band .pz-sub{position:relative;z-index:1}}
 </style>
 <style id="mock">html[data-index] body{background:#1c1b1f;color:#eee;font:14px system-ui;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}html[data-index] #pz-app{display:contents}.ix-h{width:100%;margin:0;font-size:18px}.ix-f{margin:0}.ix-f figcaption{margin-bottom:4px;color:#bbb}</style>
 </head>
@@ -509,20 +509,17 @@ transition:transform .42s var(--lm-spring);touch-action:none}
   'use strict';
   const { el } = MOCK;
   const GLYPH = '<svg viewBox="0 0 24 24"><path class="fw-pot" d="M6.6 12.6h10.8l-1.3 7a1.7 1.7 0 0 1-1.7 1.4H9.6a1.7 1.7 0 0 1-1.7-1.4z"/><path d="M5.6 12.6h12.8M12 11v1.6"/><path class="fw-flame" d="M12 2.4c2.4 2.6 3.1 4.5 3.1 5.8a3.1 3.1 0 0 1-6.2 0c0-1.3.7-3.2 3.1-5.8z"/></svg>';
-  function art(f) {
-    const W = f.wide ? 1200 : 390, x0 = f.wide ? 300 : 118, x1 = W - (f.wide ? 300 : 70);
-    let d = 'M-10 ' + (f.wide ? 30 : 22), buds = '';
-    const pts = []; for (let k = 0; k <= 8; k++) { const x = -10 + (W + 20) * k / 8, y = (f.wide ? 30 : 22) + Math.sin(k * 1.3) * (f.wide ? 14 : 9); pts.push([x, y]); }
-    for (let k = 1; k < pts.length; k++) { const [a, b] = pts[k - 1], [c, e] = pts[k]; d += 'Q' + ((a + c) / 2).toFixed(1) + ' ' + (b - 10).toFixed(1) + ' ' + c.toFixed(1) + ' ' + e.toFixed(1); }
-    let tw = ''; const N = f.wide ? 19 : 9;
-    for (let k = 0; k < N; k++) {
-      const x = x0 + (x1 - x0) * (k + .5) / N, t = (x + 10) / (W + 20) * 8, y = (f.wide ? 30 : 22) + Math.sin(t * 1.3) * (f.wide ? 14 : 9) - 2;
-      const up = k % 2 ? -1 : 1, tx = x + (k % 3 - 1) * 6, ty = y + up * (f.wide ? 13 : 10);
-      tw += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + tx.toFixed(1) + ' ' + ty.toFixed(1);
-      buds += '<circle class="fw-bud" cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="2.6"/>';
-      if (k % 2 === 0) buds += '<circle class="fw-bud" cx="' + (x + 4).toFixed(1) + '" cy="' + (y + 3 * up).toFixed(1) + '" r="2"/>';
-    }
-    return '<div class="fw-art"><i class="fw-sky"></i><svg class="fw-branch" viewBox="0 0 ' + W + ' ' + (f.wide ? 74 : 62) + '" preserveAspectRatio="xMidYMin slice"><path d="' + d + '"/><path d="' + tw + '" style="stroke-width:1.6"/>' + buds + '</svg></div>';
+  function art(f) { // one plum branch from the top-right, angular like ume wood, buds at the twig ends; never under text
+    const P = f.wide
+      ? { W: 1200, H: 130, r: 4, sw: 5, stem: [[1214, 40], [1150, 56], [1090, 50], [1040, 72], [984, 68], [950, 90]], tw: [[1, 1160, 86], [2, 1080, 28], [3, 1052, 100], [4, 974, 46], [5, 930, 104]], extra: [[1120, 54], [1012, 72], [966, 80]] }
+      : { W: 390, H: 62, r: 2.9, sw: 3.4, stem: [[344, -4], [322, 10], [294, 15], [272, 29], [246, 33]], tw: [[1, 312, -1], [2, 302, 30], [3, 264, 45], [4, 236, 22]], extra: [[308, 12], [284, 22]] };
+    const d = 'M' + P.stem.map((p) => p.join(' ')).join('L');
+    let tw = '', buds = '';
+    const bud = (x, y, ang, r) => '<ellipse class="fw-bud" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (r * 1.35).toFixed(1) + '" ry="' + (r * .82).toFixed(1) + '" style="--a:' + ang.toFixed(0) + 'deg"/>';
+    P.tw.forEach(([k, x, y]) => { const [a, b] = P.stem[k], ang = Math.atan2(y - b, x - a), r = P.r; tw += 'M' + a + ' ' + b + 'L' + x + ' ' + y; buds += bud(x + Math.cos(ang) * r, y + Math.sin(ang) * r, ang * 180 / Math.PI, r); });
+    P.extra.forEach(([x, y]) => { buds += '<circle class="fw-bud" cx="' + x + '" cy="' + y + '" r="' + (P.r * .78).toFixed(1) + '"/>'; });
+    const [ex, ey] = P.stem[P.stem.length - 1]; buds += '<circle class="fw-bud" cx="' + ex + '" cy="' + ey + '" r="' + P.r + '"/>';
+    return '<div class="fw-art"><i class="fw-sky"></i><svg class="fw-branch" viewBox="0 0 ' + P.W + ' ' + P.H + '" preserveAspectRatio="xMaxYMin slice"><path d="' + d + '" style="stroke-width:' + P.sw + '"/><path d="' + tw + '" style="stroke-width:' + (P.sw * .5).toFixed(1) + '"/>' + buds + '</svg></div>';
   }
   const center = (n, i) => [(i % n) + .5, ((i / n) | 0) + .5];
   function scorch(S, a, b) { // a zigzag between two candles that are too close

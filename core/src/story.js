@@ -21,7 +21,7 @@
   if (PZ.story) { console.warn('PZ.story loaded twice; keeping the first copy'); return; }
   const G = globalThis, isFn = (f) => typeof f === 'function', isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), q = JSON.stringify;
   const err = (fn, what, got, E = TypeError) => new E('PZ.story.' + fn + ': ' + what + ' (got ' + String(got) + ')');
-  const qa = (m) => { console.error(m); try { PZ.config.qa().errors.push(m); } catch (e) { /* no config */ } };
+  const qa = (m) => { console.error(m); try { PZ.config.qa().errors.push(m); } catch { /* no config */ } };
   const TRIGGERS = Object.freeze({ start: 'card', unit: 'card', node: 'card', progress: 'inline', mistake: 'inline', hint: 'inline',
     idle: 'inline', return: 'inline', solved: 'ending', revealed: 'ending' });
   const CAPS = Object.freeze({ hook: [12, 70], intro: [40, 240], card: [60, 320], inline: [0, 90], ending: [80, 640], recap: [25, 160],
@@ -164,10 +164,10 @@
     if (o.show != null && !isFn(o.show)) throw err('run', 'show must be a function', o.show);
     const key = 'pz.' + app + '.story', today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
     let mem = null; // without PZ.state, seen beats last for the page's life
-    const rec = () => { try { const v = S ? JSON.parse(S.get(key)) : mem; if (isObj(v) && isObj(v.seen) && isObj(v.back)) return v; } catch (e) { /* none or corrupt */ } return { seen: {}, back: {} }; };
+    const rec = () => { try { const v = S ? JSON.parse(S.get(key)) : mem; if (isObj(v) && isObj(v.seen) && isObj(v.back)) return v; } catch { /* none or corrupt */ } return { seen: {}, back: {} }; };
     const put = (f) => { const r = rec(); f(r); if (S) S.set(key, q(r)); else mem = r; };
     const seen = () => [].concat(rec().seen[id] || []);
-    const now = () => { let p; try { p = o.prefs.get('story'); } catch (e) { /* no story pref */ } return mode(st && st.mode, p, o.ok !== false && !!st); };
+    const now = () => { let p; try { p = o.prefs.get('story'); } catch { /* no story pref */ } return mode(st && st.mode, p, o.ok !== false && !!st); };
     let chain = Promise.resolve(), skip = false;
     function para(text) { // a <div> of <p>, one per card; ~~word~~ -> <s> with a hidden "crossed out:" prefix
       const d = G.document, el = d.createElement('div');

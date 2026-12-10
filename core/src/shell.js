@@ -16,15 +16,15 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.shell) { console.warn('PZ.shell loaded twice; keeping the first copy'); return; }
+  if (PZ.shell) return void console.warn('PZ.shell loaded twice; keeping the first copy');
   const err = (fn, what, got, E = TypeError) => new E('PZ.shell.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isFn = (f) => typeof f === 'function', noop = () => {}, NBSP = ' ', SVG = 'http://www.w3.org/2000/svg';
-  const report = (e) => { console.error('PZ.shell: a game callback threw', e); try { PZ.config.qa().errors.push(String(e && e.message || e)); } catch (x) { /* no config */ } };
+  const report = (e) => { console.error('PZ.shell: a game callback threw', e); try { PZ.config.qa().errors.push(String(e && e.message || e)); } catch { /* no config */ } };
   function call(fn, ...a) { // game callbacks never break the shell; a rejected promise is reported too
     if (!isFn(fn)) return undefined;
     try { const r = fn(...a); if (r && isFn(r.then)) r.then(null, report); return r; } catch (e) { report(e); }
   }
-  const qa = (p) => { try { if (PZ.config) PZ.config.qa(p); } catch (e) { /* QA is optional */ } };
+  const qa = (p) => { try { if (PZ.config) PZ.config.qa(p); } catch { /* QA is optional */ } };
   const still = () => { try { return PZ.feel.reduced(); } catch (e) { return true; } };
 
   const ROWS_TEXT = { sound: ['Sound'], motion: ['Motion', 'Auto (follow device)', 'Reduce', 'Full'],
@@ -58,11 +58,7 @@
     transfer: 0, reset: 0 };
 
   // ---- pure: share text. The shape of the solve (time, moves, hints, a light curve of progress), never its cells
-  function clock(ms, long) { // the same output as PZ.feel.formatTime, so shell needs no feel
-    const s = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0, h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
-    if (long) return [[h, 'hour'], [m, 'minute'], [x, 'second']].filter(([n], i) => n || (i === 2 && !h && !m)).map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ');
-    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
-  }
+  const clock = (ms, long) => PZ.feel.formatTime(ms, { long });
   const BARS = '▁▂▃▄▅▆▇█';
   function samples(v, width) { // the last sample of each time slice, scaled to the largest (or to 1)
     if (!Array.isArray(v) || !v.every(Number.isFinite)) throw err('shareCurve', 'values must be an array of finite numbers', v);
@@ -92,7 +88,7 @@
 
   // ---- CSS through PZ.input.style ($name is var(--pz-name, a system colour)); game CSS is unlayered and always wins
   const W = '.pz-dlg[data-pz-dialog=win]', SH = '.pz-dlg:is([data-pz-dialog=win],.is-sheet)', R = '.pz-root[data-pz-density=';
-  const CSS = ':root:not([data-pz-mode]){color-scheme:light dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 var(--pz-font,system-ui)}' +
+  const CSS = ':root:not([data-pz-mode]){color-scheme:light dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
     '.pz-root{container:pz/inline-size;min-height:100%;--pz-lap:52px;--pz-chrome:370px}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;' +
     'margin:0 auto;display:grid;align-content:start;padding:0 16px 8px;grid-template:"band" "stage" "lede" "meter" "cap" "tools" "ctrl" "side" "foot"/minmax(0,1fr)}' +
     '.pz-l,.pz-r{display:contents}' +
@@ -101,16 +97,16 @@
     'color:$on-band;text-align:center;box-shadow:0 0 0 100vmax $band;clip-path:inset(0 -100vmax)}.pz-art{position:absolute;inset:0;z-index:-1;overflow:hidden;' +
     'pointer-events:none;color:$art}.pz-mast{display:flex;align-items:center;justify-content:space-between;min-height:44px}.pz-mark{display:flex;gap:7px;' +
     'align-items:center;font-weight:700;font-size:15px}.pz-head{display:flex;flex-direction:column;align-items:center}.pz-head h1{margin:0;max-width:16ch;' +
-    'font:800 clamp(40px,11.5vw,84px)/.92 var(--pz-font-display,system-ui);font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub{order:-1;margin:0 0 4px;' +
+    'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub{order:-1;margin:0 0 4px;' +
     'font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
-    'font:italic 17px/1.35 var(--pz-font-voice,serif)}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none;outline-color:$on-band}' +
+    'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none;outline-color:$on-band}' +
     '.pz-stage{grid-area:stage;container-type:inline-size;min-width:0;margin-top:calc(-1 * var(--pz-lap,52px));position:relative;z-index:1}' +
     '.pz-grid{--pz-fit:clamp(44px,calc((100svh - var(--pz-chrome,370px)) / var(--pz-rows,5)),76px)}.pz-lede{grid-area:lede}' +
     // the meter (light, not a score), the caption (status and toasts), tools, controls, the side column
     '.pz-meter{grid-area:meter;display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,34rem);margin:14px auto 0}' +
     '.pz-scale{flex:1;position:relative;height:10px;border-radius:5px;background:$well;overflow:hidden}.pz-scale::after{content:"";position:absolute;inset:0;' +
     'background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 1px),$tick 0 10%)}.pz-scale>i{position:absolute;inset:0;background:$accent;transform-origin:0;' +
-    'transform:scaleX(var(--pz-m,0));transition:transform .45s var(--pz-ease,ease)}.pz-meter:not(.is-on) .pz-scale,.pz-root :is(.pz-lede,.pz-side,.pz-tools,.pz-ctrl,.pz-hook,.pz-sub):empty{display:none}' +
+    'transform:scaleX(var(--pz-m,0));transition:transform .45s $ease}.pz-meter:not(.is-on) .pz-scale,.pz-root :is(.pz-lede,.pz-side,.pz-tools,.pz-ctrl,.pz-hook,.pz-sub):empty{display:none}' +
     '.pz-read{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.pz-timer{margin-left:10px;color:$ink-muted}' +
     '.pz-cap{grid-area:cap;display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 0;max-width:34rem;text-align:center;font-size:15px}' +
     '.pz-cap [hidden]{display:none}.pz-cap p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.pz-tools{grid-area:tools;display:flex;flex-wrap:wrap;' +
@@ -119,25 +115,25 @@
     // buttons: the keycap travel is .is-down (PZ.input.press), the spring brings it back
     '.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;' +
     'padding:0 12px;border:1px solid $line;border-radius:12px;background:$surface;color:$ink;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;' +
-    'transition:transform .42s var(--pz-spring,ease)}.pz-btn.is-primary{border:0;background:$band;color:$on-band}.pz-btn.is-danger{border:2px solid;color:$bad}' +
+    'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$band;color:$on-band}.pz-btn.is-danger{border:2px solid;color:$bad}' +
     '.pz-btn[aria-pressed=true]{background:$ink;color:$bg}.pz-btn[aria-disabled=true]{opacity:.45;cursor:default}.pz-ico{padding:0}.pz-icon{width:24px;height:24px;' +
     'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}' +
     // dialogs: one 150 ms entry (opacity and an 8 px rise) on the box only; a closing box fades as a still copy (a crossfade)
     '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
-    'background:$surface;color:$ink;box-shadow:0 24px 60px -20px #0008;animation:pz-in .15s var(--pz-ease,ease)}@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}' +
-    '.pz-dlg::backdrop{background:#0a080e6b}.pz-dlg.is-fallback{position:fixed;inset:0;z-index:100;margin:auto;height:fit-content}.pz-ghost{position:fixed;margin:0;animation:none}' +
-    '.pz-dlg h2{margin:0 0 12px;font:800 24px/1.15 var(--pz-font-display,system-ui);font-stretch:80%}.pz-dlg :is(p,ul,dl,figure,fieldset){margin:0 0 12px}' +
+    'background:$surface;color:$ink;box-shadow:0 24px 60px -20px #0008;animation:pz-in .15s $ease}@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}' +
+    '.pz-dlg::backdrop{background:#0a080e6b}.pz-ghost{position:fixed;margin:0;animation:none}' +
+    '.pz-dlg h2{margin:0 0 12px;font:800 24px/1.15 $font-display;font-stretch:80%}.pz-dlg :is(p,ul,dl,figure,fieldset){margin:0 0 12px}' +
     '.pz-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.pz-dlg>.pz-acts{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:10px 22px 22px;background:$surface}' +
-    '.pz-stats{display:flex;flex-wrap:wrap;gap:6px 22px}.pz-stats dd{margin:0;font:800 22px/1.1 var(--pz-font-num,system-ui);font-variant-numeric:tabular-nums}' +
+    '.pz-stats{display:flex;flex-wrap:wrap;gap:6px 22px}.pz-stats dd{margin:0;font:800 22px/1.1 $font-num;font-variant-numeric:tabular-nums}' +
     '.pz-share{display:none}.pz-dlg fieldset{border:0;padding:0}.pz-dlg legend{padding:0;font-weight:600}.pz-opt{display:flex;align-items:center;gap:12px;min-height:44px}' +
     '.pz-opt.is-switch{justify-content:space-between;font-weight:600}.pz-opt input{width:24px;height:24px;margin:0;accent-color:$band}' +
     '.pz-ta{box-sizing:border-box;width:100%;font:inherit;color:inherit;background:$bg}.pz-err{color:$bad}' +
     // the Contents (a table of contents with dotted leaders), its colophon, and the card's kicker, line and light curve
     '.pz-toc{list-style:none;padding:0}.pz-toc button{display:flex;align-items:baseline;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;' +
-    'color:inherit;font:500 17px var(--pz-font,system-ui);text-align:left;cursor:pointer}.pz-toc button::after{content:"";order:2;flex:1;border-bottom:2px dotted $line}' +
+    'color:inherit;font:500 17px $font;text-align:left;cursor:pointer}.pz-toc button::after{content:"";order:2;flex:1;border-bottom:2px dotted $line}' +
     '.pz-toc small{order:3;font-size:14px}.pz-toc [aria-disabled],.pz-toc small,.pz-colo,.pz-kick,.pz-note,.pz-stats dt{color:$ink-muted}.pz-colo{padding-top:10px;' +
     'border-top:1px solid $line;font-size:13px}.pz-kick{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}' +
-    '.pz-line{font:italic 17px/1.4 var(--pz-font-voice,serif)}.pz-curve{display:block;width:100%;height:auto;margin:0 0 10px;border-radius:12px}' +
+    '.pz-line{font:italic 17px/1.4 $font-voice}.pz-curve{display:block;width:100%;height:auto;margin:0 0 10px;border-radius:12px}' +
     '.pz-example{display:flex;gap:14px;align-items:center}.pz-example>:first-child{flex:none;width:96px}' +
     // phones: the card is a bottom sheet with no veil, so the solved board stays in view; wide: a side panel
     '@media (max-width:1179px){' + SH + '{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px;max-height:min(46svh,330px)}' +
@@ -332,7 +328,7 @@
       toastT = setTimeout(() => { cap.hidden = !(status.hidden = false); }, ms);
     }
 
-    // ---- dialogs: <dialog>.showModal(), else a role="dialog" box with a focus trap. Focus goes in and back to the opener.
+    // ---- dialogs: <dialog>.showModal() (it works in the viewer: probe-runtime #36). Focus goes in and back to the opener.
     // Focus moves only after the player has acted on the page (the frame refuses focus without user activation).
     const acted = () => { const u = typeof navigator === 'object' && navigator && navigator.userActivation; return !u || u.hasBeenActive !== false; };
     function ghost(d) { // the closing box fades out as a still copy while the next one fades in: a crossfade, 120 ms
@@ -344,7 +340,7 @@
         Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
         doc.body.append(g);
         g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in' }).finished.then(() => g.remove(), () => g.remove());
-      } catch (e) { /* a still frame: no crossfade */ }
+      } catch { /* a still frame: no crossfade */ }
     }
     function modal(kind, head, fill, dismiss = null, dismissible = true) {
       return new Promise((resolve) => {
@@ -358,7 +354,7 @@
           const i = stack.indexOf(x);
           if (i < 0) return;
           stack.splice(i, 1); x.off.forEach(call); ghost(d);
-          try { if (d.open && isFn(d.close)) d.close(); } catch (e) { /* removed below anyway */ }
+          try { if (d.open && isFn(d.close)) d.close(); } catch { /* removed below anyway */ }
           d.remove();
           if (opener && opener.isConnected && isFn(opener.focus) && acted()) opener.focus();
           resolve(v === undefined ? null : v);
@@ -366,18 +362,8 @@
         d.addEventListener('cancel', (e) => { e.preventDefault(); if (dismissible) done(dismiss); }); // Escape
         d.addEventListener('close', () => done(dismiss));
         doc.body.append(d); stack.push(x);
-        let native = isFn(d.showModal);
-        try { if (native) d.showModal(); } catch (e) { native = false; }
-        if (!native) {
-          for (const [k, v] of [['role', 'dialog'], ['aria-modal', 'true'], ['open', '']]) d.setAttribute(k, v);
-          d.classList.add('is-fallback');
-          d.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { e.preventDefault(); if (dismissible) done(dismiss); return; }
-            const f = [...d.querySelectorAll('button,input,textarea,select,[href]')].filter((n) => !n.disabled), a = f[0], z = f[f.length - 1];
-            if (e.key === 'Tab' && f.length && (doc.activeElement === (e.shiftKey ? a : z) || !f.includes(doc.activeElement))) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
-          });
-        }
-        if (!acted()) { try { PZ.config.qa().warnings.push('PZ.shell: a ' + kind + ' dialog opened before any player action. Fix: show it inline, or after a tap.'); } catch (e) { /* no config */ } return; }
+        try { d.showModal(); } catch { d.setAttribute('open', ''); } // no showModal: shown, not modal
+        if (!acted()) { try { PZ.config.qa().warnings.push('PZ.shell: a ' + kind + ' dialog opened before any player action. Fix: show it inline, or after a tap.'); } catch { /* no config */ } return; }
         const f = first || x.acts.querySelector('button');
         if (f) { f.focus(); if (f.tagName === 'TEXTAREA') f.select(); }
         if (head && d.scrollTop > 0) { const t = d.firstChild; t.tabIndex = -1; t.focus(); } // long content: start at the top (APG)
@@ -447,12 +433,12 @@
         const sync = [], resync = () => sync.forEach((f) => f());
         const put = (k, v) => { if (!prefs.set(k, v)) resync(); if (k === 'haptics' && v && PZ.feel) call(PZ.feel.haptic, 20); };
         for (const r of rows) {
-          if (!PZ[{ story: 'story', sound: 'sound', transfer: 'progress' }[r] || 'shell']) continue; // its block is not on this page: no row
+          if (!PZ[{ story: 'story', sound: 'sound', transfer: 'codes' }[r] || 'shell']) continue; // its block is not on this page: no row
           const name = r.name || r, own = typeof r === 'object', L = own ? [r.label].concat((r.options || []).map((p) => p.label)) : [].concat(T.rows[name] || name);
           const vals = own ? r.options && r.options.map((p) => p.value) : ROWS[name], note = own ? r.help : name === 'haptics' && T.hapticsNote;
           const nid = note ? uid() : null;
           let el;
-          if (name === 'transfer') el = PZ.progress.row({ h, btn, uid, modal, closeBtn, copy, toast, say, call, on, T, label: L[0] });
+          if (name === 'transfer') el = PZ.codes.row({ h, btn, uid, modal, closeBtn, copy, toast, say, call, on, T, label: L[0] });
           else if (name === 'reset') {
             el = btn(L[0], 'reset', 'is-danger');
             el.addEventListener('click', () => ask(T.resetAsk, { title: L[0], ok: T.reset, danger: true }).then((yes) => { if (yes) { x.done(null); call(on.reset); } }));
@@ -513,7 +499,7 @@
           try {
             const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 8, b.top - 4);
             if (c.left < b.right && c.right > b.left && dy > 0) globalThis.scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' });
-          } catch (e) { /* no layout */ }
+          } catch { /* no layout */ }
         });
         return first;
       }, 'close').then((v) => { // the next puzzle is not solved: QA sees 'playing' before next.run builds it

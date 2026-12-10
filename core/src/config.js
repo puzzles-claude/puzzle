@@ -11,14 +11,13 @@
  *   fail(errors, {title, app, details}): overlay before ready(), banner after; guard(fn) -> fn(), errors go to fail()
  *   empty(el, {title, text, action}) -> HTMLElement; qa(patch) -> window.__qa; ready(state = 'playing')
  *   near(word, list) -> ' Did you mean "x"?' or ''; STOP, TEXT, version
- * Messages read "CONFIG.path must be <what>. It is <value>." or "CONFIG.path problem. Fix: ...".
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: core/API.md §3.1; research/engineering/qa-automation.md §3-4; procedural-theming.code.js validate();
  * research/platform/remix-architecture.md F3 and F5 (the shape and the messages); SYNTHESIS C1 and §10 row 11 */
 (function (PZ) {
   'use strict';
-  if (PZ.config) { console.warn('PZ.config loaded twice; keeping the first copy'); return; }
+  if (PZ.config) return void console.warn('PZ.config loaded twice; keeping the first copy');
   const version = '0.2.0-pre';
   const TEXT = Object.freeze({
     heading: (title) => (title || 'This puzzle') + " couldn't start",
@@ -131,14 +130,13 @@
   }
 
   // ---- the REMIX F3 shape (SYNTHESIS C1). The game passes its own text, rules and content item rules; remix() adds
-  // lang, theme (a world: PZ.theme), the content ids, and room for a story (checked by PZ.story, never stops play).
+  // lang, theme (the five world inputs of PZ.theme), the content ids, and room for a story (PZ.story; never stops play).
   function remix({ content = 'puzzles', item = {}, min = 1, max = 500, text = {}, rules = {}, more = {} } = {}) {
-    const world = { type: 'object', props: {} }, any = {};
-    for (const k of ['bg', 'ink', 'board', 'accent', 'line', 'fill']) world.props[k] = { type: 'color' };
+    const C = { type: 'color' }, M = { type: 'object' }, any = {}; // a mode takes inputs or TOKENS names; PZ.theme notes the rest
     return {
       lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "pt-BR"' },
       text: Object.keys(text).length ? { type: 'object', required: true, props: text } : { type: 'object', required: true, example: { title: 'My puzzle' } },
-      theme: { type: 'object', default: {}, props: { light: world, dark: world, radius: { type: 'int', min: 0, max: 30 },
+      theme: { type: 'object', default: {}, props: { band: C, tile: C, ink: C, fill: C, glow: C, light: M, dark: M, radius: { type: 'int', min: 0, max: 30 },
         font: { type: 'string', max: 40, pattern: '^[\\w -]*$', hint: 'a font family name such as "Fredoka", or ""' },
         hue: { type: 'number', min: 0, max: 360 }, ground: { enum: ['tint', 'white', 'field'] } } },
       rules: { type: 'object', default: {}, props: rules },
@@ -226,7 +224,7 @@
   }
   function fresh() { // removes only this game's pz.<app>.* keys, then reloads
     const pre = 'pz.' + app + '.', S = PZ.state && PZ.state.storage;
-    try { if (S) S.clear(pre); else for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); } catch (_) { /* blocked */ }
+    try { if (S) S.clear(pre); else for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); } catch { /* blocked */ }
     reload();
   }
 

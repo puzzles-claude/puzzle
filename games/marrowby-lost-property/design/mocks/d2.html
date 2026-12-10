@@ -242,6 +242,8 @@ body.only{padding:0;background:transparent}body.only #frames{display:block}body.
 .d2.d2p .bcol .r2 .nm{font-size:15px}
 .d2.d2p .deskcol{margin-top:22px;padding:14px 16px 6px;align-self:start}
 .d2.d2p .deskcol .log li{font-family:var(--fv);font-size:16px;line-height:1.32;padding:6px 0}
+.d2.d2p .main{grid-template-columns:220px 450px 220px;gap:100px}
+.d2.d2p .deskcol .log li{font-size:15px}
 
 </style></head><body>
 <div class="doc"><h1>Marrowby Lost Property · D2 · The Small Hours</h1><p>Inside the office at three in the morning: a hook wall with paper tags over category tabs, the logbook split below, a steamed window an owner wipes clear, first light through the blind.</p><p>Static mock, no game logic. Built on direction-c2 showcase tokens (derive), shell look and story kit. Add <code>?only=&lt;frame id&gt;</code> to render one frame at its real size.</p></div>
@@ -341,7 +343,7 @@ const TEXT={rule:'Lost things hang on numbered hooks, in the order they were fou
   skip:'Skip story',go:'Go on',journal:'Story so far',sealedWait:'Turning to the last page…',windowEmpty:'Nobody comes to the window yet. Look at that hook again.',
   winTitle:'All home',winLine:'Every hook is right. The logbook agrees.',prompt:'Leave a line for the next clerk',
   share:'Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home',bars:'▁▂▂▃▄▄▆▇▇█',
-  whyIII:'Line 3 says Tomasz came from carriage 2, so Tomasz is on hook 2.'};
+  whyIII:'Line iii puts Tomasz with carriage 2. Whatever hook one is on, the other is too.'};
 // Board states. marks[key][v][h]: 0 blank, 1 ruled out, 2 chosen. Shift 1's answer is value v on hook v.
 const KEYS=['item','owner','place'];
 const blank=()=>({item:[0,1,2,3,4].map(()=>[0,0,0,0,0]),owner:[0,1,2,3,4].map(()=>[0,0,0,0,0]),place:[0,1,2,3,4].map(()=>[0,0,0,0,0])});
@@ -520,7 +522,7 @@ F('e',{w:W,h:H,mode:'dark',label:'result card'},(fr)=>screen(fr,{w:W,marks:SOL,t
 F('f',{w:W,h:H,mode:'light',label:'the window: Mr Abara'},(fr)=>screen(fr,{w:W,marks:M,tab:'place',home:[1,0,0,0,0],clock:[0,0],desk:{},sheet:winSheet(0)}));
 const w3=360,h3=640;
 F('g',{w:w3,h:h3,mode:'light',label:'360: tabs + desk split'},(fr)=>screen(fr,{w:w3,marks:M,tab:'place',home:[1,0,0,0,0],clock:[0,0],noHook:true,desk:{tools:true,mark:6,from:5}}));
-F('l',{w:w3,h:h3,mode:'light',label:'360: hint in the desk (why)'},(fr)=>screen(fr,{w:w3,marks:M,tab:'owner',home:[1,0,0,0,0],clock:[0,0],noHook:true,hint:[1,1],desk:{tools:true,mark:2,from:2,why:TEXT.whyIII}}));
+F('l',{w:w3,h:h3,mode:'light',label:'360: hint in the desk (why)'},(fr)=>screen(fr,{w:w3,marks:M,tab:'owner',home:[1,0,0,0,0],clock:[0,0],noHook:true,desk:{tools:true,mark:2,from:2,why:TEXT.whyIII}}));
 F('h',{w:w3,h:h3,mode:'dark',label:'360: the window stays fogged (Ticket E)'},(fr)=>screen(fr,{w:w3,marks:SOL,tab:'item',home:[1,0,0,1,1],clock:[4,30],noHook:true,desk:{},sheet:winSheet(4)}));
 F('i',{w:w3,h:h3,mode:'dark',label:'360: the ending, card 2'},(fr)=>screen(fr,{w:w3,marks:SOL,tab:'owner',home:HOME,clock:[6,0],noHook:true,solve:at(2000).solve,desk:{},sheet:tagBack(1)}));
 F('j',{w:w3,h:h3,mode:'light',label:'360: Story so far + Skip story'},(fr)=>screen(fr,{w:w3,marks:M,tab:'owner',home:[1,0,0,1,0],clock:[1,30],noHook:true,desk:{},sheet:journal()}));

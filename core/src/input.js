@@ -1,7 +1,7 @@
 /* PZ.input: the accessible board (APG grid) for mouse, touch, keys and screen readers, a pointer binder, keycap
  * travel, the announcer, the CSS injector and pure key and line helpers. Contract: core/API.md §3.5.
  * API
- *   grid(host, {rows, cols, label, cell(r, c) -> view, onAction, drag, ...}) -> {el, cursor, moveTo(r, c, o), focus,
+ *   grid(host, {rows, cols, label, cell(r, c) -> view, onAction, drag, render, ...}) -> {el, cursor, moveTo(r, c, o), focus,
  *     refresh(cells?), cellEl(r, c), canvas, ctx(), act(name, value?), command(name), setOption(k, v), resize(r, c), destroy}
  *   pointer(el, {cellAt | rows+cols, four, onDown, onTap, onLongPress, onDragStart, onDrag, onDragEnd, onCancel,
  *     longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
@@ -10,7 +10,7 @@
  *   announce(text, priority = 'polite'); mirror(el | null)
  *   pure: keyIntent(ev, {values, keys}), moveCursor(at, to, {rows, cols}), coordText(r, c), cellLabel(view, r, c, o),
  *     lineSummary(views, o), cellsOnLine(r0, c0, r1, c1, four), extendPath(path, cell, o), helpText(o) -> string[]
- *   TEXT, DEFAULT_KEYS. Board CSS vars: --pz-cols, --pz-rows, --pz-cell-size (measured), --pz-gap, --pz-cell-max.
+ *   TEXT, DEFAULT_KEYS
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/engineering/accessibility.grid.js + accessibility.md §3, §5, §8; html5-puzzle-engineering.dom.js
@@ -18,10 +18,10 @@
  *   research/design-system/jury/VERDICT.md and craft-engineering.md (forced colours, .is-down) */
 (function (PZ) {
   'use strict';
-  if (PZ.input) { console.warn('PZ.input loaded twice; keeping the first copy'); return; }
+  if (PZ.input) return void console.warn('PZ.input loaded twice; keeping the first copy');
   const err = (fn, what, got, E = TypeError) => new E('PZ.input.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const qa = (list, m) => { // report to __qa when config (or a bare __qa) is there
-    try { (PZ.config ? PZ.config.qa() : globalThis.__qa)[list].push(String(m)); } catch (e) { /* no QA object */ }
+    try { (PZ.config ? PZ.config.qa() : globalThis.__qa)[list].push(String(m)); } catch { /* no QA object */ }
   };
   function call(fn, ...a) { // game callbacks never break input: report and carry on
     if (typeof fn !== 'function') return undefined;
@@ -178,10 +178,11 @@
   }
   function mirror(el) { mirrorEl = el || null; if (mirrorEl) mirrorEl.setAttribute('aria-hidden', 'true'); } // not read twice
 
-  // ---- CSS, injected once per id; game CSS is unlayered and always wins. $name is var(--pz-name, a system colour), so
-  // every token has a fallback; shell, feel and the optional blocks inject theirs through style() too.
+  // ---- CSS, injected once per id; game CSS is unlayered and always wins. $name is var(--pz-name, fallback): a system
+  // colour, system-ui for fonts, ease for easings; shell, feel and the optional blocks inject theirs through style() too.
   const GROUND = /^(bg|surface|cell|cell-alt|well|on-band|on-primary|on-fill|on-accent)$/;
-  const expand = (t) => t.replace(/\$([a-z][\w-]*)/g, (m, n) => 'var(--pz-' + n + ',' + (GROUND.test(n) ? 'Canvas' : /focus|ring/.test(n) ? 'Highlight' : 'CanvasText') + ')');
+  const expand = (t) => t.replace(/\$([a-z][\w-]*)/g, (m, n) => 'var(--pz-' + n + ',' + (n === 'font-voice' ? 'serif' : /^font/.test(n) ? 'system-ui'
+    : /^(ease|spring)$/.test(n) ? 'ease' : GROUND.test(n) ? 'Canvas' : /focus|ring/.test(n) ? 'Highlight' : 'CanvasText') + ')');
   function style(id, text, doc = globalThis.document) {
     if (!doc || doc.querySelector('style[data-pz-css="' + id + '"]')) return;
     const s = doc.createElement('style'); s.setAttribute('data-pz-css', id); s.textContent = '@layer pz{' + expand(text) + '}';
@@ -192,14 +193,13 @@
     // --pz-gap is only read here, never set, so a game can set it on :root or any ancestor; columns always run left to
     // right (hit-testing and "column 1" assume it, also on a dir=rtl page). --pz-p (0-1) warms the board toward the glow.
     '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,3px);padding:var(--pz-gap,3px);box-sizing:border-box;' +
-    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,var(--pz-fit,64px))));margin-inline:auto;direction:ltr;color-scheme:light dark;background:$board;' +
+    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,var(--pz-fit,64px))));margin-inline:auto;direction:ltr;background:$board;' +
     'background:color-mix(in oklab,$board,$glow calc(var(--pz-p,0) * 42%));border-radius:var(--pz-radius-sm,10px);box-shadow:0 18px 36px -18px rgb(0 0 0/.45);' +
     'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
-    '[data-theme=light] .pz-grid{color-scheme:light}[data-theme=dark] .pz-grid{color-scheme:dark}' +
     '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,3px)}' +
     '.pz-cell{position:relative;aspect-ratio:1;min-width:0;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;border:1px solid $grid;' +
-    'border-radius:calc(var(--pz-radius-sm,10px) * .7);background:$cell;color:$entry;font:700 calc(50cqi / var(--pz-cols,9))/1 var(--pz-font-num,system-ui);' +
-    'font-stretch:88%;font-variant-numeric:tabular-nums;transition:transform .42s var(--pz-spring,ease-out),background-color var(--pz-dur-fast,100ms)}' +
+    'border-radius:calc(var(--pz-radius-sm,10px) * .7);background:$cell;color:$entry;font:700 calc(50cqi / var(--pz-cols,9))/1 $font-num;' +
+    'font-stretch:88%;font-variant-numeric:tabular-nums;transition:transform .42s $spring,background-color var(--pz-dur-fast,100ms)}' +
     '.pz-cell>span{position:relative;z-index:1}.pz-cell.is-given{color:$ink;font-weight:800;background:$cell-alt}.pz-cell.is-marked{color:$ink-muted}' +
     '.pz-cell.is-filled{background:$fill;color:$on-fill;border-color:$fill-edge;box-shadow:inset 0 0 0 2px $fill-edge}' +
     '.pz-cell.is-bad{color:$bad;border:2px dashed $bad}.pz-cell.is-bad>span{text-decoration:underline 2px;text-underline-offset:3px}' +
@@ -210,9 +210,6 @@
     '.pz-cell.is-hint,.pz-cell.is-hint:focus-visible{z-index:3;outline:4px solid $focus;outline-offset:-4px}.pz-cell.is-hint-from{outline:2px dashed $focus;outline-offset:-4px}' +
     // pressed: a short travel down, then the spring brings it back (C2 §8); never :active, which touch emulation misses
     '.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down{transform:translateY(1.5px) scale(.965)}' +
-    '.pz-grid.is-overlay{gap:0;padding:0;background:none;box-shadow:none}.pz-grid.is-overlay .pz-row{gap:0}' + // cell (r, c) at (c * cell, r * cell)
-    '.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}' +
-    '.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}' +
     '@media (hover:hover){.pz-cell:hover{border-color:$ink-muted}}' +
     '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}[data-pz-motion=reduce] .pz-cell{transition:none}' +
     '[data-pz-colors=contrast] ' + NOT + ' .pz-cell{border:2px solid $ink}' +
@@ -270,7 +267,7 @@
       const cell = cellAt(ev.clientX, ev.clientY);
       if (!cell || fire('onDown', cell, ev) === false) return;
       ev.preventDefault(); // no text selection, no compatibility mouse events (focus is moved by the caller)
-      try { el.setPointerCapture(ev.pointerId); } catch (e) { /* pointer already gone */ }
+      try { el.setPointerCapture(ev.pointerId); } catch { /* pointer already gone */ }
       a = { id: ev.pointerId, type: ev.pointerType, x: ev.clientX, y: ev.clientY, start: cell, last: cell, cells: [cell], moved: false, drag: false, done: false };
       const ms = o.longPressMs == null ? 450 : o.longPressMs, me = a;
       if (ev.pointerType !== 'mouse' && o.onLongPress && ms > 0) {
@@ -282,7 +279,7 @@
       if (!a.moved && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) > (o.slopPx == null ? 8 : o.slopPx)) { a.moved = true; clearTimeout(a.timer); }
       if (!a.moved) return;
       let list = [ev];
-      try { const co = ev.getCoalescedEvents && ev.getCoalescedEvents(); if (co && co.length) list = co; } catch (e) { /* not a secure context */ }
+      try { const co = ev.getCoalescedEvents && ev.getCoalescedEvents(); if (co && co.length) list = co; } catch { /* not a secure context */ }
       for (const s of list) {
         const cell = cellAt(s.clientX, s.clientY);
         if (!cell || same(cell, a.last)) continue; // a gap, or the same cell
@@ -329,16 +326,17 @@
     if (!o.label) throw err('grid', 'label is required', o.label);
     if (!isInt(o.rows, 1, 60) || !isInt(o.cols, 1, 60)) throw err('grid', 'rows and cols must be integers 1-60', [o.rows, o.cols], RangeError);
     if (![undefined, 'dom', 'overlay'].includes(o.render)) throw err('grid', "render must be 'dom' or 'overlay'", o.render, RangeError);
+    if (o.render === 'overlay' && !PZ.canvas) throw err('grid', "render 'overlay' needs the pz-canvas block (PZ.canvas)", o.render);
     if (!DRAG.includes(o.drag)) throw err('grid', "drag must be false, 'paint' or 'path'", o.drag, RangeError);
     css(doc);
     let R = o.rows, C = o.cols, cur = { r: 0, c: 0 }, cells = [], cache = [], stroke = null, geo = null, lastPtr = 0, warned = false, ro = null;
-    let pending = false, mq = null; // pending: a refresh queued by visit(); mq: the devicePixelRatio watch (overlay)
-    const board = doc.createElement('div'), canvas = o.render === 'overlay' ? doc.createElement('canvas') : null;
-    board.className = 'pz-grid' + (canvas ? ' is-overlay' : '');
+    let pending = false; // a refresh queued by visit()
+    const board = doc.createElement('div');
+    board.className = 'pz-grid';
     for (const [k, v] of [['role', 'grid'], ['aria-label', o.label], ['data-pz-board', '']]) board.setAttribute(k, v);
     if (o.describedBy) board.setAttribute('aria-describedby', o.describedBy);
-    if (canvas) canvas.setAttribute('aria-hidden', 'true');
-    const pref = (k, d) => { if (o[k] != null) return o[k]; try { const v = o.prefs && o.prefs.get(k); if (v != null) return v; } catch (e) { /* no such pref */ } return d; };
+    const ov = o.render === 'overlay' ? PZ.canvas.attach(board, { win, layout }) : null, canvas = ov && ov.el; // a canvas under the cells
+    const pref = (k, d) => { if (o[k] != null) return o[k]; try { const v = o.prefs && o.prefs.get(k); if (v != null) return v; } catch { /* no such pref */ } return d; };
     const view = (r, c) => call(o.cell, r, c) || {};
     const lopts = () => ({ coords: pref('coords', 'after'), text: T });
     const label = (r, c) => cellLabel(view(r, c), r, c, lopts());
@@ -402,7 +400,7 @@
       const w = board.clientWidth, h = board.clientHeight, cell = cells[0][0].getBoundingClientRect().width, dpr = win.devicePixelRatio || 1;
       if (!w) return; // hidden
       board.style.setProperty('--pz-cell-size', cell + 'px');
-      if (canvas) { const W = Math.round(w * dpr), H = Math.round(h * dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } }
+      if (ov) ov.size(w, h, dpr);
       if (cell < 24 && !warned) {
         warned = true; const m = 'PZ.input.grid: cells are ' + Math.round(cell) + ' px, under the 24 px minimum (WCAG 2.5.8)';
         console.warn(m); qa('warnings', m);
@@ -543,17 +541,8 @@
     host.append(board);
     if (typeof win.ResizeObserver === 'function') { ro = new win.ResizeObserver(() => layout()); ro.observe(board); }
     else { win.addEventListener('resize', layout); setTimeout(layout, 0); }
-    // Browser zoom or a move to another screen changes devicePixelRatio but not the board's CSS size, so the
-    // ResizeObserver stays silent and the canvas would blur: watch the resolution media query (re-armed each change).
-    function onDpr() { watchDpr(); layout(); }
-    function watchDpr() {
-      if (mq) mq.removeEventListener('change', onDpr);
-      mq = typeof win.matchMedia === 'function' ? win.matchMedia('(resolution: ' + (win.devicePixelRatio || 1) + 'dppx)') : null;
-      if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', onDpr); else mq = null;
-    }
-    if (canvas) watchDpr();
     let unsub = null;
-    try { unsub = o.prefs && o.prefs.subscribe((k) => { if (k === 'coords') invalidate(); }); } catch (e) { /* prefs without subscribe */ }
+    try { unsub = o.prefs && o.prefs.subscribe((k) => { if (k === 'coords') invalidate(); }); } catch { /* prefs without subscribe */ }
 
     const need = (r, c) => { if (!isInt(r, 0, R - 1) || !isInt(c, 0, C - 1)) throw err('moveTo', 'cell outside the board', [r, c], RangeError); };
     return Object.freeze({
@@ -563,11 +552,7 @@
       focus: () => cells[cur.r][cur.c].focus(),
       refresh, command,
       cellEl: (r, c) => (cells[r] && cells[r][c]) || null,
-      ctx() { // 2D context scaled so 1 unit = 1 CSS px
-        const x = canvas && canvas.getContext('2d');
-        if (x) x.setTransform(canvas.width / (board.clientWidth || 1), 0, 0, canvas.height / (board.clientHeight || 1), 0, 0);
-        return x || null;
-      },
+      ctx: () => (ov ? ov.ctx() : null), // 2D context scaled so 1 unit = 1 CSS px (pz-canvas)
       act: (name, value) => doAct(name, value),
       setOption(name, v) {
         if (!OPTS.test(name)) throw err('setOption', 'unknown option', name, RangeError);
@@ -585,7 +570,7 @@
       },
       destroy() {
         if (stroke) { stroke = null; call(o.onStrokeCancel); } // never leave the game's history inside a stroke; say nothing
-        ptr.destroy(); prs.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (mq) mq.removeEventListener('change', onDpr);
+        ptr.destroy(); prs.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (ov) ov.destroy();
         doc.removeEventListener('keydown', onGlobalKey); if (typeof unsub === 'function') unsub(); board.remove();
       },
     });
