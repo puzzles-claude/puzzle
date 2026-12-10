@@ -425,23 +425,46 @@ var CONFIG = {
     daily: true, hints: true, timer: "hidden", bedLetters: false, maker: true
   },
   /*PUZZLES*/ puzzles: [
-    { id: "first-light", name: "First light", beds: "aabb/aabb/ccdd/ccdd", note: "tutorial 1" },
+    { id: "first-light", name: "First light", beds: "abbb/aabb/ccdd/ccdd", givens: "..*./*.../...*/....", note: "tutorial 1" },
   ] /*PUZZLES*/
 };
 ```
+_The first draft of this sample, `aabb/aabb/ccdd/ccdd`, had **two** solutions, so it failed its own checks 17 and 18. A 4×4 board has only two no-touch permutations, and the symmetric 2×2-block map keeps both. The sample above moves one square (row 1, column 2, from bed a to bed b). It is unique with and without givens: T1 with givens, T3 without (GF2 E3, re-checked here with `starbattle.countSolutions` and `humanSolve`)._
 
 **Content format.**
 - `beds` is one string per board. Rows are separated by `/`, and each cell holds the bed letter `a`–`j`. It is human-paintable and readable by a remixer.
-- The board is n×n with n beds; `check()` rejects anything else.
+- The board is n×n with n beds; `check()` rejects anything else. `validateBeds` supplies six one-sentence messages: wrong size, ragged row, unknown letter, too few beds, split bed, not a string.
+- `givens` (optional) has the same shape as `beds`: `*` is a lantern lit at the start, `x` a dot, `.` open. `check()` rejects:
+  - a bad shape or unknown characters;
+  - a lantern on a dot;
+  - two lanterns in one row, column or bed;
+  - touching lanterns.
+
+  Uniqueness and grade are computed with the givens. House boards must also be unique from `beds` alone, so a remix that deletes the givens stays valid (GF2 §6).
 - The stored daily runway lives below CONFIG in `var DAILY = "…"`: one string per day per lane, base-36 bed indices without separators, and `GEN = "lb:g1"`. At 36 + 49 + 64 chars a day, 150 days come to about 22 KB raw. The REMIX GUIDE says: leave `DAILY` alone, or set `rules.daily = false`.
+- `var POOL = "…"` holds **24 stored Expert boards** (64 chars each, about 1.6 KB). They serve as the first Expert board of a visit and as the fallback when generation aborts (check 19's "never a blank board"; GF2 §8).
 
 **Generator / solver source and uniqueness guarantee.**
 - Source: `research/algorithms/shading-region/starbattle.js`, using `generate(n, rng, {minTier, maxTier, maxTries})`, `countSolutions(n, regions, 2)` and `humanSolve(n, regions)` (tiers: T1 single candidate, T2 confinement, T3 attack, T4 pigeonhole k = 2–3, T5 trial under T1–T2).
 - Adaptations:
-  1. Pass `PZ.rng` (sfc32) instead of the mulberry32 default, and pin `GEN` in every seed (ALG §6 seams).
-  2. Make `humanSolve` record a step trace (`{tier, unit, cells, eliminations}`) for hints; it currently returns only `tierCounts`.
-- **Guarantee.** Every board, whether stored, generated or hand-painted, must pass **both** checks: `countSolutions(…, 2).count === 1` (capped counter) **and** `humanSolve(…).solved === true`, with `maxTier` inside the lane's band. A deduction-only completion also proves uniqueness, so the two checks are independent confirmations.
-- Hand-painted boards that fail get an error naming the cell to move: "CONFIG.puzzles[2].beds: 2 solutions; fix: move row 4 column 5 from bed c to bed d" (SRL editor suggestion).
+  1. Pass `PZ.rng` (sfc32) instead of the mulberry32 default, and pin `GEN` in every seed (ALG §6 seams). Regenerate goldens with `PZ.rng.create` (§4.1 golden trap).
+  2. **Step trace: built.** Use `research/synthesis/gap-2/lantern-kit.js` `traceSolve(n, regions, {givens, maxTier, stopAfter})`. It is a recording re-run of `humanSolve`, and `starbattle.js` is unchanged.
+     - It agrees with `humanSolve` (solved, maxTier, tierCounts, final lanterns) on 500 generated, 500 unrepaired and 300 random maps.
+     - All 10,094 atomic steps replay soundly.
+     - Each step is `{tier, technique, unit, cells, placements, eliminations, target, …, decidedBy}`.
+     - CI keeps `test-kit.js`'s equality test (GF2 §2).
+  3. **Expert: `maxTries: 2000`.** With the default 200, 23 of 200 Expert seeds aborted (GF2 §8).
+- **Guarantee.** Every board, whether stored, generated or hand-painted, must pass **both** checks, counted with its givens:
+  - `countSolutions(…, 2).count === 1` (capped counter);
+  - `traceSolve(…).solved === true`, with `maxTier` inside the lane's band, and two-sided: `traceSolve(…, {maxTier: T−1}).solved === false` (`grade().twoSided`).
+
+  A deduction-only completion also proves uniqueness, so the two checks are independent confirmations.
+- **Editor message** (`suggestRepair`, core phrase style): `CONFIG.puzzles[2].beds has 2 solutions. Fix: move row 4, column 5 from bed c to bed d.` In the page: `2 solutions: move row 4 col 5 to bed d`. Other statuses:
+  - "has no solution";
+  - "has 1 solution, but reasoning alone (T1–T5) cannot reach it";
+  - "is graded T4, outside T1–T2".
+
+  One move fixed 300/300 one-slip boards. Free-hand 8×8 paintings are almost never one move from unique (median >100 solutions). For those, `autoRepair` returns a repaired `beds` string: 79% success, with a median of 13 squares changed (GF2 §5).
 
 **Difficulty tiers and grading.**
 - Grade = the hardest technique `humanSolve` needs (two-sided: tier T solves, T−1 does not). Within a lane, the runway is ordered by the count of top-tier steps, so Monday is the gentlest and Saturday the hardest (CAL G3 weekday shape).
@@ -454,7 +477,15 @@ var CONFIG = {
 | 8×8 | 2% | 13% | 38% | 38% | 9% | 2.2 |
 | 9×9 | 2% | 17% | 30% | 42% | 10% | 7.0 |
 
-  So every lane band is reachable with a handful of retries: Relaxed 6×6 T1–T2 ≈ 17% of boards, Expert 8×8 T5 ≈ 9%.
+  These are shares of **successful** boards. Per generator **attempt** (GF2 E5, 4,000 attempts per size; most attempts fail the uniqueness repair):
+
+| Size | T1 | T2 | T3 | T4 | T5 | Repair failed | ms/attempt | Attempts for the lane band |
+|---|---|---|---|---|---|---|---|---|
+| 6×6 | 2.3% | 6.8% | 27.7% | 5.5% | 2.4% | 55.3% | 0.12 | T1–T2: about 11 |
+| 7×7 | 0.9% | 3.1% | 13.0% | 5.9% | 1.8% | 75.3% | 0.17 | T3: about 8 |
+| 8×8 | 0.3% | 1.7% | 5.3% | 4.7% | **1.0%** | **87.0%** | 0.33 | T4: about 21; T5: **about 100** |
+
+  The earlier estimate, "Expert ≈ 11 attempts × 2.2 ms", was wrong. It multiplied the T5 share of successes by the cost of a whole successful call. The practice table below uses the measured times.
 - **Lanes:** Relaxed 6×6 T1–T2, Standard 7×7 T3, Tricky 8×8 T4, Expert 8×8 T5 (practice only; 9×9 T4–T5 with pinch zoom; 10×10 is desktop-only "big garden").
 - Target solve rates per lane: 0.92 / 0.80 / 0.60 (PSY lanes), checked in playtests. SRL's own 8×8 mix differs (T3 52%, T4 27%), so tier clamps are measured per size, never assumed.
 
