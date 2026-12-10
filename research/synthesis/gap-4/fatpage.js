@@ -23,14 +23,8 @@ function block(body, label) {
 const cfgEnd = BASE.indexOf('</script>\n', BASE.indexOf('var CONFIG')) + '</script>\n'.length;
 const fat = (html, b) => html.slice(0, cfgEnd) + b + html.slice(cfgEnd);
 
-// Strip in-body comments but keep each module's header comment (its API list) and /*! notices.
-function stripKeepHeaders(code) {
-  const parts = code.split(/(?=^\/\* PZ\.)/m); // each module starts with its header comment "/* PZ.<id>: ..."
-  return parts.map((p) => { const m = p.match(/^\/\*[\s\S]*?\*\//); return m ? m[0] + '\n' + L.stripComments(p.slice(m[0].length)) : L.stripComments(p); }).join('');
-}
-
 const core = { full: read('core.full.js'), min: read('core.min.js'), lb: read('core.lantern-beds.js'), index: read('core.api-index.txt') };
-core.headersKept = stripKeepHeaders(core.full);
+core.headersKept = L.stripKeepHeaders(core.full); // in-body comments removed, module headers (API lists) kept
 fs.writeFileSync(path.join(OUT, 'core.headers-kept.js'), core.headersKept);
 const variants = {
   base: BASE,

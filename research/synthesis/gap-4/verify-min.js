@@ -11,7 +11,7 @@ const SRC = path.resolve(process.argv[2] || path.join(REPO, 'core/src')), WORK =
 
 (async () => {
   const res = {};
-  for (const kind of ['orig', 'min']) {
+  for (const kind of ['orig', 'min', 'headers']) {
     const root = path.join(WORK, kind), core = path.join(root, 'core');
     fs.mkdirSync(path.join(core, 'src'), { recursive: true }); fs.mkdirSync(path.join(core, 'test'), { recursive: true });
     for (const m of L.ORDER) {

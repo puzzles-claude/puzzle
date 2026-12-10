@@ -28,6 +28,15 @@ function stripComments(src) {
   return out.split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim() !== '').join('\n') + '\n';
 }
 
+// The build to inline in pages: keep each module's header comment (its API list, ENGINE line, sources) and /*!
+// notices, drop every other comment. Works on one module or on the concatenation (modules start "/* PZ.<id>:").
+function stripKeepHeaders(code) {
+  return code.split(/(?=^\/\* PZ\.)/m).map((p) => {
+    const m = p.match(/^\/\*[\s\S]*?\*\//);
+    return m ? m[0] + '\n' + stripComments(p.slice(m[0].length)) : stripComments(p);
+  }).join('');
+}
+
 async function terserMin(src, { lines: perLine = false } = {}) {
   const { minify } = need('terser');
   const r = await minify(src, { ecma: 2020, compress: { passes: 2 }, mangle: true,
@@ -52,4 +61,4 @@ function tokens(s) {
 function sizes(s) { return { raw: bytes(s), lines: lines(s), gzip: gz(s), brotli: br(s) }; }
 const kb = (n) => (n / 1024).toFixed(1);
 
-module.exports = { ORDER, bytes, gz, br, sha, lines, stripComments, terserMin, esbuildMin, tokens, sizes, kb, acorn, NODE_TOOLS, TOOLS, need };
+module.exports = { ORDER, bytes, gz, br, sha, lines, stripComments, stripKeepHeaders, terserMin, esbuildMin, tokens, sizes, kb, acorn, NODE_TOOLS, TOOLS, need };
