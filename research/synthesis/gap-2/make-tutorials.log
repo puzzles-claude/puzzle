@@ -1,0 +1,17 @@
+CONFIG sample check(): CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.
+tutorial 1 (4x4, three lit): seed repair of the CONFIG sample
+  beds   "abbb/aabb/ccdd/ccdd"
+  givens "..*./*.../...*/...."
+  tier T1 counts [1,0,0,0,0]; first steps: T1 single row
+tutorial 2 (5x5, T1): seed 10047
+  beds   "aaaaa/aabbb/acccc/ccccd/ccedd"
+  tier T1 counts [5,0,0,0,0]; first steps: T1 single bed; T1 single bed; T1 single bed; T1 single bed
+tutorial 3 (6x6, T2): seed 2258
+  beds   "baadcc/badddc/dddddc/eeedff/eeffff/efffff"
+  tier T2 counts [6,2,0,0,0]; first steps: T2 confine bed; T2 confine row; T1 single row; T1 single row
+tutorial 4 (6x6, diagonal twist): seed 518
+  beds   "aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd"
+  tier T2 counts [6,1,0,0,0]; first steps: T1 single bed; T1 single bed (pure diagonal); T2 confine row; T2 confine row
+tutorial 5 (6x6 Relaxed): seed lantern:g1:practice:19:relaxed
+  beds   "aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff"
+  tier T2 counts [6,2,0,0,0]; first steps: T1 single bed; T2 confine bed; T2 confine bed; T2 confine bed

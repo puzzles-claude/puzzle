@@ -16,24 +16,37 @@
 (function (PZ) {
   'use strict';
   if (PZ.state) { console.warn('PZ.state loaded twice; keeping the first copy'); return; }
-  const G = globalThis, isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v);
+  const G = globalThis, isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v), plain = (v) => JSON.parse(JSON.stringify(v));
   const err = (fn, what, got, T = TypeError) => new T('PZ.state.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch (e) { /* no config */ } };
   const on = (t, ev, fn) => { if (t && typeof t.addEventListener == 'function') t.addEventListener(ev, fn); };
   const checkApp = (fn, app) => { if (typeof app != 'string' || !/^[a-z0-9-]{2,32}$/.test(app)) throw err(fn, 'app must match /^[a-z0-9-]{2,32}$/', app); };
   function hub() { // a subscriber that throws is reported; the others still run
-    const fns = new Set();
+    const fns = new Set(), queue = [];
+    let busy = false;
     return {
       sub(fn) { // the wrapper lets one function subscribe twice and unsubscribe each separately
         if (typeof fn != 'function') throw err('subscribe', 'fn must be a function', fn);
         const f = (...a) => fn(...a); fns.add(f); return () => { fns.delete(f); };
       },
-      emit(...a) { for (const f of [...fns]) try { f(...a); } catch (e) { report(e); } },
+      emit(...a) { // an event raised inside a subscriber waits until this one reached everyone, so order is kept
+        queue.push(a);
+        if (busy) return;
+        busy = true;
+        try {
+          for (let i = 0; queue.length; i++) {
+            if (i === 1e4) { queue.length = 0; report(new Error('PZ.state: subscribers keep raising new events; stopped after 10000')); break; }
+            const x = queue.shift();
+            for (const f of [...fns]) try { f(...x); } catch (e) { report(e); }
+          }
+        } finally { busy = false; }
+      },
     };
   }
-  function freeze(o, seen = new WeakSet()) { // deep; shared subtrees and cycles are visited once
-    if (!o || typeof o != 'object' || seen.has(o) || ArrayBuffer.isView(o)) return o; // typed arrays can't be frozen
-    seen.add(o); Object.freeze(o); for (const k of Object.keys(o)) freeze(o[k], seen);
+  const done = new WeakSet(); // objects deep-frozen here: the shared parts of later states are not walked again
+  function freeze(o) { // deep and cycle-safe; typed arrays can't be frozen
+    if (!o || typeof o != 'object' || done.has(o) || ArrayBuffer.isView(o)) return o;
+    done.add(o); Object.freeze(o); for (const k of Object.keys(o)) freeze(o[k]);
     return o;
   }
 
@@ -114,9 +127,10 @@
   };
   const storage = Object.freeze({
     get ok() { return !!ls(); },
-    get(k) {
-      const s = ls(); if (s) try { const v = s.getItem(k); if (v != null) return v; } catch (e) { /* blocked */ }
-      return mem.has(k) ? mem.get(k) : null;
+    get(k) { // a value kept in memory (storage blocked, or the write failed) is newer than the device copy
+      if (mem.has(k)) return mem.get(k);
+      const s = ls(); if (s) try { return s.getItem(k); } catch (e) { /* blocked */ }
+      return null;
     },
     set(k, v) { // false: kept in memory only (blocked, or QuotaExceededError)
       v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch (e) { /* quota */ }
@@ -139,9 +153,9 @@
     if (env.app !== app) return no('foreign');
     if (env.v > version) return no('newer', env.v);
     let data = env.data, v = env.v;
-    for (; v < version; v++) {
+    for (; v < version; v++) { // steps get a copy: db data is frozen, and the caller's envelope must not change
       if (typeof migrations[v] != 'function') return no('gap@' + v, env.v);
-      try { data = migrations[v](data); if (data === undefined) throw 0; } catch (e) { return no('threw@' + v, env.v); }
+      try { data = migrations[v](v === env.v ? plain(data) : data); if (data === undefined) throw 0; } catch (e) { return no('threw@' + v, env.v); }
     }
     return { status: env.v === version ? 'ok' : 'migrated', data, from: env.v };
   }
@@ -172,7 +186,8 @@
     const key = 'pz.' + app + '.' + slot, spec = { app, version, migrations }, T = { ...TEXT, ...text }, h = hub(), sid = rid();
     const local = () => (storage.ok ? 'device' : 'memory');
     const info = { mode: local(), reason: storage.ok ? '' : 'storage-blocked', canSubmit: false, uid: null };
-    let seen = 0, lastData = null, last = null, n = 0, newer = false, dirty = false, cloud = null, unwatch = null;
+    // seen: newest savedAt from any copy; last/lastAt: this device's envelope and its savedAt; lastData: its data as JSON
+    let seen = 0, lastAt = 0, lastData = null, last = null, n = 0, newer = false, dirty = false, cloud = null, unwatch = null;
     let pending = null, timer = 0, chain = Promise.resolve(), opening = null, retriedRead = false, retriedWrite = false;
     const copy = () => Object.freeze({ ...info });
     const caps = () => { try { PZ.config.qa({ caps: { save: info.mode, storage: storage.ok } }); } catch (e) { /* no config */ } };
@@ -183,6 +198,7 @@
     }
     const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch (e) { /* gone */ } unwatch = null; };
     function consider(env, source) { // a copy from another tab, the account or the hot hand-off: emit it when newer
+      try { env = plain(env); } catch (e) { return false; } // the game gets plain data it may change (db data is frozen)
       const t = isObj(env) ? +env.savedAt : NaN, r = t > seen && !String(env.gen).startsWith(sid + '.') && migrate(env, spec);
       if (!r || !isLoaded(r.status)) return false;
       seen = t; h.emit('remote', Object.freeze({ data: r.data, savedAt: t, source })); return true;
@@ -200,15 +216,18 @@
     }
     const flush = () => { clearTimeout(timer); timer = 0; return (chain = chain.then(upload)); };
     function save(data) {
-      if (newer) return; // never overwrite a save from a newer version of the game
       let dj;
       try { dj = JSON.stringify(data); } catch (e) { return report(e); }
       if (dj === undefined) return report(err('store.save', 'data must be plain JSON', data));
       if (dj === lastData) return;
-      lastData = dj; dirty = true; seen = Math.max(Date.now(), seen + 1);
+      lastData = dj; dirty = true; // a move, even when nothing can be written: boot then keeps it over remote copies
+      if (newer) return; // never overwrite a save from a newer version of the game
+      seen = lastAt = Math.max(Date.now(), seen + 1);
       last = '{"app":"' + app + '","v":' + version + ',"gen":"' + sid + '.' + ++n + '","savedAt":' + seen + ',"data":' + dj + '}';
       // The device copy is written at once: a republish inside the delay lost moves (probe B22). The account waits.
-      if (!storage.set(key, last) && info.mode === 'device') note('memory', 'device-save-failed');
+      const kept = storage.set(key, last);
+      if (!kept && info.mode === 'device') note('memory', 'device-save-failed');
+      if (kept && info.reason === 'device-save-failed') note('device', ''); // the device has room again
       if (cloud) { pending = last; clearTimeout(timer); timer = setTimeout(flush, delayMs); }
     }
     function load() { // synchronous: the first render never waits
@@ -218,13 +237,16 @@
       const r = migrate(env, spec), ok = isLoaded(r.status);
       if (/^(corrupt|foreign|gap|threw)/.test(r.status)) storage.set(key + '.bad', raw); // kept for recovery
       if (r.status === 'newer') { newer = true; drop(); note('memory', 'newer-save'); }
-      if (ok) { seen = Math.max(seen, +env.savedAt || 0); last = raw; if (r.status === 'ok') lastData = JSON.stringify(r.data); }
-      return { status: r.status, data: r.data, savedAt: ok ? +env.savedAt || 0 : 0 };
+      if (ok) { lastAt = +env.savedAt || 0; seen = Math.max(seen, lastAt); last = raw; if (r.status === 'ok') lastData = JSON.stringify(r.data); }
+      return { status: r.status, data: r.data, savedAt: ok ? lastAt : 0 };
     }
+    const forget = () => { lastData = last = null; lastAt = 0; };
     async function clear() { // the .bad backup stays
-      clearTimeout(timer); timer = 0; pending = null; lastData = last = null;
+      const mark = n;
+      clearTimeout(timer); timer = 0; pending = null; forget();
       if (!newer) storage.remove(key);
       await chain;
+      if (n === mark) { clearTimeout(timer); timer = 0; pending = null; } // a failed write may have queued a retry of old data
       if (cloud) try { await withTimeout(cloud.delete(), 15000); } catch (e) { /* stale account copy; the next save replaces it */ }
     }
     async function reach() { // capability, identity, permission, then the account copy
@@ -249,9 +271,10 @@
       if (!r.ref) { note(local(), r.reason, { uid: r.uid || null }); return copy(); }
       const m = r.env ? migrate(r.env, spec) : null;
       if (m && m.status === 'newer') { note(local(), 'account-newer', { uid: r.uid }); return copy(); }
+      if (m && !isLoaded(m.status)) storage.set(key + '.bad', JSON.stringify(r.env)); // unreadable here: keep it for recovery
       cloud = r.ref; note('account', '', { uid: r.uid });
-      // Never seed the account before its read answered; upload the device copy only when it is strictly newer.
-      if (!consider(r.env, 'account') && last && !(m && isLoaded(m.status) && r.env.savedAt >= seen)) { pending = last; flush(); }
+      // Never seed the account before its read answered; upload this device's copy only when it is strictly newer.
+      if (!consider(r.env, 'account') && last && !(m && isLoaded(m.status) && +r.env.savedAt >= lastAt)) { pending = last; flush(); }
       try { // another tab or device saved; our own writes carry our gen and are skipped
         unwatch = r.ref.onSnapshot((s) => { if (s && s.exists && !(s.metadata && s.metadata.hasPendingWrites)) consider(s.data(), 'account'); }, () => {});
       } catch (e) { /* no live updates */ }
@@ -277,7 +300,7 @@
     });
     inside.set(api, { offer: consider, dirty: () => dirty, clean: () => { dirty = false; },
       wrap: (data) => ({ app, v: version, gen: sid + '.hot', savedAt: Date.now(), data }),
-      bad: () => { const raw = storage.get(key); if (raw != null) storage.set(key + '.bad', raw); } });
+      bad: () => { const raw = storage.get(key); if (raw != null) storage.set(key + '.bad', raw); forget(); } }); // never uploaded
     return api;
   }
 
@@ -292,7 +315,8 @@
     if (source === 'fresh') start(null, source);
     s.clean();
     const pristine = () => { try { return !s.dirty() && !!isPristine(); } catch (e) { report(e); return false; } };
-    store.subscribe((ev, p) => { if (ev === 'remote' && pristine()) try { start(p.data, p.source); s.clean(); } catch (e) { report(e); } });
+    if (s.unboot) s.unboot(); // booting the same store again replaces the earlier boot
+    s.unboot = store.subscribe((ev, p) => { if (ev === 'remote' && pristine()) try { start(p.data, p.source); s.clean(); } catch (e) { report(e); } });
     const hot = G.claude && G.claude.hot;
     if (hot && typeof snapshot == 'function' && typeof hot.snapshot == 'function') {
       try { hot.snapshot(() => { try { return s.wrap(snapshot()); } catch (e) { report(e); return {}; } }); } catch (e) { report(e); }
@@ -323,7 +347,7 @@
     };
     let vals = read();
     const known = (fn, k) => { if (!Object.prototype.hasOwnProperty.call(def, k)) throw err('prefs.' + fn, 'unknown setting', k); };
-    const change = (next) => { const old = vals; vals = next; for (const k in def) if (old[k] !== vals[k]) h.emit(k, vals[k], { ...vals }); };
+    const change = (next) => { const old = vals; vals = next; for (const k in def) if (old[k] !== next[k]) h.emit(k, next[k], { ...next }); };
     on(G, 'storage', (e) => { if (e.key === key) change(read()); }); // another tab changed a setting
     return Object.freeze({
       get(k) { known('get', k); return vals[k]; },

@@ -314,6 +314,49 @@ const rgbHex = (s) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(s); return m
       noErrors(page2);
     });
 
+    await check('a canvas redraw of a 30x30 board (3 color() calls per cell) fits in one frame', async () => {
+      const page = await open();
+      const frame = () => page.evaluate(() => {
+        const names = ['cell', 'ink', 'grid'], runs = [];
+        for (let f = 0; f < 7; f++) {
+          const t0 = performance.now();
+          for (let i = 0; i < 900; i++) for (const n of names) PZ.theme.color(n);
+          runs.push(performance.now() - t0);
+        }
+        return runs.sort((a, b) => a - b)[3]; // median of 7
+      });
+      const withPrefs = await frame();
+      assert.ok(withPrefs < 8, withPrefs.toFixed(1) + ' ms for 2700 color() calls with prefs (budget: half a 60 Hz frame)');
+      await page.evaluate(() => PZ.theme.init({ seed: 'fixture' })); // a canvas game that passes no prefs
+      const noPrefs = await frame();
+      assert.ok(noPrefs < 8, noPrefs.toFixed(1) + ' ms for 2700 color() calls without prefs');
+      noErrors(page);
+    });
+
+    await check('dragging a volume slider (unrelated prefs) causes no attribute mutations on <html>', async () => {
+      const page = await open();
+      const n = await page.evaluate(() => new Promise((ok) => {
+        let recs = 0;
+        const mo = new MutationObserver((l) => { recs += l.length; });
+        mo.observe(document.documentElement, { attributes: true });
+        for (let i = 0; i < 100; i++) window.__fx.prefs.set('volume', i / 100);
+        setTimeout(() => { mo.disconnect(); ok(recs); }, 50);
+      }));
+      assert.equal(n, 0);
+      noErrors(page);
+    });
+
+    await check('game CSS that sets --pz-dur the documented way keeps reduced motion; a plain :root override would not', async () => {
+      const page = await open({ ctx: { reducedMotion: 'reduce' } });
+      const dur = (css) => page.evaluate((css) => {
+        const g = document.createElement('style'); g.textContent = css; document.head.appendChild(g);
+        const v = getComputedStyle(document.documentElement).getPropertyValue('--pz-dur').trim(); g.remove(); return v;
+      }, css);
+      assert.equal(await dur(':root:not([data-pz-motion=reduce]){--pz-dur:250ms}'), '0ms', 'the header comment pattern');
+      assert.equal(await dur(':root{--pz-dur:250ms}'), '250ms', 'why the header warns: unlayered CSS beats @layer pz');
+      noErrors(page);
+    });
+
     await check('file:// with the plain <script src> works the same', async () => {
       const page = await open({ url: 'file://' + path.join(CORE, 'test', 'fixtures', 'theme.html'), scheme: 'dark' });
       const s = await state(page);

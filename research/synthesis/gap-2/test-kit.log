@@ -1,0 +1,53 @@
+(a) traceSolve == humanSolve (solved, contradiction, maxTier, tierCounts, star) on 500 generated boards (T1..T5 = 27/70/208/160/35), 500 unrepaired maps (11 solved) and 300 random partitions (170 contradictions). Time humanSolve 332 ms vs traceSolve 667 ms for the 500.
+(a) replay: every step is sound (placements on, eliminations off the unique solution) and its stated reason re-checks; trials confirmed by a separate T1+T2 closure. Atomic steps by technique: {"single":3746,"confine":1707,"attack":4241,"pigeonhole":279,"trial":121}
+(b) 13339 steps -> hints; longest where 28 chars, longest why 114 chars: "If row 1, column 2 held a lantern, the moves it forces would leave column 3 with no free square. So it gets a dot."
+    T1 single bed                 873  | Look at bed C. | Bed C has only one free square left, at row 3, column 5, so its lantern goes there.
+    T1 single bed (diagonal)        2  | Look at bed D. | Bed D has one free square left, at row 4, column 3: lanterns can't touch, even at a corner.
+    T1 single col                 353  | Look at column 2. | Column 2 has only one free square left, at row 2, so its lantern goes there.
+    T1 single row                2651  | Look at row 1. | Row 1 has only one free square left, at column 4, so its lantern goes there.
+    T2 bed->col                   735  | Look at bed F. | Bed F fits only in column 2, so no other square in column 2 can hold a lantern.
+    T2 bed->row                   777  | Look at bed A. | Bed A fits only in row 1, so no other square in row 1 can hold a lantern.
+    T2 col->bed                   308  | Look at column 1. | Every free square in column 1 is in bed C, so no square of bed C outside column 1 can hold a lantern.
+    T2 col->row                    65  | Look at column 5. | Column 5 fits only in row 2, so no other square in row 2 can hold a lantern.
+    T2 row->bed                   306  | Look at row 2. | Every free square in row 2 is in bed B, so no square of bed B outside row 2 can hold a lantern.
+    T2 row->col                    23  | Look at row 2. | Row 2 fits only in column 8, so no other square in column 8 can hold a lantern.
+    T3 bed                       1407  | Look at bed H. | A lantern at row 8, column 6 would rule out every free square of bed H, so that square gets a dot.
+    T3 bed touch                  639  | Look at bed B. | A lantern at row 3, column 3 would touch every free square of bed B, so that square gets a dot.
+    T3 col                        516  | Look at column 3. | A lantern at row 7, column 4 would rule out every free square of column 3, so that square gets a dot.
+    T3 col touch                  877  | Look at column 2. | A lantern at row 6, column 1 would touch every free square of column 2, so that square gets a dot.
+    T3 row                        865  | Look at row 5. | A lantern at row 4, column 2 would rule out every free square of row 5, so that square gets a dot.
+    T3 row touch                 1496  | Look at row 1. | A lantern at row 2, column 3 would touch every free square of row 1, so that square gets a dot.
+    T4 2x bed->col                142  | Look at beds C and E. | Beds C and E fit only in columns 2 and 3, so those columns can't hold a lantern outside beds C and E.
+    T4 2x bed->row                184  | Look at beds B and C. | Beds B and C fit only in rows 2 and 3, so those rows can't hold a lantern outside beds B and C.
+    T4 2x col->bed                 40  | Look at columns 1 and 2. | Columns 1 and 2 fit only in beds C and E, so those beds can't hold a lantern outside columns 1 and 2.
+    T4 2x col->row                  1  | Look at columns 1 and 6. | Columns 1 and 6 fit only in rows 1 and 10, so those rows can't hold a lantern outside columns 1 and 6.
+    T4 2x row->bed                 48  | Look at rows 2 and 4. | Rows 2 and 4 fit only in beds B and D, so those beds can't hold a lantern outside rows 2 and 4.
+    T4 2x row->col                  2  | Look at rows 4 and 8. | Rows 4 and 8 fit only in columns 4 and 6, so those columns can't hold a lantern outside rows 4 and 8.
+    T4 3x bed->col                 84  | Look at beds B, E and H. | Beds B, E and H fit only in columns 7, 8 and 9, so those columns can't hold a lantern outside beds B, E and H.
+    T4 3x bed->row                101  | Look at beds H, I and J. | Beds H, I and J fit only in rows 8, 9 and 10, so those rows can't hold a lantern outside beds H, I and J.
+    T4 3x col->bed                 28  | Look at columns 8, 9 and 10. | Columns 8, 9 and 10 fit only in beds C, G and I, so those beds can't hold a lantern outside columns 8, 9 and 10.
+    T4 3x col->row                  2  | Look at columns 2, 6 and 8. | Columns 2, 6 and 8 fit only in rows 6, 7 and 8, so those rows can't hold a lantern outside columns 2, 6 and 8.
+    T4 3x row->bed                 15  | Look at rows 8, 9 and 10. | Rows 8, 9 and 10 fit only in beds H, I and J, so those beds can't hold a lantern outside rows 8, 9 and 10.
+    T5 trial empties bed          250  | Look at row 2, column 8. | If row 2, column 8 held a lantern, the moves it forces would leave bed H with no free square. So it gets a dot.
+    T5 trial empties col          179  | Look at row 1, column 2. | If row 1, column 2 held a lantern, the moves it forces would leave column 3 with no free square. So it gets a dot.
+    T5 trial empties row          370  | Look at row 2, column 7. | If row 2, column 7 held a lantern, the moves it forces would leave row 4 with no free square. So it gets a dot.
+(d) givens-aware counter == brute-force filter on 400 random (beds, lit, dots) cases; traceSolve with random correct partial marks solved 500/500 boards and never needed a higher tier; touching givens rejected.
+    nextHint: 200 boards solved from empty by applying only rung-4 hints (3225 hints); a dot on a solution square returns 'mistake'.
+(c) one-slip 6x6: 150 failing boards (92 with >=2 solutions, median 2; 58 with 0). One move fixes 150 (100.0%). suggestRepair p50 0.7 ms, p95 2.5 ms.
+(c) one-slip 8x8: 150 failing boards (99 with >=2 solutions, median 2; 51 with 0). One move fixes 150 (100.0%). suggestRepair p50 2.4 ms, p95 9.9 ms.
+(c) unrepaired planted 6x6: 196 failing boards (196 with >=2 solutions, median 14; 0 with 0). One move fixes 15 (7.7%), two moves 42 more (total 29.1%). suggestRepair p50 0.1 ms, p95 0.4 ms.
+    autoRepair on the rest with >=2 solutions: fixed 137/139, squares changed p50 4 (max 14), time p50 4 ms, p95 10 ms.
+(c) unrepaired planted 8x8: 100 failing boards (100 with >=2 solutions, median 101; 0 with 0). One move fixes 0 (0.0%), two moves 0 more (total 0.0%). suggestRepair p50 0.3 ms, p95 0.8 ms.
+    autoRepair on the rest with >=2 solutions: fixed 79/100, squares changed p50 13 (max 26), time p50 66 ms, p95 136 ms.
+(c) random partitions 6x6: 143 failing boards (56 with >=2 solutions, median 0; 87 with 0). One move fixes 51 (35.7%), two moves 58 more (total 76.2%). suggestRepair p50 0.1 ms, p95 0.6 ms.
+    autoRepair on the rest with >=2 solutions: fixed 16/16, squares changed p50 3 (max 9), time p50 4 ms, p95 9 ms.
+(c) random partitions 8x8: 100 failing boards (38 with >=2 solutions, median 0; 62 with 0). One move fixes 12 (12.0%), two moves 31 more (total 43.0%). suggestRepair p50 0.6 ms, p95 3.1 ms.
+    autoRepair on the rest with >=2 solutions: fixed 18/23, squares changed p50 8 (max 18), time p50 21 ms, p95 78 ms.
+(e) bedColouring: 2000/2000 maps (n = 4..10) 4-coloured with edge-neighbours apart; corner-aware 4-colouring held on 1995/2000 (99.8%), else fell back to edges.
+    validateBeds wrong size     -> CONFIG.puzzles[0].beds must have 4 to 10 rows. It has 3.
+    validateBeds ragged row     -> CONFIG.puzzles[0].beds has 4 rows, so every row needs 4 squares. Row 2 has 3.
+    validateBeds unknown letter -> CONFIG.puzzles[0].beds uses "z" at row 2, column 3. Use bed letters a to j.
+    validateBeds too few beds   -> CONFIG.puzzles[0].beds is 4×4, so it needs exactly 4 beds. It has 3 (a, b, c).
+    validateBeds split bed      -> CONFIG.puzzles[0].beds splits bed a into 2 pieces. Each bed must be one connected piece.
+    validateBeds not a string   -> CONFIG.puzzles[0].beds must be rows of bed letters separated by "/", for example "aabb/cabb/ccdd/ccdd".
+all lantern-kit tests passed

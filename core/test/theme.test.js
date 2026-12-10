@@ -153,11 +153,12 @@ test('the audit really is independent: re-auditing every variant from scratch ag
 
 // Golden fingerprints (sha256 of the light, dark and contrast tokens): a determinism lock. If the generator changes on
 // purpose, update these and bump the module version; seeded themes in published games change with it.
+// 0.2.0: ink-muted is also solved against cell-alt, sel, peer and same (pencil marks in a selected cell), which changed 3 of 5.
 const GOLDEN = [
   ['pz', 'tint', 11, 'fa2821b52970faed', { lightInk: '#2e1c1e', darkInk: '#f6ebec', lightBg: '#ffeff0', darkBg: '#1f1214', lightPrimary: '#bf124c' }],
-  ['a', 'white', 146, '520befa68248ed24', { lightInk: '#182619', darkInk: '#eaf1ea', lightBg: '#ffffff', darkBg: '#0c110c', lightPrimary: '#007f26' }],
-  ['garden-path:g1', 'field', 269, '4498d52b660d89ed', { lightInk: '#1c2130', darkInk: '#ebeef7', lightBg: '#cad8ff', darkBg: '#181f36', lightPrimary: '#3d58da' }],
-  ['pz:g1:daily:2026-12-10', 'tint', 116, 'fcaa3998d91baca6', { lightInk: '#212313', darkInk: '#eef0e7', lightBg: '#f2f5e6', darkBg: '#15170c', lightPrimary: '#667100' }],
+  ['a', 'white', 146, 'e19f2d28ed501942', { lightInk: '#182619', darkInk: '#eaf1ea', lightBg: '#ffffff', darkBg: '#0c110c', lightPrimary: '#007f26' }],
+  ['garden-path:g1', 'field', 269, '30a7e7453c9a4888', { lightInk: '#1c2130', darkInk: '#ebeef7', lightBg: '#cad8ff', darkBg: '#181f36', lightPrimary: '#3d58da' }],
+  ['pz:g1:daily:2026-12-10', 'tint', 116, 'b71e0e127a77cc28', { lightInk: '#212313', darkInk: '#eef0e7', lightBg: '#f2f5e6', darkBg: '#15170c', lightPrimary: '#667100' }],
   ['ünïcode ✓', 'white', 48, '3cb3b136a862d3fb', { lightInk: '#2e1d15', darkInk: '#f6ece8', lightBg: '#ffffff', darkBg: '#140e0b', lightPrimary: '#a74900' }],
 ];
 const fingerprint = (p) => crypto.createHash('sha256').update(JSON.stringify({ light: p.light, dark: p.dark, contrast: p.contrast })).digest('hex').slice(0, 16);
@@ -220,7 +221,7 @@ test('pieces: okabe, custom hex (normalised), bad sets throw; regions 0..12', ()
   assert.ok(!close.audit.failures.some((f) => f.mode === 'light-contrast' && /^pieces/.test(f.pair)), 'contrast mode swaps in Okabe–Ito');
   assert.throws(() => T.palette({ pieces: ['#fff'] }), /PZ\.theme\.palette: pieces must be/);
   assert.throws(() => T.palette({ pieces: 'rainbow' }), TypeError);
-  assert.throws(() => T.palette({ pieces: ['#fff', '#000', 'red', '#111', '#222', '#333'] }), /PZ\.theme\.color: expected #rgb or #rrggbb \(got red\)/);
+  assert.throws(() => T.palette({ pieces: ['#fff', '#000', 'red', '#111', '#222', '#333'] }), /PZ\.theme\.palette: each piece must be #rgb or #rrggbb \(got red\)/);
   assert.equal(Object.keys(T.palette({ regions: 0 }).light).filter((k) => k.startsWith('region-')).length, 0);
   const twelve = T.palette({ regions: 12 });
   assert.ok(twelve.light['region-12'] && twelve.audit.ok, JSON.stringify(twelve.audit.failures.slice(0, 3)));
@@ -318,11 +319,11 @@ test('onColor() always reaches the target (4.5 default, or a custom one), tinted
 // The §2.7 "must meet" column, written out by hand from the doc (fg, need, backgrounds).
 const DOC_RULES = [
   ['ink', 7, ['bg', 'surface', 'board', 'cell', 'cell-alt', 'sel', 'peer', 'same', 'region-1', 'region-2', 'region-3', 'region-4', 'region-5', 'region-6', 'region-7', 'region-8']],
-  ['ink-muted', 4.5, ['bg', 'surface', 'board', 'cell']], ['edge', 3, ['bg', 'surface']], ['on-primary', 4.5, ['primary']],
+  ['ink-muted', 4.5, ['bg', 'surface', 'board', 'cell', 'cell-alt', 'sel', 'peer', 'same']], ['edge', 3, ['bg', 'surface']], ['on-primary', 4.5, ['primary']],
   ['accent-text', 4.5, ['bg', 'surface']], ['focus', 3, ['bg', 'surface', 'board', 'cell']],
   ['grid', 3, ['board', 'cell-alt']], ['grid-strong', 3, ['board', 'cell']], ['entry', 4.5, ['cell', 'cell-alt', 'sel', 'peer', 'same']],
   ['fill', 3, ['board', 'cell']], ['on-fill', 4.5, ['fill']], ['sel-ring', 3, ['sel', 'cell']],
-  ['ok', 4.5, ['bg', 'surface', 'cell']], ['warn', 4.5, ['bg', 'surface', 'cell']], ['bad', 4.5, ['bg', 'surface', 'cell', 'sel']],
+  ['ok', 4.5, ['bg', 'surface', 'cell']], ['warn', 4.5, ['bg', 'surface', 'cell']], ['bad', 4.5, ['bg', 'surface', 'cell', 'cell-alt', 'sel', 'peer', 'same']],
   ...[1, 2, 3, 4, 5, 6].map((n) => ['on-piece-' + n, 4.5, ['piece-' + n]]), ['piece-edge', 3, ['board', 'cell']],
 ];
 
@@ -627,4 +628,110 @@ test('sandbox failures: storage throwing SecurityError, matchMedia throwing, no 
     PZ.theme.init();
     assert.equal(appended.length, 1);
   }
+});
+
+// ---------------------------------------------------------------- review regressions (each failed before its fix)
+
+test('pencil marks (ink-muted) and conflict digits (bad) reach 4.5:1 on every cell state, sel included', () => {
+  // visual-art-direction.md: "Pencil | inkMuted | 4.5:1 on all states". ink-muted on sel was 4.12 in about a third of light palettes.
+  for (const ground of ['tint', 'white', 'field']) for (let i = 0; i < 200; i++) {
+    const p = T.palette({ seed: 'pencil-' + i, ground });
+    for (const t of [p.light, p.dark, { ...p.light, ...p.contrast.light }, { ...p.dark, ...p.contrast.dark }]) {
+      for (const fg of ['ink-muted', 'bad']) for (const bg of ['cell', 'cell-alt', 'sel', 'peer', 'same']) {
+        assert.ok(T.contrast(t[fg], t[bg]) >= 4.5, ground + ' pencil-' + i + ' ' + fg + '/' + bg + ' ' + T.contrast(t[fg], t[bg]).toFixed(3));
+      }
+    }
+  }
+});
+
+test('color() throws for names that exist only on Object.prototype (constructor, __proto__, valueOf)', () => {
+  for (const name of ['constructor', '__proto__', 'valueOf', 'hasOwnProperty']) {
+    assert.throws(() => T.color(name), { name: 'TypeError', message: /PZ\.theme\.color: unknown token/ }, name);
+  }
+});
+
+test('audit() checks region-N against region-N+1 whatever order the keys come in', () => {
+  const t = { 'region-1': '#aaaaaa', 'region-3': '#335577', 'region-2': '#aaaaaa' };
+  const f = T.audit(t).failures.filter((x) => x.pair.startsWith('region-'));
+  assert.deepEqual(f, [{ pair: 'region-1/region-2', ratio: 0, need: 0.03 }]);
+  const p = T.palette({ seed: 'order', regions: 12 }), rev = {};
+  for (let n = 12; n >= 1; n--) rev['region-' + n] = p.light['region-' + n];
+  rev['region-7'] = rev['region-6'];
+  assert.deepEqual(T.audit(rev).failures.filter((x) => x.pair.startsWith('region-')).map((x) => x.pair), ['region-6/region-7']);
+});
+
+test('oklch() clamps any chroma to the gamut edge, however large', () => {
+  for (const C of [0.5, 5, 1e3, 1e9]) assert.equal(T.oklch(0.6, C, 30), T.oklch(0.6, 0.5, 30), String(C));
+  assert.equal(T.oklch(0.6, 1e9, 30), '#ee1300');
+});
+
+test('palette(null) and init(null) use the defaults instead of throwing a destructuring error', () => {
+  assert.deepEqual(J(T.palette(null)), J(T.palette()));
+  const { PZ } = load();
+  assert.equal(PZ.theme.init(null).palette.seed, 'pz');
+});
+
+test('init({tokens}) in the wrong shape throws instead of being ignored', () => {
+  const { PZ } = load();
+  assert.throws(() => PZ.theme.init({ tokens: { ink: '#ff0000' } }), { name: 'TypeError', message: /^PZ\.theme\.init: tokens takes \{ light, dark, contrast: \{ light, dark \} \} \(got ink\)$/ });
+  assert.throws(() => PZ.theme.init({ tokens: { contrast: { ok: '#000000' } } }), { name: 'TypeError', message: /\(got ok\)$/ });
+  assert.throws(() => PZ.theme.init({ tokens: { light: { ink: 'red' } } }), { name: 'TypeError', message: 'PZ.theme.tokens: ink must be #rgb or #rrggbb (got red)' });
+  assert.equal(PZ.theme.init({ tokens: { light: { ink: '#123' }, contrast: { dark: { ok: '#7fffd4' } } } }).palette.light.ink, '#112233');
+});
+
+test('init warns about audit failures of the palette it applies, with or without tokens', () => {
+  const qa = { errors: [], warnings: [] };
+  const { PZ, calls } = load();
+  PZ.config = { qa: () => qa };
+  PZ.theme.init({ pieces: ['#ff0000', '#fe0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff'] });
+  assert.ok(calls.warn.some((m) => /^PZ\.theme: light pieces is 0\.\d+, needs 0\.1$/.test(m)), calls.warn.join('\n'));
+  assert.ok(qa.warnings.length >= 1 && qa.warnings.length <= 5);
+  const n = calls.warn.length;
+  PZ.theme.init({ seed: 'clean' });
+  assert.equal(calls.warn.length, n, 'a generated palette passes and stays quiet');
+});
+
+test('reducedMotion(): a motion value other than reduce/full follows the OS (fails safe)', () => {
+  const b = fakeBrowser({ reduce: true }), { PZ } = load(b.globals);
+  PZ.theme.init({ prefs: fakePrefs({ motion: 'sometimes', colors: 'standard' }) });
+  assert.equal(PZ.theme.reducedMotion(), true);
+  assert.equal(b.html('data-pz-motion'), 'reduce');
+});
+
+test('unrelated pref changes write nothing to <html>; data-pz-* are written only when they change', () => {
+  const b = fakeBrowser(), { PZ } = load(b.globals);
+  const prefs = fakePrefs({ motion: 'auto', colors: 'standard', volume: 0.5 });
+  PZ.theme.init({ prefs });
+  const n = b.writes.length;
+  for (let i = 0; i < 50; i++) prefs.set('volume', i / 50); // a volume slider being dragged
+  assert.equal(b.writes.length, n);
+  prefs.set('colors', 'contrast');
+  assert.deepEqual(b.writes.slice(n), ['data-pz-colors']);
+});
+
+test('color() is cheap enough for a canvas redraw: no matchMedia call and no token copy per call', () => {
+  const b = fakeBrowser();
+  let mm = 0;
+  const real = b.globals.matchMedia;
+  b.globals.matchMedia = (q) => { mm++; return real(q); };
+  const { PZ } = load(b.globals);
+  PZ.theme.init();
+  const before = mm;
+  for (let i = 0; i < 900; i++) PZ.theme.color('cell');
+  assert.ok(mm - before <= 2, (mm - before) + ' matchMedia calls for 900 color() calls');
+  b.setMedia('(prefers-color-scheme: dark)', true); // the cached MediaQueryList is live
+  assert.equal(PZ.theme.mode(), 'dark');
+  assert.equal(PZ.theme.color('cell'), PZ.theme.tokens('dark').cell);
+});
+
+test('with no prefs, color() costs about what it costs with prefs (no throw-and-catch per call)', () => {
+  // A thrown-and-caught TypeError per color() call made a 30x30 canvas redraw take about 14 ms in Chromium.
+  const b = fakeBrowser(), { PZ } = load(b.globals);
+  const time = () => { const runs = []; for (let f = 0; f < 7; f++) { const t0 = process.hrtime.bigint(); for (let i = 0; i < 2700; i++) PZ.theme.color('cell'); runs.push(Number(process.hrtime.bigint() - t0)); } return runs.sort((x, y) => x - y)[3]; };
+  PZ.theme.init({ prefs: fakePrefs({ motion: 'auto', colors: 'standard' }) });
+  time();
+  const withPrefs = time();
+  PZ.theme.init();
+  const noPrefs = time();
+  assert.ok(noPrefs < 3 * withPrefs, 'no prefs ' + noPrefs + ' ns vs prefs ' + withPrefs + ' ns');
 });

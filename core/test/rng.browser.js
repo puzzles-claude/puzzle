@@ -18,6 +18,9 @@ const AXE = path.join(CORE, '..', 'probes', 'qa-harness', 'node_modules', 'axe-c
 // The frame CSP (research/platform/probe-runtime.md §4), minus the CDN hosts the core never uses.
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'";
+// A stricter host (e.g. a downloaded copy behind its own CSP): blob: workers refused. Chromium then fires an error
+// event on the Worker instead of throwing from the constructor. Served for any URL with ?csp=noblob.
+const CSP_NOBLOB = CSP.replace("worker-src 'self' blob:", "worker-src 'self'");
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -25,7 +28,7 @@ function serve() {
     const file = path.join(CORE, rel);
     if (!file.startsWith(CORE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end('not found'); }
     const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' }[path.extname(file)] || 'application/octet-stream';
-    res.writeHead(200, { 'content-type': type, 'content-security-policy': CSP, 'cache-control': 'no-store' });
+    res.writeHead(200, { 'content-type': type, 'content-security-policy': /[?&]csp=noblob/.test(req.url) ? CSP_NOBLOB : CSP, 'cache-control': 'no-store' });
     res.end(fs.readFileSync(file));
   });
   const listen = (port) => new Promise((ok, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', () => ok(server)); });
@@ -63,7 +66,7 @@ async function check(name, fn) {
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(String(e.message)));
-    if (init) await page.addInitScript(init);
+    for (const fn of [].concat(init || [])) await page.addInitScript(fn);
     await page.goto(url);
     await page.waitForSelector('html[data-ready="1"]', { timeout: 10000 }).catch(() => {});
     page.errors = errors;
@@ -205,6 +208,19 @@ async function check(name, fn) {
       assert.equal(r.afterUnsub, r.seen.length);
       assert.deepEqual(r.shown, [code]); // the fixture re-rendered only on the back navigation, never on its own echo
       noErrors(page);
+      // two quick set() calls in one task: Chromium fires two hashchange events, and both echoes are skipped;
+      // a later Back to one of those hashes is a real navigation and reaches subscribers
+      const quick = await page.evaluate(async () => {
+        const wait = () => new Promise((ok) => setTimeout(ok, 80)), seen = [];
+        const un = PZ.rng.route.subscribe((r) => seen.push(r && r.raw));
+        PZ.rng.route.set('p', 'AAAA'); PZ.rng.route.set('p', 'BBBB'); await wait();
+        const afterSets = seen.slice();
+        history.back(); await wait();
+        un();
+        return { afterSets, seen, hash: location.hash };
+      });
+      assert.deepEqual(quick, { afterSets: [], seen: ['p-AAAA'], hash: '#p-AAAA' });
+      noErrors(page);
       // a hash present at load (the viewer passes #p-CODE in) picks the puzzle; it survives a reload
       const other = R.code.fromInt(777, 6);
       const p2 = await open({ url: URL_FIXTURE + '#p-' + other });
@@ -267,6 +283,8 @@ async function check(name, fn) {
         out.uncloneable = await code(PZ.rng.offThread(() => () => 1));
         out.badInput = await code(PZ.rng.offThread((x) => x, { f() {} }));
         out.syntax = await code(PZ.rng.offThread((x) => x, 1, { scripts: ['this is not javascript ((('] }));
+        const mine = { a: [1] }, mutated = await PZ.rng.offThread((x) => { x.a.push(2); return x; }, mine);
+        out.copy = [mine.a.length, mutated.a.length];
         return out;
       }, GEN.toString());
       assert.deepEqual(r.worker, r.main);
@@ -279,15 +297,23 @@ async function check(name, fn) {
       assert.equal(r.uncloneable, 'worker-error');
       assert.equal(r.badInput, 'worker-error');
       assert.equal(r.syntax, 'worker-error');
+      assert.deepEqual(r.copy, [1, 2]); // the worker works on a copy of the input
       noErrors(page, [/SyntaxError|Unexpected identifier|not javascript/i]); // the deliberate syntax error may be logged by the worker
     });
 
-    for (const [label, init] of [
+    const countBlobUrls = () => { // init script: counts blob URLs made and released
+      window.__blobs = { made: 0, revoked: 0 };
+      const make = URL.createObjectURL, revoke = URL.revokeObjectURL;
+      URL.createObjectURL = function (b) { window.__blobs.made++; return make.call(URL, b); };
+      URL.revokeObjectURL = function (u) { window.__blobs.revoked++; return revoke.call(URL, u); };
+    };
+    for (const [label, init, url, allow] of [
       ['Worker deleted', () => { delete window.Worker; }],
-      ['Worker constructor throws (CSP)', () => { window.Worker = class { constructor() { throw new DOMException('blocked by CSP', 'SecurityError'); } }; }],
+      ['Worker constructor throws (CSP in an engine that throws)', () => { window.Worker = class { constructor() { throw new DOMException('blocked by CSP', 'SecurityError'); } }; }],
+      ['real CSP without blob: in worker-src', () => {}, URL_FIXTURE + '?csp=noblob', [/violates the following Content Security Policy directive: "worker-src 'self'"/]],
     ]) {
       await check('offThread fallback (' + label + '): same result, sliced so frames keep coming (rAF gaps < 50 ms)', async () => {
-        const page = await open({ init });
+        const page = await open({ init: [countBlobUrls, init], url });
         const r = await page.evaluate(async (genSrc) => {
           const gen = new Function('return ' + genSrc)(), input = { seed: 'pz:g1:daily:2026-12-10', n: 3000 };
           const result = await PZ.rng.offThread(gen, input, { scripts: ['pz-core', 'engine'] });
@@ -299,14 +325,24 @@ async function check(name, fn) {
           on = false;
           const code = await PZ.rng.offThread(function* () { for (;;) yield; }, null, { timeoutMs: 60 }).then(() => 'resolved', (e) => e.code);
           const where = await PZ.rng.offThread(() => typeof document, null, { scripts: ['pz-core'] });
-          return { result, work, maxGap: Math.max(...gaps.slice(2)), frames: gaps.length, code, where };
+          // the fallback copies like a worker: the caller's input is untouched, non-cloneable values fail the same way
+          const mine = { a: [1] }, mutated = await PZ.rng.offThread((x) => { x.a.push(2); return x; }, mine);
+          const clone = [mine.a.length, mutated.a.length, mutated !== mine,
+            await PZ.rng.offThread(() => () => 1).then(() => 'resolved', (e) => e.code),
+            await PZ.rng.offThread((x) => x, { f() {} }).then(() => 'resolved', (e) => e.code)];
+          let missing; try { PZ.rng.offThread((x) => x, 1, { scripts: ['no-such-id'] }); missing = 'no throw'; } catch (e) { missing = e.name; }
+          await new Promise((ok) => setTimeout(ok, 50));
+          return { result, work, maxGap: Math.max(...gaps.slice(2)), frames: gaps.length, code, where, clone, missing, blobs: window.__blobs };
         }, GEN.toString());
         assert.deepEqual(r.result, genNode({ seed: 'pz:g1:daily:2026-12-10', n: 3000 }));
         assert.ok(r.work > 0);
         assert.ok(r.frames >= 10 && r.maxGap < 50, 'frames ' + r.frames + ', max gap ' + r.maxGap.toFixed(1) + ' ms');
         assert.equal(r.code, 'timeout');
         assert.equal(r.where, 'object'); // it really ran on the page, not in a worker
-        noErrors(page);
+        assert.deepEqual(r.clone, [1, 2, true, 'worker-error', 'worker-error']);
+        assert.equal(r.missing, 'TypeError'); // a typo in a script id shows on every device, not only where Worker exists
+        assert.equal(r.blobs.revoked, r.blobs.made, 'blob URLs (each holds every script source) are released: ' + JSON.stringify(r.blobs));
+        noErrors(page, allow);
       });
     }
   } finally {

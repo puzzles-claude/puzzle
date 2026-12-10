@@ -5,6 +5,7 @@
 // the save store against a stubbed window.claude (tiers, timeouts and the one retry, refused writes, exact texts, no
 // Date values, too-big, debounce, other-tab and account remote events, pagehide flush), boot order with hot and
 // remote adoption, prefs, transfer codes, streaks across DST dates, cell encodings, and the Math.random tripwire.
+// The "regression:" tests at the end pin the bugs found in the review of 2026-12-10; each failed on the first version.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -73,11 +74,12 @@ function load({ storage = fakeStorage(), getterThrows = false, claude, clock = f
 const isDate = (v) => Object.prototype.toString.call(v) === '[object Date]';
 const hasDate = (v) => isDate(v) || (!!v && typeof v === 'object' && Object.values(v).some(hasDate));
 // The artifact database, as observed in probe-persistence.md: view tier writes are refused with invalid_argument,
-// Date values are refused, ~256 KiB per document, snapshots carry metadata.hasPendingWrites.
+// Date values are refused, ~256 KiB per document, snapshots carry metadata.hasPendingWrites, data() is frozen (A18).
+const deepFreeze = (o) => { if (o && typeof o === 'object') { Object.freeze(o); Object.values(o).forEach(deepFreeze); } return o; };
 function fakeServer() {
   const docs = new Map(), watchers = new Map(), log = [];
   const srv = { docs, log, down: false, refuse: null, hangSet: false };
-  const snap = (p) => ({ id: p, exists: docs.has(p), data: () => (docs.has(p) ? J(docs.get(p)) : undefined), metadata: { hasPendingWrites: false, fromCache: false } });
+  const snap = (p) => ({ id: p, exists: docs.has(p), data: () => (docs.has(p) ? deepFreeze(J(docs.get(p))) : undefined), metadata: { hasPendingWrites: false, fromCache: false } });
   const notify = (p) => (watchers.get(p) || []).slice().forEach((w) => queueMicrotask(() => w(snap(p))));
   srv.ref = (p, tier) => ({
     async get() { log.push({ op: 'get', p }); if (srv.down) throw { code: 'unavailable', message: 'offline' }; return snap(p); },
@@ -922,6 +924,190 @@ test('cells: encode/decode and rle/unrle round trips (seeded property runs) and 
   assert.throws(() => decode('abc', 4), { name: 'RangeError' });
   assert.throws(() => rle('a.b'), { name: 'RangeError' });
   for (const bad of ['a0.', 'a.', 'a-1.', 'azzzzzz.', 'a!.']) assert.throws(() => unrle(bad), { name: 'RangeError' }, bad);
+});
+
+// ------------------------------------------------ review regressions (2026-12-10) ------------------------------------------------
+// Each test below failed on the first version of state.js and names the bug it pins.
+
+test('regression: a subscriber that dispatches (auto-fill) does not make later subscribers see states out of order', () => {
+  const { S } = load();
+  const h = S.history((s, a) => (s.n === a.n ? s : { n: a.n }), { n: 0 });
+  const seen = [];
+  h.subscribe((st) => { if (st.n === 1) assert.equal(h.dispatch({ n: 2 }), true); });
+  h.subscribe((st, why, last) => seen.push(st.n + why + last.action.n));
+  h.dispatch({ n: 1 });
+  assert.deepEqual(seen, ['1do1', '2do2'], 'a renderer that draws the state it is given ends on the newest one');
+  // prefs: a setting changed inside a prefs subscriber is announced once, after the first one
+  const p = S.prefs('garden'), got = [];
+  p.subscribe((k, v) => { if (k === 'sound' && v === false) p.set('motion', 'reduce'); });
+  p.subscribe((k, v, all) => got.push(k + '=' + v + '/' + all.motion));
+  p.set('sound', false);
+  assert.deepEqual(got, ['sound=false/auto', 'motion=reduce/reduce']);
+  // a subscriber that answers every change with another change (a game bug) is stopped and reported; the page never hangs
+  const { S: S2, calls } = load();
+  const pp = S2.history((s, a) => ({ n: a }), { n: 0 });
+  pp.subscribe((st) => { pp.dispatch(st.n + 1); });
+  let last = 0;
+  pp.subscribe((st) => { last = st.n; });
+  pp.dispatch(1);
+  assert.ok(last >= 1000, 'a long legitimate chain (auto-fill of a 30x30 board) still gets through: ' + last);
+  assert.match(calls.error.join('\n'), /PZ\.state: subscribers keep raising new events/);
+  assert.equal(pp.dispatch(-5), true, 'history keeps working afterwards');
+  assert.ok(last >= -4);
+});
+
+test('regression: history freeze does not walk already frozen state again (a 30x30 board stays fast)', () => {
+  const { S } = load();
+  let reads = 0;
+  const shared = {}; // a big, unchanging part of the state (a solution grid, region map...), counted by a getter
+  Object.defineProperty(shared, 'probe', { enumerable: true, get() { reads++; return 1; } });
+  const init = { cells: new Array(900).fill(0), shared };
+  const apply = (s, a) => { const cells = s.cells.slice(); cells[a.i] = a.v; return { cells, shared: s.shared }; };
+  const h = S.history(apply, init, { freeze: true });
+  for (let i = 0; i < 100; i++) h.dispatch({ i, v: 1 });
+  h.undo(); h.redo(); h.beginStroke(); h.dispatch({ i: 0, v: 2 }); h.endStroke(); h.replay(h.log(), h.redoLog());
+  assert.ok(Object.isFrozen(h.state) && Object.isFrozen(h.state.cells), 'states are still frozen');
+  assert.ok(reads <= 1, 'the shared part was walked ' + reads + ' times; it should be walked once');
+  // freeze stays deep for objects the game froze only at the top
+  const inner = { x: 1 }, shallow = Object.freeze({ inner });
+  S.freeze({ shallow });
+  assert.ok(Object.isFrozen(inner));
+  // and the 30x30 case with pencil marks: replaying 1000 moves with freeze costs about the same as without
+  const board = () => ({ cells: Array.from({ length: 900 }, () => ({ v: 0, notes: new Array(9).fill(false) })) });
+  const put = (s, a) => { const cells = s.cells.slice(); cells[a.i] = { v: a.v, notes: s.cells[a.i].notes }; return { cells }; };
+  const moves = Array.from({ length: 1000 }, (_, k) => ({ i: (k * 37) % 900, v: 1 + (k % 9) }));
+  const time = (fz) => { const t = process.hrtime.bigint(); S.history(put, board(), { freeze: fz }).replay(moves); return Number(process.hrtime.bigint() - t) / 1e6; };
+  time(true); time(false); // warm up
+  const frozen = time(true), plain = time(false);
+  assert.ok(frozen < plain * 4 + 60, 'replay with freeze took ' + frozen.toFixed(0) + ' ms, without ' + plain.toFixed(0) + ' ms');
+});
+
+test('regression: storage.get returns the value kept in memory after a failed write, not the older device copy', () => {
+  const { S } = load({ storage: fakeStorage({ quota: 20 }) });
+  assert.equal(S.storage.set('pz.g.stats', 'small'), true);
+  assert.equal(S.storage.set('pz.g.stats', 'x'.repeat(50)), false, 'quota: kept in memory only');
+  assert.equal(S.storage.get('pz.g.stats'), 'x'.repeat(50));
+  assert.equal(S.storage.set('pz.g.stats', 'ok'), true);
+  assert.equal(S.storage.get('pz.g.stats'), 'ok');
+  // the save store recovers too: a later save that fits goes back to device mode and text
+  const p = load({ storage: fakeStorage({ quota: 300 }) });
+  const st = p.S.store({ app: 'garden' });
+  st.save({ big: 'x'.repeat(400) });
+  assert.deepEqual([st.info.mode, st.info.reason], ['memory', 'device-save-failed']);
+  st.save({ small: 1 });
+  assert.deepEqual([st.info.mode, st.info.reason, st.text()], ['device', '', EXACT.device]);
+});
+
+test('regression: clear() while an account write is timing out does not let the retry bring the old save back', async () => {
+  const claude = fakeClaude();
+  const { S, clock } = load({ claude });
+  const st = S.store({ app: 'garden', account: true });
+  await st.connect();
+  claude.server.hangSet = true;
+  st.save({ n: 1 });
+  await clock.tick(600); // the account write is in flight and hangs
+  let cleared = false;
+  st.clear().then(() => { cleared = true; });
+  claude.server.hangSet = false;
+  await clock.tick(15000); // the write times out; a retry would follow in 2 s
+  assert.equal(cleared, true);
+  await clock.tick(5000);
+  assert.ok(!claude.server.docs.has('data/users/u_owner/save'), 'the account copy stays deleted');
+  // a save made after clear() still goes to the account
+  st.save({ n: 7 }); await clock.tick(600);
+  assert.equal(claude.server.docs.get('data/users/u_owner/save').data.n, 7);
+});
+
+test('regression: a device save that makes start() throw is backed up but never uploaded to the account', async () => {
+  const claude = fakeClaude(), storage = fakeStorage(), clock = fakeClock();
+  const broken = env('garden', 1, { moves: 'not an array' }, clock.now() - 60000);
+  storage.map.set('pz.garden.save', broken);
+  const p = load({ claude, storage, clock });
+  const store = p.S.store({ app: 'garden', account: true });
+  const starts = [];
+  p.S.boot({ store, start(d, s) { starts.push(s); if (d) throw new Error('bad shape'); }, connect: true });
+  await clock.tick(1000);
+  assert.deepEqual(starts, ['save', 'fresh']);
+  assert.equal(store.info.mode, 'account');
+  assert.equal(storage.map.get('pz.garden.save.bad'), broken);
+  assert.equal(claude.server.log.filter((x) => x.op === 'set').length, 0, 'the broken save stays on this device');
+  store.save({ moves: [] }); await clock.tick(600);
+  assert.deepEqual(claude.server.docs.get('data/users/u_owner/save').data, { moves: [] }, 'the fresh game saves normally');
+});
+
+test('regression: connect compares the account copy with the device copy, not with a newer copy another tab reported', async () => {
+  const server = fakeServer(), clock = fakeClock(), storage = fakeStorage();
+  server.docs.set('data/users/u1/save', { app: 'garden', v: 1, gen: 'x.1', savedAt: clock.now() - 1000, data: { moves: 2 } });
+  storage.map.set('pz.garden.save', env('garden', 1, { moves: 1 }, clock.now() - 5000, 'b.1'));
+  const b = load({ claude: fakeClaude({ server, uid: 'u1' }), clock, storage });
+  const sb = b.S.store({ app: 'garden', account: true });
+  sb.load();
+  b.fire('storage', { key: 'pz.garden.save', newValue: env('garden', 1, { moves: 3 }, clock.now(), 'a.1') }); // tab A, newest
+  await sb.connect();
+  assert.equal(server.log.filter((x) => x.op === 'set').length, 0, 'the older device copy must not replace the account copy');
+  assert.equal(server.docs.get('data/users/u1/save').data.moves, 2);
+});
+
+test('regression: account copies arrive frozen; a migration that edits its input still works and nothing is overwritten', async () => {
+  const server = fakeServer(), clock = fakeClock(), storage = fakeStorage();
+  server.docs.set('data/users/u1/save', { app: 'garden', v: 1, gen: 'x.1', savedAt: clock.now() - 1000, data: { moves: [1, 2, 3] } });
+  storage.map.set('pz.garden.save', env('garden', 2, { moves: [1], notes: [] }, clock.now() - 9000, 'b.1'));
+  const p = load({ claude: fakeClaude({ server, uid: 'u1' }), clock, storage });
+  const migrations = { 1: (d) => { d.notes = []; return d; } }; // edits in place, as game code often does (strict mode)
+  const st = p.S.store({ app: 'garden', version: 2, migrations, account: true });
+  const got = [];
+  st.subscribe((ev, x) => ev === 'remote' && got.push(x));
+  st.load();
+  await st.connect();
+  assert.equal(got.length, 1, 'the newer account copy is offered');
+  assert.deepEqual(J(got[0].data), { moves: [1, 2, 3], notes: [] });
+  assert.ok(!Object.isFrozen(got[0].data), 'the game gets plain data it may change');
+  assert.equal(server.log.filter((x) => x.op === 'set').length, 0, 'the account copy is not overwritten by the older device copy');
+  // live updates from another device go through the same path
+  server.ref('data/users/u1/save', 'owner').set({ app: 'garden', v: 1, gen: 'y.1', savedAt: clock.now() + 1000, data: { moves: [4] } });
+  await settle();
+  assert.deepEqual(J(got[1].data), { moves: [4], notes: [] });
+  // migrate stays pure: the caller's envelope is not changed
+  const e = { app: 'garden', v: 1, data: { moves: [] } };
+  p.S.migrate(e, { app: 'garden', version: 2, migrations });
+  assert.deepEqual(e.data, { moves: [] });
+});
+
+test('regression: an account copy this version cannot read is backed up to .bad before the device copy replaces it', async () => {
+  const server = fakeServer(), clock = fakeClock(), storage = fakeStorage();
+  const old = { app: 'garden', v: 1, gen: 'x.1', savedAt: clock.now() - 1000, data: { grid: '0123' } };
+  server.docs.set('data/users/u1/save', old);
+  storage.map.set('pz.garden.save', env('garden', 2, { moves: [1] }, clock.now() - 9000, 'b.1'));
+  const p = load({ claude: fakeClaude({ server, uid: 'u1' }), clock, storage });
+  const st = p.S.store({ app: 'garden', version: 2, account: true }); // the game forgot migrations[1]: gap@1
+  st.load();
+  await st.connect();
+  assert.deepEqual(JSON.parse(storage.map.get('pz.garden.save.bad')), old, 'kept for recovery');
+  assert.deepEqual(server.docs.get('data/users/u1/save').data, { moves: [1] }, 'then the device copy replaces it');
+});
+
+test('regression: in a newer-save session, moves still count, so another copy is not adopted over them', () => {
+  const storage = fakeStorage(), clock = fakeClock();
+  const newer = env('garden', 3, { k: 1 }, clock.now() - 10);
+  storage.map.set('pz.garden.save', newer);
+  const p = load({ storage, clock });
+  const store = p.S.store({ app: 'garden', version: 2, migrations: { 1: (d) => d } });
+  const starts = [];
+  p.S.boot({ store, start: (d, s) => starts.push(s) });
+  store.save({ moves: [1] }); // the player moved (nothing is written: the save is from a newer version)
+  assert.equal(storage.map.get('pz.garden.save'), newer);
+  p.fire('storage', { key: 'pz.garden.save', newValue: env('garden', 1, { moves: [9] }, clock.now() + 5, 'old.1') });
+  assert.deepEqual(starts, ['fresh']);
+});
+
+test('regression: booting the same store twice replaces the first boot (one start per remote copy)', () => {
+  const clock = fakeClock(), p = load({ clock });
+  const store = p.S.store({ app: 'garden' });
+  const starts = [];
+  p.S.boot({ store, start: (d, s) => starts.push('a:' + s) });
+  p.S.boot({ store, start: (d, s) => starts.push('b:' + s) });
+  p.fire('storage', { key: 'pz.garden.save', newValue: env('garden', 1, { moves: [9] }, clock.now() + 5, 'tab2.1') });
+  assert.deepEqual(starts, ['a:fresh', 'b:fresh', 'b:tab']);
 });
 
 // ------------------------------------------------ tripwire ------------------------------------------------

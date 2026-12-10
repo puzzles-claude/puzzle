@@ -149,7 +149,7 @@ test('header has the module name, an API section and the exact ENGINE line; IIFE
 
 test('loads in a bare vm context (only console), exposes a frozen API, and a second copy keeps the first', () => {
   const { ctx, F, calls } = load();
-  assert.equal(F.version, '0.1.0');
+  assert.equal(F.version, '0.2.0');
   assert.ok(Object.isFrozen(F) && Object.isFrozen(F.sound) && Object.isFrozen(F.MOTION) && Object.isFrozen(F.EASE));
   const names = ['init', 'play', 'sound', 'haptic', 'MOTION', 'EASE', 'reduced', 'motion', 'pop', 'shake', 'pulse', 'flip',
     'rippleDelays', 'ripple', 'burst', 'celebrate', 'win', 'timer', 'formatTime'];
@@ -358,16 +358,17 @@ test('sound: names(), define() validation, unknown names throw RangeError (a pro
   assert.throws(() => F.init({ sounds: { bad: 3 } }), isErr('TypeError'));
 });
 
-test('sound: nothing before a gesture; pointerup, keydown and click (capture, passive) unlock; installed once', async () => {
+test('sound: nothing before a gesture; mouse pointerdown, pointerup, keydown and click (capture, passive) unlock; installed once', async () => {
   const b = browserish();
   assert.equal(b.F.sound.state(), 'locked');
   b.F.init({ prefs: makePrefs() });
   b.F.init({ prefs: makePrefs() });
-  for (const t of ['pointerup', 'keydown', 'click']) {
+  for (const t of ['pointerdown', 'pointerup', 'keydown', 'click']) {
     assert.equal(b.listeners[t].length, 1, t + ' installed once');
     assert.deepEqual(J(b.listeners[t][0].o), { capture: true, passive: true });
   }
-  assert.ok(!b.listeners.pointerdown, 'touch pointerdown is not an activation');
+  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'touch' });
+  assert.equal(b.audio.made.length, 0, 'touch pointerdown is not an activation');
   assert.equal(b.F.play('place'), false, 'before unlock');
   assert.equal(b.audio.made.length, 0, 'no context before a gesture');
   b.gesture('keydown');
@@ -684,4 +685,162 @@ test('sandbox: storage that throws SecurityError is never touched; nothing at lo
   F.rippleDelays(4, 4); F.formatTime(5000); F.motion('place'); F.burst(); F.haptic(); F.play('tap'); F.sound.state();
   const tm = F.timer({ now: () => 0 }); tm.start(); tm.toJSON(); tm.restore(null);
   assert.equal(touched, 0, 'feel never touches storage');
+});
+
+// ===================================================================== review 2026-12-10: one regression test per bug found
+// A document stub whose visibility can be flipped; it records add/removeEventListener so leaks show.
+function visDoc(state = 'visible') {
+  const d = {
+    visibilityState: state, fns: new Set(),
+    addEventListener(t, f) { if (t === 'visibilitychange') d.fns.add(f); },
+    removeEventListener(t, f) { if (t === 'visibilitychange') d.fns.delete(f); },
+    set(v) { d.visibilityState = v; for (const f of [...d.fns]) f(); },
+  };
+  return d;
+}
+
+test('review: a timer started while the page is hidden counts nothing until the page is visible', () => {
+  const d = visDoc('hidden');
+  const { F } = load({ document: d });
+  let now = 0;
+  const t = F.timer({ now: () => now });
+  t.start(); now = 30000;                                 // a background tab: boot finished, nobody is looking
+  assert.equal(t.elapsed(), 0, 'hidden time before the first look is not counted');
+  assert.equal(t.running, false);
+  d.set('visible'); now = 32000;
+  assert.equal(t.elapsed(), 2000, 'starts when the page becomes visible');
+  assert.equal(t.running, true);
+  // input() while hidden (a remote save adopted in a background tab) does not count hidden time either
+  d.set('hidden'); t.input(); now = 90000;
+  assert.equal(t.elapsed(), 2000);
+  d.set('visible'); now = 91000;
+  assert.equal(t.elapsed(), 3000);
+});
+
+test('review: restore() and pause() while hidden are not undone by the next visibilitychange', () => {
+  const d = visDoc();
+  const { F } = load({ document: d });
+  let now = 0;
+  const t = F.timer({ now: () => now });
+  t.start(); now = 1000;
+  d.set('hidden');
+  t.restore({ ms: 5000, completed: false });              // a newer save arrives while the tab is in the background
+  d.set('visible'); now = 9000;
+  assert.equal(t.elapsed(), 5000, 'restore() leaves it paused until start() or input()');
+  assert.equal(t.running, false);
+  t.start(); now = 10000;
+  d.set('hidden'); t.pause(); d.set('visible'); now = 20000;
+  assert.equal(t.elapsed(), 6000, 'an explicit pause while hidden stays paused');
+});
+
+test('review: timer.dispose() removes its visibilitychange listener (no leak per timer)', () => {
+  const d = visDoc();
+  const { F } = load({ document: d });
+  let now = 0;
+  const timers = Array.from({ length: 5 }, () => F.timer({ now: () => now }));
+  assert.equal(d.fns.size, 5);
+  timers.forEach((t) => t.dispose());
+  assert.equal(d.fns.size, 0, 'every listener removed');
+  const t = timers[0];
+  t.start(); now = 500;
+  assert.equal(t.elapsed(), 500, 'a disposed timer still counts when driven by hand');
+  t.dispose(); t.dispose(); // twice is harmless
+});
+
+test('review: unknown sound names that exist on Object.prototype throw RangeError too', () => {
+  const { F } = load();
+  for (const n of ['toString', 'constructor', '__proto__', 'valueOf', 'hasOwnProperty']) {
+    assert.throws(() => F.play(n), isErr('RangeError', /unknown sound/), n);
+  }
+  F.sound.define('constructor', (a) => a.tone(440, 50)); // a defined name is fine, even this one
+  assert.equal(F.play('constructor'), false, 'defined, locked: false');
+});
+
+test('review: init() without prefs (e.g. to add sounds) keeps the prefs it already has', async () => {
+  const b = browserish();
+  const prefs = makePrefs({ sound: false, motion: 'reduce', haptics: true });
+  b.F.init({ prefs });
+  b.F.init({ sounds: { pling: (a) => a.tone(880, 60) } });
+  assert.equal(b.F.sound.state(), 'muted', 'a muted player stays muted');
+  assert.equal(b.F.reduced(), true, 'the motion pref still applies');
+  assert.equal(prefs.subs.size, 1, 'still subscribed: turning sound on from a click still unlocks');
+  prefs.set('sound', true); await tick();
+  assert.equal(b.F.sound.state(), 'running');
+  b.F.init({ prefs: null }); // an explicit null disconnects them
+  assert.equal(prefs.subs.size, 0);
+  assert.equal(b.F.reduced(), false);
+  // a prefs stub whose subscribe returns no function must not break the next init
+  b.F.init({ prefs: { get: () => undefined, subscribe: () => ({}) } });
+  b.F.init({ prefs: makePrefs() });
+});
+
+test('review: an unknown motion value follows the OS (like PZ.theme), it does not force full motion', () => {
+  const { F } = load({ matchMedia: (q) => ({ matches: q === '(prefers-reduced-motion: reduce)' }) });
+  for (const v of [null, 'Reduce', true, 3]) {
+    F.init({ prefs: { get: (k) => (k === 'motion' ? v : undefined), subscribe: () => () => {} } });
+    assert.equal(F.reduced(), true, 'motion ' + String(v) + ' + OS reduce');
+  }
+  F.init({ prefs: makePrefs({ motion: 'full' }) });
+  assert.equal(F.reduced(), false, "'full' still overrides the OS");
+});
+
+test('review: flip() still animates an element that has an infinite animation (finish() throws on those)', async () => {
+  const { F } = load();
+  const log = [];
+  let x = 0, finished = 0;
+  const el = {
+    isConnected: true, getBoundingClientRect: () => ({ left: x, top: 0 }),
+    getAnimations: () => [{ finish() { throw new Error('InvalidStateError: infinite end time'); } }, { finish() { finished++; } }],
+    animate(frames, o) { const a = { frames, o, finished: Promise.resolve() }; log.push(a); return a; },
+  };
+  const f = F.flip([el]);
+  assert.equal(finished, 1, 'finite animations are still finished before measuring');
+  x = 40;
+  await f.play(100);
+  assert.equal(log.length, 1, 'the moved element animates');
+  assert.equal(log[0].frames[0].transform, 'translate(-40px,0px)');
+});
+
+test('review: reduced-motion shake twice on one cell keeps the second flash for its full ms', async () => {
+  const head = { kids: [], appendChild(s) { this.kids.push(s); } };
+  const docStub = { head, createElement: () => ({ setAttribute() {}, textContent: '' }), querySelector: () => (head.kids.length ? head.kids[0] : null) };
+  const { F } = load({ ...timers, document: docStub });
+  F.init({ prefs: makePrefs({ motion: 'reduce' }) });
+  const log = [], el = fakeEl(log);
+  F.shake(el, { ms: 100 });
+  await sleep(60);
+  F.shake(el, { ms: 100 });                                // a second wrong move on the same cell
+  await sleep(60);                                         // 120 ms after the first, 60 ms into the second
+  assert.equal(el.classList.contains('is-flash'), true, 'the second flash is not cut short by the first timer');
+  await sleep(80);
+  assert.equal(el.classList.contains('is-flash'), false, 'and it ends after its own ms');
+});
+
+test('review: burst() caps huge or infinite counts at 500 instead of wrapping to 0', () => {
+  const { F } = load();
+  assert.deepEqual([Infinity, 2 ** 32, 3e9, 501].map((n) => F.burst(n).length), [500, 500, 500, 500]);
+  assert.deepEqual([2.7, -1, NaN, -Infinity, '3', null].map((n) => F.burst(n).length), [2, 0, 0, 0, 3, 0]);
+});
+
+test('review: a mouse pointerdown unlocks audio (the first drag stroke is not silent); a touch pointerdown does not', async () => {
+  const b = browserish();
+  b.F.init({ prefs: makePrefs() });
+  assert.ok(b.listeners.pointerdown && b.listeners.pointerdown.length === 1, 'pointerdown listener installed once');
+  assert.deepEqual(J(b.listeners.pointerdown[0].o), { capture: true, passive: true });
+  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'touch' });
+  assert.equal(b.audio.made.length, 0, 'touch pointerdown is not a user activation: no context');
+  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'pen' });
+  assert.equal(b.audio.made.length, 0, 'nor is pen');
+  b.listeners.pointerdown[0].f({ type: 'pointerdown', pointerType: 'mouse' });
+  assert.equal(b.audio.made.length, 1, 'mouse pointerdown is (HTML activation-triggering events)');
+  assert.equal(b.F.play('place'), true, 'a sound during the stroke, before pointerup, is scheduled');
+});
+
+test('review: timer() options are checked when the timer is made, not at the first start()', () => {
+  const { F } = load({ performance });
+  assert.throws(() => F.timer({ now: Date.now() }), isErr('TypeError', /PZ\.feel\.timer: now must be a function/), 'Date.now() instead of Date.now');
+  assert.throws(() => F.timer({ idleMs: '60000' }), isErr('TypeError', /idleMs must be a positive number \(got 60000\)/), 'a string would concatenate');
+  for (const bad of [0, -1, NaN]) assert.throws(() => F.timer({ idleMs: bad }), isErr('TypeError'));
+  assert.equal(typeof F.timer({ idleMs: Infinity }).start, 'function', 'Infinity: never idle');
+  F.timer(); F.timer({}); // defaults
 });

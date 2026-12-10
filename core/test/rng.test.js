@@ -467,3 +467,138 @@ test('sandbox failure modes: storage throwing SecurityError and missing browser 
   assert.equal(PZ.rng.route.set('p', 'A'), false);
   assert.equal(calls.error.length, 0);
 });
+
+// ---- Review regressions (2026-12-10): each test failed before its fix in src/rng.js ----
+
+test('review: range, sample and weighted reject wrong argument types instead of giving wrong answers', () => {
+  const r = R.create('args');
+  // range('1', '3') used to return the string '10'..'12'; floats gave int()'s message
+  for (const [lo, hi] of [['1', '3'], [1.5, 3], [1, 3.5], [null, 3], [1, undefined], [5, 4]]) {
+    assert.throws(() => r.range(lo, hi), (e) => e instanceof RangeError && /^PZ\.rng\.range: /.test(e.message), lo + '..' + hi);
+  }
+  assert.equal(r.range(3, 3), 3);
+  // sample(arr, -1) returned all but the last element; sample(arr) returned an unshuffled copy; 1.5 gave 1 element
+  for (const k of [-1, 1.5, undefined, null, '2', 4, NaN]) {
+    assert.throws(() => r.sample([1, 2, 3], k), (e) => e instanceof RangeError && /^PZ\.rng\.sample: /.test(e.message), String(k));
+  }
+  assert.deepEqual(r.sample([1, 2, 3], 0), []);
+  // weighted([1, '2']) concatenated '12' as the total and picked index 1 about 92 % of the time
+  for (const bad of [[1, '2'], ['1'], { a: '1' }, [1, null], [true, 1]]) assert.throws(() => r.weighted(bad), RangeError, JSON.stringify(bad));
+});
+
+test('review: daily rejects values that are neither a Date nor epoch ms, and non-integer day numbers', () => {
+  const d = R.daily;
+  // '' and [] used to mean 1970-01-01 (+'' === 0); true meant 1 ms after the epoch
+  for (const bad of ['', ' ', [], true, '1733788800000', {}]) {
+    assert.throws(() => d.key(bad), RangeError, JSON.stringify(bad));
+    assert.throws(() => d.msToNext(bad), RangeError, JSON.stringify(bad));
+  }
+  // a Date made in another realm (a QA harness driving core inside node:vm) is still a Date
+  const { PZ } = load();
+  assert.equal(PZ.rng.daily.key(new Date(Date.UTC(2026, 11, 10, 12)), { utc: true }), '2026-12-10');
+  // fromNumber('abc') returned 'NaN-NaN-NaN'; fromNumber(1.5) silently gave the next day
+  for (const bad of ['abc', undefined, 1.5, NaN, Infinity, '3']) assert.throws(() => d.fromNumber(bad), RangeError, String(bad));
+});
+
+test('review: code.parse len must be 2..10, letters that uppercase into the alphabet are not accepted, format checks its arguments', () => {
+  const c = R.code.make(6);
+  // parse('0', 1) accepted a 1-character code; parse(x, 12) accepted 12; parse(c, '6') always failed with 'length'
+  for (const len of [0, 1, 11, 12, 2.5, '6']) assert.throws(() => R.code.parse(c, len), RangeError, String(len));
+  assert.ok(R.code.parse(c, null).ok && R.code.parse(c, undefined).ok && R.code.parse(c, 6).ok);
+  // 'ß'.toUpperCase() is 'SS', a valid code; 'ﬀ' becomes 'FF'
+  for (const t of ['ß', 'ﬀ', 'ſs']) assert.equal(R.code.parse(t).reason, 'chars', t);
+  // format(c, 0) threw a SyntaxError from the RegExp; 2.5 or null silently returned ''
+  for (const g of [0, -1, 2.5, null, Infinity, '3']) assert.throws(() => R.code.format('K7M2QX', g), RangeError, String(g));
+  // format(parse(bad).code) showed the player 'NUL-L'
+  for (const bad of [null, undefined, 123456]) assert.throws(() => R.code.format(bad), TypeError, String(bad));
+  assert.equal(R.code.format('K7M2QX', 6), 'K7M2QX');
+});
+
+test('review: route.format/set/link refuse a missing name instead of writing #undefined; subscribe needs a function', () => {
+  for (const name of [undefined, null, true, {}, []]) assert.equal(R.route.format(name), null, String(name));
+  assert.equal(R.route.format(7, 'x'), '#7-x');
+  assert.equal(R.link('https://claude.ai/a', {}), null);
+  const loc = { hash: '' };
+  const { PZ } = load({ location: loc, addEventListener() {} });
+  assert.equal(PZ.rng.route.set(undefined), false);
+  assert.equal(PZ.rng.route.set(null, 'x'), false);
+  assert.equal(loc.hash, '');
+  for (const bad of [undefined, null, 'fn', {}]) assert.throws(() => PZ.rng.route.subscribe(bad), { name: 'TypeError' }, String(bad)); // vm realm
+});
+
+test('review: offThread fallback copies input, progress and result like a worker does', async () => {
+  const code = (p) => p.then(() => 'resolved', (e) => e.code);
+  // non-cloneable input or result rejects with worker-error on the fallback too (it resolved before)
+  assert.equal(await code(R.offThread(() => () => 1, null, { worker: false })), 'worker-error');
+  assert.equal(await code(R.offThread((x) => x, { f() {} }, { worker: false })), 'worker-error');
+  assert.equal(await code(R.offThread(function* () { yield () => 1; return 1; }, null, { worker: false })), 'worker-error');
+  // fn mutating its input must not change the caller's object (in a worker it gets a copy)
+  const input = { a: [1] };
+  const out = await R.offThread((x) => { x.a.push(2); return x; }, input, { worker: false });
+  assert.deepEqual(input, { a: [1] });
+  assert.deepEqual(out, { a: [1, 2] });
+  assert.notEqual(out, input);
+  // progress values are snapshots, not live references to the generator's working state
+  const seen = [];
+  await R.offThread(function* () { const board = [0]; yield board; board[0] = 9; return board; }, null, { worker: false, onProgress: (p) => seen.push(p) });
+  assert.deepEqual(seen, [[0]]);
+  // an async generator is not a supported fn: same failure as in a worker (it resolved with the generator object)
+  assert.equal(await code(R.offThread(async function* () { yield 1; return 2; }, null, { worker: false })), 'worker-error');
+});
+
+test('review: offThread revokes its blob URL when the Worker constructor throws (an engine that refuses blob: workers by throwing)', async () => {
+  let made = 0, revoked = 0;
+  const { PZ } = load({
+    performance, setTimeout, clearTimeout, structuredClone,
+    Blob: class { constructor(parts) { this.parts = parts; } },
+    URL: { createObjectURL: () => 'blob:x/' + ++made, revokeObjectURL: () => { revoked++; } },
+    Worker: class { constructor() { throw new Error('SecurityError: refused by worker-src'); } },
+  });
+  for (let i = 0; i < 3; i++) assert.equal(await PZ.rng.offThread((x) => x + 1, i), i + 1);
+  assert.equal(made, 3);
+  assert.equal(revoked, 3, 'each blob URL (which holds every script source) is released');
+});
+
+test('review: offThread falls back when the worker fails to start (Chromium reports a CSP block as an error event, not a throw)', async () => {
+  const workers = [];
+  class LoadFailWorker { // like Chromium with worker-src lacking blob: an Event with no message, after construction
+    constructor() { workers.push(this); this.terminated = false; setTimeout(() => this.onerror && this.onerror({ preventDefault() {} }), 5); }
+    postMessage() {} terminate() { this.terminated = true; }
+  }
+  class ScriptErrorWorker extends LoadFailWorker { // a real error inside the worker (syntax error in a script) keeps its message
+    constructor() { super(); this.onerror = null; setTimeout(() => this.onerror({ message: 'Uncaught SyntaxError: nope', preventDefault() {} }), 1); }
+  }
+  const env = (W) => load({ performance, setTimeout, clearTimeout, structuredClone, Blob: class {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Worker: W });
+  const gen = function* (seed) { const r = PZ.rng.create(seed); yield 0; return r.shuffle([1, 2, 3, 4, 5]); };
+  const a = env(LoadFailWorker);
+  assert.deepEqual(J(await a.PZ.rng.offThread(gen, 'abc')), R.create('abc').shuffle([1, 2, 3, 4, 5]));
+  assert.ok(workers[0].terminated);
+  const b = env(ScriptErrorWorker);
+  const e = await b.PZ.rng.offThread(gen, 'abc').then(() => null, (x) => x);
+  assert.equal(e.code, 'worker-error'); assert.match(e.message, /SyntaxError: nope/);
+});
+
+test('review: offThread checks script ids on every path where a document exists', () => {
+  const els = { engine: { tagName: 'SCRIPT', text: 'var Engine = {}', src: '' }, notes: { tagName: 'DIV' } };
+  const document = { getElementById: (id) => els[id] || null };
+  const { PZ } = load({ document, performance, setTimeout, clearTimeout }); // no Worker: the fallback path
+  assert.throws(() => PZ.rng.offThread((x) => x, 1, { scripts: ['typo-id'] }), { name: 'TypeError' }); // used to resolve, so the typo only showed on devices with Worker
+  assert.throws(() => PZ.rng.offThread((x) => x, 1, { scripts: ['notes'] }), { name: 'TypeError' }); // a <div> id used to send nothing to the worker
+  assert.throws(() => PZ.rng.offThread((x) => x, 1, { scripts: ['notes'], worker: false }), { name: 'TypeError' });
+  return PZ.rng.offThread((x) => x, 1, { scripts: ['engine', 'var y = 2'] }).then((v) => assert.equal(v, 1));
+});
+
+test('review: chance needs a number; seed needs a game id and a generator version', () => {
+  const r = R.create('chance');
+  // chance(undefined) was false every time, so a renamed CONFIG key silently turned a feature off
+  for (const p of [undefined, null, NaN, '0.5', {}]) assert.throws(() => r.chance(p), (e) => e instanceof RangeError && /^PZ\.rng\.chance: /.test(e.message), String(p));
+  assert.equal(r.chance(1.0000000000000002), true); // a float that drifted past 1 still works
+  assert.equal(r.chance(-0), false);
+  // seed('garden') gave 'garden:gundefined': puzzles that change when the typo is fixed
+  for (const [id, gen] of [['garden', undefined], ['garden', null], ['garden', ''], [undefined, 1], ['', 1], [null, 1], ['garden', NaN], ['garden', {}]]) {
+    assert.throws(() => R.seed(id, gen), TypeError, id + ' ' + gen);
+    assert.throws(() => R.daily.seed(id, gen, '2026-12-10'), TypeError, id + ' ' + gen);
+  }
+  assert.equal(R.seed('garden', 'b2', 'x'), 'garden:gb2:x');
+  assert.equal(R.seed(7, 0), '7:g0');
+});

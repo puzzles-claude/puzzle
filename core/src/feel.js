@@ -7,7 +7,7 @@
  *   pop(el), shake(el, {px, ms}), pulse(el, {ms}) -> Animation|null; flip(els) -> {play(ms) -> Promise}
  *   rippleDelays(rows, cols, from, {metric, stepMs, maxTotalMs}) -> ms[][]; ripple(getEl, {rows, cols, from})
  *   burst(count, seed) -> particles; celebrate({at, colors, count, ms, seed}); win({cellEl, rows, cols, from, colors})
- *   timer({now, idleMs}) -> Timer; formatTime(ms, {long})
+ *   timer({now, idleMs}) -> {start pause resume input complete elapsed running toJSON restore dispose}; formatTime(ms, {long})
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * Sources: research/design/game-feel-and-ux.{md,sfx.js,ux.js}, visual-art-direction.kit.js; platform/probe-runtime.md
  */
@@ -16,6 +16,7 @@
   if (PZ.feel) { console.warn('PZ.feel loaded twice; keeping the first copy'); return; }
   const err = (fn, what, got, T = TypeError) => new T('PZ.feel.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'toString' is not a sound or a motion kind
   const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winPanel: 700 });
   const EASE = Object.freeze({ out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   let prefs = null;
@@ -71,7 +72,7 @@
     return !ctx ? 'locked' : ctx.state === 'running' ? 'running' : 'suspended';
   }
   function play(name, opts) {
-    const r = recipes[name];
+    const r = own(recipes, name) ? recipes[name] : null;
     opts = opts || {};
     if (!r) throw err('play', 'unknown sound', name, RangeError);
     const v = Math.min(1, Math.max(0, +pref('volume', 0.7) || 0)), gain = v * v * 0.9; // squared taper, capped at 0.9
@@ -81,7 +82,7 @@
     if (now - (last[name] ?? -1) < 0.035) return false; // same-sound gap
     ends = ends.filter((e) => e > now);
     if (ends.length >= 12) return false; // voice cap
-    const t0 = now + 0.005 + Math.max(0, +opts.delay || 0) / 1000, cents = DETUNE[name] ? (jitter() * 2 - 1) * 12 : 0, nodes = [], srcs = [];
+    const t0 = now + 0.005 + Math.max(0, +opts.delay || 0) / 1000, cents = own(DETUNE, name) ? (jitter() * 2 - 1) * 12 : 0, nodes = [], srcs = [];
     let end = t0;
     const env = (p, t, peak, att, d) => { // FLOOR -> peak -> FLOOR, exponential both ways
       p.setValueAtTime(FLOOR, t); p.exponentialRampToValueAtTime(Math.max(peak, 2 * FLOOR), t + att); p.exponentialRampToValueAtTime(FLOOR, t + att + d);
@@ -134,15 +135,18 @@
     if (typeof recipe !== 'function') throw err('sound.define', 'recipe must be a function(a, opts)', recipe);
     recipes[name] = recipe;
   }
-  function init({ prefs: p = null, sounds = {} } = {}) {
-    Object.keys(sounds || {}).forEach((k) => define(k, sounds[k]));
-    if (unsub) unsub();
-    prefs = p; // turning sound on from a click creates the context in that click
-    unsub = p && typeof p.subscribe === 'function' ? p.subscribe((k, v) => { if (k === 'sound' && v && active()) ensure(); }) : null;
+  function init(o) {
+    o = o || {};
+    Object.keys(o.sounds || {}).forEach((k) => define(k, o.sounds[k]));
+    if (o.prefs !== undefined) { // replaced only when given: a later init({sounds}) must not unmute a muted player
+      if (typeof unsub === 'function') unsub();
+      prefs = o.prefs || null; // turning sound on from a click creates the context in that click
+      unsub = prefs && typeof prefs.subscribe === 'function' ? prefs.subscribe((k, v) => { if (k === 'sound' && v && active()) ensure(); }) : null;
+    }
     if (armed || typeof G.addEventListener !== 'function') return;
-    armed = true; // pointerup, keydown and click are user activations; touch pointerdown is not
-    const go = () => { if (pref('sound', true) && (!ctx || ctx.state !== 'running')) ensure(); };
-    ['pointerup', 'keydown', 'click'].forEach((t) => G.addEventListener(t, go, { capture: true, passive: true }));
+    armed = true; // user activations: mouse pointerdown (so a first drag stroke is heard), pointerup, keydown, click
+    const go = (e) => { if (e && e.type === 'pointerdown' && e.pointerType !== 'mouse') return; if (pref('sound', true) && (!ctx || ctx.state !== 'running')) ensure(); };
+    ['pointerdown', 'pointerup', 'keydown', 'click'].forEach((t) => G.addEventListener(t, go, { capture: true, passive: true }));
   }
   function haptic(pattern = 10) { // opt-in; vibrate() returns true even when the frame blocks it, so true is not proof
     const n = typeof navigator === 'object' ? navigator : null;
@@ -152,14 +156,14 @@
 
   // ---- motion: tokens, reduced-motion variants and WAAPI helpers (null when WAAPI is missing or motion is reduced)
   function reduced() {
-    const m = pref('motion', 'auto');
-    if (m !== 'auto') return m === 'reduce';
+    const m = pref('motion', 'auto'); // 'reduce' or 'full' decide; 'auto' or anything else follows the OS, as in PZ.theme
+    if (m === 'reduce' || m === 'full') return m === 'reduce';
     try { if (PZ.theme && PZ.theme.reducedMotion) return !!PZ.theme.reducedMotion(); } catch (e) { /* fall through */ }
     try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
   function motion(kind) {
     const k = kind === 'shake' ? 'error' : kind;
-    if (!Object.prototype.hasOwnProperty.call(MOTION, k)) throw err('motion', 'unknown kind', kind, RangeError);
+    if (!own(MOTION, k)) throw err('motion', 'unknown kind', kind, RangeError);
     const out = k === 'error' ? 'shake' : k;
     return reduced() ? { ms: 0, easing: 'linear', kind: out === 'shake' ? 'flash' : out }
       : { ms: MOTION[k], easing: k === 'place' ? EASE.back : k === 'error' ? 'linear' : EASE.out, kind: out };
@@ -171,6 +175,7 @@
   const PULSE = [{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.05)', filter: 'brightness(1.2)' },
     { transform: 'scale(1)', filter: 'brightness(1)' }];
   const pulse = (el, { ms = MOTION.line } = {}) => (reduced() ? null : anim(el, PULSE, { duration: ms, easing: EASE.out }));
+  const flashes = new WeakMap(); // el -> its flash timer, so a second wrong move on a cell gets its full flash
   function shake(el, { px = 6, ms = MOTION.error } = {}) {
     if (!reduced()) return anim(el, [0, -1, 1, -.7, .7, -.4, .4, -.15, 0].map((k) => ({ transform: 'translateX(' + k * px + 'px)' })), { duration: ms, easing: 'linear' });
     const d = doc();
@@ -178,12 +183,16 @@
       const s = d.createElement('style'); s.setAttribute('data-pz-css', 'feel');
       s.textContent = '@layer pz{.is-flash{box-shadow:inset 0 0 0 3px var(--pz-bad,CanvasText)}}'; d.head.appendChild(s);
     }
-    if (el && el.classList) { el.classList.add('is-flash'); setTimeout(() => el.classList.remove('is-flash'), ms); }
+    if (el && el.classList) {
+      el.classList.add('is-flash'); clearTimeout(flashes.get(el));
+      flashes.set(el, setTimeout(() => el.classList.remove('is-flash'), ms));
+    }
     return null;
   }
   function flip(elements) { // measure now; the game moves the DOM; play() animates each element from its old place
     const first = new Map();
-    for (const el of elements || []) { try { el.getAnimations().forEach((x) => x.finish()); first.set(el, el.getBoundingClientRect()); } catch (e) { /* not an element */ } }
+    const fin = (x) => { try { x.finish(); } catch (e) { /* an infinite animation can't finish: leave it running */ } };
+    for (const el of elements || []) { try { el.getAnimations().forEach(fin); first.set(el, el.getBoundingClientRect()); } catch (e) { /* not an element */ } }
     return { play(ms = 180) {
       if (reduced() || !(ms > 0)) return Promise.resolve();
       return settle([...first].map(([el, f]) => {
@@ -223,8 +232,8 @@
     return settle(list);
   }
   function burst(count = 80, seed = 1) { // pure: px/s velocities, spin in rad/s, size, colour index; + - * only
-    const rnd = pm(seed), out = [];
-    for (let i = 0; i < Math.min(500, count | 0); i++) {
+    const rnd = pm(seed), out = [], n = Math.min(500, Math.max(0, Math.floor(+count) || 0)); // Infinity -> 500, NaN -> 0
+    for (let i = 0; i < n; i++) {
       out.push({ vx: (rnd() - .5) * 900, vy: -300 - rnd() * 600, spin: (rnd() - .5) * 20, w: 6 + rnd() * 6, h: 4 + rnd() * 4, c: i });
     }
     return out;
@@ -277,25 +286,30 @@
 
   // ---- play timer: counts only while visible and within idleMs of the last input; frozen by complete()
   function timer({ now = () => performance.now(), idleMs = 60000 } = {}) {
-    let acc = 0, since = null, seen = 0, done = false, away = false;
+    if (typeof now !== 'function') throw err('timer', 'now must be a function that returns ms', now); // not Date.now()
+    if (typeof idleMs !== 'number' || !(idleMs > 0)) throw err('timer', 'idleMs must be a positive number', idleMs);
+    let acc = 0, since = null, seen = 0, done = false, away = false; // away: start again when the page is visible
     const upto = (t) => Math.max(0, Math.min(t, seen + idleMs) - since); // idle time past idleMs is not counted
     const fold = () => { if (since != null) { acc += upto(now()); since = null; } };
     const T = {
-      start() { if (!done && since == null) since = seen = now(); },
-      pause: fold,
+      start() { if (!done && since == null) { if (hidden()) away = true; else since = seen = now(); } }, // a background tab waits
+      pause() { fold(); away = false; },
       resume() { T.start(); },
-      input() { if (done) return; const t = now(); if (since != null && t - seen > idleMs) fold(); if (since == null) since = t; seen = t; },
-      complete() { if (!done) { fold(); done = true; } return Math.round(acc); },
+      input() {
+        if (done) return;
+        if (hidden()) { away = true; return; }
+        const t = now(); if (since != null && t - seen > idleMs) fold(); if (since == null) since = t; seen = t;
+      },
+      complete() { if (!done) { T.pause(); done = true; } return Math.round(acc); },
       elapsed: () => Math.round(acc + (since == null ? 0 : upto(now()))),
       get running() { return since != null && now() - seen <= idleMs; },
       get completed() { return done; },
       toJSON: () => ({ ms: T.elapsed(), completed: done }),
-      restore(j) { acc = j && Number.isFinite(j.ms) && j.ms > 0 ? j.ms : 0; done = !!(j && j.completed); since = null; },
+      restore(j) { acc = j && Number.isFinite(j.ms) && j.ms > 0 ? j.ms : 0; done = !!(j && j.completed); since = null; away = false; },
+      dispose() { T.pause(); if (d && d.removeEventListener) d.removeEventListener('visibilitychange', vis); }, // a timer you replace
     };
-    const d = doc();
-    if (d && d.addEventListener) d.addEventListener('visibilitychange', () => {
-      if (d.visibilityState === 'hidden') { away = T.running; fold(); } else if (away) { away = false; T.input(); }
-    });
+    const d = doc(), vis = () => { if (hidden()) { away = away || T.running; fold(); } else if (away) { away = false; T.input(); } };
+    if (d && d.addEventListener) d.addEventListener('visibilitychange', vis);
     return Object.freeze(T);
   }
   function formatTime(ms, { long = false } = {}) {
@@ -308,6 +322,6 @@
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
 
-  PZ.feel = Object.freeze({ version: '0.1.0', init, play, sound: Object.freeze({ unlock, state, define, names: () => Object.keys(recipes) }),
+  PZ.feel = Object.freeze({ version: '0.2.0', init, play, sound: Object.freeze({ unlock, state, define, names: () => Object.keys(recipes) }),
     haptic, MOTION, EASE, reduced, motion, pop, shake, pulse, flip, rippleDelays, ripple, burst, celebrate, win, timer, formatTime });
 })(globalThis.PZ = globalThis.PZ || {});

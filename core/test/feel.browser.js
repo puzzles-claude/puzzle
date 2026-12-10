@@ -1,6 +1,6 @@
 'use strict';
 // Browser tests for core/src/feel.js in Playwright Chromium. Run: node core/test/feel.browser.js  (exit code 0 = pass)
-// Serves core/ from 127.0.0.1 (port 5851, feel's own port, or any free port) with the artifact frame's CSP, loads
+// Serves core/ from 127.0.0.1 (port 5851, or 5852: feel's own two ports) with the artifact frame's CSP, loads
 // core/test/fixtures/feel.html and checks (API.md §5.2 "feel › browser"): play() is false before any gesture; a mouse
 // click, a key press and a touch tap each unlock audio (state 'running'), and the unlocking click's own play() is
 // scheduled; real Web Audio runs every recipe with the 35 ms gap and the 12-voice cap; sound off / on from a click;
@@ -31,7 +31,7 @@ function serve() {
     res.end(fs.readFileSync(file));
   });
   const listen = (port) => new Promise((ok, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', () => ok(server)); });
-  return listen(5851).catch(() => listen(0));
+  return listen(5851).catch(() => listen(5852)); // feel's own two ports only (API.md §0): other agents share this machine
 }
 
 const results = [];
@@ -80,7 +80,7 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
     await check('before any gesture: play() is false, state is locked; nothing is scheduled', async () => {
       const page = await open();
       const r = await page.evaluate(() => ({ state: PZ.feel.sound.state(), play: PZ.feel.play('tap'), solve: PZ.feel.play('solve'), version: PZ.feel.version }));
-      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.1.0' });
+      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.2.0' });
       await page.done();
     });
 
@@ -315,6 +315,74 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
       await p2.click('#place');
       assert.deepEqual(await p2.evaluate(() => [PZ.feel.sound.state(), __fx.firstPlay]), ['unavailable', false]);
       await p2.done();
+    });
+
+    // ---- review 2026-12-10: one check per bug found in the browser, plus the 30x30 performance budget
+    await check('review: a mouse drag stroke is audible from its first cell (mouse pointerdown unlocks); a touch pointerdown alone does not', async () => {
+      const page = await open();
+      await page.evaluate(() => {
+        __fx.strokePlays = [];
+        document.getElementById('board').addEventListener('pointermove', (e) => { if (e.buttons) __fx.strokePlays.push(PZ.feel.play('tap')); });
+      });
+      const box = await page.locator('#board').boundingBox();
+      await page.mouse.move(box.x + 10, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 60, box.y + 10, { steps: 2 });
+      const during = await page.evaluate(() => ({ plays: __fx.strokePlays.slice(), state: PZ.feel.sound.state() }));
+      await page.mouse.up();
+      assert.ok(during.plays.length >= 1 && during.plays[0] === true, 'the first stroke cell plays: ' + JSON.stringify(during));
+      // touch: pointerdown is not an activation, so no AudioContext exists until the finger lifts
+      const p2 = await open({ ctx: { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true } });
+      const cdp = await p2.context().newCDPSession(p2);
+      const b2 = await p2.locator('#board').boundingBox();
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b2.x + 10, y: b2.y + 10 }] });
+      assert.equal(await p2.evaluate(() => PZ.feel.sound.state()), 'locked', 'no context on touch down');
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await until(p2, () => PZ.feel.sound.state() === 'running', 500);
+      await page.done(); await p2.done();
+    });
+
+    await check('review: FLIP animates a tile that also runs an infinite CSS animation (finish() throws on those)', async () => {
+      const page = await open();
+      const n = await page.evaluate(async () => {
+        const st = document.createElement('style');
+        st.textContent = '@keyframes glow{from{opacity:1}to{opacity:.8}} #list li:first-child{animation:glow 1s infinite alternate}';
+        document.head.appendChild(st);
+        const items = Array.from(document.querySelectorAll('#list li'));
+        const f = PZ.feel.flip(items);
+        document.getElementById('list').appendChild(items[0]); // A moves to the end; it is the one with the infinite glow
+        const p = f.play(200);
+        const moving = items[0].getAnimations().filter((a) => a.effect && a.effect.getKeyframes().some((k) => k.transform && k.transform !== 'none')).length;
+        await p;
+        return moving;
+      });
+      assert.equal(n, 1, 'the glowing tile gets its FLIP animation');
+      await page.done();
+    });
+
+    await check('review: 30x30 board: ripple schedules 900 cells in under 50 ms and win() still resolves at ~700 ms', async () => {
+      const page = await open();
+      const r = await page.evaluate(async () => {
+        const host = document.createElement('div');
+        host.style.cssText = 'display:grid;grid-template-columns:repeat(30,10px);gap:1px';
+        for (let i = 0; i < 900; i++) host.appendChild(document.createElement('span')).style.cssText = 'width:10px;height:10px;background:GrayText';
+        document.body.appendChild(host);
+        const cellEl = (r, c) => host.children[r * 30 + c];
+        let t0 = performance.now();
+        const done = PZ.feel.ripple(cellEl, { rows: 30, cols: 30, from: { r: 0, c: 0 } });
+        const sync = performance.now() - t0;
+        const anims = document.getAnimations().length;
+        await done;
+        const total = performance.now() - t0;
+        t0 = performance.now();
+        await PZ.feel.win({ cellEl, rows: 30, cols: 30, from: { r: 29, c: 29 } });
+        return { sync, anims, total, win: performance.now() - t0 };
+      });
+      assert.ok(r.sync < 50, '900 animations scheduled in ' + r.sync.toFixed(1) + ' ms');
+      assert.equal(r.anims, 900);
+      assert.ok(r.total < 1600, 'ripple finished in ' + Math.round(r.total) + ' ms (900 ms spread + 320 ms pop)');
+      assert.ok(r.win >= 650 && r.win <= 850, 'win resolved in ' + Math.round(r.win) + ' ms');
+      await page.done();
     });
 
     await check('axe: no WCAG 2.2 AA violations in light and dark, with the flash and the confetti canvas present', async () => {

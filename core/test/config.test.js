@@ -359,7 +359,7 @@ test('fake window without body: data-state/data-ready mirror, early-trap copy, w
   const listeners = {};
   const dataset = {};
   const window = {
-    document: { documentElement: { dataset }, body: null },
+    document: { documentElement: { dataset }, body: null, addEventListener: (t, fn) => { listeners['document:' + t] = fn; } },
     addEventListener: (t, fn) => { listeners[t] = fn; },
     __pzErrors: ['early boom'],
   };
@@ -380,10 +380,11 @@ test('fake window without body: data-state/data-ready mirror, early-trap copy, w
     quiet(() => listeners.error({ message: 'x', error: new RangeError('late') }));
     quiet(() => listeners.unhandledrejection({ reason: new Error('rejected') }));
     assert.deepEqual(window.__qa.errors, ['early boom', 'RangeError: late', 'Error: rejected']);
+    assert.equal(typeof listeners['document:DOMContentLoaded'], 'function', 'no <body> yet: the overlay waits for DOMContentLoaded');
     assert.equal(dataset.state, 'error');
     assert.equal(dataset.ready, '1');
     C.ready('playing');
-    assert.equal(dataset.state, 'playing');
+    assert.equal(dataset.state, 'error', 'ready() after a failure keeps the error state');
     C.qa({ state: 'solved' });
     assert.equal(dataset.state, 'solved');
     C.qa({ ready: false });
@@ -396,10 +397,92 @@ test('missing APIs: no window, no document, no localStorage, no navigator: nothi
   assert.equal(typeof globalThis.window, 'undefined');
   assert.doesNotThrow(() => quiet(() => C.fail(new Error('x'), { app: 'demo', details: 'more' })));
   assert.doesNotThrow(() => quiet(() => C.fail(['a', 'b'])));
-  assert.doesNotThrow(() => C.ready());
-  assert.doesNotThrow(() => quiet(() => C.fail(new Error('after ready'))));
-  assert.deepEqual(C.qa().errors, ['Error: x', 'a', 'b', 'Error: after ready']);
-  assert.equal(C.qa().state, 'playing', 'an error after ready keeps the state');
+  assert.deepEqual(C.qa().errors, ['Error: x', 'a', 'b']);
+  const late = fresh().C;
+  assert.doesNotThrow(() => late.ready());
+  assert.doesNotThrow(() => quiet(() => late.fail(new Error('after ready'))));
+  assert.deepEqual(late.qa().errors, ['Error: after ready']);
+  assert.equal(late.qa().state, 'playing', 'an error after ready keeps the state');
+});
+
+// ---- regressions found in review (each failed before its fix) ----
+
+test('regression: a __qa object the QA harness injected first is adopted and completed, not crashed on', () => {
+  // probes/qa-harness/qa.js sets window.__qa = { csp: [], blocked: [], random: 0, ... } before any page script.
+  const dataset = {};
+  const harness = { csp: ['x'], blocked: [], random: 0 };
+  const window = { document: { documentElement: { dataset }, body: null, addEventListener() {} }, addEventListener() {}, __qa: harness };
+  const { C, restore } = fresh({ window, document: window.document });
+  try {
+    assert.equal(C.guard(() => 42), 42, 'guard runs the game');
+    assert.equal(window.__qa, harness, 'same object, so the harness keeps its reference');
+    assert.deepEqual(harness.csp, ['x'], 'harness fields survive');
+    assert.equal(dataset.state, 'loading');
+    quiet(() => C.fail(new Error('boom')));
+    assert.deepEqual(harness.errors, ['Error: boom']);
+    assert.equal(dataset.state, 'error');
+    assert.equal(harness.ready, true);
+  } finally { restore(); }
+});
+
+test('regression: class instances under any are passed through with their prototype', () => {
+  const { C } = fresh();
+  class Piece { area() { return 4; } }
+  const p = new Piece();
+  const r = C.check({ piece: p, plain: { a: 1 } }, { type: 'any' });
+  assert.equal(r.value.piece, p);
+  assert.equal(r.value.piece.area(), 4);
+  assert.ok(Object.isFrozen(r.value.plain), 'plain objects are still copied and frozen');
+  assert.notEqual(r.value.plain, undefined);
+});
+
+test('regression: check() that returns true or a non-message is reported as a spec mistake, false/"" pass', () => {
+  const { C } = fresh();
+  const rule = (fn) => ({ g: { type: 'array', check: fn } });
+  assert.deepEqual(C.check({ g: [1] }, rule((v) => v.length === 1)).errors,
+    ['CONFIG.g could not be checked (check() must return a message or nothing (got true)).']);
+  assert.equal(C.check({ g: [1] }, rule((v) => v.length !== 1 && 'must have one item.')).ok, true, 'false means fine');
+  assert.equal(C.check({ g: [1] }, rule(() => '')).ok, true);
+  assert.equal(C.check({ g: [1] }, rule(() => null)).ok, true);
+});
+
+test('regression: string lengths count characters as people see them (emoji are one character)', () => {
+  const { C } = fresh();
+  const spec = { symbols: { type: 'array', items: { type: 'string', min: 1, max: 1 } } };
+  assert.deepEqual(C.check({ symbols: ['🌿', '❤️', 'A', 'é'] }, spec).errors, []);
+  assert.deepEqual(C.check({ symbols: ['AB'] }, spec).errors, ['CONFIG.symbols[0] must be text of 1 to 1 character. It is "AB".']);
+});
+
+test('regression: a missing required list item with an example has no stray "1]:" in its message', () => {
+  const { C } = fresh();
+  assert.deepEqual(C.check([1, undefined], { type: 'array', items: { type: 'int', required: true, example: 3 } }, { name: 'CONTENT' }).errors,
+    ['CONTENT[1] is missing. Add one, for example: 3.']);
+  assert.deepEqual(C.check(undefined, { a: { type: 'int' } }, { name: '' }).errors, ['The value is missing. It must be an object.']);
+});
+
+test('regression: messages for plain objects with a message, and for inherited type names', () => {
+  const { C } = fresh();
+  quiet(() => C.fail({ message: 'Level 3 has no solution' }));
+  assert.equal(C.qa().errors.at(-1), 'Level 3 has no solution');
+  assert.deepEqual(C.check({ a: 1 }, { a: { type: 'constructor' } }).errors, ['CONFIG could not be checked (TypeError: unknown type for CONFIG.a (got constructor)).']);
+  assert.deepEqual(C.check({ a: 1 }, { a: { type: 'toString' } }).errors, ['CONFIG could not be checked (TypeError: unknown type for CONFIG.a (got toString)).']);
+});
+
+test('regression: an error repeated on every frame is recorded once, and records stop at 100', () => {
+  const { C } = fresh();
+  const logs = quiet(() => { for (let i = 0; i < 500; i++) C.fail(new Error('frame broke')); });
+  assert.deepEqual(C.qa().errors, ['Error: frame broke']);
+  assert.equal(logs.error.length, 1, 'logged once');
+  quiet(() => { for (let i = 0; i < 500; i++) C.fail(new Error('frame ' + i)); });
+  assert.equal(C.qa().errors.length, 100, 'distinct messages are capped');
+});
+
+test('regression: ready() after the error overlay keeps state "error" (QA must not see a broken page as playing)', () => {
+  const { C } = fresh();
+  quiet(() => C.fail(new Error('image failed')));
+  C.ready('playing');
+  assert.equal(C.qa().state, 'error');
+  assert.equal(C.qa().ready, true);
 });
 
 test('localStorage that throws SecurityError on access does not break check/load/guard in node', () => {

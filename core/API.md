@@ -256,7 +256,7 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 | `bg` | page background | — |
 | `surface` | panels, toolbar, dialogs | — |
 | `ink` | main text, given digits | 7:1 on bg, surface, board, cell, cell-alt, sel, peer, same, region-1..8 |
-| `ink-muted` | secondary text, pencil marks | 4.5:1 on bg, surface, board, cell |
+| `ink-muted` | secondary text, pencil marks | 4.5:1 on bg, surface, board, cell, cell-alt, sel, peer, same |
 | `edge` | control borders | 3:1 on bg, surface |
 | `primary` / `on-primary` | primary button fill / its text | on-primary 4.5:1 on primary |
 | `accent` / `accent-text` | highlight fill / accent text and links | accent-text 4.5:1 on bg, surface |
@@ -268,7 +268,7 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 | `fill` / `on-fill` | filled cell (nonogram black etc.) / marks on it | fill 3:1 on board and cell; on-fill 4.5:1 on fill |
 | `sel` / `sel-ring` | selected cell fill / its outline | ink 7:1 on sel; sel-ring 3:1 on sel and cell |
 | `peer` / `same` | same row/col/box highlight / same-value highlight | ink 7:1 on each |
-| `ok` / `warn` / `bad` | success, warning, error text and marks | 4.5:1 on bg, surface, cell (bad also on sel) |
+| `ok` / `warn` / `bad` | success, warning, error text and marks | 4.5:1 on bg, surface, cell (bad also on cell-alt, sel, peer, same) |
 | `frame` / `frame-hi` / `frame-lo` | board housing and bevel | decorative, no requirement |
 | `piece-1`..`piece-6` | piece fills (Paul Tol bright; Okabe–Ito in contrast mode) | pairwise ΔE(OKLab) ≥ 0.10; ≥ 0.04 under protan and deutan simulation |
 | `on-piece-1`..`on-piece-6` | text or symbols on a piece | 4.5:1 on its piece |
@@ -417,13 +417,14 @@ PZ.config.check(value, spec, opts?) -> { ok: bool, value: object|null, errors: s
 - `spec`: field name mapped to a rule, or a single rule. Rule keys:
   - `type`: `'string' | 'number' | 'int' | 'bool' | 'array' | 'object' | 'color' | 'any'`. `color` means `#rgb` or `#rrggbb`.
   - `required` (bool), `default` (copied when the field is missing, never used to replace a wrong value; it goes through the same rule, so nested `props` defaults fill too and a bad default is reported; `default: null` is kept as `null`)
-  - `min`, `max`: number bounds, or length bounds for strings and arrays
+  - `min`, `max`: number bounds, or length bounds for strings and arrays. String length counts characters as a person sees them (`Intl.Segmenter` graphemes where present, else code points), so `"❤️"` and `"é"` are 1.
   - `enum`: allowed values; the message lists them
   - `pattern`: RegExp or string
   - `hint`: plain words for the message, e.g. `'capital letters A–Z, 3 to 8 long'`
   - `items` (rule for array elements), `props` (spec for object properties), `unique` (`true`: array elements distinct; a key such as `'word'`: `item.word` distinct). Message: `CONTENT[4].word repeats "MOSS". Each one must be different.`
-  - `check(v, root) -> string | undefined`: custom message. It runs only when every other rule passed, and gets the frozen, defaults-filled copies (`root` is the whole checked value). The path goes in front of the returned phrase: `'must have 6 rows.'` gives `CONFIG.grid must have 6 rows.` A throw becomes `CONFIG.grid could not be checked (Error: …).`
+  - `check(v, root) -> string | undefined`: custom message. It runs only when every other rule passed, and gets the frozen, defaults-filled copies (`root` is the whole checked value). The path goes in front of the returned phrase: `'must have 6 rows.'` gives `CONFIG.grid must have 6 rows.` A throw becomes `CONFIG.grid could not be checked (Error: …).` `undefined`, `null`, `false` and `''` mean fine (so `v.length !== 6 && 'must …'` works); any other value, such as `true` from a predicate, becomes `CONFIG.grid could not be checked (check() must return a message or nothing (got true)).`
   - `label`: the human name in messages; `example`: shown when the field is missing
+- A spec with a string `type` is one rule; anything else is a field map. So a single rule must have a `type`.
 - `opts`: `{ name = 'CONFIG', strict = false }`. Unknown keys are warnings, or errors when `strict`, and are left out of `value`. `name: ''` checks `{ CONFIG, CONTENT }` in one call, with paths starting at `CONFIG.` and `CONTENT[`, so a custom `check` can compare the two.
 - Returns `value`, a deep-cloned, defaults-filled, deep-frozen copy, when `ok` is true. The input is never mutated.
 - Message style (one sentence each, with a path, what is expected, and what it is now):
@@ -453,7 +454,11 @@ PZ.config.fail(errorsOrError, { title, app, details }?) -> void
 
   Sets `data-state="error"` and `data-ready="1"` before drawing, so harnesses never hang even if drawing fails.
 - **After `ready()`:** a non-blocking banner `role="alert" data-pz-fail="banner"` at the top of the shell: "Something went wrong. Reloading may fix it." with **Reload** and **Dismiss** buttons. It records the error and keeps the game on screen. It does not take focus, and there is only ever one banner; later errors are only recorded.
-- Every call records the messages in `__qa.errors` and logs the raw errors with `console.error('PZ.config:', ...)`. Without a DOM (node) it only records them.
+- Every call records each **new** message in `__qa.errors` and logs the raw errors with `console.error('PZ.config:', ...)`. A message seen before adds nothing (no list item, banner, or log line), and recording stops after 100 distinct messages, so an error thrown on every animation frame cannot grow memory, the list, or screen-reader announcements. Without a DOM (node) it only records them.
+- The overlay lists the early trap's errors first, so a typo in the CONFIG script shows its `SyntaxError` above the `ReferenceError: CONFIG is not defined` it causes (checked in the viewer, ports 5871/5872).
+- If `<body>` does not exist yet (core and `guard` placed in `<head>`), the overlay is drawn on `DOMContentLoaded` instead of never.
+- While the overlay is on screen, `ready()` does nothing: the page stays `data-state="error"`, so QA never reads a broken page as playing. If the game draws over the overlay and calls `ready()` again, normal life resumes (state set, later errors get the banner).
+- Banner **Dismiss** returns focus to the element that had it when the banner appeared, if focus was inside the banner (keyboard players don't land on `<body>`).
 - The CSS (`<style data-pz-css="config">`, injected on first draw) follows `html[data-theme]`, else `prefers-color-scheme`, through `color-scheme`. The focus ring falls back to `CanvasText`, not `Highlight`: Chromium's `Highlight` is `rgba(0,65,198,.8)` in both schemes, under 3:1 on dark `Canvas` (measured in config.browser.js runs).
 
 ```
@@ -461,7 +466,7 @@ PZ.config.guard(fn) -> fn's return value | undefined
 ```
 
 - Runs `fn` in `try/catch`. A sync throw calls `fail`. A returned promise gets a `.catch` that calls `fail`, and `guard` returns that handled promise, so it resolves (to `undefined` on failure) and never rejects.
-- On first call in a browser, it installs `error` and `unhandledrejection` listeners. They route to the overlay before ready and to the banner after. Benign `ResizeObserver loop …` error events are ignored.
+- On first call in a browser, it installs `error` and `unhandledrejection` listeners. They route to the overlay before ready and to the banner after. Benign `ResizeObserver loop …` error events are ignored. A `STOP` that escapes outside `guard` (a later `load()` in a click handler or promise) is cancelled with `preventDefault()`, so it logs no "Uncaught" error.
 - Copies `window.__pzErrors` from the early trap into `__qa.errors`.
 - Swallows `STOP`.
 
@@ -476,7 +481,7 @@ PZ.config.qa(patch?) -> qa object
 PZ.config.ready(state = 'playing') -> void
 ```
 
-- `qa` merges `patch` into `window.__qa`, creating it on first call, and mirrors `state` to `html[data-state]` and `ready` to `html[data-ready]`. Plain-object fields (`caps`, `version`, `size`) merge one level, so `qa({ caps: { audio: true } })` keeps the other caps. In node it writes to an internal object, so it can be tested.
+- `qa` merges `patch` into `window.__qa`, creating it on first call, and mirrors `state` to `html[data-state]` and `ready` to `html[data-ready]`. If a QA harness set its own `window.__qa` first (`probes/qa-harness/qa.js` does), `qa` keeps that object and adds the missing fields. Plain-object fields (`caps`, `version`, `size`) merge one level, so `qa({ caps: { audio: true } })` keeps the other caps. In node it writes to an internal object, so it can be tested.
 - `ready` sets `__qa.ready = true`, `data-ready="1"` and the state. Call it after the first playable render.
 
 ```
@@ -541,7 +546,14 @@ PZ.rng.hash(str) -> uint32       xmur3 first output; for ids and checksums
 PZ.rng.seed(gameId, gen, ...parts) -> 'gameId:g<gen>:part1:part2'   null, undefined and '' parts are skipped
 ```
 
-`create` throws `TypeError` unless the seed is a string or a finite number; a number is seeded as its string (`12345` and `'12345'` give the same stream). `range` and `pick` take their `RangeError` from `int` (`hi < lo`, empty array). `weighted` throws `RangeError` for negative, non-finite or all-zero weights; zero weights are never picked. The streams equal the research `makeRng` exactly (tested).
+`create` throws `TypeError` unless the seed is a string or a finite number; a number is seeded as its string (`12345` and `'12345'` give the same stream). `seed` (and `daily.seed`) throw `TypeError` unless `gameId` and `gen` are each a non-empty string or a finite number, so a missing `gen` can't silently become `'gundefined'`. Argument errors are `RangeError`s named after the method:
+- `range` unless `lo` and `hi` are integers with `lo ≤ hi`;
+- `sample` unless `k` is an integer from 0 to the length;
+- `chance` unless `p` is a number (not `NaN`); values outside 0–1 act as 0 or 1, so float drift past 1 is harmless;
+- `weighted` unless every weight is a number ≥ 0 and finite, and one is above 0 (a string weight such as `'2'` used to concatenate). Zero weights are never picked;
+- `pick` takes its error from `int` (empty array).
+
+The streams equal the research `makeRng` exactly (tested).
 
 ```
 PZ.rng.daily.key(date = new Date(), { utc = false }?) -> 'YYYY-MM-DD'   local calendar parts by default
@@ -551,7 +563,7 @@ PZ.rng.daily.seed(gameId, gen, key, extra?) -> 'gameId:g<gen>:daily:YYYY-MM-DD[:
 PZ.rng.daily.msToNext(now = new Date(), { utc = false }?) -> ms         until the next midnight (local or UTC); 1 ms to 25 h
 ```
 
-`date`/`now` may be a `Date` or epoch ms; `null`/`undefined` mean now; an invalid date throws `RangeError`. `number`, `fromNumber` (its epoch) and `daily.seed` throw `RangeError` unless the key is a real calendar date in `YYYY-MM-DD` form (so `#daily-2026-02-30` from a URL is caught). A local midnight that DST skips (America/Santiago, America/Havana) counts from the first instant of the next day. Tested every 15 minutes of 2026 in UTC, Los Angeles, St John's, Istanbul, Lord Howe, Kiritimati, Santiago and Havana.
+`date`/`now` may be a `Date` (from any realm) or epoch ms; `null`/`undefined` mean now. Anything else (a string, whose parsing depends on the zone, `''`, `true`) or an invalid date throws `RangeError`. `fromNumber` throws `RangeError` unless `n` is an integer. `number`, `fromNumber` (its epoch) and `daily.seed` throw `RangeError` unless the key is a real calendar date in `YYYY-MM-DD` form (so `#daily-2026-02-30` from a URL is caught). A local midnight that DST skips (America/Santiago, America/Havana) counts from the first instant of the next day. Tested every 15 minutes of 2026 in UTC, Los Angeles, St John's, Istanbul, Lord Howe, Kiritimati, Santiago and Havana.
 
 **Share codes** are short random puzzle ids a person can read aloud or type. Crockford base32 (`0-9 A-Z` without I, L, O, U) plus one check character.
 
@@ -562,7 +574,8 @@ PZ.rng.code.format(code, group = 3) -> 'K7M-2QX'
 PZ.rng.code.toInt(code) -> int | null / PZ.rng.code.fromInt(n, len = 6) -> code    the payload (code minus its check char) as a number
 ```
 
-- Codes are 2 to 10 characters long, check included. `parse` without `len` accepts any length in that range; with `len` it requires exactly that length (reason `'length'`). On failure `code` is `null`.
+- Codes are 2 to 10 characters long, check included. `parse` without `len` (or with `null`) accepts any length in that range; with `len` it requires exactly that length (reason `'length'`), and a `len` outside 2..10 throws `RangeError`. On failure `code` is `null`. Only ASCII `a-z` are uppercased, so `'ß'` (which `toUpperCase` turns into `'SS'`) gives `'chars'`.
+- `format` throws `TypeError` unless `code` is a string (so a failed `parse(...).code` never shows as `NUL-L`), and `RangeError` unless `group` is an integer ≥ 1.
 - `toInt` parses first and returns `null` for text that does not parse. `fromInt(n, len)` needs `0 ≤ n < 32^(len-1)` (a 10-character code holds up to 2^45), else `RangeError`. Use it to give level numbers stable codes.
 
 The check character is the sum of `value × weight` mod 32, with odd weights 1, 3, 5, … by position. Odd weights are invertible mod 32, so every single-character typo is detected. Most adjacent swaps are detected too.
@@ -571,11 +584,11 @@ The check character is the sum of `value × weight` mod 32, with odd weights 1, 
 
 ```
 PZ.rng.route.parse(hash) -> { name, arg, raw } | null     pure; '#' optional; arg is '' when absent; null for '', '#n=4', '#/x', '#a_b', reserved, > 64 chars
-PZ.rng.route.format(name, arg?) -> '#name-arg' | null     pure; null when the result would not parse back to the same name
+PZ.rng.route.format(name, arg?) -> '#name-arg' | null     pure; null when name is not a string or number, or the result would not parse back to the same name
 PZ.rng.route.get() -> { name, arg, raw } | null           reads location.hash; null in node
 PZ.rng.route.set(name, arg?) -> bool                      assigns location.hash (the form that works in the frame); false if invalid, if there is no location, or if the assignment throws; true and no-op if equal
 PZ.rng.route.clear() -> void                              location.hash = '' (its echo is suppressed too)
-PZ.rng.route.subscribe(fn(route|null)) -> unsubscribe     'hashchange'; echoes of our own set()/clear() are suppressed; a throwing fn is reported (console.error, __qa.errors)
+PZ.rng.route.subscribe(fn(route|null)) -> unsubscribe     'hashchange'; TypeError unless fn is a function; echoes of our own set()/clear() are suppressed; a throwing fn is reported (console.error, __qa.errors)
 PZ.rng.route.RESERVED                                     ['settings','sidebar','customize','upgrade','downloads','comment']
 PZ.rng.link(base, route) -> string | null                 base must be an https URL (CONFIG.shareUrl); route is '#name-arg', 'name-arg' or {name, arg}; returns base without hash + route
 ```
@@ -593,10 +606,10 @@ PZ.rng.offThread(fn, input, { scripts = [], timeoutMs = 8000, onProgress, worker
 ```
 
 - `fn` is a self-contained `function`, `function*`, arrow or `async` function taking `(input)` (not a method shorthand: its source is sent to the worker). A generator may `yield` progress values; they reach `onProgress` at most 10 times per second (the first at once). The generator's `return` value is the result; an `async` function's resolved value is the result.
-- `scripts`: `<script>` element ids (`'pz-core'`, `'engine'`) or literal source strings (functions are accepted as source too). They are evaluated in the worker before `fn`, so the engine and `PZ.rng` exist there. An id whose element has `src=` (a multi-file artifact) is loaded with `importScripts(src)`. An id with no element throws `TypeError` at once. Scripts are not needed by the fallback: the page already has them.
-- `input` and the result must be structured-cloneable; if not, the promise rejects with `'worker-error'`.
+- `scripts`: `<script>` element ids (`'pz-core'`, `'engine'`) or literal source strings (functions are accepted as source too). They are evaluated in the worker before `fn`, so the engine and `PZ.rng` exist there. An id whose element has `src=` (a multi-file artifact) is loaded with `importScripts(src)`. An id that names no `<script>` element throws `TypeError` at once, wherever there is a document, so on the fallback path too (in node, without a document, ids are not checked). Scripts are not needed by the fallback: the page already has them. Scripts are joined into one worker source, so a `'use strict'` at the top of the first one applies to all of them there.
+- `input`, progress values and the result must be structured-cloneable; if not, the promise rejects with `'worker-error'` on both paths. The fallback copies them with `structuredClone` (when present), as `postMessage` does, so `fn` never changes the caller's `input` and progress values are snapshots.
 - Rejects with an `Error` whose `code` is `'timeout'`, `'cancelled'`, or `'worker-error'` (message: the worker's message, e.g. `fn`'s own error message, or a script syntax error). The fallback uses the same codes, so `fn` throwing rejects with `'worker-error'` on both paths. `cancel()` after settling does nothing.
-- **Fallback:** used when `Worker` or `Blob` is missing, or construction throws (CSP), or `worker: false` is passed.
+- **Fallback:** used when `Worker` or `Blob` is missing, or `new Worker` throws, or the worker fails to start (an `error` event with no message: Chromium reports a CSP that refuses `blob:` workers this way, tested with `worker-src 'self'`), or `worker: false` is passed. An `error` event with a message (a script's `SyntaxError`, an uncaught throw) is a `'worker-error'`, not a fallback. The blob URL is revoked on every path, including a throwing constructor.
   - The same driver runs on the main thread, starting in a macrotask. A generator runs in 8 ms slices, each in its own `setTimeout` task, so frames keep coming (tested: rAF gaps under 50 ms). Timeout and cancel stop it between slices.
   - A plain function runs once; core `console.warn`s when one run blocks the page for over 50 ms.
   - In node there is no `Worker`, so this same fallback runs.
@@ -613,7 +626,13 @@ PZ.rng.offThread(fn, input, { scripts = [], timeoutMs = 8000, onProgress, worker
 
 **Cut first if over budget:** `code.toInt`/`fromInt`, `daily.fromNumber`, `sample`.
 
-**Size (v0.1.0, implementation note).** `core/src/rng.js` is about 12.5 KB raw, header and comments included: over the 6 KB budget and the 6.9 KB hard limit in §4. The API above cannot fit 6.9 KB without minifying. Measured by section: PRNG with its Rng methods about 2.9 KB, routes and `link` about 2.0 KB, codes about 1.9 KB, daily about 1.4 KB, `offThread` about 2.7 KB, header about 0.8 KB. Cutting all three "cut first" items saves only about 0.7 KB, so they are kept. §0 and §4 still say 6 KB; whoever owns those tables decides between raising rng's budget (suggested 13 KB, hard 15 KB) and trimming the API.
+**Size (v0.1.0, implementation note).** `core/src/rng.js` is about 15.4 KB raw (15,720 bytes), header and comments included; without comments the code alone is about 12.2 KB. That is over the 6 KB budget and the 6.9 KB hard limit in §4, and the API above cannot fit 6.9 KB without minifying. Measured by section: PRNG with its Rng methods about 3.7 KB, `offThread` about 4.3 KB, codes about 2.3 KB, routes and `link` about 2.3 KB, daily about 1.8 KB, header about 0.8 KB. The review on 2026-12-10 added about 3 KB: argument checks that stop silent wrong answers, and an `offThread` fallback that matches the worker. Cutting all three "cut first" items saves only about 0.7 KB, so they are kept. §0 and §4 still say 6 KB; whoever owns those tables decides between raising rng's budget (suggested 16 KB, hard 18 KB) and trimming the API.
+
+**Emulator check (2026-12-10, ports 5811/5812, owner and anon, 360 px, light and dark).** The fixture, with rng.js inlined, ran in the real viewer with no page errors, no horizontal scroll and no small targets:
+- A blob worker ran inside the artifact frame in about 9 ms, with `PZ` and `Engine` defined there and no `document`. The worker and fallback results were identical, and `timeoutMs: 80` gave `'timeout'`.
+- `route.set` changed the frame hash without reloading the frame. The viewer URL followed it, but in one run it had not caught up 300 ms after a scripted `set` (it had by 2 s).
+- `#p-CODE` in the viewer URL reached the frame at load and survived a reload. A plain hash changed in the viewer while the page was open reached subscribers.
+- Reserved names typed into the viewer URL (`#comment-1`, `#settings`, `#Settings-2`) reached the frame at load; `route.get()` gave `null`, so the game shows its start view. A live change of the viewer hash to `#comment-7` did not reach the frame.
 
 ---
 
@@ -649,7 +668,7 @@ PZ.state.history(apply, initial, { limit = 1000, freeze = false }?) -> History
 - the action types `batch` and `restart` are built in: history applies them itself, so the game's `apply` never sees them;
 - a throw from `apply` inside `dispatch` is a game bug and propagates; inside `replay` it is reported and counts as an invalid action.
 
-States must not be mutated. `freeze: true` deep-freezes every state so tests catch mutation.
+States must not be mutated. `freeze: true` deep-freezes every state so tests catch mutation. Parts that were frozen before are not walked again, so it stays cheap on large boards (1000 moves replayed on a 30×30 board with pencil marks: about 50 ms, against 740 ms when every state was walked whole).
 
 | member | meaning |
 |---|---|
@@ -670,6 +689,7 @@ States must not be mutated. `freeze: true` deep-freezes every state so tests cat
 - `stroke` fires for each live change inside a stroke, so boards repaint during a drag.
 - `commit` fires once when `endStroke` records the stroke.
 - Games save on everything except `stroke`.
+- Events arrive in order. A change made inside a subscriber (an auto-fill that dispatches) is delivered after the current event has reached every subscriber, so a renderer never draws an older state last. A chain of more than 10 000 events is stopped and reported, so a subscriber that answers every change with another change cannot hang the page. The same holds for `store.subscribe` and `prefs.subscribe`.
 - When the undo stack passes `limit`, the oldest snapshot is dropped and its action is appended to `trimmed`. `log()` is `trimmed + stack`, so `replay(log())` from `initial` always reproduces `state`. This is the verified regression fix.
 
 **API: save store**
@@ -689,17 +709,19 @@ PZ.state.store({ app, slot = 'save', version = 1, migrations = {}, account = fal
 | `connect({ timeoutMs = 15000 }?) -> Promise<info>` | only with `account: true`. Calls `claude.use('db')` with a timeout and reads the account copy. Emits `remote` when it is newer. For RETRYABLE failures (`unavailable`, `timeout`) it retries once after 30 s. |
 | `subscribe(fn(event, payload)) -> unsubscribe` | `'status'` with `info`; `'remote'` with `{ data, savedAt, source: 'account'\|'tab'\|'hot' }` |
 
-- Migrations: `migrations[n](data) -> data` upgrades from version n to n+1, in steps.
+- Migrations: `migrations[n](data) -> data` upgrades from version n to n+1, in steps. The first step gets a copy, so a migration may change its input: account data arrives frozen from the db (probe-persistence.md A18), and the caller's envelope never changes.
 - `corrupt`, `foreign`, `gap@n` (no migration from n) and `threw@n` (migration n threw): the raw value is copied to `.bad`, `load` returns `data: null`, and saving continues.
-- `newer` (the save has `v` above `version`): the save is left untouched, and this session writes to memory only. Its reason is `newer-save`, and its text is "This save is from a newer version of the game. Progress isn't saved here."
+- `newer` (the save has `v` above `version`): the save is left untouched, and this session writes to memory only. Its reason is `newer-save`, and its text is "This save is from a newer version of the game. Progress isn't saved here." `save()` writes nothing then, but a changed save still counts as a move for `boot`.
+- `device-save-failed` clears itself: the next save that fits on the device goes back to device mode.
 - Envelopes over 200 KiB (UTF-8 bytes) stay on the device; the reason is `too-big` and the mode `device`. A later smaller save goes back to the account. The db document limit is about 256 KiB. The account receives `JSON.parse` of the envelope, so it never sees a `Date` (refused by the db) or `undefined`.
 - Account writes time out after 15 s. `unavailable` or `timeout` is retried once after 2 s (probe-persistence.md §4.7); any other failure, or a second one, gives `account-save-refused:<code>` and device mode for the rest of the session.
-- An account copy from a newer game version is never written: reason `account-newer`, device mode. A corrupt or foreign account copy is replaced by the device copy.
-- `connect` uploads the device copy only after the account read answered, and only when it is strictly newer (probe-persistence.md pitfall 7).
+- An account copy from a newer game version is never written: reason `account-newer`, device mode. An account copy this version can't read (`corrupt`, `foreign`, `gap@n`, `threw@n`) is copied to the device `.bad` first, then replaced by the device copy.
+- `connect` uploads the device copy only after the account read answered, and only when this device's own copy is strictly newer than the account copy (probe-persistence.md pitfall 7). A newer copy that another tab reported does not count: that tab uploads its own.
+- `clear()` also cancels a retry of an account write that was failing when it was called, so the deleted copy can't come back.
 - `info.reason` values: `''`, `storage-blocked`, `device-save-failed` (quota), `newer-save`, `no-db`, `no-user`, `read-only-viewer`, `account-unreadable:<code>`, `account-save-refused:<code>`, `account-newer`, `too-big`. `canSubmit` is `true` only in account mode (and stays `true` for `too-big`).
 - `text` overrides `PZ.state.TEXT` (keys `account`, `device`, `memory`, `readOnly`, `unreachable`, `refused`, `newer`), per §2.10.
 - Each store reports `__qa.caps.save` (the mode) and `__qa.caps.storage` through `PZ.config.qa` when config is loaded.
-- Other tabs: a `storage` event produces `remote` with `source: 'tab'`. Account: `onSnapshot` on its own doc produces `remote` with `source: 'account'`. `gen` is `<session id>.<n>`, so this session's own writes are skipped; a copy must also have a `savedAt` above the newest one this session has seen. `remote` data is already migrated.
+- Other tabs: a `storage` event produces `remote` with `source: 'tab'`. Account: `onSnapshot` on its own doc produces `remote` with `source: 'account'`. `gen` is `<session id>.<n>`, so this session's own writes are skipped; a copy must also have a `savedAt` above the newest one this session has seen. `remote` data is already migrated, and it is a plain copy the game may change.
 - `store.text()` returns exactly the probe-tested strings (probe-persistence.md §4.3):
 
   | situation | text |
@@ -712,7 +734,7 @@ PZ.state.store({ app, slot = 'save', version = 1, migrations = {}, account = fal
   | device, account save refused | "Saving to your account was refused. Progress is kept on this device." |
   | `newer-save` (any mode) | "This save is from a newer version of the game. Progress isn't saved here." |
 
-- Emulator check (2026-12-10, ports 5821/5822, `--caps user,db`, the state fixture as one file): owner gave account mode, and after its device copy was wiped a reload adopted the account copy (`start` sources `fresh`, then `account`); view-only gave `read-only-viewer` and the exact text; anon (`use()` returns `null`) gave `no-db` and the device text; `--knob dbOffline` let the game play at once on the device copy and showed "Couldn't reach your account…" (`account-unreadable:unavailable`) about 2 s later. All with zero page errors, at 360 and 1240 px, light and dark.
+- Emulator check (2026-12-10, ports 5821/5822, `--caps user,db`, the state fixture as one file): owner gave account mode, and after its device copy was wiped a reload adopted the account copy (`start` sources `fresh`, then `account`); view-only gave `read-only-viewer` and the exact text; anon (`use()` returns `null`) gave `no-db` and the device text; `--knob dbOffline` let the game play at once on the device copy and showed "Couldn't reach your account…" (`account-unreadable:unavailable`) about 2 s later. All with zero page errors, at 360 and 1240 px, light and dark. Re-run after the review fixes (same ports and flags; owner, view-only, anon): the owner again adopted the account copy, which the real db hands over frozen, after the device copy was wiped; view-only and anon gave their exact texts; zero page errors, no horizontal scroll and no target under 44 px.
 
 **API: boot**
 
@@ -720,10 +742,11 @@ PZ.state.store({ app, slot = 'save', version = 1, migrations = {}, account = fal
 PZ.state.boot({ store, start, snapshot, isPristine = () => true, connect = false }) -> { source, status }
 ```
 
-1. **Synchronous:** `store.load()`. On `ok` or `migrated` it calls `start(data, 'save')`, otherwise `start(null, 'fresh')`. The first render never waits. If `start(data, 'save')` throws (a save the game can't read), boot reports the error, copies the raw save to `.bad` and calls `start(null, 'fresh')`. `status` is the `load()` status.
+1. **Synchronous:** `store.load()`. On `ok` or `migrated` it calls `start(data, 'save')`, otherwise `start(null, 'fresh')`. The first render never waits. If `start(data, 'save')` throws (a save the game can't read), boot reports the error, copies the raw save to `.bad` and calls `start(null, 'fresh')`. That save is never uploaded to the account, so it can't spread to other devices. `status` is the `load()` status.
 2. If `window.claude.hot` exists, boot registers `hot.snapshot(() => ({ app, v, gen, savedAt, data: snapshot() }))`, an envelope, so a republished page with a higher `version` migrates it. When `hot.ready` or `hot.data` delivers a payload for this app that is newer than the device copy, it is treated as `remote` with `source: 'hot'`.
 3. On `remote`: if the player hasn't moved and the remote copy is newer, boot calls `start(data, source)`. "Hasn't moved" means no `store.save()` with changed data since the last `start` **and** `isPristine()`. The store tracks the first part, so games normally pass no `isPristine`. Avoid `() => hist.moves === 0` (the §2.4 sketch): a returning player's replayed moves count, so a newer account copy from another device would never be adopted. Otherwise boot keeps local progress, which overwrites the remote copy on the next save.
 4. `connect: true` calls `store.connect()` after the first render, without awaiting it.
+5. Calling `boot` again on the same store replaces the earlier boot: a remote copy then calls only the newest `start`.
 
 **API: prefs, storage, migrations, transfer, streaks, encodings**
 
@@ -738,6 +761,7 @@ PZ.state.prefs(app, defaults = PZ.state.PREFS) -> Prefs
 
 PZ.state.storage                                never throws; probes once, on first use
   ok -> bool (real storage works) ; get(key) -> string|null ; set(key, value) -> bool (false: kept in memory only)
+                                                get returns the value kept in memory when the last set failed (quota)
   remove(key) -> bool ; keys(prefix = '') -> string[] ; clear(prefix = '') -> number (count removed)
 
 PZ.state.migrate(envelope, { app, version, migrations }) -> { status, data, from }      pure
@@ -751,11 +775,13 @@ PZ.state.streak(record, dayNo, { maxFreezes = 2, earnFreezeEvery = 7, repairDays
   record: { current, best, last, freezes, earned, repair } ; event: start|already|extend|frozen|broken|repaired|past    pure
   earned: played days counted towards the next rest day (a break resets it); repair: null | { from, days }
   a gap of n days uses n rest days if there are enough (frozen), else breaks; with repairDays > 0 a broken run longer
-  than 1 is restored as from + days after repairDays days in a row (the break day counts); a new break cancels it
+  than 1 is restored as from + days after repairDays days in a row (the break day counts, so 1 acts as 2); a new break
+  cancels it
 
 PZ.state.cells.encode(values: int[] /* 0..35 */) -> string ; decode(str, length?) -> int[]    RangeError on bad input
 PZ.state.cells.rle(str) -> str ('aaab' -> 'a3.b1.'; no '.' in str) ; unrle(str) -> str (max 1e6 chars)   pure
-PZ.state.freeze(obj) -> obj                                    deep freeze; cycle-safe; typed arrays are left as they are
+PZ.state.freeze(obj) -> obj                                    deep freeze; cycle-safe; typed arrays are left as they are;
+                                                               objects it froze before are not walked again
 PZ.state.TEXT, PZ.state.version
 ```
 
@@ -772,7 +798,7 @@ Transfer codes move progress between devices and between viewer tiers, because s
 
 **Cut first if over budget:** `streak` (it can move to the game layer), `cells.rle`, `redoLog` restore in `replay`.
 
-**Measured size (2026-12-10):** `state.js` is 27.2 KB raw (22.9 KB without comments), over the 12 KB budget and the 13.8 KB hard limit. By part: header and helpers 3.0, history 4.3, storage 1.4, migrate 0.9, store 9.4, boot 1.5, prefs 2.1, transfer codes 1.5, streak 1.5, cells 1.5 KB. The three cuts above save about 2.5 KB. Reaching the budget would also need prefs, transfer codes and cells moved to another module (about 5 KB), plus the store's account path (connect, retries, remote events) cut back; that is a budget decision, not done here.
+**Measured size (2026-12-10, after the review fixes):** `state.js` is 28.2 KB raw (23.3 KB without comments), over the 12 KB budget and the 13.8 KB hard limit. By part: header and helpers 3.5, history 4.2, storage 1.5, migrate 1.0, store 10.0, boot 1.5, prefs 2.0, transfer codes 1.5, streak 1.4, cells 1.5 KB. The review added about 1.7 KB (ordered events with a loop stop, the frozen-data copy, the `.bad` copy of unreadable account saves, `clear` and boot fixes). The three cuts above save about 2.5 KB. Reaching the budget would also need prefs, transfer codes and cells moved to another module (about 5 KB), plus the store's account path (connect, retries, remote events) cut back; that is a budget decision, not done here.
 
 ---
 
@@ -799,14 +825,14 @@ Transfer codes move progress between devices and between viewer tiers, because s
 **API**
 
 ```
-PZ.theme.init({ prefs, seed = 'pz', hue, ground = 'tint', pieces = 'tol', tokens }?) -> { palette, mode }
+PZ.theme.init({ prefs, seed = 'pz', hue, ground = 'tint', pieces = 'tol', regions = 8, tokens }?) -> { palette, mode }
 ```
 
-- Builds a palette, or uses `tokens: { light, dark, contrast? }` given by the game. It injects `<style data-pz-css="theme">` and starts the mode watcher.
-  - Game `tokens` are laid over the palette generated from `seed`/`hue`, so a partial set works (`{ light: { ink: '#1b1b1b' } }`). Names may be kebab or camelCase (`inkMuted`, `piece3`); values must be `#rgb` or `#rrggbb` (anything else, or a name outside `[a-z0-9-]`, throws `TypeError`).
-  - The merged palette is audited again. Failures do not stop the game: the first five go to `console.warn` and `__qa.warnings` as `PZ.theme: light ink-muted/bg is 2.32, needs 4.5`.
+- Builds a palette, or uses `tokens: { light, dark, contrast? }` given by the game. It injects `<style data-pz-css="theme">` and starts the mode watcher. `init()`, `init(null)` and `palette(null)` use the defaults.
+  - Game `tokens` are laid over the palette generated from `seed`/`hue`, so a partial set works (`{ light: { ink: '#1b1b1b' } }`). Names may be kebab or camelCase (`inkMuted`, `piece3`); values must be `#rgb` or `#rrggbb`. Anything else, a name outside `[a-z0-9-]`, or a key other than `light`, `dark`, `contrast` (and `light`, `dark` inside `contrast`) throws `TypeError`, so a flat `{ ink: '#000' }` is reported instead of silently ignored. Messages name the token: `PZ.theme.tokens: ink must be #rgb or #rrggbb (got red)`.
+  - The palette that `init` applies is audited, with or without game `tokens` (custom `pieces` can fail too). Failures do not stop the game: the first five go to `console.warn` and `__qa.warnings` as `PZ.theme: light ink-muted/bg is 2.327, needs 4.5`. A generated palette with the built-in pieces never warns.
 - The watcher uses a `MutationObserver` on `<html data-theme>`, plus `matchMedia` change listeners for `(prefers-color-scheme: dark)` and `(prefers-reduced-motion: reduce)`. It is installed once, however often `init` runs.
-- It sets `data-pz-mode`, `data-pz-motion` and `data-pz-colors`, and follows prefs `motion` and `colors`. A prefs object without those keys, or whose `get` throws, gives the defaults (`auto`, `standard`).
+- It sets `data-pz-mode`, `data-pz-motion` and `data-pz-colors`, and follows prefs `motion` and `colors`. A prefs object without those keys, or whose `get` throws, gives the defaults (`auto`, `standard`). Each attribute is written only when its value changes, so unrelated prefs (a volume slider being dragged) cause no mutations on `<html>`.
 - Calling it again replaces the palette, the `<style>` text (there is only ever one element) and the prefs subscription, and notifies subscribers.
 
 ```
@@ -818,12 +844,12 @@ PZ.theme.palette({ seed = 'pz', hue, ground = 'tint'|'white'|'field', pieces = '
 - The hue comes from `hash(seed) % 360` unless given. `hash` is xmur3's first output, so the hue equals `PZ.rng.hash(seed) % 360`. The accent hue is the hue + 150°, 180° or 210°, picked by the seed's hash, so `hue` alone fixes the main colour but not the accent.
 - Each token's lightness is solved in 0.005 steps until its required contrast + 0.02 is met against the **final hex** of its backgrounds. The solver reads the same rule table as `audit`, so the two cannot drift apart.
 - `ok` is false only when no solution exists. That can't happen for the built-in roles: a test proves it over 500 seeds × each ground, and every half-degree hue × each ground.
-- `Tokens` objects are keyed by kebab name (`palette.light['ink-muted']`), all values `#rrggbb` lowercase. `light` and `dark` hold every name in `TOKENS` (plus `region-9`..`region-12` when `regions` > 8).
+- `Tokens` objects are keyed by kebab name (`palette.light['ink-muted']`), all values `#rrggbb` lowercase. `light` and `dark` hold every name in `TOKENS` except the regions: `region-1`..`region-<regions>`, so fewer than 8 when `regions` < 8 and up to `region-12`.
 - `pieces`: `'tol'` is Paul Tol bright without grey (`#4477aa #ee6677 #228833 #ccbb44 #66ccee #aa3377`). `'okabe'` is Okabe–Ito without reddish purple (`#e69f00 #56b4e9 #009e73 #f0e442 #0072b2 #d55e00`); leaving out reddish purple gives the widest CVD separation of the 6-of-7 choices (ΔEOK 0.156 normal, 0.115 protan, 0.112 deutan). A `hex[]` must hold exactly 6 colours; the audit reports a set that is too close. Pieces keep their hex in both modes; `piece-edge` carries the 3:1 against the board.
 - `regions`: an integer from 0 to 12. Region N has hue `hue + (N-1)·45°`.
 - `contrast.light` and `contrast.dark` hold exactly `ok`, `warn`, `bad`, `piece-1..6` and `on-piece-1..6`: the Okabe–Ito pieces, and state colours solved on the Okabe–Ito hues (bluish green 165°, orange 77°, vermilion 48°) instead of the standard 150°, 70° and 27°.
-- `audit.failures[].mode` is `'light'`, `'dark'`, `'light-contrast'` or `'dark-contrast'` (each contrast layer laid over its mode). `pair` is `'fg/bg'` for a contrast rule, `'pieces'`, `'pieces protan'` or `'pieces deutan'` for the piece floors, and `'region-N/region-M'` for adjacent regions. `ratio` is the contrast ratio or ΔEOK, floored to 3 decimals (a 4.4999 never reads as 4.5); a missing token gives `ratio: 0`.
-- Errors: unknown `ground` or a bad `regions` throws `RangeError`; a non-number `hue`, or `pieces` that are not `'tol'`, `'okabe'` or 6 hex strings, throws `TypeError`.
+- `audit.failures[].mode` is `'light'`, `'dark'`, `'light-contrast'` or `'dark-contrast'` (each contrast layer laid over its mode). `pair` is `'fg/bg'` for a contrast rule, `'pieces'`, `'pieces protan'` or `'pieces deutan'` for the piece floors, and `'region-N/region-<N+1>'` for adjacent regions (matched by number, whatever order the keys come in). `ratio` is the contrast ratio or ΔEOK, floored to 3 decimals (a 4.4999 never reads as 4.5); a missing token gives `ratio: 0`.
+- Errors: unknown `ground` or a bad `regions` throws `RangeError`; a non-number `hue`, or `pieces` that are not `'tol'`, `'okabe'` or 6 hex strings, throws `TypeError` (`PZ.theme.palette: each piece must be #rgb or #rrggbb (got red)`).
 
 ```
 PZ.theme.css(palette) -> string      pure. @layer pz { :root{color-scheme:light; fixed tokens; light}  :root[data-pz-mode=dark]{color-scheme:dark; dark}
@@ -833,7 +859,7 @@ PZ.theme.css(palette) -> string      pure. @layer pz { :root{color-scheme:light;
 PZ.theme.mode() -> 'light'|'dark'    order: data-theme ('light' or 'dark' exactly; other values are ignored), then prefers-color-scheme, then 'light'
 PZ.theme.color(name, mode = mode()) -> '#rrggbb'     name in camelCase or kebab ('inkMuted', 'piece-3'); honours contrast mode
 PZ.theme.tokens(mode = mode()) -> { [kebabName]: hex }   a copy, with the contrast layer applied when data-pz-colors is contrast
-PZ.theme.reducedMotion() -> bool     prefs.motion 'reduce' gives true; 'full' gives false; 'auto' follows matchMedia
+PZ.theme.reducedMotion() -> bool     prefs.motion 'reduce' gives true; 'full' gives false; 'auto', or any other value, follows matchMedia
 PZ.theme.subscribe(fn({ mode, colors, motion })) -> unsubscribe    fires on any effective change; canvas games redraw here
 PZ.theme.contrast(a, b) -> ratio ; PZ.theme.oklch(L, C, h) -> hex (gamut-clamped) ; PZ.theme.deltaE(a, b) -> number
 PZ.theme.onColor(fill, { hue, target = 4.5 }?) -> hex ; PZ.theme.audit(tokens) -> { ok, failures }        pure
@@ -841,7 +867,9 @@ PZ.theme.TOKENS                      the 49 per-mode colour names of §2.7, keba
 ```
 
 - `css()`: the contrast-light block uses `:not([data-pz-mode=dark])`, because at equal specificity it would otherwise override the dark tokens. Every name and value goes through the same check as `init({ tokens })`, so a hand-made palette cannot produce broken CSS. A palette without `contrast` gives empty contrast blocks. The fixed tokens of §2.7 are emitted in the first block; they are not in `TOKENS`.
-- `color()` throws `TypeError` for an unknown name; `color()` and `tokens()` throw `RangeError` for a mode other than `'light'`/`'dark'`. Before `init`, both use the default palette (`seed: 'pz'`).
+- `color()` throws `TypeError` for an unknown name, including names that exist only on `Object.prototype` (`constructor`, `__proto__`); `color()` and `tokens()` throw `RangeError` for a mode other than `'light'`/`'dark'`. Before `init`, both use the default palette (`seed: 'pz'`).
+- `color()` is cheap enough to call per cell in a canvas redraw: it copies nothing, keeps one live `MediaQueryList` per query, and never throws and catches internally. 2,700 calls (a 30×30 board, 3 colours per cell) take about 1 ms in Chromium; they took 14–33 ms in v0.1.0.
+- Game CSS is unlayered, so a plain `:root { --pz-dur: 250ms }` would beat the reduce block. Games set `--pz-dur`/`--pz-dur-fast` inside `:root:not([data-pz-motion=reduce])` (the module header says so; `theme.browser.js` checks both forms).
 - `subscribe` gets a frozen `{ mode, colors: 'standard'|'contrast', motion: 'reduce'|'full' }`. It fires once per effective change (a repeated `data-theme`, an OS switch while `data-theme` is set, or an unrelated pref change does not fire), and on every `init`. A throwing subscriber is reported (`console.error`, `__qa.errors`) and the others still run.
 - `onColor` tries a near-white and a near-black tinted with `hue`, then `#ffffff` and `#000000`, each needing `target + 0.02`. If none reaches it (a `target` above 4.58 on a mid grey), it returns the better of white and black.
 - `audit(tokens)` takes one mode's tokens (kebab or camelCase names) and returns failures without `mode`.
@@ -862,8 +890,20 @@ Before `init` runs, `color-scheme: light dark` and the system-colour fallbacks k
 
 **Cut first if over budget:** `ground: 'field'`, the generated `region-*` (falling back to fixed tints), `deltaE` export.
 
-**Implementation note (v0.1.0).**
-- *Size.* `core/src/theme.js` is about 18 KB raw (18,149 bytes), header and comments included: well over the 7 KB budget and the 8.05 KB hard limit in §4. Measured by section: header and helpers about 1.5 KB, colour maths with the CVD simulation about 3.3 KB, the rule table and `audit` about 2.0 KB, the generator with `palette`, `flat`, `hash` and `css` about 7.1 KB (`build` alone 2.1 KB, the fixed-token CSS 1.0 KB), and the live state (`mode`, watcher, `init`, `tokens`, `color`, `subscribe`, `TOKENS`) about 4.3 KB. Comments are about 3.2 KB. The three "cut first" items save under 0.5 KB together, so they are kept. Fitting 8 KB would mean dropping whole parts of this section's API (game `tokens`, the CVD audit, the contrast layer). Whoever owns §0 and §4 decides between raising theme's budget (suggested 18 KB, hard 20 KB) and trimming the API.
+**Review (v0.2.0, 2026-12-10).** An adversarial review found and fixed, each with a test that failed first:
+- pencil marks (`ink-muted`) were under 4.5:1 on `sel` (down to 4.12) in about a third of light palettes, although visual-art-direction.md asks for 4.5:1 on every cell state. `ink-muted` and `bad` are now solved and audited on cell, cell-alt, sel, peer and same (§2.7). This changed 3 of the 5 golden fingerprints, hence 0.2.0;
+- `color('constructor')` returned a function instead of throwing;
+- the region audit compared keys in insertion order, so `{ region-1, region-3, region-2 }` missed region-1/region-2;
+- `color()` cost 5–12 µs per call (a throw-and-catch when no prefs were passed, a new `MediaQueryList` and a 49-key copy per call): 14–33 ms per 30×30 canvas redraw;
+- every pref change rewrote the three `data-pz-*` attributes (300 mutation records for a 100-step volume drag);
+- `init({ tokens: { ink } })` and `init({ tokens: { contrast: { ok } } })` were silently ignored; `init(null)` and `palette(null)` threw a raw destructuring error;
+- `init` warned only when game `tokens` were given, not for custom `pieces` that fail the audit;
+- an unknown `motion` pref value meant full motion instead of following the OS;
+- `oklch()` with a huge chroma (1e9) returned grey, because 24 halvings could not reach the gamut edge;
+- colour errors always said `PZ.theme.color`, even when the bad value came from `tokens` or `pieces`.
+
+**Implementation note (v0.1.0; size updated for v0.2.0).**
+- *Size.* v0.2.0 is 19,853 bytes raw: the review fixes and the remix note in the header added about 1.7 KB. v0.1.0 was about 18 KB raw (18,149 bytes), header and comments included: well over the 7 KB budget and the 8.05 KB hard limit in §4. Measured by section: header and helpers about 1.5 KB, colour maths with the CVD simulation about 3.3 KB, the rule table and `audit` about 2.0 KB, the generator with `palette`, `flat`, `hash` and `css` about 7.1 KB (`build` alone 2.1 KB, the fixed-token CSS 1.0 KB), and the live state (`mode`, watcher, `init`, `tokens`, `color`, `subscribe`, `TOKENS`) about 4.3 KB. Comments are about 3.2 KB. The three "cut first" items save under 0.5 KB together, so they are kept. Fitting 8 KB would mean dropping whole parts of this section's API (game `tokens`, the CVD audit, the contrast layer). Whoever owns §0 and §4 decides between raising theme's budget (suggested 18 KB, hard 20 KB) and trimming the API.
 - *Cross-engine.* Raw floats can differ in the last bits between engines: `deltaE('#4477aa', '#ee6677')` was 0.26912709142676894 in Chromium 158 and 0.2691270914267687 in node 22 (V8 12.4). The hex output did not differ: 245 palettes (40 seeds × 3 grounds, a 3° hue sweep over both piece sets, the 5 golden seeds) are byte-identical in Chromium and node. That is the 0.005 steps and the 0.02 margin at work. WebKit and Firefox are still untested (§8.4).
 - *Emulator (2026-12-10, ports 5841/5842, owner).* The fixture inlined as one file passed at 360 and 1240 px in light, dark, unset (system dark) and unset-light: `data-pz-mode` matched, every computed `--pz-*` equalled `PZ.theme.tokens()`, no page errors, no horizontal scroll, no small targets. With the viewer in dark and the system in light, `data-theme` arrived after `init` in 6 of 6 loads; each time the mode went light then dark, `subscribe` fired once for the change, and the canvas redrew with the dark board colour. Clicking "High contrast colours" in the frame switched `--pz-piece-1` to `#e69f00`, and keyboard Tab + Enter set `data-pz-motion="reduce"` with `--pz-dur: 0ms`.
 
@@ -1045,7 +1085,7 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 PZ.feel.init({ prefs, sounds }?) -> void
 ```
 
-Connects the prefs (`sound`, `volume`, `haptics`, `motion`). Installs unlock listeners once, on `pointerup`, `keydown` and `click` (capture, passive), which create and resume the `AudioContext`. They stay installed, so an `interrupted` context (iOS, after a call) resumes on the next gesture; they do nothing while it runs or while `prefs.sound` is off. Turning `sound` on through the prefs (a settings click) creates the context inside that click. Touch `pointerdown` is not a user activation, so it is not used. `sounds` adds or overrides recipes. Calling `init` again replaces the prefs (and their subscription) and adds sounds.
+Connects the prefs (`sound`, `volume`, `haptics`, `motion`). Installs unlock listeners once, on `pointerdown` (mouse only), `pointerup`, `keydown` and `click` (capture, passive), which create and resume the `AudioContext`. They stay installed, so an `interrupted` context (iOS, after a call) resumes on the next gesture; they do nothing while it runs or while `prefs.sound` is off. Turning `sound` on through the prefs (a settings click) creates the context inside that click. A touch or pen `pointerdown` is not a user activation, so it is ignored; a mouse `pointerdown` is, so the first drag stroke is heard before the button comes up. `sounds` adds or overrides recipes. Calling `init` again adds sounds and, when `prefs` is given, replaces the prefs and their subscription (`prefs: null` disconnects them). Without `prefs` the current ones stay, so a later `init({ sounds })` never unmutes a muted player.
 
 ```
 PZ.feel.play(name, opts?) -> bool        true if scheduled. Built-ins:
@@ -1078,20 +1118,24 @@ PZ.feel.sound -> {
 PZ.feel.haptic(pattern = 10) -> bool     only when prefs.haptics and navigator.vibrate exist; try/catch; the result is not proof
 PZ.feel.MOTION = { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 900, winSettle: 150, winPanel: 700 }
 PZ.feel.EASE   = { out: 'cubic-bezier(.2,.8,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' }
-PZ.feel.reduced() -> bool                prefs.motion 'reduce'/'full' wins; on 'auto', PZ.theme.reducedMotion() if present, else matchMedia
+PZ.feel.reduced() -> bool                prefs.motion 'reduce'/'full' wins; on 'auto' (or any other value, as in theme),
+                                         PZ.theme.reducedMotion() if present, else matchMedia
 PZ.feel.motion(kind) -> { ms, easing, kind }      kind: a MOTION key, or 'shake' (= 'error', which reports kind 'shake');
                                          reduced: ms 0, easing 'linear', and kind 'flash' instead of 'shake'; unknown kind: RangeError
 PZ.feel.pop(el) -> Animation|null        place: scale 1 → 1.08 → 1, back ease
-PZ.feel.shake(el, { px = 6, ms = 300 }?) -> Animation|null     reduced: a colour flash via class is-flash for ms, returns null;
+PZ.feel.shake(el, { px = 6, ms = 300 }?) -> Animation|null     reduced: a colour flash via class is-flash for ms, returns null
+                                         (a second shake of the same element restarts its ms);
                                          injects once: @layer pz { .is-flash { box-shadow: inset 0 0 0 3px var(--pz-bad, CanvasText) } }
 PZ.feel.pulse(el, { ms = 350 }?) -> Animation|null             line or region done
-PZ.feel.flip(elements) -> { play(ms = 180) -> Promise }        FLIP: measure, let the game move the DOM, animate from old positions
+PZ.feel.flip(elements) -> { play(ms = 180) -> Promise }        FLIP: measure, let the game move the DOM, animate from old positions;
+                                         animations already on an element are finished first (infinite ones keep running)
 PZ.feel.rippleDelays(rows, cols, from: {r, c}, { metric = 'chebyshev'|'manhattan'|'euclid', stepMs = 45, maxTotalMs = 900 }?) -> number[][]   pure
     from defaults to the centre cell and may lie off the board; bad rows/cols/from: TypeError; unknown metric: RangeError
 PZ.feel.ripple(getEl(r, c), { rows, cols, from, keyframes? }) -> Promise     each cell: 320 ms pop at its delay;
     resolves when all finish, or at once when reduced; a getEl that throws or returns null skips that cell
 PZ.feel.burst(count = 80, seed = 1) -> [{ vx, vy, spin, w, h, c }]     pure confetti particles (px/s, rad/s, px, colour index);
-    Park–Miller LCG with + − × only, so identical in node and every browser; at most 500
+    Park–Miller LCG with + − × only, so identical in node and every browser; count is floored and kept in 0..500
+    (Infinity gives 500, NaN 0)
 PZ.feel.celebrate({ at: Element|{x, y}, colors, count = 80, ms = 1200, seed = 1 }?) -> Promise<bool>
     confetti from burst() on its own fixed <canvas aria-hidden="true" style="pointer-events:none">, removed afterwards
     (a timeout cleans up even when rAF stops in a hidden frame); resolves true, or false when skipped (reduced motion,
@@ -1108,10 +1152,14 @@ Games must not call `win` after Solve or Reveal. In that case they call `shell.w
 ```
 PZ.feel.timer({ now = () => performance.now(), idleMs = 60000 }?) -> Timer
   start(), pause(), resume(), input() (activity; starts or resumes any pause), complete() -> ms, elapsed() -> ms,
-  running, completed, toJSON() -> { ms, completed }, restore(json | null)
+  running, completed, toJSON() -> { ms, completed }, restore(json | null), dispose()
   pauses on visibilitychange to hidden (and resumes on visible if it was running) and after idleMs without input(),
   so time away isn't counted: time more than idleMs after the last input is never counted (worked out lazily, no
-  timers). complete() freezes the time for good; restore() leaves it paused until start() or input(); bad JSON gives 0.
+  timers). start(), resume() and input() while the page is hidden (a background tab, a save adopted there) count
+  nothing and start the timer when the page becomes visible; pause(), complete() and restore() cancel that.
+  complete() freezes the time for good; restore() leaves it paused until start() or input(); bad JSON gives 0.
+  dispose() pauses it and removes its visibilitychange listener: call it on a timer you replace. One timer per page,
+  reset with restore(null) for a new puzzle (as in §2.4), needs no dispose.
 PZ.feel.formatTime(ms, { long = false }?) -> '4:07' | '1:02:05' | '4 minutes 7 seconds'     long form is for screen readers;
   zero units are left out ('1 hour 5 seconds', '0 seconds'); negative or non-finite ms count as 0
 ```
@@ -1122,7 +1170,22 @@ PZ.feel.formatTime(ms, { long = false }?) -> '4:07' | '1:02:05' | '4 minutes 7 s
 - No `vibrate`: `haptic` returns `false`.
 - Reduced motion: as above.
 
-**Cut first if over budget:** `flip`, the `euclid` metric, `edge` and `hint` recipes.
+**Cut first if over budget:** `flip`, the `euclid` metric, `edge` and `hint` recipes. (`edge` is what `PZ.input` plays when `edge` is `'sound'`, so cutting it also means changing input's default cue.)
+
+**Review (v0.2.0, 2026-12-10).** An adversarial review found and fixed these, each with a test that failed first (`feel.test.js › review: …`, `feel.browser.js › review: …`):
+- a timer started (or given `input()`) while the page was hidden counted up to `idleMs` of hidden time, e.g. a game booted in a background tab; it now waits for the page to become visible;
+- `restore()` or `pause()` while hidden was undone by the next visibilitychange, which restarted the timer;
+- every `timer()` added a visibilitychange listener that was never removed; `dispose()` removes it;
+- `timer({ now: Date.now() })` or a string `idleMs` failed late or silently (a string concatenates); both are checked when the timer is made;
+- `init({ sounds })` after `init({ prefs })` dropped the prefs, so a muted player heard sounds and the motion and haptics prefs were ignored;
+- `play('toString')` (any `Object.prototype` name) did not throw the RangeError for an unknown sound;
+- an unknown `prefs.motion` value forced full motion, ignoring `prefers-reduced-motion`, while theme treated it as `auto`;
+- `flip()` skipped any element with an infinite animation, because `finish()` throws on those;
+- under reduced motion, a second `shake()` of the same cell lost its flash early to the first one's timer;
+- `burst(Infinity)` and counts of 2^31 or more gave 0 particles (`count | 0` wraps);
+- the first mouse drag stroke (and a first right-click mark) was silent: audio unlocked only on `pointerup`. Mouse `pointerdown` is a user activation and now unlocks too.
+
+**Measured size (review, 2026-12-10):** `feel.js` v0.2.0 is 22,945 bytes raw (18.4 KB without comments, 8.7 KB gzipped), over the 6 KB budget and the 6.9 KB hard limit, like the other modules. By part: header 1.2, sound (context, unlock, recipes, the kit) 8.4, motion helpers 3.5, ripple, confetti and win 5.4, timer and `formatTime` 2.9 KB. The review fixes added about 1.4 KB. The cuts above save about 1.1 KB (`flip` alone 0.85). Reaching 6.9 KB would also mean dropping the recipe kit (`sound.define`, `a.tone`, `a.noise`), confetti or the timer's visibility handling; that is a budget decision, not done here.
 
 ---
 
@@ -1155,15 +1218,19 @@ PZ.shell.init(opts) -> Shell
 | `root` | `'#pz-app'` | Element or selector |
 | `title`, `subtitle` | required, — | |
 | `prefs` | — | settings rows read and write it |
-| `toolbar` | `['undo','redo','restart','settings','help']` | from `undo` `redo` `hint` `check` `restart` `new` `settings` `help`, or `{ action, label, icon, run }` for custom buttons |
-| `settings` | `['sound','motion','colors','timer']` | `haptics` is added automatically when `navigator.vibrate` exists. Opt-in: `'volume'`, `'checking'`, `'coords'`, `'edge'`, `'transfer'`, `'reset'`. Custom rows: `{ name, label, options: [{ value, label }], help }` bound to a game pref. |
-| `help` | — | `{ title, body: string\|string[]\|Node, controls = true }`. `controls` appends `PZ.input.helpText(...)`. |
-| `on` | `{}` | handlers: `undo`, `redo`, `hint`, `check`, `restart`, `new`, `reset`, `exportCode() -> string`, `importCode(code) -> bool\|string` |
+| `toolbar` | `['undo','redo','restart','settings','help']` | from `undo` `redo` `hint` `check` `restart` `new` `settings` `help`, or `{ action, label, icon, run }` for custom buttons (`icon`: an `ICONS` name or 24×24 path data; no icon gives a text button). An unknown name is a RangeError; `hint`, `check` and `new` without their `on` handler are a TypeError. `undo`, `redo` and `restart` without a handler call the bound history. A handler that returns a non-empty string has it announced and shown in the status line. |
+| `settings` | `['sound','motion','colors','timer']` | `haptics` is added automatically (after `timer`) when `navigator.vibrate` exists and `prefs` has `haptics`. Opt-in: `'volume'`, `'checking'`, `'coords'`, `'edge'`, `'transfer'` (needs `on.exportCode` and `on.importCode`), `'reset'` (needs `on.reset`). Custom rows: `{ name, label, options: [{ value, label }], help }` bound to a game pref: radios with `options`, a switch without. Unknown row names are a RangeError; a row for a pref that `prefs` doesn't know throws its TypeError at `init`. Without `prefs` only `transfer` and `reset` show. |
+| `help` | — | `{ title, body: string\|string[]\|Node, controls = true }`. `controls` appends `PZ.input.helpText(...)`: `true` uses its defaults, an object is passed to it as the board's options (`{ values, keys, drag, tap, commands }`), `false` leaves it out. |
+| `on` | `{}` | handlers: `undo`, `redo`, `hint`, `check`, `restart`, `new`, `reset`, `exportCode() -> string`, `importCode(code) -> bool\|string` (`true` loaded; a string is the message shown; `false` shows "That code didn't work…"). A handler that throws or rejects is reported (`console.error`, `__qa.errors`), never thrown. |
 | `store` | — | shows `store.text()` in the save line and updates it on `'status'` |
 | `timer` | — | shows the elapsed time in the header when `prefs.timer` (`role="timer"`; read aloud by the status key, never live) |
 | `text` | — | overrides `PZ.shell.TEXT` |
 
 **Layout inside `root`.** Mobile-first single column. From 900 px container width there are two columns: board, and a side panel with controls and status. It uses container queries, and has no horizontal scroll at 360 px.
+
+- `init` replaces `root`'s children with the shell and adds the class `pz-root` (the `pz` container). `destroy` removes both.
+- The stage is `container-type: size` with `min-height: 18rem`; a `[data-pz-board]` child gets `width: min(100%, cols × --pz-cell-max, 100cqb × cols / rows)`, so a board fits both axes. On a short frame the page scrolls vertically instead of shrinking the board.
+- Shell CSS also sets `html, body { height: 100% }`, the body's margin, background, colour and font, and, only while theme is absent (`:root:not([data-pz-mode])`), `color-scheme` from `data-theme`, else `light dark`. It carries its own `.pz-sr` rule as well.
 
 ```html
 <div class="pz-shell">
@@ -1183,17 +1250,17 @@ PZ.shell.init(opts) -> Shell
 |---|---|
 | `els` | `{ root, header, title, timer, toolbar, stage, controls, status, save }` |
 | `setTitle(title, subtitle?)` | |
-| `setEnabled(action, bool)` | |
-| `bindHistory(history) -> unsubscribe` | keeps undo, redo and restart enabled correctly, and sets `__qa.moves`; replaces any previous binding |
-| `bindStore(store) -> unsubscribe` | the same as the `store` option |
+| `setEnabled(action, bool)` | sets or removes `aria-disabled`; an action that is not on the toolbar is a no-op |
+| `bindHistory(history) -> unsubscribe` | keeps undo, redo and restart enabled correctly (restart while `state !== initial`), and sets `__qa.moves`; replaces any previous binding; `null` unbinds |
+| `bindStore(store) -> unsubscribe` | the same as the `store` option; `null` unbinds |
 | `setStatus(text)` | visible status line, not announced |
-| `announce(text, priority?)` | `PZ.input.announce` + status line |
-| `toast(text, { ms = 4000, tone = 'info'\|'ok'\|'warn', action: { label, run } }?)` | visible, announced politely, never takes focus; one at a time |
-| `ask(text, { title, ok = 'OK', cancel = 'Cancel', danger = false }?) -> Promise<bool>` | modal `<dialog>`. Initial focus is on cancel when `danger`, otherwise on ok. Esc gives `false`. Focus returns to the opener. |
-| `dialog({ title, body, actions: [{ label, value, primary, danger }], dismissible = true }) -> Promise<value\|null>` | general modal, labelled by its heading |
+| `announce(text, priority?)` | `PZ.input.announce` + status line. While a modal dialog is open the page behind it is inert (screen readers drop its live regions), so `announce`, toasts and copy results speak through a `role="status"` region inside the top dialog instead. |
+| `toast(text, { ms = 4000, tone = 'info'\|'ok'\|'warn', action: { label, run } }?)` | visible, announced politely, never takes focus; one at a time; stays while focus is inside it; shown inside the top open dialog when there is one. A bad `tone` is a RangeError. |
+| `ask(text, { title, ok = 'OK', cancel = 'Cancel', danger = false }?) -> Promise<bool>` | modal `<dialog>`. Initial focus is on cancel when `danger`, otherwise on ok. Esc gives `false`. Focus returns to the opener. Without `title` the message labels the dialog. |
+| `dialog({ title, body, actions: [{ label, value, primary, danger }], dismissible = true }) -> Promise<value\|null>` | general modal, labelled by its heading. `body`: string, string[] (paragraphs) or a Node. No `actions` gives one Close (`null`); `value` defaults to the label; initial focus is the first primary, non-danger action, else the first. `dismissible: false` refuses Escape (Chromium lets a second Escape without a new click close it; that resolves `null`). |
 | `help() -> Promise`, `settings() -> Promise` | open those dialogs |
-| `win({ title = 'Solved!', stats: [{label, value}], share, link, code, next: { label, run }, revealed = false }) -> Promise<'next'\|'close'>` | modal win panel with stats, **Copy result** (if `share`), **Next** (if `next`) and Close. Sets `__qa.state = 'solved'`. `revealed` gives the title "Solution shown" with no share and no celebration. |
-| `copy(text, { button }?) -> Promise<'clipboard'\|'manual'>` | call it from a click. Tries `navigator.clipboard.writeText`. On failure it shows a read-only `<textarea>` with the text selected and "Press Ctrl+C (or long-press) to copy". The button reads "Copied" for 2 s, and the result is announced. |
+| `win({ title = 'Solved!', stats: [{label, value}], share, link, code, next: { label, run }, revealed = false }) -> Promise<'next'\|'close'>` | modal win panel with stats (a `<dl>`), **Copy result** (if `share`), **Next** (if `next`) and Close. Sets `__qa.state = 'solved'` (also when `revealed`). `share` is a string or `shareText()`'s `{ text, alt }`: the text is shown `aria-hidden` and `alt` is read instead. `link` is added on its own line to the copied text unless the text already has it. `code` shows as "Puzzle code: …". Focus starts on Next, else Copy result, else Close. `next.run` is called after the panel has closed. `revealed` gives the title "Solution shown", a plain summary line and no share (and no celebration). Esc gives `'close'`. Throws `TypeError` (and opens nothing) if `stats` is not an array or `next.run` is not a function. |
+| `copy(text, { button }?) -> Promise<'clipboard'\|'manual'>` | call it from a click (`writeText` is called synchronously, inside the user activation). On failure (no `navigator`, no `clipboard`, a throw or a rejection) it shows a read-only `<textarea>` with the text selected and focused, labelled "Press Ctrl+C (or long-press) to copy": under the buttons when `button` sits in a dialog's action row, otherwise in a small dialog of its own. On success the button reads "Copied" for 2 s and "Copied" is announced. |
 | `destroy()` | |
 
 **Settings dialog.** Changes apply immediately.
@@ -1208,31 +1275,45 @@ PZ.shell.init(opts) -> Shell
 | Error checking | radio: Off / Rule conflicts / Wrong answers |
 | Coordinates | radio: Before value / After value / Off |
 | At the board edge | radio: Say "edge" / Play a sound / Nothing |
-| Transfer progress | **Copy save code** and **Paste save code** (`on.exportCode`/`on.importCode`, or `PZ.state.exportCode` with the store) |
-| Reset progress | danger button, then `ask()`, then `on.reset` |
+| Transfer progress | **Copy save code** and **Paste save code** (`on.exportCode`/`on.importCode`; games build them with `PZ.state.exportCode(snapshot(), { app })` and `PZ.state.importCode`, since a store exposes neither its data nor its app id). Paste opens a dialog with a textarea; a good code closes it and toasts "Progress loaded". |
+| Reset progress | danger button, then `ask()` (focus on Cancel), then the settings dialog closes and `on.reset` runs |
+
+Switches are `<input type="checkbox" role="switch">` and radios are native, inside 44 px tall labels. Initial focus is the first control. Turning Haptics on calls `PZ.feel.haptic(20)` as a test buzz. A value the prefs refuse puts the control back. The dialog's prefs subscription ends when it closes.
 
 The save line always shows `store.text()`.
 
-**Global keys.** While no dialog is open and focus is not in a text field, `?` opens help. Native `<dialog>` handles Escape.
+**Global keys.** While no dialog is open and focus is not in a text field, `?` opens help, unless an earlier handler called `preventDefault` (the board's own `?` readout reads help aloud; a game that wants the dialog there passes `commands: { help: () => { shell.help(); return ''; } }` to `input.grid`). Native `<dialog>` handles Escape.
 
 **Statics (pure)**
 
 ```
-PZ.shell.shareText({ title, number, time, moves, hints, grid, link, template }?) -> { text, alt }
+PZ.shell.shareText({ title, number, time, moves, hints, grid, link, template, glyphs }?) -> { text, alt }
     template tokens {title} {number} {time} {moves} {hints} {grid} {link}; an unknown token throws TypeError;
-    alt is a plain-words version for screen readers
+    default template '{title} {number} · {time} · {moves} · {hints}\n{grid}\n{link}' -> 'Lattice #42 · 2:05 · 34 moves · 1 hint';
+    number -> '#42'; time in ms (feel's formatTime when loaded, the same output without it); moves -> '1 move' | 'n moves';
+    hints -> 'n hints', left out when 0; grid: int[][] (through shareGrid with glyphs) or a ready string;
+    an empty token drops its ' · ' separator, and a line that only had empty tokens is dropped;
+    alt is a plain-words version for screen readers: 'Lattice #42: solved, time 2 minutes 5 seconds, 34 moves, 1 hint.'
 PZ.shell.shareGrid(rows: int[][], { glyphs = 'color'|'contrast'|string[] }?) -> string    emoji squares are fine in shared text, never as UI icons
+    index 0 white, 1 green (contrast: orange), 2 yellow (contrast: blue), 3 black (U+2B1C, 1F7E9, 1F7E8, 2B1B, 1F7E7, 1F7E6);
+    'standard' (the colors pref value) means 'color'; a bad index or glyph set is a RangeError, rows that are not arrays a TypeError
 PZ.shell.ICONS -> ['undo','redo','restart','hint','check','new','settings','help','close','copy','next']
 PZ.shell.TEXT
 ```
 
 **Degrades.**
-- No `<dialog>`/`showModal` (very old browsers): a `role="dialog"` div with a focus trap.
+- No `<dialog>`/`showModal` (very old browsers), or `showModal` throws: the same element with `role="dialog"`, `aria-modal="true"`, a fixed centred box with a shadow backdrop, a Tab/Shift+Tab wrap and Escape. The page behind is not made inert.
 - Clipboard refused: the textarea fallback.
 - No container queries: the single-column layout.
 - No `ResizeObserver`: no change, since layout is CSS.
 
 **Cut first if over budget:** the `transfer` row (it can move to a game-level dialog), the toast `action`, the two-column layout, the `volume` slider.
+
+**CSS fallbacks that differ from §2.7.** `ink-muted` falls back to `CanvasText`, not `GrayText`: Chromium's `GrayText` is `#808080`, 3.94:1 on a white `Canvas`, and axe failed the subtitle and timer with it (shell.browser.js, input + shell only). The focus ring falls back to `CanvasText`, as in config. `edge` keeps `GrayText` (3:1 is enough for borders).
+
+**Measured size (2026-12-10):** `shell.js` is 36.4 KB raw (13.0 KB gzipped), over the 11 KB budget and the 12.65 KB hard limit, like the other modules. By part: header and TEXT 4.5, icons 1.0, share text 3.0, CSS 5.7, helpers 1.4, init and toolbar 5.3, lines and toasts 2.7, dialogs, ask and help 4.4, settings and paste 3.7, win and copy 3.4 KB. The four cuts above save about 2.5 KB. Reaching 11 KB would also need the fallback dialog, the help and settings dialogs' generality and most comments gone; that is a budget decision, not done here.
+
+**Tests (2026-12-10).** `node --test core/test/shell.test.js` (34 tests, with a small fake DOM for init, dialogs, settings, copy and failure modes) and `node core/test/shell.browser.js` (16 Chromium checks, including axe on the page and with ask, help, settings and win open, light and dark, with and without theme) pass. A run in the real artifact viewer (frame emulator; one page with all seven modules inlined; light, dark and both system schemes at 360, 720 and 1240 px; settings, copy save code, Escape, `?`, win, Copy result, Next, toast) showed no page errors, no horizontal scroll, no target under 44 px, and the clipboard write from a click succeeded.
 
 ---
 

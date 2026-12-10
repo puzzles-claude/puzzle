@@ -5,7 +5,7 @@
 // a real localStorage round trip, a throwing localStorage getter (memory mode, exact text), two tabs (remote 'tab'),
 // the pagehide flush of a pending account write, a corrupt save (fresh + .bad), a v1 save migrated on boot, plus
 // mouse and CDP-touch strokes as one undo step, keyboard undo/redo, ARIA and focus ring, prefs across tabs, transfer
-// codes between two "devices", light and dark, the 360 px layout and axe.
+// codes between two "devices", a real QuotaExceededError (review regression), light and dark, the 360 px layout and axe.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -264,6 +264,23 @@ async function check(name, fn) {
       assert.equal(await b.textContent('#live'), 'Progress loaded');
       assert.deepEqual(JSON.parse(await b.evaluate((k) => localStorage.getItem(k), KEY)).data.moves.length, 2);
       noErrors(a); noErrors(b);
+    });
+
+    await check('real quota error: storage.get returns the newest value, a save that does not fit gives memory mode, then recovers', async () => {
+      const page = await open();
+      const r = await page.evaluate(() => {
+        const S = PZ.state, st = S.store({ app: 'state-fixture', slot: 'quota' }), big = 'x'.repeat(6e6); // over Chromium's quota
+        S.storage.set('pz.state-fixture.stats', 'small');
+        const setBig = S.storage.set('pz.state-fixture.stats', big), got = S.storage.get('pz.state-fixture.stats').length;
+        st.save({ big });
+        const during = [st.info.mode, st.info.reason, st.text()];
+        st.save({ small: 1 });
+        const after = [st.info.mode, st.info.reason, st.text()];
+        S.storage.remove('pz.state-fixture.stats');
+        return { setBig, got, during, after, device: JSON.parse(localStorage.getItem('pz.state-fixture.quota')).data };
+      });
+      assert.deepEqual(r, { setBig: false, got: 6e6, during: ['memory', 'device-save-failed', TEXT.memory], after: ['device', '', TEXT.device], device: { small: 1 } });
+      noErrors(page);
     });
 
     await check('light and dark follow prefers-color-scheme and data-theme', async () => {

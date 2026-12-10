@@ -244,15 +244,36 @@ async function main() {
       await page.tap('[data-pz-fail=banner] button >> text="Dismiss"');
       ok(!(await page.$('[data-pz-fail=banner]')), 'touch tap on Dismiss removes the banner');
       ok(await page.$$eval('style[data-pz-css=config]', (s) => s.length) === 1 && await page.$eval('style[data-pz-css=config]', (s) => s.textContent.startsWith('@layer pz{')), 'CSS injected once, inside @layer pz');
+      // regression: the same error again (here: every animation frame) does not bring a dismissed banner back
+      await page.tap('#break');
+      await page.waitForTimeout(150);
+      ok(!(await page.$('[data-pz-fail=banner]')), 'regression: a repeat of a recorded error does not re-open the banner');
+      const spin = await page.evaluate(() => new Promise((done) => {
+        let n = 0;
+        const f = () => { if (++n > 40) return done({ n, banners: document.querySelectorAll('[data-pz-fail=banner]').length }); requestAnimationFrame(f); if (n === 2) document.querySelector('[data-pz-fail=banner] button:last-child').click(); throw new Error('frame broke after ready'); };
+        requestAnimationFrame(f);
+      }));
+      ok(spin.banners === 0, 'regression: Dismiss works while an error repeats on every frame', spin);
+      const recorded = await page.evaluate(() => window.__qa.errors.filter((e) => e === 'Error: frame broke after ready').length);
+      ok(recorded === 1, 'regression: a per-frame error is recorded once in __qa.errors', recorded);
+      // regression: dismissing by keyboard returns focus to where the player was, not to <body>
+      await page.focus('#break2');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[data-pz-fail=banner]');
+      ok(await page.evaluate(() => document.activeElement.id) === 'break2', 'a new error shows the banner without taking focus');
+      await page.focus('[data-pz-fail=banner] button >> text="Dismiss"');
+      await page.keyboard.press('Enter');
+      const back = await page.evaluate(() => ({ id: document.activeElement.id, banner: !!document.querySelector('[data-pz-fail=banner]') }));
+      ok(!back.banner && back.id === 'break2', 'regression: keyboard Dismiss returns focus to the element focused before the banner', back);
       // keyboard path for a new banner: Reload reloads
-      await page.click('#break');
+      await page.evaluate(() => { setTimeout(() => { throw new Error('third fault'); }, 0); });
       await page.waitForSelector('[data-pz-fail=banner]');
       await page.evaluate(() => { window.__marker = 3; });
       await page.focus('[data-pz-fail=banner] button >> text="Reload"');
       await Promise.all([page.waitForEvent('load'), page.keyboard.press('Space')]);
       await page.waitForSelector('html[data-ready="1"]');
       ok(await page.evaluate(() => window.__marker) === undefined && !(await page.$('[data-pz-fail]')), 'banner Reload (Space key) reloads to a clean game');
-      ok(log.pageErrors.every((e) => /timer broke after ready|late reject/.test(e)), 'only the deliberate errors escaped as page errors', log.pageErrors);
+      ok(log.pageErrors.every((e) => /timer broke after ready|late reject|frame broke after ready|second fault|third fault/.test(e)), 'only the deliberate errors escaped as page errors', log.pageErrors);
       await context.close();
     }
 
@@ -264,6 +285,76 @@ async function main() {
       ok(q.errors.length === 1 && /missingFunctionBeforeCore/.test(q.errors[0]), 'an error before core loads appears in __qa.errors', q.errors);
       ok(q.state === 'playing' && !(await page.$('[data-pz-fail]')), 'it does not block a game that starts fine');
       await context.close();
+    }
+
+    // ---------------------------------------------------------------- regressions found in review
+    console.log('regression: a typo in a CONFIG script shows its SyntaxError in the overlay, not only "CONFIG is not defined"');
+    {
+      const { context, page } = await open(browser, 'syntax');
+      const items = await page.$$eval('[data-pz-fail=overlay] li', (l) => l.map((x) => x.textContent));
+      ok(items.length === 2 && /SyntaxError/.test(items[0]) && /^ReferenceError: BROKEN is not defined/.test(items[1]), 'the early SyntaxError is listed first, then the error it caused', items);
+      await context.close();
+    }
+    console.log('regression: an animation frame that throws on every frame before ready');
+    {
+      const { context, page } = await open(browser, 'loop');
+      await page.waitForFunction(() => window.__frames >= 60, null, { timeout: 5000 });
+      const st = await page.evaluate(() => ({ lis: document.querySelectorAll('[data-pz-fail=overlay] li').length, errors: window.__qa.errors.length }));
+      ok(st.lis === 1 && st.errors === 1, 'one list item and one __qa error, not one per frame', st);
+      await context.close();
+    }
+    console.log('regression: ready() after the overlay');
+    {
+      const { context, page } = await open(browser, 'late-ready');
+      await page.waitForFunction(() => window.__readyCalled === true, null, { timeout: 5000 });
+      const st = await page.evaluate(() => ({ state: document.documentElement.dataset.state, qa: window.__qa.state, overlay: !!document.querySelector('[data-pz-fail=overlay]') }));
+      ok(st.overlay && st.state === 'error' && st.qa === 'error', 'data-state stays "error" while the overlay is on screen', st);
+      const redraw = await page.evaluate(() => { // the game draws over the overlay and calls ready() again: normal life resumes
+        document.getElementById('pz-app').replaceChildren(Object.assign(document.createElement('p'), { textContent: 'redrawn' }));
+        PZ.config.ready('playing');
+        setTimeout(() => { throw new Error('after redraw'); }, 0);
+        return new Promise((r) => setTimeout(() => r({ state: document.documentElement.dataset.state, banner: !!document.querySelector('[data-pz-fail=banner]'), overlay: !!document.querySelector('[data-pz-fail=overlay]') }), 100));
+      });
+      ok(redraw.state === 'playing' && redraw.banner && !redraw.overlay, 'once the game replaces the overlay, ready() works and later errors get the banner', redraw);
+      await context.close();
+    }
+    console.log('regression: load() failing outside guard after ready');
+    {
+      const { context, page, log } = await open(browser, 'stop-later');
+      await page.waitForFunction(() => window.__qa.errors.length >= 2, null, { timeout: 5000 });
+      await page.waitForTimeout(100);
+      ok(!!(await page.$('[data-pz-fail=banner]')), 'the banner shows');
+      ok(!log.pageErrors.some((e) => /PZ\.config stopped/.test(e)) && !log.console.some((t) => /PZ\.config stopped/.test(t)), 'STOP does not escape as an uncaught error', log);
+      await context.close();
+    }
+    console.log('regression: guard() in <head>, before <body> exists');
+    {
+      const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+      await context.route('https://pz.test/**', (route) => {
+        const u = new URL(route.request().url());
+        if (u.pathname === '/__head') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>head</title><script src="/src/config.js"></script><script>PZ.config.guard(function main() { document.getElementById("pz-app").textContent = "x"; });</script></head><body><main id="pz-app"></main></body></html>' });
+        return route.fulfill({ status: 200, contentType: TYPES[path.extname(u.pathname)] || 'text/plain', body: fs.readFileSync(path.join(CORE, u.pathname)) });
+      });
+      const page = await context.newPage();
+      await page.goto('https://pz.test/__head');
+      await page.waitForSelector('html[data-ready="1"]');
+      await page.waitForLoadState('domcontentloaded');
+      const items = await page.$$eval('#pz-app > [data-pz-fail=overlay] li', (l) => l.map((x) => x.textContent));
+      ok(items.length === 1 && /^TypeError/.test(items[0]), 'the overlay is drawn once the body exists (no blank page)', items);
+      await context.close();
+    }
+
+    console.log('regression: the QA harness sets its own window.__qa before any page script (probes/qa-harness/qa.js)');
+    {
+      const init = () => { window.__qa = { csp: [], blocked: [], random: 0 }; window.__harness = window.__qa; };
+      const { context, page, log } = await open(browser, 'bad', { init });
+      const st = await page.evaluate(() => ({ same: window.__qa === window.__harness, csp: Array.isArray(window.__qa.csp), state: window.__qa.state, errors: window.__qa.errors.length, overlay: !!document.querySelector('[data-pz-fail=overlay]') }));
+      ok(st.same && st.csp && st.state === 'error' && st.errors === 4 && st.overlay, 'config adopts and completes the harness object; the overlay still shows', st);
+      ok(log.pageErrors.length === 0, 'no uncaught error', log.pageErrors);
+      await context.close();
+      const g = await open(browser, 'good', { init });
+      ok(await g.page.evaluate(() => window.__qa === window.__harness && window.__qa.state === 'playing' && document.documentElement.dataset.state === 'playing'), 'a good game reaches playing under the harness');
+      await g.context.close();
     }
 
     // ---------------------------------------------------------------- empty state

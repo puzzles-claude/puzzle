@@ -3,11 +3,11 @@
  *
  * API
  *   PZ.config.check(value, spec, {name='CONFIG', strict}) -> {ok, value, errors, warnings}  value: frozen copy, defaults filled
- *     spec = {field: rule} or one rule. Rule keys: type (string|number|int|bool|array|object|color|any), required,
+ *     spec = {field: rule} or one rule (it has a type). Rule keys: type (string|number|int|bool|array|object|color|any), required,
  *     default, min, max, enum, pattern, hint, items, props, unique (true|'key'), label, example,
  *     check(v, root) -> 'must ...'|undefined (runs when nothing else is wrong; the path goes in front)
  *   PZ.config.load(value, spec, {name, strict, title, app}) -> frozen value; on errors fail() and throw STOP
- *   PZ.config.fail(errorsOrError, {title, app, details})   overlay before ready(), banner after
+ *   PZ.config.fail(errorsOrError, {title, app, details})   overlay before ready(), banner after; each message once
  *   PZ.config.guard(fn) -> fn()   sync, async and window errors go to fail(); STOP is swallowed
  *   PZ.config.empty(el, {title, text, action: {label, run}}) -> HTMLElement
  *   PZ.config.qa(patch) -> window.__qa ; PZ.config.ready(state = 'playing') ; STOP, TEXT, version
@@ -28,13 +28,16 @@
   });
   const STOP = Object.freeze(Object.assign(new Error('PZ.config stopped; the overlay says why'), { code: 'pz-stop' }));
   const isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v);
+  const plain = (v) => { const p = Object.getPrototypeOf(v); return !p || !Object.getPrototypeOf(p); }; // {} or Object.create(null), not Date/Map/class
+  const seg = typeof Intl == 'object' && Intl.Segmenter ? new Intl.Segmenter() : null;
+  const chars = (s) => (/^[ -~]*$/.test(s) ? s.length : seg ? [...seg.segment(s)].length : [...s].length); // "❤️" and "é" are 1 character
   const TYPES = { // type: [test, words used in messages]
     string: [(v) => typeof v == 'string', 'text'], number: [Number.isFinite, 'a number'],
     int: [Number.isInteger, 'a whole number'], bool: [(v) => typeof v == 'boolean', 'true or false'],
     array: [Array.isArray, 'a list'], object: [isObj, 'an object'], any: [() => true, 'any value'],
     color: [(v) => typeof v == 'string' && /^#([\da-f]{3}){1,2}$/i.test(v), 'a colour like "#3a7bd5"'],
   };
-  const msg = (e) => { try { return e && e.message ? e.name + ': ' + e.message : String(e); } catch (_) { return 'Unknown error'; } };
+  const msg = (e) => { try { return e && e.message ? (e.name ? e.name + ': ' : '') + e.message : String(e); } catch (_) { return 'Unknown error'; } };
   const many = (n, unit) => n + (unit ? ' ' + unit + (n == 1 ? '' : 's') : '');
   const show = (v) => (typeof v == 'string' ? JSON.stringify(v.length > 40 ? v.slice(0, 40) + '…' : v)
     : Array.isArray(v) ? 'a list of ' + many(v.length, 'item') : typeof v == 'object' && v ? 'an object' : typeof v == 'function' ? 'a function' : String(v));
@@ -68,19 +71,21 @@
     const warn = (m) => (opts.strict ? err(m) : warnings.length < 50 && warnings.push(m));
     const get = (v, k, p) => { try { return v[k]; } catch (e) { err(`${p} could not be read (${msg(e)}).`); } };
     function walk(v, r, p) { // returns a clean frozen copy of v, or undefined
-      const at = p + (r.label ? ` (${r.label})` : ''), t = TYPES[r.type || 'any'];
+      const at = (p || 'The value') + (r.label ? ` (${r.label})` : ''), type = r.type || 'any';
+      const t = Object.prototype.hasOwnProperty.call(TYPES, type) && TYPES[type];
       if (!t) throw new TypeError(`unknown type for ${p} (got ${r.type})`);
       if (v === undefined) {
         if (r.default !== undefined) return r.default === null ? null : walk(r.default, r, p); // a copy, nested defaults filled
-        if (r.required) err(`${at} is missing. ` + ('example' in r ? `Add one, for example: ${p.split(/[.[]/).pop()}: ${JSON.stringify(r.example)}.` : `It must be ${words(r)}.`));
+        const key = /\.([\w$]+)$/.exec(p); // 'CONFIG.title' -> 'title: '; list items and the root have no name
+        if (r.required) err(`${at} is missing. ` + ('example' in r ? `Add one, for example: ${key ? key[1] + ': ' : ''}${JSON.stringify(r.example)}.` : `It must be ${words(r)}.`));
         return;
       }
-      const len = typeof v == 'number' ? v : typeof v == 'string' || Array.isArray(v) ? v.length : NaN;
+      const len = typeof v == 'number' ? v : typeof v == 'string' ? chars(v) : Array.isArray(v) ? v.length : NaN;
       if (!t[0](v) || len < r.min || len > r.max || (r.enum && !r.enum.includes(v)) || (r.pattern && !new RegExp(r.pattern).test(v))) {
         return void err(`${at} must be ${words(r)}. It is ${show(v)}.` + (r.enum && typeof v == 'string' ? near(v, r.enum) : ''));
       }
       let copy = v;
-      if (v && typeof v == 'object' && (Array.isArray(v) || r.props || Object.prototype.toString.call(v) == '[object Object]')) {
+      if (v && typeof v == 'object' && (Array.isArray(v) || r.props || plain(v))) {
         if (seen.has(v)) return void err(`${at} contains itself, so it can't be copied.`);
         seen.add(v);
         const P = r.props, keys = P ? Object.keys(P) : [], sub = (k) => (p ? p + '.' + k : k);
@@ -113,6 +118,7 @@
       for (const [fn, v, at] of n ? [] : later) { // custom checks run only when nothing else is wrong
         let m;
         try { m = fn(v, out); } catch (e) { m = `could not be checked (${msg(e)}).`; }
+        if (m != null && m !== false && typeof m != 'string') m = `could not be checked (check() must return a message or nothing (got ${show(m)})).`;
         if (m) err(at + ' ' + m);
       }
     } catch (e) { err(`${name || 'The value'} could not be checked (${msg(e)}).`); }
@@ -121,21 +127,28 @@
   }
 
   // ---- QA page contract: window.__qa, html[data-ready], html[data-state] ----
-  let memo = null, live = false, last = null, hooked = false, app = null;
+  let memo = null, live = false, failed = false, overlay = null, last = null, hooked = false, app = null, early = [];
+  const logged = new Set();
+  function news(list) { // each message is recorded and shown once, 100 at most, so an error thrown
+    const out = [];     // on every animation frame cannot flood memory, the overlay or a screen reader
+    for (const m of list) if (!logged.has(m) && logged.size < 100) { logged.add(m); out.push(m); }
+    return out;
+  }
   const win = () => (typeof window == 'object' && typeof document == 'object' && window ? window : null);
   function qa(patch) {
-    const w = win();
+    const w = win(), base = { ready: false, state: 'loading', puzzleId: null, size: null, moves: 0, caps: {}, errors: [], warnings: [],
+      version: { core: PZ.coreVersion || null, game: null, gen: null } };
     let q = w ? w.__qa : memo;
-    if (!q) {
-      q = { ready: false, state: 'loading', puzzleId: null, size: null, moves: 0, caps: {}, errors: [], warnings: [],
-        version: { core: PZ.coreVersion || null, game: null, gen: null } };
-      if (w) w.__qa = q; else memo = q;
-    }
+    if (!q || typeof q != 'object') { q = {}; if (w) w.__qa = q; else memo = q; }
+    for (const k in base) if (!(k in q)) q[k] = base[k]; // a QA harness may set its own __qa first: keep it, add our fields
     for (const k in patch) q[k] = isObj(q[k]) && isObj(patch[k]) ? Object.assign({}, q[k], patch[k]) : patch[k];
     if (w) { const d = w.document.documentElement.dataset; d.state = q.state; if (q.ready) d.ready = '1'; else delete d.ready; }
     return q;
   }
-  function ready(state = 'playing') { live = true; qa({ ready: true, state }); }
+  function ready(state = 'playing') {
+    if (failed && (!overlay || overlay.isConnected)) return; // while the error overlay is up, the page stays 'error'
+    failed = false; live = true; qa({ ready: true, state });
+  }
   function load(value, spec, opts = {}) {
     const r = check(value, spec, opts);
     app = opts.app || app;
@@ -146,11 +159,12 @@
   function guard(fn) {
     const w = win();
     last = fn;
-    if (w && !hooked) { // once: copy the early trap's errors, then route window errors to fail()
+    if (w && !hooked) { // once: copy the early trap's errors (the overlay lists them first), then route window errors to fail()
       hooked = true;
-      qa().errors.push(...(w.__pzErrors || []).map(String));
-      w.addEventListener('error', (e) => /ResizeObserver loop/.test(e.message) || fail(e.error || e.message));
-      w.addEventListener('unhandledrejection', (e) => fail(e.reason));
+      qa().errors.push(...(early = news([].concat(w.__pzErrors || []).map(String))));
+      const route = (e, x) => { if (x === STOP) e.preventDefault(); else fail(x); }; // STOP outside guard: no "Uncaught" noise
+      w.addEventListener('error', (e) => /ResizeObserver loop/.test(e.message) || route(e, e.error || e.message));
+      w.addEventListener('unhandledrejection', (e) => route(e, e.reason));
     }
     try {
       const r = fn();
@@ -179,7 +193,9 @@
     if (!document.querySelector('[data-pz-css=config]')) (document.head || document.body).append(el('style', CSS, { 'data-pz-css': 'config' }));
   }
   function reload() { // if the frame refuses to reload, re-run the guarded main on a cleared root
-    try { location.reload(); } catch (_) { live = false; qa({ ready: false, state: 'loading' }); root().replaceChildren(); if (last) guard(last); }
+    try { location.reload(); } catch (_) {
+      live = failed = false; logged.clear(); qa({ ready: false, state: 'loading' }); root().replaceChildren(); if (last) guard(last);
+    }
   }
   function fresh() { // removes only this game's pz.<app>.* keys, then reloads
     const pre = 'pz.' + app + '.', S = PZ.state && PZ.state.storage;
@@ -189,28 +205,40 @@
 
   function fail(error, opts = {}) {
     if (error === STOP) return;
-    const all = [].concat(error), list = all.map(msg);
+    const all = [].concat(error), list = news(all.map(msg));
     app = opts.app || app;
+    if (!list.length && (live || failed)) return; // a repeat: already recorded and shown
     console.error('PZ.config:', ...all);
     qa().errors.push(...list);
-    if (!live) qa({ ready: true, state: 'error' }); // data-ready even if drawing fails, so harnesses never hang
-    if (!win() || !document.body) return;
+    if (!live) { failed = true; qa({ ready: true, state: 'error' }); } // data-ready even if drawing fails, so harnesses never hang
+    if (!win()) return;
+    if (!document.body) return void document.addEventListener('DOMContentLoaded', () => draw(list, all, opts), { once: true });
+    draw(list, all, opts);
+  }
+  function draw(list, all, opts) {
     try {
       styles();
-      const r = root(), items = list.map((m) => el('li', m)), ul = r.querySelector('[data-pz-fail=overlay] ul');
-      if (live) { // after ready(): one banner, and the game stays on screen
+      const r = root(), ul = r.querySelector('[data-pz-fail=overlay] ul');
+      if (live) { // after ready(): one banner, the game stays on screen, and focus stays where it is
         if (r.querySelector('[data-pz-fail=banner]')) return;
+        const back = document.activeElement;
         const b = el('div', null, { role: 'alert', 'data-pz-fail': 'banner', class: 'pz-note' }, el('p', TEXT.banner), btn(TEXT.reload, reload));
-        b.append(btn(TEXT.dismiss, () => b.remove()));
+        b.append(btn(TEXT.dismiss, () => { // a keyboard player goes back to where they were, not to <body>
+          const inside = b.contains(document.activeElement);
+          b.remove();
+          if (inside && back && back.isConnected && back !== document.body) back.focus();
+        }));
         return void r.prepend(b);
       }
+      const items = early.concat(list).map((m) => el('li', m));
+      early = [];
       if (ul) return void ul.append(...items);
       const h = el('h2', TEXT.heading(opts.title), { tabindex: '-1' });
       const tech = all.map((x) => x && x.stack).concat(opts.details, `PZ.config ${version}; ${navigator.userAgent}`).filter(Boolean).join('\n\n');
       const s = el('section', null, { role: 'alert', 'data-pz-fail': 'overlay', class: 'pz-note' }, h, el('p', TEXT.lead),
         el('ul', null, null, ...items), el('details', null, null, el('summary', TEXT.details), el('pre', tech)), btn(TEXT.retry, reload));
       if (app) s.append(btn(TEXT.fresh, fresh));
-      r.replaceChildren(s);
+      r.replaceChildren(overlay = s);
       const policy = document.permissionsPolicy || document.featurePolicy; // the viewer frame refuses focus() before a click
       if (!policy || policy.allowsFeature('focus-without-user-activation') || navigator.userActivation?.isActive) h.focus();
     } catch (e) { console.error('PZ.config.fail could not draw', e); }

@@ -1,0 +1,140 @@
+{
+ "note": "slowest of 40 seeded ENABLE 4-8 lists per case (Node ms in \"ms\"); used by chromium-goldens.js",
+ "lists": [
+  {
+   "name": "n8 10x12 ok",
+   "answers": [
+    "WOAD",
+    "ANADEM",
+    "VINOUSLY",
+    "CRABBING",
+    "REHEM",
+    "ANANKES",
+    "INTUITS",
+    "PERICOPE"
+   ],
+   "cols": 10,
+   "rows": 12,
+   "ms": 24.4
+  },
+  {
+   "name": "n9 10x12 ok",
+   "answers": [
+    "YTTRIUM",
+    "FLUNKIES",
+    "ANGEL",
+    "WODGE",
+    "AWAKENED",
+    "NECKERS",
+    "COSMOSES",
+    "TOOTLES",
+    "JAWLINE"
+   ],
+   "cols": 10,
+   "rows": 12,
+   "ms": 43.1
+  },
+  {
+   "name": "n10 10x12 fail",
+   "answers": [
+    "FUMED",
+    "OVERWARM",
+    "BOMBYX",
+    "TANGOS",
+    "SOROCHE",
+    "APOSTASY",
+    "UNQUIETS",
+    "BEGIRDLE",
+    "BIDETS",
+    "PROSTIES"
+   ],
+   "cols": 10,
+   "rows": 12,
+   "ms": 88
+  },
+  {
+   "name": "n14 13x13 ok",
+   "answers": [
+    "FIRMLY",
+    "BRAXIES",
+    "GAGA",
+    "ADAPTOR",
+    "SMITHY",
+    "MANGO",
+    "BUYERS",
+    "GASSIEST",
+    "WANING",
+    "IRATE",
+    "TURGENCY",
+    "OUTLAND",
+    "PELTRY",
+    "WAUGHTED"
+   ],
+   "cols": 13,
+   "rows": 13,
+   "ms": 26.9
+  },
+  {
+   "name": "n16 15x15 ok",
+   "answers": [
+    "MILDEWED",
+    "SAMECH",
+    "WIDENED",
+    "MANLIEST",
+    "VIVIFIC",
+    "GIRO",
+    "VARAS",
+    "COLICINE",
+    "WEDGES",
+    "WORSTEDS",
+    "EATING",
+    "COPYISTS",
+    "SNOWMOLD",
+    "EXPOSIT",
+    "WEAKENS",
+    "FLITCH"
+   ],
+   "cols": 15,
+   "rows": 15,
+   "ms": 29.9
+  },
+  {
+   "name": "n30 15x15 fail",
+   "answers": [
+    "PETIT",
+    "DEBYE",
+    "OPINED",
+    "WINCH",
+    "BARKED",
+    "FACTOTUM",
+    "DECREED",
+    "CHEEKED",
+    "JEREMIAD",
+    "ICECAP",
+    "MOTIVES",
+    "WIVE",
+    "HURLING",
+    "SINEWING",
+    "RAMPANT",
+    "EXCLUDER",
+    "HICCOUGH",
+    "PURPURIN",
+    "SPARGED",
+    "BEEZERS",
+    "PLASHED",
+    "NOTICED",
+    "DICTATE",
+    "CHOLINE",
+    "EMBLAZES",
+    "EUPLOIDY",
+    "BETTERED",
+    "TIDEWAYS",
+    "SECEDERS",
+    "REVENUES"
+   ],
+   "cols": 15,
+   "rows": 15,
+   "ms": 47.5
+  }
+ ]
+}

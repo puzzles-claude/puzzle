@@ -2,11 +2,13 @@
  * on the final hex. The mode follows the platform's data-theme, then prefers-color-scheme; no in-page theme switch.
  * Contract: core/API.md §3.4; token table and audit rules §2.7.
  * API
- *   init({prefs, seed, hue, ground, pieces, tokens}) -> {palette, mode}   sets html data-pz-mode, -motion, -colors
+ *   init({prefs, seed, hue, ground, pieces, regions, tokens}) -> {palette, mode}   sets html data-pz-mode, -motion, -colors
  *   palette({seed, hue, ground, pieces, regions}) -> {seed, hue, light, dark, contrast, audit}   pure
  *   css(palette) -> string; mode() -> 'light'|'dark'; color(name, mode?) -> hex; tokens(mode?) -> {name: hex}
  *   reducedMotion() -> bool; subscribe(fn({mode, colors, motion})) -> unsubscribe; TOKENS
  *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens) -> {ok, failures}
+ * Game CSS is unlayered and wins over @layer pz: restyle there, and set --pz-dur/--pz-dur-fast only inside
+ * :root:not([data-pz-motion=reduce]), or reduced motion stops working.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * Sources: research/design/procedural-theming.code.js, visual-art-direction.kit.js; research/platform/probe-runtime.md
  */
@@ -18,9 +20,9 @@
   const note = (list, x) => { console[list === 'errors' ? 'error' : 'warn'](x); try { PZ.config.qa()[list].push(String(x)); } catch (e) { /* no config */ } };
 
   // ---- colour maths on 8-bit hex: linear sRGB, OKLab (Ottosson 2021 matrices), WCAG 2 contrast, deltaEOK
-  function norm(x) { // '#rgb' or '#rrggbb' -> '#rrggbb'
+  function norm(x, fn = 'color', name) { // '#rgb' or '#rrggbb' -> '#rrggbb'; fn and name make the error say where
     const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(x);
-    if (!m) throw err('color', 'expected #rgb or #rrggbb', x);
+    if (!m) throw err(fn, (name ? name + ' must be' : 'expected') + ' #rgb or #rrggbb', x);
     return '#' + (m[1].length < 6 ? m[1].replace(/./g, '$&$&') : m[1]).toLowerCase();
   }
   function rgb(x) { // hex -> linear sRGB
@@ -44,7 +46,7 @@
   const fits = (c) => c.every((v) => v >= -1e-6 && v <= 1 + 1e-6);
   function oklch(L, C, h) { // -> hex; an out-of-gamut colour loses chroma at constant L and h (binary search)
     if (![L, C, h].every(Number.isFinite)) throw err('oklch', 'L, C and h must be numbers', [L, C, h]);
-    L = cl(L); let lo = Math.max(0, C), hi = lo;
+    L = cl(L); let lo = Math.min(Math.max(0, C), 0.5), hi = lo; // sRGB chroma stays under 0.33, so 0.5 is always outside
     if (!fits(lin(L, lo, h))) { lo = 0; for (let j = 0; j < 24; j++) { const m = (lo + hi) / 2; if (fits(lin(L, m, h))) lo = m; else hi = m; } }
     const byte = (v) => Math.round(cl(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, '0');
     return '#' + lin(L, lo, h).map((v) => byte(cl(v))).join('');
@@ -65,11 +67,12 @@
 
   // ---- the audit contract (API.md §2.7) as 'token need backgrounds'. region-* means every region; on-piece-N pairs
   // with piece-N. The solver reads the same table, so the generator and the audit can't drift apart.
-  const RULES = ['ink 7 bg surface board cell cell-alt sel peer same region-*', 'ink-muted 4.5 bg surface board cell',
+  const STATES = 'cell cell-alt sel peer same'; // every cell fill a value, a pencil mark or a conflict digit can sit on
+  const RULES = ['ink 7 bg surface board ' + STATES + ' region-*', 'ink-muted 4.5 bg surface board ' + STATES,
     'edge 3 bg surface', 'on-primary 4.5 primary', 'accent-text 4.5 bg surface', 'focus 3 bg surface board cell',
-    'grid 3 board cell-alt', 'grid-strong 3 board cell', 'entry 4.5 cell cell-alt sel peer same', 'fill 3 board cell',
+    'grid 3 board cell-alt', 'grid-strong 3 board cell', 'entry 4.5 ' + STATES, 'fill 3 board cell',
     'on-fill 4.5 fill', 'sel-ring 3 sel cell', 'ok 4.5 bg surface cell', 'warn 4.5 bg surface cell',
-    'bad 4.5 bg surface cell sel', 'piece-edge 3 board cell', 'on-piece-* 4.5 piece-*'].map((r) => r.split(' '));
+    'bad 4.5 bg surface ' + STATES, 'piece-edge 3 board cell', 'on-piece-* 4.5 piece-*'].map((r) => r.split(' '));
   const Q = { pieces: 0.1, cvd: 0.04, regions: 0.03 }; // deltaEOK floors: pieces, pieces under CVD, adjacent regions
   const many = (t, p) => Object.keys(t).filter((k) => k.startsWith(p) && /^\d+$/.test(k.slice(p.length)));
   const bgs = (bg, t, n) => bg.flatMap((b) => (!b.endsWith('*') ? [b] : n ? [b.replace('*', n)] : many(t, b.slice(0, -1))));
@@ -82,9 +85,12 @@
         for (const b of bgs(bg, t, per && f.slice(fg.length - 1))) fail(f + '/' + b, t[f] && t[b] ? contrast(t[f], t[b]) : 0, +need);
       }
     }
-    const ps = many(t, 'piece-').map((k) => t[k]), rs = many(t, 'region-');
+    const ps = many(t, 'piece-').map((k) => t[k]);
     fail('pieces', minDE(ps), Q.pieces); fail('pieces protan', minDE(ps, CVD.protan), Q.cvd); fail('pieces deutan', minDE(ps, CVD.deutan), Q.cvd);
-    rs.slice(1).forEach((k, j) => fail(rs[j] + '/' + k, deltaE(t[rs[j]], t[k]), Q.regions));
+    for (const k of many(t, 'region-').sort((a, b) => a.slice(7) - b.slice(7))) { // region-N next to region-N+1, by number, not key order
+      const nx = 'region-' + (+k.slice(7) + 1);
+      if (t[nx]) fail(k + '/' + nx, deltaE(t[k], t[nx]), Q.regions);
+    }
     return { ok: !failures.length, failures };
   }
 
@@ -137,8 +143,9 @@
   function flat(t) { // camelCase or kebab names -> kebab; hex only, so css() output can't be broken by a value
     const o = {};
     for (const k of Object.keys(t || {})) {
-      if (!/^[a-z][a-z0-9-]*$/.test(kebab(k))) throw err('tokens', 'bad token name', k);
-      o[kebab(k)] = norm(t[k]);
+      const n = kebab(k);
+      if (!/^[a-z][a-z0-9-]*$/.test(n)) throw err('tokens', 'bad token name', k);
+      o[n] = norm(t[k], 'tokens', n);
     }
     return o;
   }
@@ -148,14 +155,15 @@
       .forEach(([mode, t]) => audit(t).failures.forEach((f) => failures.push({ mode, ...f })));
     return F({ seed, hue, light: F(light), dark: F(dark), contrast: F({ light: F(con.light), dark: F(con.dark) }), audit: F({ ok: !failures.length, failures: F(failures) }) });
   }
-  function palette({ seed = 'pz', hue, ground = 'tint', pieces = 'tol', regions = 8 } = {}) {
+  function palette(o) {
+    const { seed = 'pz', hue, ground = 'tint', pieces = 'tol', regions = 8 } = o || {};
     if (!GROUND[ground]) throw err('palette', "ground must be 'tint', 'white' or 'field'", ground, RangeError);
     if (hue != null && !Number.isFinite(hue)) throw err('palette', 'hue must be a number of degrees', hue);
     if (!(Number.isInteger(regions) && regions >= 0 && regions <= 12)) throw err('palette', 'regions must be 0 to 12', regions, RangeError);
     const ps = pieces === 'tol' ? TOL : pieces === 'okabe' ? OKABE : pieces;
     if (!Array.isArray(ps) || ps.length !== 6) throw err('palette', "pieces must be 'tol', 'okabe' or 6 hex colours", pieces);
     const n = hash(String(seed)), h = hue != null ? ((hue % 360) + 360) % 360 : n % 360, ha = (h + [150, 180, 210][(n >>> 9) % 3]) % 360;
-    const mk = (D, cvd) => build(D, h, ha, ground, cvd ? OKABE : ps.map(norm), regions, cvd ? [165, 77, 48] : [150, 70, 27]);
+    const mk = (D, cvd) => build(D, h, ha, ground, cvd ? OKABE : ps.map((x) => norm(x, 'palette', 'each piece')), regions, cvd ? [165, 77, 48] : [150, 70, 27]);
     const part = (t) => { const o = {}; for (const k in t) if (/^(ok|warn|bad|(on-)?piece-\d+)$/.test(k)) o[k] = t[k]; return o; };
     return finish(String(seed), h, mk(false), mk(true), { light: part(mk(false, true)), dark: part(mk(true, true)) });
   }
@@ -173,19 +181,24 @@
 
   // ---- live state: effective mode, colours and motion, written to <html> and sent to subscribers on change
   const root = () => (typeof document === 'object' && document ? document.documentElement : null);
-  const mq = (q) => { try { return matchMedia(q); } catch (e) { return null; } }; // missing or throwing: null
+  const MQ = {}; // one live MediaQueryList per query, made on first use: color() may run per cell in a canvas redraw
+  const mq = (q) => { if (!(q in MQ)) try { MQ[q] = matchMedia(q); } catch (e) { MQ[q] = null; } return MQ[q]; }; // missing or throwing: null
   let P = null, prefs = null, unPrefs = null, last = '', watching = false;
   const subs = new Set();
-  const pref = (k, d) => { try { return prefs.get(k) || d; } catch (e) { return d; } }; // no prefs, or no such key
+  const pref = (k, d) => { if (!prefs) return d; try { return prefs.get(k) || d; } catch (e) { return d; } }; // no throw per color() call
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'constructor' is not a token
   function mode() { // data-theme (platform), then prefers-color-scheme, then light
     const el = root(), t = el && el.getAttribute('data-theme'), m = mq('(prefers-color-scheme: dark)');
     return t === 'light' || t === 'dark' ? t : m && m.matches ? 'dark' : 'light';
   }
-  function reducedMotion() { const m = pref('motion', 'auto'), q = mq('(prefers-reduced-motion: reduce)'); return m === 'auto' ? !!(q && q.matches) : m === 'reduce'; }
+  function reducedMotion() { // prefs 'reduce' or 'full' decide; 'auto', or any unknown value, follows the OS
+    const m = pref('motion', 'auto'), q = mq('(prefers-reduced-motion: reduce)');
+    return m === 'reduce' || (m !== 'full' && !!(q && q.matches));
+  }
   function apply(force) {
     const s = Object.freeze({ mode: mode(), colors: pref('colors') === 'contrast' ? 'contrast' : 'standard', motion: reducedMotion() ? 'reduce' : 'full' });
     const el = root(), key = s.mode + s.colors + s.motion;
-    if (el) for (const k of ['mode', 'motion', 'colors']) el.setAttribute('data-pz-' + k, s[k]);
+    if (el) for (const k of ['mode', 'motion', 'colors']) if (el.getAttribute('data-pz-' + k) !== s[k]) el.setAttribute('data-pz-' + k, s[k]); // only on change
     if (key === last && !force) return;
     last = key;
     subs.forEach((fn) => { try { fn(s); } catch (x) { note('errors', x); } });
@@ -196,13 +209,17 @@
     try { new MutationObserver(() => apply()).observe(el, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* none */ }
     for (const q of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) try { mq(q).addEventListener('change', () => apply()); } catch (e) { /* none */ }
   }
-  function init(o = {}) {
+  function init(o) {
+    o = o || {};
     let p = palette(o);
-    if (o.tokens) { // the game's own colours over the generated ones, audited again; failures warn, the game keeps running
+    if (o.tokens) { // the game's own colours over the generated ones; a mistyped shape throws rather than doing nothing
       const T = o.tokens, C = T.contrast || {}, mix = (a, b) => ({ ...a, ...flat(b) });
+      const shape = (x, ok) => { for (const k of Object.keys(x)) if (!ok.includes(k)) throw err('init', 'tokens takes { light, dark, contrast: { light, dark } }', k); };
+      shape(T, ['light', 'dark', 'contrast']); shape(C, ['light', 'dark']);
       p = finish(p.seed, p.hue, mix(p.light, T.light), mix(p.dark, T.dark), { light: mix(p.contrast.light, C.light), dark: mix(p.contrast.dark, C.dark) });
-      p.audit.failures.slice(0, 5).forEach((f) => note('warnings', 'PZ.theme: ' + f.mode + ' ' + f.pair + ' is ' + f.ratio + ', needs ' + f.need));
     }
+    // audit failures (game tokens, or custom pieces too alike) warn; the game keeps running
+    p.audit.failures.slice(0, 5).forEach((f) => note('warnings', 'PZ.theme: ' + f.mode + ' ' + f.pair + ' is ' + f.ratio + ', needs ' + f.need));
     P = p;
     if (unPrefs) unPrefs();
     prefs = o.prefs || null;
@@ -217,15 +234,21 @@
     apply(true);
     return { palette: P, mode: mode() };
   }
-  function tokens(m = mode()) { // resolved hex for canvas code, with contrast mode applied
-    if (m !== 'light' && m !== 'dark') throw err('tokens', "mode must be 'light' or 'dark'", m, RangeError);
+  function layers(m, fn) { // [the mode's tokens, the contrast layer or null], without copying
+    if (m !== 'light' && m !== 'dark') throw err(fn, "mode must be 'light' or 'dark'", m, RangeError);
     P = P || palette();
-    return { ...P[m], ...(pref('colors') === 'contrast' ? P.contrast[m] : {}) };
+    return [P[m], pref('colors') === 'contrast' ? P.contrast[m] : null];
   }
-  function color(name, m) { const t = tokens(m), k = kebab(String(name)); if (!t[k]) throw err('color', 'unknown token', name); return t[k]; }
+  function tokens(m = mode()) { const [t, c] = layers(m, 'tokens'); return { ...t, ...c }; } // a copy, contrast mode applied
+  function color(name, m = mode()) { // resolved hex for canvas code; cheap enough to call per cell
+    const [t, c] = layers(m, 'color'), k = kebab(String(name));
+    if (c && own(c, k)) return c[k];
+    if (own(t, k)) return t[k];
+    throw err('color', 'unknown token', name);
+  }
   function subscribe(fn) { if (typeof fn !== 'function') throw err('subscribe', 'fn must be a function', fn); subs.add(fn); return () => { subs.delete(fn); }; }
   const upTo = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1)); // ('piece-', 3) -> piece-1, piece-2, piece-3
   const TOKENS = Object.freeze(('bg surface ink ink-muted edge primary on-primary accent accent-text focus board cell cell-alt grid grid-strong ' +
     'entry fill on-fill sel sel-ring peer same ok warn bad frame frame-hi frame-lo').split(' ').concat(upTo('piece-', 6), upTo('on-piece-', 6), 'piece-edge', upTo('region-', 8)));
-  PZ.theme = Object.freeze({ version: '0.1.0', init, palette, css, mode, color, tokens, reducedMotion, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS });
+  PZ.theme = Object.freeze({ version: '0.2.0', init, palette, css, mode, color, tokens, reducedMotion, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS });
 })(globalThis.PZ = globalThis.PZ || {});

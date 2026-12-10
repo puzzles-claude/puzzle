@@ -7,7 +7,9 @@
 <title>PZ.config fixture</title>
 <style>
   /* Game CSS stand-in. The scenario comes from a plain #name hash: #good (default), #bad, #throw, #reject,
-     #early, #empty, #long, #state (bad CONFIG plus a stand-in PZ.state.storage). */
+     #early, #empty, #long, #state (bad CONFIG plus a stand-in PZ.state.storage), #syntax (a typo in a CONFIG script),
+     #loop (an animation frame that throws every frame before ready), #late-ready (an error, then ready()),
+     #stop-later (load() fails outside guard after ready, in a timer and a promise). */
   :root { color-scheme: light dark; }
   body { margin: 0; font-family: system-ui, sans-serif; }
   .pz-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -23,6 +25,9 @@
 <script id="early">
   // An error before core loads: the early trap must catch it, and __qa.errors must show it later.
   if (location.hash === '#early') missingFunctionBeforeCore();
+  if (location.hash === '#syntax') { // a remixer's typo (missing comma) in a CONFIG script: a SyntaxError before core loads
+    const s = document.createElement('script'); s.textContent = "const BROKEN = { id: 'garden' title: 'Garden Path' };"; document.head.append(s);
+  }
 </script>
 <script id="config">
   /* REMIX GUIDE (fixture): change CONFIG and CONTENT only. */
@@ -53,12 +58,20 @@
     }
     const breaker = document.createElement('button'); breaker.type = 'button'; breaker.id = 'break'; breaker.textContent = 'Break later';
     breaker.onclick = () => setTimeout(() => { throw new Error('timer broke after ready'); }, 0);
-    app.replaceChildren(h, board, breaker);
+    const other = document.createElement('button'); other.type = 'button'; other.id = 'break2'; other.textContent = 'Break differently';
+    other.onclick = () => setTimeout(() => { throw new Error('second fault'); }, 0);
+    app.replaceChildren(h, board, breaker, other);
   }
 
   PZ.config.guard(function main() {
+    if (SCENE === 'loop') { // a game loop started before ready() that throws on every frame
+      window.__frames = 0;
+      const f = () => { if (++window.__frames < 60) requestAnimationFrame(f); throw new Error('frame broke'); };
+      requestAnimationFrame(f);
+      return;
+    }
     const value = SCENE === 'bad' || SCENE === 'state' ? { title: '', size: 15, level: 'hrad', theem: {} }
-      : SCENE === 'long' ? { id: 'garden', title: 'x'.repeat(300) } : CONFIG;
+      : SCENE === 'long' ? { id: 'garden', title: 'x'.repeat(300) } : SCENE === 'syntax' ? BROKEN : CONFIG;
     const cfg = PZ.config.load(value, SPEC, { title: 'Garden Path', app: 'garden' });
     const content = PZ.config.load(SCENE === 'empty' ? [] : CONTENT, CONTENT_SPEC, { name: 'CONTENT', app: 'garden' });
     if (SCENE === 'throw') null.size;   // a TypeError in the game's own code
@@ -69,8 +82,16 @@
       return;
     }
     draw(cfg);
+    if (SCENE === 'late-ready') { // an error before ready (the overlay replaces the board), then the game still calls ready()
+      setTimeout(() => { throw new Error('image failed'); }, 0);
+      return new Promise((r) => setTimeout(r, 80)).then(() => { PZ.config.ready('playing'); window.__readyCalled = true; });
+    }
     PZ.config.qa({ puzzleId: 'fixture-1', size: { rows: cfg.size, cols: cfg.size }, version: { game: '0.0.1', gen: 1 } });
     PZ.config.ready('playing');
+    if (SCENE === 'stop-later') { // load() outside guard after ready: STOP must not escape as an uncaught error
+      setTimeout(() => PZ.config.load({}, SPEC), 0);
+      Promise.resolve().then(() => PZ.config.load([1], CONTENT_SPEC, { name: 'CONTENT' }));
+    }
   });
 </script>
 </body>

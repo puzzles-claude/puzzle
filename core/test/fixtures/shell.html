@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PZ.shell fixture</title>
+<!-- Test fixture for core/src/shell.js (core/test/shell.browser.js). Loads core modules from ../../src in load order,
+     then __fx.build(opts) makes a shell with a 5x5 toggle board in its stage, wired as in API.md §2.4. Every game
+     callback is logged in __fx.log. Query: ?mods=input,shell loads only those (default: all seven modules). -->
+</head>
+<body>
+<div id="pz-app"></div>
+<div class="pz-sr" data-pz-live="polite" aria-live="polite" aria-atomic="true"></div>
+<div class="pz-sr" data-pz-live="assertive" aria-live="assertive" aria-atomic="true"></div>
+<script>
+  'use strict';
+  const ORDER = ['config', 'rng', 'state', 'theme', 'input', 'feel', 'shell'];
+  const want = (new URLSearchParams(location.search).get('mods') || ORDER.join(',')).split(',');
+  for (const id of ORDER.filter((m) => want.includes(m))) { // async = false keeps the load order; 'load' waits for them
+    const s = document.createElement('script'); s.src = '../../src/' + id + '.js'; s.async = false; document.head.append(s);
+  }
+  const fx = window.__fx = { log: [], shell: null, grid: null, hist: null, prefs: null, store: null, ready: false };
+  const push = (...e) => { fx.log.push(e); };
+
+  // A stand-in for PZ.state.prefs when state is not loaded (same shape).
+  function stubPrefs() {
+    const v = { sound: true, volume: 0.7, haptics: false, motion: 'auto', colors: 'standard', timer: true, checking: 'rules', coords: 'after', edge: 'speech' };
+    const subs = new Set();
+    return {
+      get(k) { if (!(k in v)) throw new TypeError('unknown pref ' + k); return v[k]; },
+      set(k, x) { if (!(k in v)) throw new TypeError('unknown pref ' + k); if (typeof x !== typeof v[k]) return false; if (v[k] !== x) { v[k] = x; subs.forEach((f) => f(k, x, Object.assign({}, v))); } return true; },
+      all: () => Object.assign({}, v), subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    };
+  }
+
+  // Toy engine: a 5x5 board of 0/1 cells; solved when all are 1.
+  const apply = (s, a) => {
+    if (a.type !== 'toggle') return null;
+    const next = s.slice(); next[a.r * 5 + a.c] = s[a.r * 5 + a.c] ? 0 : 1; return next;
+  };
+
+  fx.build = function (opts) {
+    opts = opts || {};
+    if (fx.shell) { fx.shell.destroy(); fx.shell = null; fx.grid = null; }
+    const P = window.PZ;
+    if (!fx.prefs) fx.prefs = P.state ? P.state.prefs('shellfx') : stubPrefs();
+    if (P.theme && !fx.themed) { P.theme.init({ prefs: fx.prefs, seed: 'shellfx' }); fx.themed = true; }
+    if (P.feel && !fx.felt) { P.feel.init({ prefs: fx.prefs }); fx.felt = true; }
+    if (!fx.store && P.state) fx.store = P.state.store({ app: 'shellfx', version: 1 });
+    fx.timer = P.feel ? P.feel.timer() : { elapsed: () => 65000 };
+    const hist = fx.hist = P.state ? P.state.history(apply, new Array(25).fill(0)) : null;
+    const on = {
+      undo: () => { push('undo'); return hist && hist.undo(); }, redo: () => { push('redo'); return hist && hist.redo(); },
+      restart: () => { push('restart'); return hist && hist.restart(); },
+      hint: () => { push('hint'); return 'Look at row 2'; }, check: () => { push('check'); }, new: () => { push('new'); },
+      reset: () => { push('reset'); }, exportCode: () => { push('exportCode'); return 'PZ1.shellfx.CODE.123'; },
+      importCode: (code) => { push('importCode', code); return code === 'good' ? true : code === 'msg' ? 'That code is for another game' : false; },
+    };
+    const o = Object.assign({
+      title: 'Toy Lights', subtitle: 'Turn every light on', prefs: fx.prefs, store: fx.store || undefined, timer: fx.timer,
+      help: { title: 'How to play', body: ['Tap a light to switch it.', 'Turn every light on to win.'], controls: { values: [], commands: { undo: true } } },
+      on,
+    }, opts.shell || {});
+    if (opts.noStore) delete o.store;
+    const shell = fx.shell = P.shell.init(o);
+    if (!opts.noBoard) {
+      fx.grid = P.input.grid(shell.els.stage, {
+        rows: 5, cols: 5, label: 'Toy board', prefs: fx.prefs,
+        cell: (r, c) => { const on1 = hist ? hist.state[r * 5 + c] : 0; return { text: on1 ? '●' : '', spoken: on1 ? 'on' : 'off', filled: !!on1 }; },
+        onAction: (r, c, name) => { push('action', r, c, name); if (hist) hist.dispatch({ type: 'toggle', r, c }); },
+      });
+    }
+    if (hist) { hist.subscribe(() => { if (fx.grid) fx.grid.refresh(); }); shell.bindHistory(hist); }
+    if (P.config) P.config.ready('playing');
+    return true;
+  };
+  // Open a dialog from page code and keep its promise result in __fx.result.
+  fx.run = function (name, ...args) {
+    fx.result = undefined;
+    const p = fx.shell[name](...args);
+    p.then((v) => { fx.result = v; push('result', name, v); });
+    return true;
+  };
+  addEventListener('load', () => { fx.ready = true; });
+</script>
+</body>
+</html>

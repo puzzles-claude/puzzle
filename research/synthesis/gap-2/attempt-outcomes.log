@@ -1,0 +1,6 @@
+generate() as is 6x6 (4000 attempts): T1 2.3%, T2 6.8%, T3 27.7%, T4 5.5%, T5 2.4%, repair-failed 55.3% | 0.12 ms/attempt | expected attempts for T1-T2 11, T3 4, T4 18, T5 42
+generate() as is 7x7 (4000 attempts): T1 0.9%, T2 3.1%, T3 13.0%, T4 5.9%, T5 1.8%, repair-failed 75.3% | 0.17 ms/attempt | expected attempts for T1-T2 25, T3 8, T4 17, T5 57
+generate() as is 8x8 (4000 attempts): T1 0.3%, T2 1.7%, T3 5.3%, T4 4.7%, T5 1.0%, repair-failed 87.0% | 0.33 ms/attempt | expected attempts for T1-T2 51, T3 19, T4 21, T5 100
+move pool from 7 other solutions 8x8 (3000 attempts): T1 1.1%, T2 5.2%, T3 13.6%, T4 6.5%, T5 2.1%, repair-failed 71.6% | 1.22 ms/attempt | expected attempts for T1-T2 16, T3 7, T4 15, T5 48
+move pool from 23 other solutions 8x8 (3000 attempts): T1 0.9%, T2 5.5%, T3 12.9%, T4 7.0%, T5 1.5%, repair-failed 72.2% | 2.40 ms/attempt | expected attempts for T1-T2 16, T3 8, T4 14, T5 67
+exit 0

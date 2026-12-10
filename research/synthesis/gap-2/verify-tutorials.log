@@ -1,0 +1,12 @@
+| id | size | beds | givens | solutions (beds / +givens) | grade [T1..T5 passes] | two-sided | uses (from trace) | rung-2 hint at the teaching step | tints |
+|---|---|---|---|---|---|---|---|---|---|
+| first-light | 4×4 | `abbb/aabb/ccdd/ccdd` | `..*./*.../...*/....` | 1 / 1 | T1 [1,0,0,0,0] | yes | goal | Row 4 has only one free square left, at column 2, so its lantern goes there. | 0123 |
+| lone-bed | 5×5 | `aaaaa/aabbb/acccc/ccccd/ccedd` | — | 1 / 1 | T1 [5,0,0,0,0] | yes | goal, one-square bed | Bed E has only one free square left, at row 5, column 3, so its lantern goes there. | 12031 |
+| long-bed | 6×6 | `baadcc/badddc/dddddc/eeedff/eeffff/efffff` | — | 1 / 1 | T2 [6,2,0,0,0] | yes | goal, confinement | Bed B fits only in column 1, so no other square in column 1 can hold a lantern. | 122031 |
+| corner-light | 6×6 | `aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd` | — | 1 / 1 | T2 [6,1,0,0,0] | yes | goal, one-square bed, confinement, diagonal | Bed B has one free square left, at row 2, column 1: lanterns can't touch, even at a corner. | 230312 |
+| first-garden | 6×6 | `aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff` | — | 1 / 1 | T2 [6,2,0,0,0] | yes | goal, one-square bed, confinement, diagonal | Bed D has only one free square left, at row 4, column 1, so its lantern goes there. | 210013 |
+
+following levels: practice-20 T2 [goal, one-square bed, confinement, diagonal]; practice-21 T1 [goal, one-square bed, diagonal]; practice-22 T2 [goal, one-square bed, confinement, diagonal]
+lintProgression, five tutorials only: [ "'diagonal' (from corner-light) is reused in only 1 later level(s)" ]
+lintProgression, five tutorials + next 3 Relaxed boards: clean
+all tutorial boards verified
