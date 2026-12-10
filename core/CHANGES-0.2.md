@@ -36,7 +36,7 @@ The release is `0.2.0-pre`. Modules: config, rng, state, input, shell and story 
   - The tokenizer `scanComments` handles strings, templates, regex vs division and ASI. It is checked against acorn when installed.
   - It refuses `</script`, `<!--` and a line starting with `-->`.
   - It checks that both bundles export the same shape: keys, types and constants.
-  - Gates: warn above 150 KiB; fail above 160 KiB; fail above 60 KiB for one module. A pre-release ratchet (`GATE.preCeiling` = 191 KiB) applies.
+  - Gates: warn above 150 KiB; fail above 160 KiB; fail above 60 KiB for one module. A pre-release ratchet (`GATE.preCeiling`) applies: 191 KiB at the first build, 172 KiB since options A and C (§2.1).
   - The demo carries the inline build. `VERSION` is `0.2.0-pre`.
 - **test/run-all.js**
   - `--inline` mirrors `core/` with inline sources and runs every step there.
@@ -229,18 +229,20 @@ Still to do (outside what this follow-up could edit):
 
 ## 8. Verification
 
-- **Core suite:** `node core/test/run-all.js` gives 20/20 steps and 544 checks passed, 0 failed, on `src/`. `node core/test/run-all.js --inline` gives the same 544/544 on the inline build. The baseline v0.1 was 504 checks over 18 steps.
-  - Per step: build 10, config 33, rng 34, state 47, theme 49, input 24, feel 38, shell 52, story 15, demo 12.
-  - Browser: config 93, rng 13, state 12, theme 18, input 39, feel 19, shell 19, story 4, demo 13.
-- **Games against the new dist:** crossing-notes 152/152, lantern-beds 1473/1473, marrowby-lost-property 186/186 (all exit 0).
-- **Emulator** (real artifact viewer, ports 6071/6072):
-  - Run on the final build (core 0.2.0-pre, inline sha256:cae60a6783a75d5e).
-  - Covered: owner and anon; light and dark; 360, 720 and 1240 px.
-  - 12 runs: all ready; 0 page errors, 0 `__qa` errors and warnings, no horizontal scroll, 0 of 34 targets under 44 px.
-  - The only log line was the viewer's own 401 on `/api/account` for anon.
-  - Step runs (owner, light and dark, 360 px):
-    - The window was enlarged first, for the §11 #14 click dead zone.
-    - The puzzle was solved by 7 real clicks: `__qa.state` `solved`, no errors.
-    - The share read `Shade count #344 · 0:01 · 7 moves` plus a curve, with no tiles and no URL.
-    - Escape closed the win dialog.
-- **check-page.mjs on the demo:** every check passes except check 58's core-block size (190.6 KiB > 160 KiB): **FAIL (1 fail, 0 warn)**. The banner sha, the byte-identical inline block, the page (224.0 KiB) and the game part (33.4 KiB) all pass. v0.1's demo had 1 fail and 6 warnings; the GF4, `/*PUZZLES*/` and Credits warnings are fixed.
+All on the final build after options A and C (`node core/build.js --date 2026-12-10`): core 0.2.0-pre inline sha256:8ca12f16ffba3188, story block inline sha256:e6ce38cba9d76935.
+
+- **Core suite:** `node core/test/run-all.js` gives 20/20 steps and 550 checks passed, 0 failed, on `src/`. `node core/test/run-all.js --inline` gives the same 550/550 on the inline builds. The first 0.2.0-pre build had 544; the baseline v0.1 was 504 checks over 18 steps.
+  - Node: build 12, config 33, rng 34, state 47, theme 49, input 24, feel 38, shell 52, story 15, demo 15.
+  - Browser: config 93, rng 13, state 12, theme 18, input 39, feel 19, shell 19, story 4, demo 14.
+- **Games against the new dist** (`games/*/test/run.js`, core block without the story block): crossing-notes 152/152, lantern-beds 1473/1473, marrowby-lost-property 186/186 (all exit 0).
+- **check-page.mjs:**
+  - `index.html` (no story block): **FAIL (1 fail, 0 warn)**. The one fail is check 58's "core block 171.1 KiB (fail > 160 KiB, warn > 150 KiB)". The core banner sha, the byte-identical block, the page order, the page (205.6 KiB) and the game part (34.6 KiB) pass.
+  - `story.html` (with the block): **FAIL (1 fail, 0 warn)**, the same core-size line. The story banner sha, the byte-identical story block, the story block size (18.6 KiB; warn > 20, fail > 24), the page order with `script#pz-story` after `script#pz-core`, the page (226.8 KiB) and the game part (55.7 KiB, story block included) pass.
+  - Negative controls (scratch copies): `story.html` with its block taken out FAILs #52 ("CONFIG has a story, but the page has no <script id="pz-story"> block …") and `build-page.mjs --check` says STALE; `index.html` with `--with-story` warns #58 (a block without a story); one edited byte in the story block FAILs its banner sha and warns that it differs from the dist build; `shareGrid(`/`shareText(` with a grid and no `solution` warns #66.
+- **build-page.mjs:** `--check` says OK on both demos ("no story block (CONFIG has no story)" on `index.html`). Round trips are byte-identical: `story.html` without its block, rebuilt by the CONFIG rule, equals `story.html`; `index.html` with `--with-story`, rebuilt by the CONFIG rule, equals `index.html`.
+- **evals/cheap-checks.mjs:** 79 ok, 1 FAIL: "template: build-page --check OK". The template still carries pz-core 0.1.0 and waits for the style decision (§6); it was stale against the 0.2.0-pre dist before this follow-up too.
+- **Emulator** (real artifact viewer, ports 6071/6072, 360 px, owner and anon, light and dark; the window enlarged to 1400×1100 first for the §11 #14 click dead zone):
+  - `index.html`: 4 matrix runs all ready; 0 page errors, 0 `__qa` errors and warnings, no horizontal scroll, 0 of 34 targets under 44 px. `PZ.story` is undefined and Settings has no Story row. Step runs (owner and anon): solved by 7 real clicks, `__qa.state` `solved`; the share read `Shade count #344 · 0:01 · 7 moves` plus a curve, with no tiles and no URL; Escape closed the win dialog. The only log line was the viewer's own 401 on `/api/account` for anon.
+  - `story.html`: 6 matrix runs all ready; 0 page errors, 0 `__qa` errors and warnings, no horizontal scroll, 0 targets under 44 px (36 with the start card open). Step runs (owner and anon, dark): the start card "Ada, the lamp keeper" on the first level, Settings with its Story row, solved by 14 real clicks, the ending card before the win panel (no win dialog until Continue), then the win panel; the story record held `late-boat`, `late-half` and `late-home`, each once.
+  - **One new log line, on `story.html` only:** "Permissions policy violation: focus-without-user-activation is not allowed in this document." The viewer's frame forbids focus before the first user activation. A story start card opens on load, so its `showModal()` cannot move focus to Continue: focus stays on the body, and Chromium logs the line at console-error level (not a page error; nothing breaks, and a click or Tab reaches the card). A two-page probe showed that `showModal()` alone logs it, as does `focus()` alone, so guarding shell's `focus()` call would not remove it. The comment in `shell.js` `modal()` ("Chromium honours it in the frame") holds only after a user activation. Fix options, not taken here: open a `start` card only after the first pointerdown or keydown (or show the start beat inline until then). Left for the story/shell owner.
+  - Harness note: the harness's `CLEAN_STORAGE` (CDP `Storage.clearDataForOrigin` on the content origin) did not clear the frame's localStorage between loads (the story record from one load was still there in the next), so the story step runs cleared localStorage inside the frame and reloaded it first.
