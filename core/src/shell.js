@@ -135,7 +135,7 @@
     // phones: the card is a bottom sheet with no veil, so the solved board stays in view; wide: a side panel
     '@media (max-width:1179px){' + SH + '{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px;max-height:min(46svh,330px)}' +
     SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}}' +
-    '@container pz (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r"/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
+    '@container pz (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
     '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}.pz-r>*{margin:0;justify-content:flex-start;text-align:left}}' +
     '@media (min-width:1180px){.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
     // density (C8), chosen on every resize: compact and min give the board the height

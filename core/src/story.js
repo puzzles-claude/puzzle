@@ -4,13 +4,18 @@
  * API
  *   check(cfg, {content, triggers, keys(item, on), labels(item), reveals(item, key)}) -> {errors, warnings, mode}
  *   mode(cfgMode, pref, ok = true) -> 'full'|'short'|'off'   the viewer's Story setting can only lower CONFIG's mode
- *   run({story, item, app, prefs, ok, shell, show(beat), text}) -> {mode(), fire(on, key, {unlock}) -> Promise<beats>,
- *     seen(), journal(), reset()}   beat: {id, on, kind: 'card'|'inline'|'ending', text, parts, who, alt, log}
+ *   run({story, item, app, prefs, ok, shell, show(beat), kicker(beat), text}) -> {mode(), fire(on, key, {unlock}) ->
+ *     Promise<beats>, seen(), journal(), reset(), showJournal(), journalItem()}   beat: {id, on, kind: 'card'|'inline'|
+ *     'ending', text, parts, who, alt, log}. The default look: a card is an inline card under the board (never a modal,
+ *     never over the grid; Continue or Skip story, which sets the Story setting to short); an ending is a chapter card with
+ *     a drop cap; an inline note goes to the status line; "Story so far" is a dialog opened from the Contents.
+ *   look: prose(text) -> <div> of <p>; chapter(text) -> div.pz-chap; logbook(lines, {fresh}) -> ol.pz-log (i, ii, iii
+ *     in mono, the fresh line highlighted); roman(n); style(doc)
  *   beats(item, {on, key}, seen, mode); journal(item, seen, opened) -> [{id, text, log}]; markup('a ~~b~~') -> [{text, struck}]
  *   seal(payload, key, {subtle, bytes}) -> Promise<'v1:salt:iv:text'>; open(sealed, key, {subtle}) -> Promise<payload>
  *   norm(s) -> 'WAITINGROOM' (a seal key from the solution); TRIGGERS, CAPS, TEXT, version
  * Sealing is deterrence, not security: anyone who runs the solver can open a sealed ending.
- * Uses PZ.state (storage, prefs 'story'), PZ.shell (dialog, announce), PZ.config (qa, near) when loaded.
+ * Uses PZ.state (storage, prefs 'story'), PZ.shell (els.lede, dialog, toast, announce), PZ.input (style), PZ.config.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/craft/narrative-puzzles.md §4.2, §4.8, §5; the Marrowby Lost Property validator and seal (ported,
@@ -26,7 +31,9 @@
     idle: 'inline', return: 'inline', solved: 'ending', revealed: 'ending' });
   const CAPS = Object.freeze({ hook: [12, 70], intro: [40, 240], card: [60, 320], inline: [0, 90], ending: [80, 640], recap: [25, 160],
     log: [0, 92], alt: [0, 120], item: 450 }); // [words, characters]; item: story words per puzzle
-  const TEXT = Object.freeze({ skip: 'Skip story', continue: 'Continue', struck: 'crossed out:' });
+  const TEXT = Object.freeze({ skip: 'Skip story', continue: 'Continue', struck: 'crossed out:', story: 'Story', journal: 'Story so far',
+    empty: 'Nothing yet.', skipped: 'Story cards are off. They stay in Story so far; Settings turns them back on.',
+    of: (n, m) => n + ' of ' + m, plate: (n, m) => 'Plate ' + roman(n) + ' of ' + roman(m) });
   const okId = (v) => typeof v === 'string' && /^[a-z0-9-]{1,30}$/.test(v), MODES = ['off', 'short', 'full'], BEAT = ['id', 'on', 'key', 'who', 'text', 'sealed', 'alt', 'log', 'once'];
   const IDS = 'must be lowercase letters, digits and hyphens, 1 to 30 long. Fix: use an id such as ';
   const plain = (s) => String(s).replace(/~~/g, ''), chars = (s) => [...plain(s)].length, words = (s) => plain(s).split(/\s+/).filter(Boolean).length;
@@ -156,6 +163,38 @@
     return JSON.parse(new TextDecoder().decode(await sub(o).decrypt({ name: 'AES-GCM', iv: unb64(p[2]) }, k, unb64(p[3]))));
   }
 
+  // ---- the look (C2 §4.3 and A's editorial surfaces): the serif voice, drop caps, a ruled logbook numbered i, ii, iii
+  const CSS = '.pz-card{margin:16px auto 0;max-width:34rem;padding:16px 20px;border-radius:18px;background:$surface;color:$ink;' +
+    'box-shadow:0 0 0 1px $line,0 18px 40px -30px #0006;animation:pz-in .15s $ease}.pz-card h2{margin:0 0 6px;font:600 22px/1.2 $font-voice}' +
+    '.pz-beat p,.pz-chap p{margin:0 0 10px;font:18px/1.5 $font-voice}.pz-chap p:first-of-type::first-letter{float:left;' +
+    'font:600 3.2em/.8 $font-voice;margin:.06em .08em 0 0}.pz-log{list-style:none;margin:0;padding:0;counter-reset:l}' +
+    '.pz-log li{counter-increment:l;display:grid;grid-template-columns:2.2em 1fr;padding:7px 0;border-bottom:1px solid $rule;' +
+    'font:italic 17px/1.4 $font-voice}.pz-log li::before{content:counter(l,lower-roman);font:500 12px/2 $font-mono;font-style:normal;' +
+    'color:$ink-muted}.pz-log s{text-decoration-thickness:2px}.pz-log li.is-new{background:linear-gradient(transparent 60%,$mark 60%)}' +
+    '@media (forced-colors:active){.pz-card{border:1px solid}.pz-log li.is-new{background:none;text-decoration:underline}}';
+  const style = (doc = G.document) => { if (PZ.input && PZ.input.style) PZ.input.style('story', CSS, doc); };
+  const roman = (n) => { let s = ''; for (const [v, r] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) for (; n >= v; n -= v) s += r; return s; };
+  const mk = (tag, cls, text) => { const e = G.document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function prose(text, T = TEXT) { // a <div> of <p>, one per card; ~~word~~ -> <s> with a hidden "crossed out:" prefix
+    const el = mk('div');
+    for (const c of String(text).split(/\n\s*\n/)) {
+      const p = mk('p');
+      for (const x of markup(c)) {
+        if (!x.struck) { p.append(x.text); continue; }
+        const s = mk('s'); s.append(mk('span', 'pz-sr', T.struck + ' '), x.text); p.append(s);
+      }
+      el.append(p);
+    }
+    return el;
+  }
+  const chapter = (text) => { style(); const d = prose(text); d.className = 'pz-chap'; return d; };
+  function logbook(lines, { fresh = -1 } = {}) { // the clues as a ruled logbook; fresh: the line the last hint settled
+    style();
+    const ol = mk('ol', 'pz-log');
+    [].concat(lines).forEach((t, i) => { const li = mk('li', i === fresh ? 'is-new' : ''); li.append(...prose(t).firstChild.childNodes); ol.append(li); });
+    return ol;
+  }
+
   // ---- run: one puzzle's beats. Seen ids live on the device under the serial id (or app); the mode follows prefs live.
   function run(o = {}) {
     const st = isObj(o.story) ? o.story : null, it = isObj(o.item) ? o.item : {}, T = Object.assign({}, TEXT, o.text), sh = o.shell;
@@ -168,37 +207,51 @@
     const put = (f) => { const r = rec(); f(r); if (S) S.set(key, q(r)); else mem = r; };
     const seen = () => [].concat(rec().seen[id] || []);
     const now = () => { let p; try { p = o.prefs.get('story'); } catch { /* no story pref */ } return mode(st && st.mode, p, o.ok !== false && !!st); };
-    let chain = Promise.resolve(), skip = false;
-    function para(text) { // a <div> of <p>, one per card; ~~word~~ -> <s> with a hidden "crossed out:" prefix
-      const d = G.document, el = d.createElement('div');
-      for (const c of String(text).split(/\n\s*\n/)) {
-        const p = d.createElement('p');
-        for (const x of markup(c)) {
-          if (!x.struck) { p.append(x.text); continue; }
-          const s = d.createElement('s'), h = d.createElement('span');
-          h.className = 'pz-sr'; h.textContent = T.struck + ' '; s.append(h, x.text); p.append(s);
-        }
-        el.append(p);
-      }
-      return el;
+    let chain = Promise.resolve(), slot = null; // the card on show: a new one takes its place (the old one is in Story so far)
+    function card(b) { // an inline card under the board: shown in the first frame, never a modal, never over the grid
+      const d = G.document, lede = sh.els && sh.els.lede, who = [].concat(st.cast || []).find((c) => c && c.id === b.who), end = b.kind === 'ending';
+      if (!lede) return sh.announce(plain(b.text));
+      style(d);
+      const el = mk('section', 'pz-card'), acts = mk('div', 'pz-acts'), k = isFn(o.kicker) && o.kicker(b), body = prose(b.text, T);
+      el.setAttribute('aria-label', who ? who.name : T.story); el.setAttribute('data-pz-beat', b.id);
+      if (k) el.append(mk('p', 'pz-kick', k));
+      if (who) el.append(mk('h2', '', who.name));
+      body.className = end ? 'pz-chap' : 'pz-beat'; el.append(body, acts);
+      const go = (v) => {
+        const had = el.contains(d.activeElement), cell = sh.els.stage && sh.els.stage.querySelector('[tabindex="0"]');
+        el.remove(); if (slot === el) slot = null;
+        if (had && cell) cell.focus({ preventScroll: true }); // back to the board, never to <body>
+        if (v !== 'skip') return;
+        try { o.prefs.set('story', 'short'); } catch { /* no prefs: cards stay on */ }
+        if (isFn(sh.toast)) sh.toast(T.skipped);
+      };
+      const btn = (label, v, cls) => { const x = mk('button', 'pz-btn' + cls, label); x.type = 'button'; x.addEventListener('click', () => go(v)); acts.append(x); };
+      if (!end) btn(T.skip, 'skip', '');
+      btn(T.continue, 'go', ' is-primary');
+      if (slot) slot.replaceWith(el); else lede.append(el);
+      slot = el;
+      if (b.on !== 'start') PZ.input.announce((who ? who.name + ': ' : '') + plain(b.text)); // the start card is read in place
     }
-    function draw(b) { // the default look: cards are shell dialogs with Skip story and Continue; notes go to the status line
-      if (o.show || !sh) return o.show && o.show(b);
-      if (b.kind === 'inline') return sh.announce(plain(b.text));
-      const who = [].concat(st.cast || []).find((c) => c && c.id === b.who);
-      return sh.dialog({ title: who ? who.name : undefined, body: para(b.text), actions: [{ label: T.skip, value: 'skip' }, { label: T.continue, value: 'go', primary: true }] })
-        .then((v) => { skip = v === 'skip'; });
+    const draw = (b) => (o.show || !sh ? o.show && o.show(b) : b.kind === 'inline' ? sh.announce(plain(b.text)) : card(b));
+    const cards = () => (it.beats || []).filter((b) => b && TRIGGERS[b.on] !== 'inline').length;
+    function showJournal() { // "Story so far": every card seen, from a player's action (the Contents), so a dialog is fine
+      const body = mk('div', 'pz-beat'), list = journal(it, seen(), opened);
+      for (const e of list) {
+        const b = (it.beats || []).find((x) => x && x.id === e.id), k = b && isFn(o.kicker) && o.kicker(b);
+        if (k) body.append(mk('p', 'pz-kick', k));
+        body.append(...prose(e.text, T).childNodes);
+      }
+      if (!list.length) body.append(mk('p', 'pz-note', T.empty));
+      style(); return sh.dialog({ title: T.journal, body });
     }
     function fire(on, k, { unlock } = {}) {
       if (!TRIGGERS[on]) throw err('fire', 'unknown trigger', on, RangeError);
       const back = on === 'return', got = back && rec().back[id] === today ? [] : beats(it, { on, key: k }, back ? [] : seen(), now());
       if (!got.length) return Promise.resolve([]);
       put((r) => { if (back) r.back[id] = today; else r.seen[id] = [...new Set([].concat(r.seen[id] || [], got.map((b) => b.id)))]; });
-      skip = false;
       const out = chain.then(async () => {
         const shown = [];
         for (let b of got) {
-          if (skip) break;
           b = Object.assign({}, b);
           if (b.sealed) {
             try { Object.assign(b, await open(b.sealed, unlock, o)); opened[b.id] = { text: b.text, log: b.log || b.text }; }
@@ -213,8 +266,11 @@
       chain = out.catch(() => []);
       return out;
     }
-    return Object.freeze({ mode: now, fire, seen, journal: () => journal(it, seen(), opened), reset: () => put((r) => { delete r.seen[id]; delete r.back[id]; }) });
+    return Object.freeze({ mode: now, fire, seen, journal: () => journal(it, seen(), opened), showJournal,
+      journalItem: () => ({ label: T.journal, note: T.of(seen().filter((x) => (it.beats || []).some((b) => b && b.id === x && TRIGGERS[b.on] !== 'inline')).length, cards()), run: showJournal }),
+      reset: () => put((r) => { delete r.seen[id]; delete r.back[id]; }) });
   }
 
-  PZ.story = Object.freeze({ version: '0.2.0-pre', check, mode, run, beats, journal, markup, norm, seal, open, TRIGGERS, CAPS, TEXT });
+  PZ.story = Object.freeze({ version: '0.2.0-pre', check, mode, run, beats, journal, markup, norm, seal, open, prose, chapter, logbook, roman,
+    style, TRIGGERS, CAPS, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
