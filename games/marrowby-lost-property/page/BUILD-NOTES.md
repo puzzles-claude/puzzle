@@ -23,7 +23,7 @@ The UI is minified. A readable game.js (`assemble.mjs --readable`) puts the game
 - meta-check, name-lint, engine-test: 0/0. Engine-test ran 9/9 fault fixtures and selfTest's 46 rows.
 - Full `test/run.js` with Chromium: **232/232**. The goldens are the same in node and in headless Chromium.
 - `seal.js --check`: 6 ok, 0 problems. Every sealed ending opens.
-- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 300–780 ms.
+- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 283–539 ms.
 - `assets/qa-steps-win.js` as owner and anon: **PASS**. The run reaches "All home", Copy works, the share shows and there are 0 errors.
 - axe-core 4: 0 violations on 12 surfaces. They are the first frame (light and dark), start card, hint, Hooks, counterfoil, both last pages, result, Story so far, Contents and Settings.
 - Tours A–I (fake dates, every story path, reduced motion, forced colours, keyboard): `__qa.errors` and `warnings` are empty. Tours that reload log the harness's "(frame gone)".
