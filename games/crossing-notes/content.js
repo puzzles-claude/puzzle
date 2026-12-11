@@ -372,6 +372,6 @@ var CONFIG = {
       { answer: "OWL", clue: "What we heard every night at the cottage" },
     ],
   },
-  shareUrl: "",                                 // the published page's https address, for the "open this page" line
+  shareUrl: "https://claude.ai/artifact/Ns9nzcU1VwntieUrPW5F5r",                                 // the published page's https address, for the "open this page" line
 };
 if (typeof module === "object" && module && module.exports) module.exports = CONFIG;

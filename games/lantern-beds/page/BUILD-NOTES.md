@@ -1,95 +1,100 @@
 # Lantern Beds: build notes (mock d3, "The Moth Book")
 
-pz-core 0.2.0. Round 3 applies `review/round-2/FIX-BRIEF.md`. Scratch: `/tmp/claude-0/s/745098434361/scratchpad/build-lantern-beds/`.
+pz-core 0.2.1 (shell 0.3.2, sha256:67430b98412b69cd). Round 4 applies `review/round-3/FIX-BRIEF.md`. Scratch: `/tmp/claude-0/s/745098434361/scratchpad/build-lantern-beds/`.
 
-## Sizes
+## Byte ledger (game part = page minus core)
 
-The game part is the page minus core.
-
-| Stage | Game part | Page |
+| Step | Bytes | Game part |
 |---|---|---|
-| Start of round 3 | 134.4 KiB | 294.4 KiB |
-| After the fixes | 139.3 KiB | 299.3 KiB |
-| **Final** | **136.4 KiB (139,642 B)** | **296.3 KiB** |
+| Round 3 final | | 139,642 B (136.4 KiB) |
+| Core 0.2.1 migration, 11 edits | −2,237 | 137,405 B |
+| Art: kerb +203, ring +40, forced outline +53, fade +130, Reveal +209, card stats −21 | +614 | |
+| Story: S16 described line and Close → Tonight's garden +246, claude:search −8 | +238 | |
+| Compliance: `theme.light` warning +217, input words +23, `night()` marker +10, `__qa.moves` +58, `offer()` −5 | +303 | |
+| Playtester: `say()` +153, `go()` +80; share line +39 | +272 | |
+| CONFIG and engine (tutorials, words, comments; tint comment −16) | +35 | |
+| **Final** | **+1,462** | **138,867 B (135.6 KiB)**; page 295.5 KiB |
 
-Per fix group (from the diffs): art +2.1 KB, story +0.9, compliance +0.5, playtester +1.5; cuts −3.0 (shorter comments: JS −2.2, CSS −0.8).
+Only one comment was trimmed: the CONFIG tint comment (the CONFIG block is capped at 16 KiB).
 
-The engine stays compacted, and the JS and CSS stay readable.
+## Core 0.2.1 migration (MIGRATION §5)
 
-## QA (ports 6101/6102)
+The edits were applied one at a time, matched by the code each one quotes:
+- L.1 tap ring −227;
+- L.2 `@media` side −62;
+- L.3 hold element −53;
+- L.4 Copy for Claude CSS −181;
+- L.5 `spoken` −103;
+- L.6 nudge toast −137;
+- L.7 `fitCard` −221;
+- L.8 one announce −83;
+- L.9 `demo.hold` −168;
+- L.10 Copy for Claude −1,000;
+- L.11 tick comment −1.
 
-- **Checks:** check-page 0 FAIL, 3 WARN (sizes); meta-check, name-lint and engine-test PASS; test/run.js 1513/1513.
-- **Emulator** (owner/anon × light/dark × 320/360/390/1240): the smoke, win and story tours all PASS.
-- **Card:** 0 px overlap after solve and Reveal in all 40 cases (owner/anon × light/dark × 360×640, 390×640, 375×667, 390×844, 1240×800). Note b and Gran's line show unscrolled at 360×640 and 390×551.
-- **axe (WCAG):** 0 violations in 23 states.
-- **Contrast on every bed:** paths 4.6–6.1:1, ink 7.3–9.7:1, shown lanterns 3.7–4.9:1.
-- **Dot:** `elementFromPoint` hits Dot, never Hint, at 320, 360, 375 and 390.
-- **Performance:** the Tonight's garden tap has 0 long tasks at 1×, one of 121 ms at 4×. Idle rAF 0.
-- **Clock** at 2027-01-11, 01-28, 01-31, 02-05: kicker = Contents (nights 1, 18, 21, 26); no first or record repeats.
+After it: no `__qa.warnings`, no workarounds. At 390×551 and 360×551 the buttons still cut the stat labels and hid "with a little help", so the fade went in.
 
-## Round 3 fixes
+Four `CORE-WORKAROUND`s remain:
+- the fade;
+- `night()` (now marked);
+- `say()` ending a toast;
+- the card's `aria-describedby`.
 
-**Owner musts and art director**
+Shell 0.3.2's dark primary: fill 3.03:1 on the surface, label 5.43:1 on the fill (Next garden, Tonight's garden, How to play Close, the daily card). The game has no dark primary override; its one `.is-primary` rule is layout.
 
-1. **Done, night board** in both modes (`night()`); light tints deleted; guide and DIRECTION updated; high contrast keeps its light board.
-2. **Done, no plates.** Placed: the glyph in ink with a small glow. Given: plus a base ring and a wider glow. Shown: hollow, unlit, muted. Distinct in greyscale, forced colours and at 1× on 8×8 at 360.
-3. **Done, hurricane lantern.** It has a bail, hood, glass, flame and base, with a cropped viewBox. **The three rays were dropped because the blind test read them as a plane.**
-4. **Done, first frame and poster:** tutorial 1 is a 5×5 with irregular beds (an L, a long bed, a bed inside another), seed 1975 of `tools/make-first-light.js`, unique and all T1 (seed 506 has an 11-square blob). Givens: every lantern but the first off the edge, printed by the tool.
-5. **Done, gravel paths:** 3–7 px (4 px at 8×8 on 360), round joins, stipple; hairlines inside beds; forced colours solid CanvasText.
+## Round 4 fixes
 
-Also done: the Warm moth icon, no-break spaces in the card title, bed classes in the example, the demo shot after it settles.
+All are done.
+- **C23 kerb:** on the board and in the example. 0 of 3,260 path samples fall below 3:1 (minimum 3.35) across the first frame, the demo at 5.6 and 6.3 s, both solves and How to play, in light and dark. Round 3 measured 1.11 on the same scan.
+- **S21:** the new line, plus a test that no tutorial line repeats `solved` or `helped`.
+- **Reveal:** the player's right lanterns and the givens keep their look, and the rest go hollow. A reload looks the same (daily, and a code board with givens).
+- **Tutorial 1:** the new tool rule leaves one tap, in the bed with a colour of its own. The tool prints the shipped line byte for byte, and the answer is r5c3.
+- **Tutorial 5:** seed `lantern-beds:g1:tutorial:5:18140` from `tools/make-first-garden.js`.
+  - The trace is single, confine, then one attack (step 7) on bed A.
+  - `lintProgression` is clean, with the three Standard boards after it.
+  - The why line, "A lantern at row 4, column 4 would leave bed A no free square. Dot it.", fits two lines at 320, 360 and 390.
+- **Cards 1–4:** Close reads "Tonight's garden".
+- **Story editor 2–6:** done; `story-band-note-390` shows Thursday's note a.
+- **Compliance 1–5:** the Spanish copy reads "farol, dada, parterre B, fila 1, columna 5". An old copy with `theme.light` tints warns. JUDGE.md is updated.
+- **Playtester 1–2:** after a hint the toast gives way. Every board opens at scrollY 0 in the real viewer, owner and anon. Tonight keeps its position for the offer, with the board at 16–374 uncut. Wednesday opens at 181–539 in a 551 frame.
+- **Art 2–4, 7:** done. Forced colours draws the dash in CanvasText. High contrast is at 20%. The stats read Hints, then Time.
+- **Share:** the moth count leads.
 
-**Story editor**
+## QA (ports 6101/6102, final build)
 
-1. **Done:** the hint block verbatim, test limit 88; no caption cut at 360 or 390.
-2. **Done:** "Stuck?" is a toast.
-3. **Done:** `notebook.tutorials`, a line each, with SPEC and fixture.
-4. **Done:** nights 18, 21, 26 rewritten; the kicker shows the book number. Night 21 is left out of the present-tense check.
-5–8. **Done:** the dek and muted tick; controls once; `notQuite`; note 4. Nits done.
-
-**Compliance**
-
-1. **Done:** a broken link opens a normal visit with a line under the board, in view at 360×551, 390×592, 1240×752.
-2. **Done:** tonight's board is built at idle.
-3. **Done:** the compliance wording for provenance, true against `gap-2/make-tutorials.log` and `tools/make-first-light.js`.
-4. **Done:** the Translate recipe names the tutorials.
-5. **Done:** the compactor is fixed; 0 "T ${".
-
-**Playtester**
-
-1. **Done:** after 95 s idle the toast shows with Hint in view; H on a fresh board shows "Look at bed E."
-2. **Done:** story editor fix 1.
-3. **Done:** the round-2 rule sat before the base rule and did nothing; it now sits after it.
-4. **Done:** one shared `fitCard()`.
-5. **Done:** the desktop offer tops the left column (`shots/offer-desktop-*`).
-6. **Done:** notes a and b in one paragraph; the kicker drops only on overflow.
-7–8. **Done:** the Copy tick; the Restart status (Undo restores).
-
-## Blind-test key (`page/shots/blind/`, title hidden)
-
-a: first frame, 390, light. b: mid-play 8×8, 390, light. c: 1200×630 card, light. d: 1:1 crop, light. e: first frame, 390, dark. f: solved card, 390, dark.
+- **Checks:**
+  - check-page: 0 FAIL, 3 WARN (sizes);
+  - meta-check, name-lint, engine-test: PASS;
+  - test/run.js: 1513/1513.
+- **Emulator:** the matrix (4 widths × owner/anon × light/dark), win, story, card (46 cases, 0 px overlap) and chain tours all PASS.
+- **axe (WCAG):** 29 of 31 states are clean. The 2 forced-colours states are axe reading author colours; the page renders black on white, as in round 3.
+- **Cold session** (the playtester's `cold.mjs`, Friday, skipping the offer):
+  - tutorials 1–5 take 4:13 (model A) / 6:36 (B);
+  - the session through tonight's 8×8 takes 8.2 / 14.1 min;
+  - 0 errors.
 
 ## Core issues
 
-Core is not edited. The workarounds are marked `CORE-WORKAROUND`.
-
-From round 1: sheet media query vs layout container query; the sheet height ignores the board; the dashed tap ring looks like a conflict; `cellLabel` repeats "given"; Undo's status overwrites the game's; the cell label overwrites a polite win line; `demo` clears too early; the dark primary button is 1.01:1; `__qa` lacks seek, shots and metrics; core is 159.9 KiB.
-
-New in round 3:
-- "Copied" goes only to a hidden label, and only when the clipboard write succeeds.
-- There is no scoped dark-token API, so `night()` copies the tokens inline.
-- axe's best-practice `region` rule flags the meter, caption, toolbar and controls, which sit outside a landmark.
+Open:
+- the toast does not yield to a newer status;
+- `win({line})` is not described;
+- the sticky card buttons have no fade;
+- "Copied" is hidden on phones;
+- there are no scoped dark tokens.
 
 ## For the owner
 
-- Reveal draws every lantern hollow, including the player's own.
-- At 1×, a given's ring sits partly under the dashed conflict outline.
-- `page/index.png` was stale, so I reshot it.
+- The research log (`research/synthesis/gap-2/`) is outside my edit scope. Tutorial 5's seed and search are recorded in `tools/make-first-garden.js`, README §5 and `test/run.js`.
+- On a hinted daily at 390×551, the helped line sits under the fade until the player scrolls.
+
+## Blind-test key (`page/shots/blind/`, title hidden)
+
+a: first frame, 390, light. b: mid-play 8×8, 390, light. c: 1200×630, light. d: 1:1 crop. e: first frame, 390, dark. f: solved card, 390, dark.
 
 ## Outside page/
 
-`engine.js` 1.1.0 (`notebook.tutorials`, 61 UI keys); `content.js`, `test/run.js` and `README.md` updated; `tools/make-first-light.js` new.
-
-## Screenshots
-
-There are 48 PNGs, plus `contact.png` (1.5 MB) and `blind/a–f`.
+- `engine.js` 1.2.0 (60 UI keys);
+- `content.js`, `test/run.js`, `README.md` and `design/JUDGE.md` updated;
+- `tools/make-first-light.js` changed;
+- `tools/make-first-garden.js` new;
+- shots: 49 plus `contact.png` (1.55 MB).

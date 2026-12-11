@@ -16,3 +16,10 @@ tutorial 4 (6x6, diagonal twist): seed 518
 tutorial 5 (6x6 Relaxed): seed lantern:g1:practice:19:relaxed
   beds   "aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff"
   tier T2 counts [6,2,0,0,0]; first steps: T1 single bed; T2 confine bed; T2 confine bed; T2 confine bed
+
+# 2026-12-11, Lantern Beds round 3/4 (shipped page). These replace two tutorials above:
+# - tutorial 1 "First light": a 5x5 board from games/lantern-beds/tools/make-first-light.js (seed lantern-beds:g1:tutorial:1:1975);
+#   the givens changed in round 3 so the dark bed has a colour of its own. The tool prints the shipped line byte for byte.
+# - tutorial 5 "First garden": a 6x6 board from games/lantern-beds/tools/make-first-garden.js, seed lantern-beds:g1:tutorial:5:18140
+#   (the same seeded Engine.attempt search, filtered for max tier 3, exactly one attack step, two-sided). trace.mjs: single, confine
+#   and one attack step; lintProgression is clean. See games/lantern-beds/README.md §5 and test/run.js.
