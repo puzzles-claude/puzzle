@@ -1,0 +1,774 @@
+{
+ "source": "/opt/frame-emulator/run/src-67pp21",
+ "out": "/opt/frame-emulator/run/look-q5PpWX",
+ "runs": [
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 360,
+   "log": {},
+   "viewerReadyMs": 634,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 662,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-owner-light-360.png",
+   "checks": {
+    "frame": [
+     360,
+     752
+    ],
+    "docHeight": 1170,
+    "hScroll": false,
+    "scrollWidth": 345,
+    "clientWidth": 345,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 410,
+     "bottom": 519,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(249, 246, 237)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[481,360,753],[495,360,752]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1758
+  },
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 390,
+   "log": {},
+   "viewerReadyMs": 745,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 809,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-owner-light-390.png",
+   "checks": {
+    "frame": [
+     390,
+     752
+    ],
+    "docHeight": 1179,
+    "hScroll": false,
+    "scrollWidth": 375,
+    "clientWidth": 375,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 413,
+     "bottom": 527,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(249, 246, 237)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[241,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1893
+  },
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 1240,
+   "log": {},
+   "viewerReadyMs": 727,
+   "pageReadyMs": 801,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-owner-light-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docHeight": 1071,
+    "hScroll": false,
+    "scrollWidth": 1225,
+    "clientWidth": 1225,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 462,
+     "bottom": 607,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(249, 246, 237)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[204,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1870
+  },
+  {
+   "viewer": "owner",
+   "theme": "dark",
+   "width": 360,
+   "log": {},
+   "viewerReadyMs": 544,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 617,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-owner-dark-360.png",
+   "checks": {
+    "frame": [
+     360,
+     752
+    ],
+    "docHeight": 1170,
+    "hScroll": false,
+    "scrollWidth": 345,
+    "clientWidth": 345,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 410,
+     "bottom": 519,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(7, 17, 13)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[190,360,753],[202,360,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1677
+  },
+  {
+   "viewer": "owner",
+   "theme": "dark",
+   "width": 390,
+   "log": {},
+   "viewerReadyMs": 722,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 777,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-owner-dark-390.png",
+   "checks": {
+    "frame": [
+     390,
+     752
+    ],
+    "docHeight": 1179,
+    "hScroll": false,
+    "scrollWidth": 375,
+    "clientWidth": 375,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 413,
+     "bottom": 527,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(7, 17, 13)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[204,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1897
+  },
+  {
+   "viewer": "owner",
+   "theme": "dark",
+   "width": 1240,
+   "log": {},
+   "viewerReadyMs": 598,
+   "pageReadyMs": 650,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-owner-dark-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docHeight": 1071,
+    "hScroll": false,
+    "scrollWidth": 1225,
+    "clientWidth": 1225,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 462,
+     "bottom": 607,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(7, 17, 13)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[150,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1734
+  },
+  {
+   "viewer": "anon",
+   "theme": "light",
+   "width": 360,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
+    ]
+   },
+   "viewerReadyMs": 1870,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 1911,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-anon-light-360.png",
+   "checks": {
+    "frame": [
+     360,
+     711
+    ],
+    "docHeight": 1170,
+    "hScroll": false,
+    "scrollWidth": 345,
+    "clientWidth": 345,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 410,
+     "bottom": 519,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(249, 246, 237)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[1377,360,711]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
+   "marks": [
+    "early-reveal",
+    "app-ready",
+    "ready",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 3249
+  },
+  {
+   "viewer": "anon",
+   "theme": "light",
+   "width": 390,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
+    ]
+   },
+   "viewerReadyMs": 469,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 520,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-anon-light-390.png",
+   "checks": {
+    "frame": [
+     390,
+     711
+    ],
+    "docHeight": 1179,
+    "hScroll": false,
+    "scrollWidth": 375,
+    "clientWidth": 375,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 413,
+     "bottom": 527,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(249, 246, 237)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[258,390,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1582
+  },
+  {
+   "viewer": "anon",
+   "theme": "light",
+   "width": 1240,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
+    ]
+   },
+   "viewerReadyMs": 484,
+   "pageReadyMs": 533,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-anon-light-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     715
+    ],
+    "docHeight": 1071,
+    "hScroll": false,
+    "scrollWidth": 1225,
+    "clientWidth": 1225,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 462,
+     "bottom": 607,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(249, 246, 237)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[215,1240,716],[225,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1585
+  },
+  {
+   "viewer": "anon",
+   "theme": "dark",
+   "width": 360,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
+    ]
+   },
+   "viewerReadyMs": 416,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 471,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-anon-dark-360.png",
+   "checks": {
+    "frame": [
+     360,
+     715
+    ],
+    "docHeight": 1170,
+    "hScroll": false,
+    "scrollWidth": 345,
+    "clientWidth": 345,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 410,
+     "bottom": 519,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(7, 17, 13)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[130,360,716],[146,360,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1576
+  },
+  {
+   "viewer": "anon",
+   "theme": "dark",
+   "width": 390,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
+    ]
+   },
+   "viewerReadyMs": 340,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 404,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-anon-dark-390.png",
+   "checks": {
+    "frame": [
+     390,
+     711
+    ],
+    "docHeight": 1179,
+    "hScroll": false,
+    "scrollWidth": 375,
+    "clientWidth": 375,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 413,
+     "bottom": 527,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(7, 17, 13)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[144,390,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1446
+  },
+  {
+   "viewer": "anon",
+   "theme": "dark",
+   "width": 1240,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
+    ]
+   },
+   "viewerReadyMs": 298,
+   "pageReadyMs": 339,
+   "shot": "/opt/frame-emulator/run/look-q5PpWX/matrix-anon-dark-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     715
+    ],
+    "docHeight": 1071,
+    "hScroll": false,
+    "scrollWidth": 1225,
+    "clientWidth": 1225,
+    "wide": [],
+    "targets": 24,
+    "dense": 0,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.rw",
+     "top": 462,
+     "bottom": 607,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(7, 17, 13)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[135,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1390
+  }
+ ],
+ "steps": [
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 390,
+   "height": 640,
+   "results": [
+    {
+     "step": 0,
+     "ms": 6,
+     "before": {
+      "moves": 0,
+      "state": "playing"
+     }
+    },
+    {
+     "step": 1,
+     "ms": 117
+    },
+    {
+     "step": 2,
+     "ms": 402
+    },
+    {
+     "step": 3,
+     "ms": 3,
+     "afterTap": {
+      "moves": 1,
+      "state": "playing",
+      "focus": "umbrella, hook 1, ruled out, row 1, column 1"
+     }
+    },
+    {
+     "step": 4,
+     "ms": 3,
+     "afterKey": {
+      "typed": false,
+      "moves": 1
+     }
+    },
+    {
+     "step": 5,
+     "ms": 9
+    },
+    {
+     "step": 6,
+     "ms": 2,
+     "focusAfterArrow": "umbrella, hook 2, empty, row 1, column 2"
+    },
+    {
+     "step": 7,
+     "ms": 300,
+     "value": "/opt/frame-emulator/run/look-q5PpWX/matrix-owner-step-after-tap.png"
+    },
+    {
+     "step": 8,
+     "ms": 4,
+     "checksAfterTap": {
+      "frame": [
+       390,
+       592
+      ],
+      "docHeight": 1297,
+      "hScroll": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "wide": [],
+      "targets": 25,
+      "dense": 0,
+      "smallTargets": 0,
+      "small": [],
+      "board": {
+       "el": "div.rw",
+       "top": 337,
+       "bottom": 456,
+       "inView": true
+      },
+      "theme": {
+       "dataTheme": "light",
+       "prefersDark": false,
+       "colorScheme": "light",
+       "bodyBg": "rgb(249, 246, 237)"
+      },
+      "media": {
+       "coarse": true,
+       "reducedMotion": false
+      }
+     }
+    }
+   ],
+   "log": {},
+   "viewerReadyMs": 578,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 637,
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[149,390,592],[1481,391,592],[1578,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "totalMs": 2754
+  }
+ ],
+ "timing": {
+  "serve-owner": 312,
+  "serve-anon": 446,
+  "totalMs": 25993
+ },
+ "verdict": {
+  "runs": 12,
+  "failedRuns": [],
+  "pageReadyTimeouts": [],
+  "pageErrors": [],
+  "hScroll": [],
+  "smallTargets": [],
+  "stepPageErrors": [],
+  "stepFailures": []
+ }
+}
