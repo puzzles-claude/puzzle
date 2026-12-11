@@ -42,7 +42,8 @@ const CHECKS = () => {
     const r = el.getBoundingClientRect();
     if (r.width < 43.5 || r.height < 43.5) small.push({ el: nm(el), w: +r.width.toFixed(1), h: +r.height.toFixed(1), text: (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24) });
   }
-  const b = document.querySelector('[role=grid],[data-pz-board],.pz-stage');
+  // priority, not document order: the stage is an ancestor and can hold more than the board (a logbook of line grids)
+  const b = document.querySelector('[data-pz-board]') || document.querySelector('[role=grid]') || document.querySelector('.pz-stage');
   const br = b && b.getBoundingClientRect();
   return { frame: [innerWidth, innerHeight], docHeight: de.scrollHeight, hScroll: de.scrollWidth > vw + 1 || document.body.scrollWidth > vw + 1, scrollWidth: de.scrollWidth, clientWidth: vw, wide,
     targets, dense, smallTargets: small.length, small: small.slice(0, 10),
