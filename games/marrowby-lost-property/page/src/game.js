@@ -1,5 +1,6 @@
 /*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
- * CONFIG. The finale opens the sealed ending itself (a replay skips seen beats, so story.fire does not). */
+ * CONFIG. The finale opens the sealed ending itself (a replay skips seen beats, so story.fire does not).
+ * CORE-WORKAROUND (core 0.2.2): the toolbar's Undo and Redo say "Undone"/"Redone" (ur, before PZ.shell.init). */
 PZ.config.guard(function main() {
   'use strict';
   const APP = 'marrowby', D = document, W = window, En = Engine, Y = PZ.story, F = PZ.feel, P = PZ.config, C = PZ.shell.TEXT;
@@ -43,9 +44,12 @@ PZ.config.guard(function main() {
   for (const k in T.np.labels || {}) [...EPS.flatMap((e) => Object.values(e.sets)), ...Object.values(T.casebook)].some((l) => Array.isArray(l) && l.includes(k)) ||
     P.qa().warnings.push('CONFIG.text.np.labels["' + k + '"] matches no label in any shift\'s sets, so it changes nothing. Fix: write the key as the label is written in sets.');
   const storyOk = !!Y, pr = EPS.find((x) => x.practice);
-  let S, B, ep, back, puz, N, M, hist, prev, unsub, tale, kept, done, rvl, grids = [], hint, rung, begun, st, armed, demo, cb, cardCur, stall, pf, stuck, won, last, ud = [];
+  let S, B, ep, back, puz, N, M, hist, prev, unsub, tale, kept, done, rvl, grids = [], hint, rung, begun, st, armed, demo, cb, cardCur, stall, pf, stuck, won, last, nt, ud = [];
   const hc = new Set(), bad = new Set(), cols = [], opened = new Map(); // opened: line index -> its grid
 
+  // CORE-WORKAROUND: core 0.2.1's toolbar says a handler's result only when it is text, so its Undo and Redo were silent;
+  // the page says "Undone"/"Redone" in CONFIG's words (text.input), as Ctrl+Z on the grid does. For core 0.2.2.
+  const IW = P.text('input', PZ.input.TEXT, T.input), ur = (f, w) => () => { done || won || (f() && PZ.input.echo(w)); };
   const shell = PZ.shell.init({
     title: T.title, prefs, store, text: T.shell, timer: R.timer == 'shown' ? timer : null,
     toolbar: R.hints ? ['undo', 'redo', 'hint'] : ['undo', 'redo'],
@@ -53,7 +57,7 @@ PZ.config.guard(function main() {
     menu: contents, colophon: U.credits,
     help: { body: h('div', '', h('p', '', T.rule), pr && btn(U.practise, '', (e) => { e.target.closest('dialog').close(); go(pr); })),
       controls: { values: ['x', 'o'], commands: { undo: 1 }, text: T.input } },
-    on: { undo: () => done || won || hist.undo(), redo: () => done || won || hist.redo(), hint: () => hintStep() },
+    on: { undo: ur(() => hist.undo(), IW.undo), redo: ur(() => hist.redo(), IW.redo), hint: () => hintStep() },
   });
   const { els: E, dialog, announce } = shell, [w1, ...w2] = T.title.split(' ');
   E.title.replaceChildren(h('span', 'nb', w1), ' ', h('span', 'lt', w2.join(' ')));
@@ -224,7 +228,7 @@ PZ.config.guard(function main() {
   // after 700 ms with no pointer down. One card at a time: a newer counterfoil, or the next mark once a card has been up
   // 1.5 s, closes it (core keeps it in Story so far). Once the board is solved its input is off until the morning.
   function onChange(s, why) {
-    const was = prev; prev = s; hc.clear(); (bad.size || stuck) && shell.setStatus(''); stuck && unchip(); stuck = 0; bad.clear(); hint = null; draw(); rest();
+    const was = prev; prev = s; hc.clear(); (bad.size || stuck || nt) && shell.setStatus(''); stuck && unchip(); stuck = nt = 0; bad.clear(); hint = null; draw(); rest(); // a progress note (nt) goes with the next mark
     if (why == 'undo') { const t = Date.now(); ud = ud.filter((x) => t - x < 3e4).concat(t); if (ud.length > 5 && t - offered > 12e4) { ud = []; offer(); } } // 6 undos in 30 s
     if (why == 'do' || why == 'redo') {
       timer.input(); pf && (pf.remove(), (pf = null));
@@ -242,7 +246,7 @@ PZ.config.guard(function main() {
       if (!En.isSolved(puz, s) && keys(N).every((k) => En.hookState(puz, s, k) != 'open')) Promise.all(ps).then(() => { // full but wrong: say so, and keep Check
         if (prev != s || won) return; stuck = 1; shell.setStatus(U.notQuite); hintsOn() && chip(null, T.rungs.check, () => { hs.hidden = false; checkMarks(); }, 1); });
       if (En.isSolved(puz, s)) {
-        won = 1; hs.hidden = true; clearTimeout(stall); shell.bindHistory(null); lock(); Promise.all(ps).then(() => finale(rv));
+        won = 1; timer.complete(); hs.hidden = true; clearTimeout(stall); shell.bindHistory(null); lock(); Promise.all(ps).then(() => finale(rv));
         requestAnimationFrame(() => { const g = cardCur && cardCur.querySelector('.is-primary'); g && D.activeElement && D.activeElement.closest('[role=grid]') && g.focus(); }); // the only way on
       }
     }
@@ -266,7 +270,7 @@ PZ.config.guard(function main() {
   // it was. Inline notes go in the caption or the hint sheet.
   function show(b) {
     if (/^(solved|revealed)$/.test(b.on) || (b.on == 'unit' && b.key != last)) return;
-    if (b.kind == 'inline') return b.on == 'hint' ? void (hp.textContent = b.text) : b.on == 'mistake' ? say(T.windowEmpty, b.text) : say(b.text);
+    if (b.kind == 'inline') return b.on == 'hint' ? void (hp.textContent = b.text) : b.on == 'mistake' ? say(T.windowEmpty, b.text) : (nt = b.on == 'progress', say(b.text));
     if (S.sk) return; // Skip story: core still logs the beat in Story so far
     const k = b.on == 'unit' ? b.key.slice(5) - 1 : -1, nm = who(b.who), body = h('div', 'cf'), pv = EPS[EPS.indexOf(ep) - 1], q = pv && S.b[pv.id];
     const scene = k < 0 ? '' : nm ? fmt(T.sceneAlt.window, { name: nm }) : T.sceneAlt.empty;
@@ -283,9 +287,9 @@ PZ.config.guard(function main() {
       hs.hidden = true;
       const d = att(h('section', 'hs cd'), { 'aria-label': title }), from = D.activeElement;
       d.at = Date.now();
-      d.end = (v) => { const had = d.contains(D.activeElement); d.remove(); if (cardCur == d) cardCur = null; pad(); had && from && from.isConnected && from.focus({ preventScroll: true }); res(v); }; // focus back without a scroll: the board stays under the finger
+      d.end = (v) => { timer.input(); const had = d.contains(D.activeElement); d.remove(); if (cardCur == d) cardCur = null; pad(); had && from && from.isConnected && from.focus({ preventScroll: true }); res(v); }; // focus back without a scroll: the board stays under the finger
       d.append(h('h2', 'k', title), body, h('div', 'pz-acts', btn(T.skipStory, '', () => d.end('s')), btn(T.continue, 'is-primary', () => d.end('g'))));
-      cardCur = d; E.toolbar.append(d); ro.observe(d); PZ.input.announce(spoken);
+      timer.pause(); cardCur = d; E.toolbar.append(d); ro.observe(d); PZ.input.announce(spoken); // reading is not play: the clock waits
     }).then((v) => v == 's' && skip(1));
   }
   function sheet(title, body, acts, c, f) { // the last pages: core's dialog as a sheet; core gives focus back on close
@@ -304,8 +308,9 @@ PZ.config.guard(function main() {
     if (hs.hidden && hint) return void (hs.hidden = false);
     hs.hidden = false;
     if (!hint || rung > 3) { hint = En.hint(puz, hist.state, T); rung = 0; hp.textContent = ''; if (hint.kind == 'solved') return; B.h = (B.h | 0) + 1; tell('hint'); }
-    const r = RUNG[rung++], q = hint;
+    const r = RUNG[rung++], q = hint, cs = (q.which && q.which.cells) || [], seen = (c) => [...opened.keys()].some((i) => En.lineValues(puz, i).includes(c.a * N + c.v));
     if (r == 'where' && q.line) { tab(0); openLine(q.line - 1, 1); lb.children[q.line - 1].scrollIntoView({ block: 'nearest' }); }
+    else if (pl.classList.contains('on') && cs.length && !cs.some(seen)) { tab(1); ph.querySelector('#g' + cs[0].a).scrollIntoView({ block: 'nearest' }); } // its cells are on no open line: the Hooks page
     if (r == 'which') { q.which.cells.forEach((c) => hc.add(cid(c))); refresh(); }
     ht.textContent = q[r].text || q[r];
     if (r == 'what') { B.hp = 1; hist.dispatch({ type: 'batch', actions: q.what.actions }); hint = q; }
@@ -376,11 +381,13 @@ PZ.config.guard(function main() {
   }
   function result(m, sg, cut) {
     const c = curve(), lr = hide(h('div', 'lr')), i = EPS.indexOf(ep), nxt = nextEp(), nl = nextLine(ep),
-      line = En.shareLine(T, { label: label(), ms: B.ms, hints: B.h | 0, revealed: !!B.rv, home: N, total: N });
+      line = En.shareLine(T, { label: label(), ms: B.ms, hints: B.h | 0, revealed: !!B.rv, home: N, total: N }),
+      kp = tale && m != 'off' && !ep.practice && (S.sk || cut || (sg && sg.player && B.sg != 1)); // the last page waits in Story so far
     lr.style.setProperty('--n', N);
     keys(N).forEach((k) => { const u = unitOf(ep, k); lr.append(h('span', 'ml' + (m == 'off' || !u || u.who || B.sn ? ' out' : ''), h('i'), h('span', '', u ? (u.who ? who(u.who) : B.sg == 1 ? U.you : B.sn || at(1, k)) : at(1, k)))); });
-    shell.win({ kicker: fmt(U.endKicker, { label: label() }), title: T.winTitle, line: B.hp || B.rv ? T.helpedLine : T.winLine,
-      body: h('div', '', lr, tale && m != 'off' && !ep.practice && (S.sk || cut || (sg && sg.player && B.sg != 1)) && h('p', 'pz-note', U.lastPageKept)), curve: c,
+    // that note is the line under the title, so the sheet is no taller than on the signed path and the figures clear the actions
+    shell.win({ kicker: fmt(U.endKicker, { label: label() }), title: T.winTitle, line: B.hp || B.rv ? T.helpedLine + (kp ? ' ' + U.lastPageKept : '') : kp ? U.lastPageKept : T.winLine,
+      body: h('div', '', lr), curve: c,
       stats: [[U.time, F.formatTime(B.ms)], [U.hints, B.h | 0], [U.crossings, B.x | 0]].map(([label, v]) => ({ label, value: '' + v })),
       share: { text: line + '\n' + PZ.shell.shareCurve(c, { width: 10 }), alt: line } });
     const d = D.body.lastElementChild, pre = d.querySelector('.pz-share'), row = d.querySelector('.pz-acts'), cv = d.querySelector('.pz-curve');
@@ -429,13 +436,19 @@ PZ.config.guard(function main() {
   // -- the Contents: How to play, Story so far, Shifts (Engine.shifts opens them), Casebook, Statistics, Settings, Restart
   function contents() {
     const j = tale && tale.journalItem(), c = caseEp(), L = [...EPS, c].filter((e) => e && isDone(e)).map((e) => { const q = S.b[e.id], n = e.sets.item.length; return En.shareLine(T, { label: label(e), ms: q.ms, hints: q.h | 0, revealed: !!q.rv, home: n, total: n }); });
-    const note = j && j.note;
+    const note = j && label() + ' · ' + j.note; // "Shift 2 · 0 of 7": the count is this shift's
     return [{ label: X.help, run: shell.help }, { label: T.journal, note, run: journal }, U.shifts,
       ...sh().map((s) => ({ label: s.n ? night(epOf(s.id)) : EPS.some((e) => !e.practice && isDone(e)) ? pr.title : U.practise, note: s.note, off: s.state == 'waiting', run: () => go(epOf(s.id)) })),
       c && { label: c.title, note: isDone(c) ? U.shiftDone : '', run: () => go(c) },
       { label: U.stats, run: () => dialog({ title: U.stats, body: L.length ? L : T.story.empty || Y.TEXT.empty }) },
-      { label: X.settings, run: shell.settings },
+      { label: X.settings, run: settings },
       { label: U.restart, off: done || won || !hist.moves, run: () => { hist.restart(); chip(U.restarted, U.undoRestart, () => hist.undo()); } }];
+  }
+
+  function settings() { // core's Settings; after Skip story its Story row shows no mode, says why, and any choice ends the skip
+    const p = shell.settings(), f = D.querySelector('[data-pz-dialog=settings] [value=short]'), fs = f && f.closest('fieldset'), n = h('p', 'pz-note', U.skipToast);
+    if (fs && S.sk) { fs.querySelectorAll('input').forEach((r) => (r.checked = false)); fs.append(n); fs.addEventListener('click', (e) => e.target.type == 'radio' && S.sk && (skip(0), n.remove())); }
+    return p;
   }
 
   // -- QA: the moves that finish the board, as [selector, taps] pairs (the form qa-steps-win.js reads): open the Hooks

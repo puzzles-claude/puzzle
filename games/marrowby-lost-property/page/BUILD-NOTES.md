@@ -1,30 +1,43 @@
 # Marrowby Lost Property: build notes
 
-This is d1 "Last Lamp" plus D3 "Signed For", on core 0.2.1 and pz-story 0.2.1 (round 4), version 1.2.0. The source is in `page/src`. `assemble.mjs` builds the page and needs terser@5 and csso@5.
+This is d1 "Last Lamp" plus D3 "Signed For", on core 0.2.1 (shell 0.3.2) and pz-story 0.2.1, version 1.2.0. Round 5 is the final polish. The source is in `page/src`. `assemble.mjs` builds the page and needs terser@5 and csso@5.
 
-## Sizes (round 4, core 0.2.1)
+## Sizes (round 5, core 0.2.1 with shell 0.3.2)
 
-KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 KiB (target 135), CONFIG ≤ 27 KiB.
+KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 KiB (target 135), CONFIG ≤ 27 KiB (27,648 B).
 
-| Block | Bytes | KiB |
-|---|---|---|
-| core 0.2.1 | 163,764 | 159.93 |
-| pz-story 0.2.1 | 24,494 | 23.92 |
-| engine (names kept) | 39,507 | 38.58 |
-| CONFIG | 27,488 | 26.84 (cap 27) |
-| game JS (names kept) | 27,594 | 26.95 |
-| game CSS | 11,969 | 11.69 |
-| frame | 5,260 | 5.14 |
-| **Game part** | **136,312** | **133.12** (target 135, hard cap 137) |
-| **Page** | **300,076** | **293.04** (gzip 103.6; cap 300) |
+| Block | Round 4 | Round 5 | KiB now |
+|---|---|---|---|
+| core 0.2.1 (shell 0.3.2 in round 5) | 163,764 | 163,770 | 159.93 |
+| pz-story 0.2.1 | 24,494 | 24,494 | 23.92 |
+| engine (names kept) | 39,507 | 39,507 | 38.58 |
+| CONFIG | 27,488 | 27,569 | 26.92 (79 B under the cap) |
+| game JS (names kept) | 27,594 | 28,493 | 27.83 |
+| game CSS | 11,969 | 12,100 | 11.82 |
+| frame | 5,260 | 5,256 | 5.13 |
+| **Game part** | **136,312** | **137,419** | **134.20** (target 135, hard cap 137) |
+| **Page** | **300,076** | **301,189** | **294.13** (gzip 104.1; cap 300) |
 
-Round 3 on core 0.2.0 was page 301,349 and game part 137,577. With the workarounds still in, the 0.2.1 build was 302,053 B, as MIGRATION-0.2.1 says. Taking them out (M.1–M.16) gives the doc's 299,692; the page is 384 B over that, for the round-4 additions: the check for 0.2.1's text words (C1), the fifth tag, the result-sheet rules and the SPEC legend's `feel` and `config` keys.
+The byte ledger for round 5: +1,107 B in the game part and +6 B in core.
+- game JS, +899 B: must 1's line, must 2's switch to Hooks, must 3's Settings function, must 4's pause, resume and stop, fix 5's shift label, fix 10's Undo and Redo words, and the progress note.
+- game CSS, +131 B: fixes 8 and 9, the card hairline, the teach line and the comment on the 600 px limit.
+- CONFIG, +81 B: fix 6 adds 82 B and fix 7 saves 6 B; the guide's lines 7–8 add the rest.
+- core, +6 B: shell 0.3.2, which fixes the dark primary button.
+- Headroom: the game part is 0.8 KiB under the 135 KiB target, CONFIG 79 B under its cap, and the page 5.9 KiB under its cap.
+
+Round 3 on core 0.2.0 was page 301,349 and game part 137,577. With the workarounds still in, the 0.2.1 build was 302,053 B, as MIGRATION-0.2.1 says. Taking them out (M.1–M.16) gave the doc's 299,692; round 4 was 384 B over that, for its additions: the check for 0.2.1's text words (C1), the fifth tag, the result-sheet rules and the SPEC legend's `feel` and `config` keys.
 
 game.js ships through terser with names kept, per the owner's ruling: no mangle, no compress, the `/*!` banner kept, lines wrapped at 160. Long strings cannot be wrapped, so 9 lines run longer. A remixer can find `finale`, `result` or `journal` by name.
 
 Round 3 added 3,126 B: the remix-safety checks, the reload and card-model fixes, the 345 px rule and the SPEC legend. With the round-2 code, the names-kept UI alone put the game part at 141.4 KiB and the page at 301.3 KiB, both over the caps. So the engine goes through the same names-kept pass. It was 48.4 KiB through stripInline and is now 38.3 KiB, with every name and the `/*! == ENGINE ==` banner kept; only the indentation is gone. `assemble.mjs --readable` still builds both with their indentation. The CSS ships readable, one rule per line.
 
-## Checks on the final build (round 4, core 0.2.1)
+## Checks on the final build (round 5)
+
+CHECKS_R5
+
+The remix copies and the fault copies were run in round 4 (below) and are not affected by round 5's changes, except C1's fixture, which the suite re-runs.
+
+### Round 4 (core 0.2.1, shell 0.3.1)
 
 All on ports 6121/6122.
 - build-page `--check`: OK. Core 0.2.1 sha256:727679b6156952b1, pz-story sha256:edfbb829e901fad3.
@@ -366,9 +379,68 @@ The page moved to core 0.2.1 by `core/MIGRATION-0.2.1.md` §6. Each edit was one
   - After Reveal on shift 1, Story so far holds the start card, the hint's margin note, the progress cards and the helped ending.
   - Contents reads "2 of 7".
 
+## Round 5: final polish
+
+All four lenses were GO in round 4. These are the brief's items (`page/review/round-4/FIX-BRIEF.md`).
+
+### The musts
+
+1. **Done: the result figures clear the actions on the note path.**
+   - The "last page is in Story so far" note is now the result's line (`U.lastPageKept`). After Reveal it follows the helped line. The separate note under Leave a line is gone, so the sheet is one line shorter.
+   - The short-phone rule now reaches 600 px, not 580, so it covers both viewer frames (551 and 592 px).
+   - Tour T measured nine sizes from 320×554 to 390×844 on three paths (Not yet on shift 1, Skip story on shift 2, Reveal on shift 3). The figures clear the actions at every size, by 18–75 px on the note paths and 45–155 px after Reveal. Leave a line is in view on the note paths at every size.
+2. **Done: the hint opens the tab that holds its cell.**
+   - A "where" rung with a line still opens the Logbook.
+   - Any other hint whose cells lie on no open line switches to Hooks on rung 1 and scrolls to the hook. That covers Mr Abara and the seed tray, and also any other hook in the same state, such as the cake tin.
+   - It stays on Hooks for rungs 2–4. Rung 3's ring is on a visible cell.
+3. **Done: Settings shows the real story state after a skip.**
+   - After Skip story, Settings' Story row has no mode checked, plus core's note in CONFIG's words ("skipToast").
+   - Choosing any mode ends the skip, and the row then shows that mode with no note. After Full, the next counterfoil comes up as a card.
+4. **Done: the clock pauses while a story card is up and stops at the last mark.**
+   - A card's open pauses the timer and its Go on resumes it. The win calls `timer.complete()` at the last mark, so the last pages and the result do not count.
+   - A reload while a card is up keeps the time.
+   - The saved `ms` equals the time at the last mark.
+
+### Cheap fixes
+
+5. **Done.** Story so far's count is per shift: "Shift 2 · 0 of 7". C1's fixture now expects "Shift 1 · 0 de 7".
+6. **Done.** `text.input.help.values`: "Type x to strike a hook out or o to ring it; Backspace clears it."
+7. **Done.** `storyModes.full` is "Full".
+8. **Done.** In forced colours the hint sheet has a 2 px top edge (`.hs{border-top:2px solid}`): black in forced light, white in forced dark.
+9. **Done.** A ringed hook that Check marks wrong draws its triangle in `--pz-bad` (rgb 178,16,23; 6.58:1).
+10. **Done, as a `CORE-WORKAROUND` for core 0.2.2.** The toolbar's Undo and Redo say "Undone" and "Redone" in CONFIG's words (`text.input`), as Ctrl+Z on the grid does. The banner and the code are marked.
+11. **Done.** The REMIX GUIDE's lines 7–8 now name `text.config` and say a core function may be text with `{0}`, `{1}`. The guide is 2,992 characters in 35 lines.
+12. **Done, as the last step.** The rebuild inlines core with shell 0.3.2, sha256:67430b98412b69cd. Tour U measured the dark theme:
+    - Go on: fill 3.02:1 on the surface, label 5.39:1;
+    - Tell me why: also 3.02 and 5.39.
+
+### Optional items, all done
+
+- A hairline above the sticky story-card buttons (`box-shadow:0 -1px var(--pz-line)`).
+- The practice teach line is balanced. At 360 it is two lines, the last "out. Two taps ring it.", with no "it." alone.
+- A progress note ("The station clock says three…") clears at the next mark.
+
+### Declined, as the brief says
+
+- **Curly quotes:** CONFIG has 79 B of headroom, and resealing the endings is a risk this late. For a later version.
+- **Short mode after Reveal:** it does not celebrate, and that is honest.
+- **C31, a replay link in the share:** a stretch row, not for this version.
+
+### New tests (test/run.js, "Round 4 polish (musts 1-4)")
+
+18 checks were added, so the suite is 261 checks:
+- must 1: the line, no note under it, the sheet height at 390×592, and the figures clear at 390×592 and 390×551;
+- must 2: a line hint stays on the Logbook; a no-line hint (the cake tin) moves to Hooks on rung 1 and stays there for rungs 2–4; rung 3's cell is visible; a Mr Abara hint shows its cell on Hooks;
+- must 3: after Skip, the Story row has none checked and the note; Full ends the skip; Settings then shows Full;
+- must 4: the time a card is up is not counted; the saved time is the last mark's; a reload with a card up keeps it;
+- a guard that a mark after Check my marks clears the wrong flags and the hint, and no page errors.
+
 ## Core workarounds
 
-None is left on core 0.2.1, and no `CORE-WORKAROUND` marker remains. Core 0.2.1 fixed all eleven that round 3 carried, and M.1–M.16 took them out. The list below is kept for the record:
+One, added in round 5, for core 0.2.2:
+- **Undo and Redo on the toolbar say nothing.** Core 0.2.1's toolbar announces a handler's result only when it is text. The page's handlers (`ur`, before `PZ.shell.init`) say "Undone"/"Redone" through `PZ.input.echo`, in CONFIG's `text.input` words. Remove it when core announces them.
+
+Core 0.2.1 fixed all eleven that round 3 carried, and M.1–M.16 took them out. The list below is kept for the record:
 1. The toolbar is `role=group` outside any landmark. The page makes it a region.
 2. Short mode never opens the sealed beat. The page opens it to read `sign`.
 3. `feel.solve` caps `cardAt` at 800 ms. The page adds 60 ms.
@@ -389,4 +461,6 @@ Also for core (not worked around): in forced colours the cursor ring and the hin
 - At 320 px the cells are 44.2 px in the harness (a 305 px client, as with a classic scrollbar). Just above the 345 px rule, a 346 px frame with a classic scrollbar gives 41.8 px cells; with overlay scrollbars, as on phones, they are 44.8 px.
 - A reload during the last pages or on the result lands on the finished shift. The last page is not shown again. It is in Story so far, with Sign for it if the player had not signed. The coordinator accepted this in round 4.
 - After Reveal, the owners' counterfoils are not logged in Story so far, because the player never saw them. Round 4 declined to log them; see (d).
-- The result sheet keeps its own heights over core 0.2.1's fit to the board (`!important` on its two heights). Core's fit, `min(46svh, 330px)`, would put Leave a line and the figures under the actions at every phone size. Whether core should allow a taller sheet is a call for core.
+- The result sheet keeps its own heights over core 0.2.1's fit to the board (`!important` on its two heights). Core's fit, `min(46svh, 330px)`, would put Leave a line and the figures under the actions at every phone size. Whether core should allow a taller sheet is a call for core. On a phone frame up to 600 px tall (both viewer frames) the sheet may rise to the canopy.
+- Settings has no "skipped" Story mode. After Skip story the page unchecks core's three radios and adds a note; core could offer the state itself.
+- CONFIG has 79 B of headroom under its 27 KiB cap. A remix that adds words will need the cap raised or words cut.

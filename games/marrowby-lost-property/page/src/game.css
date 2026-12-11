@@ -31,7 +31,7 @@
 .tab[aria-selected=true]{border-color:var(--pz-glow)}.mb .pz-grid:focus-within .pz-cell.is-current:not(.is-hint){outline:3px solid var(--pz-focus);outline-offset:1px}.tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}.ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
 .pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}.pg{padding:6px 0 16px}.pg.on,.hs{animation:pf .15s ease-out}@keyframes pf{from{opacity:0}}
 /* the logbook: numbered lines; an open one has a well and its rows under it (the first, on a fresh shift, how a tap works) */
-.lb{margin:0;padding:0;list-style:none}.lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}.op{background:var(--pz-well)}.lb .rw{padding:0 0 10px}.tch{margin:-6px 0 0;padding:0 4px 8px;font:italic 14px/1.3 var(--v);color:var(--m);text-align:right}
+.lb{margin:0;padding:0;list-style:none}.lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}.op{background:var(--pz-well)}.lb .rw{padding:0 0 10px}.tch{margin:-6px 0 0;padding:0 4px 8px;font:italic 14px/1.3 var(--v);color:var(--m);text-align:right;text-wrap:balance}
 .ln{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:9px 4px;border:0;background:none;color:inherit;text-align:left;font:16px/1.4 var(--v);cursor:pointer}
 .no{font:500 14px/22px var(--o);color:var(--m)}.pin .ln{box-shadow:inset 4px 0 var(--pz-focus)}.pin .tx,.lab .pin{background:linear-gradient(#0000 55%,var(--pz-mark) 0)}
 .lab{display:grid;grid-auto-rows:1fr;gap:3px;margin:0;padding:3px 0;list-style:none}.lab .pin{box-shadow:inset -4px 0 var(--pz-focus)}
@@ -40,7 +40,7 @@
 /* the board: blank digit, struck (well and slash), ringed (a 34 px disk); core draws focus, hint and press */
 .mb .pz-grid{--pz-cell-max:999px;--pz-gap:3px;padding:3px;background:none;box-shadow:none}
 .mb .pz-cell{border:1px solid var(--pz-edge);border-radius:8px;background:var(--pz-cell);color:var(--m);font:500 20px/1 var(--o);box-shadow:none}
-.mb .is-marked{background:var(--pz-well)}.mb .is-filled{color:var(--pz-on-fill)}.mb .is-bad{border:2px dashed var(--pz-bad)}
+.mb .is-marked{background:var(--pz-well)}.mb .is-filled{color:var(--pz-on-fill)}.mb .is-bad{border:2px dashed var(--pz-bad)}.mb .is-filled.is-bad::after{background:var(--pz-bad)}
 .mb .is-marked::before,.mb .is-filled::before{content:"";position:absolute}.mb .is-marked::before{left:16%;right:16%;border-top:2px solid var(--pz-ink);transform:rotate(-45deg)}
 .mb .is-filled::before{width:34px;height:34px;border-radius:50%;background:var(--pz-fill)}
 .gh{position:absolute;inset:3px;border:3px dashed var(--pz-fill);border-radius:50%;opacity:0;pointer-events:none}
@@ -57,7 +57,7 @@
 .hs[hidden]{display:none}.ht{margin:0 0 6px;font:16px/1.4 var(--v)}.hs .pc{margin:0 0 8px}.hs .pz-acts{justify-content:flex-start}.hs .pz-btn{font-size:14px}
 /* the story cards (counterfoils signed with the cast name and stamped, the start card), the last page, the result card */
 .pz-dlg p,.cd p{font:16px/1.45 var(--v)}.lpg{max-height:min(58svh,430px)}.cd{max-height:calc(50svh - 100px)}
-.cd .pz-acts{position:sticky;bottom:-10px;justify-content:flex-end;margin:0 -16px -10px;padding:8px 16px 10px;background:var(--pz-surface)}
+.cd .pz-acts{position:sticky;bottom:-10px;justify-content:flex-end;margin:0 -16px -10px;padding:8px 16px 10px;background:var(--pz-surface);box-shadow:0 -1px var(--pz-line)}
 .pz-mark,.pz-toc button{font-size:16px}.pz-toc small{white-space:nowrap}.pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}.pz-dlg[data-pz-dialog=win] h2{font:600 30px/1.1 var(--v)}
 .k,.pz-dlg>.pz-kick,.seal,.sg small,.stp{font:500 12px/1.4 var(--o);letter-spacing:.12em;text-transform:uppercase;color:var(--m)}
 .cf{position:relative}.sc,.rc{font-style:italic;color:var(--m)}.sc{margin:0}.cf dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}.cf dt{color:var(--m)}.cf dd{margin:0;font-weight:650}
@@ -81,8 +81,8 @@
 @media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}.pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)!important}
  .hs:not(.cd) .pz-acts{display:grid;grid-template-columns:1fr 1fr}}
 /* the result sheet keeps its height over core 0.2.1's fit to the board (min(46svh, 330px)): the lamp row, Leave a line and the
-   figures stay above the actions; on a short phone (the signed-out viewer, 551 px) it may rise to the canopy */
-@media (max-width:1179px) and (max-height:580px){.pz-dlg[data-pz-dialog=win]{max-height:calc(100svh - 88px)!important}}
+   figures stay above the actions; on a short phone (both viewer frames, 551 and 592 px) it may rise to the canopy */
+@media (max-width:1179px) and (max-height:600px){.pz-dlg[data-pz-dialog=win]{max-height:calc(100svh - 88px)!important}}
 /* wide: a 449 px column with 66 px hooks and bigger lamps, so the 1200x630 card crops clean; the side column (caption over
    the buttons, then the story card) stays in view while the board scrolls */
 @container pz (min-width:1180px){.mb{--lab:112px;--cw:66px}.cn,.sky{height:100px}.lmp{width:18px;height:21px}.top{max-width:calc(var(--lab) + var(--n)*var(--cw) + 39px);margin:0 auto;border-radius:0 0 14px 14px}.pz-tools{position:static;margin:0;background:none;box-shadow:none;grid-template-columns:auto auto 1fr auto}.pz-tools .pz-cap{grid-column:1/-1;grid-row:1;min-height:0}.pz-tools>[data-pz-action=hint]{grid-column:4}.hs{position:static;grid-column:1/-1;max-height:none;border-radius:12px}
@@ -91,4 +91,4 @@
 @media (forced-colors:active){.sky,.rg{display:none}.lmp,.ml i,.tag,.ml span,.nb{border:1px solid}.mb .is-filled::before{display:none}
  .gh,.mb .is-marked::before{border-color:CanvasText}.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}
  .tab{forced-color-adjust:none;background:Canvas;color:CanvasText;border-bottom-color:Canvas}.tabs .tab[aria-selected=true]{border-bottom-color:Highlight}
- .tabs .tab:focus-visible{outline-color:Highlight}}
+ .tabs .tab:focus-visible{outline-color:Highlight}.hs{border-top:2px solid}}

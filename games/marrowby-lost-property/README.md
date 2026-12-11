@@ -122,13 +122,14 @@ Constants: `GEN` (generator version 1), `SPEC`, `RUNGS`, `HOOK`, `KEYS`, `VERB`,
 3. **In every mode**, open the sealed beat yourself to read `sign`: `PZ.story.open(beat.sealed, key)` gives `{text, log, sign?}`. Show the text only in Full.
    - `sign: {player: true, log}` (shift 1, `dawn-1`): show `ui.receivedBy` with `ui.sign` and `ui.notYet`. "Sign for it" writes `ui.you` on the line, the tag and the journal, and adds `sign.log` to the journal. `tale.journal()` keeps only `{text, log}`, so the page stores the sign log itself. "Not yet" leaves the sign line waiting in the journal.
    - `sign: {name}` (shift 3, `dawn-3` and `helped-3`): the fifth tag reads `name` ("O. Marsh") and its lamp goes out.
-4. Then `winTitle` with `winLine`, or `helpedLine` after Reveal; `ep.next` with `{date}` = `formatDate(serialDate(serial, k + 1), text)`; the share line; `story.after.prompt` (≤ 90 characters, kept on the device, then `ui.lineLeft`). Short mode shows `ep.short`; Off mode shows the win copy.
+4. Then `winTitle` with `winLine`, or `helpedLine` after Reveal. When the last page was not shown (Skip story, Not yet, or Escape before its end), `ui.lastPageKept` is the line instead (after `helpedLine` when helped), so the sheet keeps one line. The result's Time counts play only: the clock waits while a story card is up and stops at the last mark; `ep.next` with `{date}` = `formatDate(serialDate(serial, k + 1), text)`; the share line; `story.after.prompt` (≤ 90 characters, kept on the device, then `ui.lineLeft`). Short mode shows `ep.short`; Off mode shows the win copy.
 5. If `open` fails (a stale seal after a remix, or no `crypto.subtle` outside a secure context), show `winLine`. `PZ.story.run` puts its own failure in `__qa.errors`.
 
 **6. Journal ("Story so far")**
 - Render `tale.journal()` (`log` lines), grouped by shift, with `ep.recap` for finished shifts, the player's lines and the sign log.
 - Store seen ids and the final board per episode id. Re-open endings from the stored board; never store ending plaintext.
-- The story setting (full / short / off) lives next to the journal.
+- The story setting (full / short / off) lives next to the journal. After Skip story, neither it nor Settings shows a mode as chosen (Settings says `ui.skipToast`), and choosing any mode ends the skip.
+- The Contents count names the shift ("Shift 2 · 0 of 7"): `journalItem()` counts the current shift's beats.
 
 **Casebook (weekly, story off)**
 1. Call `ep = Engine.casebookFor(PZ, cfg, Engine.weekKey(today))`, then `Engine.load(ep, [2, cfg.rules.casebook.tier], cfg.text)`.
@@ -204,8 +205,8 @@ H = measured by tests here; M = reasoned and partly tested; L = judgement or not
 
 ## Open issues
 
-1. **Size.** The owner re-based the caps on 2026-12-11: game part ≤ 137 KiB (target 135), page ≤ 300 KiB, CONFIG ≤ 27 KiB, no separate UI cap. The page ships the engine and game.js through terser with names kept (no mangle, no compress), which drops the indentation: on core 0.2.1 the engine is 38.6 KiB in the page, the game part 133.1 KiB and the page 293.0 KiB. `test/run.js` gates on page/index.html (see page/BUILD-NOTES.md).
-2. **Core differences the page must handle.** Core 0.2.1 keeps `sign` in the journal, gives it to the short-mode line, and stops on a `story.after.max` outside 1–90, so the page no longer works around these. The page still opens the sealed ending itself in `finale`, because a replay skips seen beats, and it checks a plain-text `sign`'s keys and log, because core checks only that `sign` is an object.
+1. **Size.** The owner re-based the caps on 2026-12-11: game part ≤ 137 KiB (target 135), page ≤ 300 KiB, CONFIG ≤ 27 KiB, no separate UI cap. The page ships the engine and game.js through terser with names kept (no mangle, no compress), which drops the indentation: on core 0.2.1 (shell 0.3.2) the engine is 38.6 KiB in the page, the game part 134.2 KiB, CONFIG 26.9 KiB and the page 294.1 KiB. `test/run.js` gates on page/index.html (see page/BUILD-NOTES.md).
+2. **Core differences the page must handle.** Core 0.2.1 keeps `sign` in the journal, gives it to the short-mode line, and stops on a `story.after.max` outside 1–90, so the page no longer works around these. The page still opens the sealed ending itself in `finale`, because a replay skips seen beats, and it checks a plain-text `sign`'s keys and log, because core checks only that `sign` is an object. Core 0.2.1's toolbar says nothing for Undo and Redo, so the page says "Undone"/"Redone" itself (a `CORE-WORKAROUND`, for core 0.2.2).
 3. **Pacing (S06, stretch).** The first owner beat usually comes after 1:00. On the winning move, the last owner card comes straight before the ending; the dawn douse sits between them.
 4. **Rarely seen beats.** The `mistake` margin beat fires only when a whole hook is complete and wrong.
 5. **`windowEmpty` gives wrong-hook feedback** even with `checking: 'opt-in'`. Pages that set `checking: 'off'` must suppress it.

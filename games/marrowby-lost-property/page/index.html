@@ -11,8 +11,8 @@ Skip the "== CORE pz-core" and "== STORY pz-story" blocks when reading; never ed
   Edit with a whole CONFIG line as old_text: bare keys such as title: also occur in the core.
 A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.text     every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
-    text.ui: page buttons; text.hints: hint rungs; text.shell / input / save / story: core's own words (Undo,
-    Settings, the save line, "row 1, column 1"; keys as in the core's TEXT objects; a function stays a function).
+    text.ui: page buttons; text.hints: hint rungs; text.shell / input / save / story / config: core's words (Undo,
+    the save line, the error box; keys as in core's TEXT objects; a function may be text with {0}, {1}).
   CONFIG.theme    band (the canopy, stays dark), tile (paper), ink, fill (a ringed hook), glow (morning);
     dark.well (the open line in dark): re-tint it with band.
   CONFIG.rules    hints: false removes the Hint button; timer: "shown" shows a clock.
@@ -100,7 +100,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}
 .op{background:var(--pz-well)}
 .lb .rw{padding:0 0 10px}
-.tch{margin:-6px 0 0;padding:0 4px 8px;font:italic 14px/1.3 var(--v);color:var(--m);text-align:right}
+.tch{margin:-6px 0 0;padding:0 4px 8px;font:italic 14px/1.3 var(--v);color:var(--m);text-align:right;text-wrap:balance}
 .ln{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:9px 4px;border:0;background:0 0;color:inherit;text-align:left;font:16px/1.4 var(--v);cursor:pointer}
 .no{font:500 14px/22px var(--o);color:var(--m)}
 .pin .ln{box-shadow:inset 4px 0 var(--pz-focus)}
@@ -114,6 +114,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .mb .is-marked{background:var(--pz-well)}
 .mb .is-filled{color:var(--pz-on-fill)}
 .mb .is-bad{border:2px dashed var(--pz-bad)}
+.mb .is-filled.is-bad::after{background:var(--pz-bad)}
 .mb .is-marked::before,.mb .is-filled::before{content:"";position:absolute}
 .mb .is-marked::before{left:16%;right:16%;border-top:2px solid var(--pz-ink);transform:rotate(-45deg)}
 .mb .is-filled::before{width:34px;height:34px;border-radius:50%;background:var(--pz-fill)}
@@ -143,7 +144,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .pz-dlg p,.cd p{font:16px/1.45 var(--v)}
 .lpg{max-height:min(58svh,430px)}
 .cd{max-height:calc(50svh - 100px)}
-.cd .pz-acts{position:sticky;bottom:-10px;justify-content:flex-end;margin:0-16px -10px;padding:8px 16px 10px;background:var(--pz-surface)}
+.cd .pz-acts{position:sticky;bottom:-10px;justify-content:flex-end;margin:0-16px -10px;padding:8px 16px 10px;background:var(--pz-surface);box-shadow:0-1px var(--pz-line)}
 .pz-mark,.pz-toc button{font-size:16px}
 .pz-toc small{white-space:nowrap}
 .pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}
@@ -196,7 +197,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 @media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}
 .pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)!important}
 .hs:not(.cd) .pz-acts{display:grid;grid-template-columns:1fr 1fr}}
-@media (max-width:1179px) and (max-height:580px){.pz-dlg[data-pz-dialog=win]{max-height:calc(100svh - 88px)!important}}
+@media (max-width:1179px) and (max-height:600px){.pz-dlg[data-pz-dialog=win]{max-height:calc(100svh - 88px)!important}}
 @container pz (min-width:1180px){.mb{--lab:112px;--cw:66px}
 .cn,.sky{height:100px}
 .lmp{width:18px;height:21px}
@@ -215,7 +216,8 @@ body:has(dialog[open][data-pz-dialog=win]) .pz-tools{visibility:hidden}}
 .hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}
 .tab{forced-color-adjust:none;background:Canvas;color:CanvasText;border-bottom-color:Canvas}
 .tabs .tab[aria-selected=true]{border-bottom-color:Highlight}
-.tabs .tab:focus-visible{outline-color:Highlight}}
+.tabs .tab:focus-visible{outline-color:Highlight}
+.hs{border-top:2px solid}}
 </style>
 </head>
 <body>
@@ -246,7 +248,7 @@ var CONFIG = {
     continue: "Go on",
     journal: "Story so far",
     storyMenu: "Story",
-    storyModes: { full: "Full story", short: "Short", off: "Off" },
+    storyModes: { full: "Full", short: "Short", off: "Off" },
     sealedWait: "Turning to the last page…",
     windowEmpty: "Nobody comes to the window yet. Look at that hook again.",
     winTitle: "All home",
@@ -334,7 +336,7 @@ var CONFIG = {
     // save line under the tools), story (struck: what a screen reader says before a crossed-out word); also config (the
     // error box) and feel. Keys as in PZ.shell.TEXT, PZ.input.TEXT, PZ.state.TEXT… (search "const TEXT"); a function
     // there may be text with {0}, {1} for its arguments. A misspelt key is named on load. Empty keeps core's English.
-    shell: {}, input: {}, save: {}, story: {}
+    shell: {}, input: { help: { values: "Type x to strike a hook out or o to ring it; Backspace clears it." } }, save: {}, story: {}
   },
   theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)", dark: { well: "oklch(.24 .025 165)" } },
   rules: { gen: 1, hints: true, timer: "hidden", casebook: { size: 5, tier: 2 } },
@@ -461,8 +463,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = CONFIG;
 </script>
 
 <script id="pz-core">
-/*! == CORE pz-core 0.2.1 inline sha256:727679b6156952b1 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
- * @puzzle core 0.2.1, built 2026-12-11. Modules (load order): config 0.2.1, rng 0.2.1, state 0.2.1, theme 0.4.1, input 0.3.1, feel 0.4.1, shell 0.3.1.
+/*! == CORE pz-core 0.2.1 inline sha256:67430b98412b69cd == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle core 0.2.1, built 2026-12-11. Modules (load order): config 0.2.1, rng 0.2.1, state 0.2.1, theme 0.4.1, input 0.3.1, feel 0.4.1, shell 0.3.2.
  * Contract: core/API.md. Each module starts with a header comment that lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
@@ -2522,7 +2524,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CONFIG;
     '.pz-foot{grid-area:foot;margin:20px 0 8px;text-align:center;font-size:14px;color:$ink-muted}.pz-foot p{margin:0}@container pz (min-width:480px){.pz-lbl{display:inline}}' +
     '.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;' +
     'padding:0 12px;border:1px solid $line;border-radius:12px;background:$surface;color:$ink;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;' +
-    'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$band;color:$on-band}.pz-btn.is-danger{border:2px solid;color:$bad}' +
+    'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$primary;color:$on-primary}.pz-btn.is-danger{border:2px solid;color:$bad}' +
     '.pz-btn[aria-pressed=true]{background:$ink;color:$bg}.pz-btn[aria-disabled]{opacity:.45;cursor:default}.pz-ico{padding:0}.pz-icon{width:24px;height:24px;' +
     'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}.pz-band .pz-btn{outline-color:$on-band}' +
     '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
@@ -2947,7 +2949,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CONFIG;
     return Object.freeze({ els, setTitle, setHook, setMeter, setEnabled, bindHistory, bindStore, setStatus, say, announce, toast, ask, dialog, help, settings, menu, win, copy, destroy });
   }
 
-  PZ.shell = Object.freeze({ version: '0.3.1', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
+  PZ.shell = Object.freeze({ version: '0.3.2', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END CORE == */
 </script>
@@ -3540,7 +3542,8 @@ goldenHash,rowFault,blocksOf})}();if(typeof module!=="undefined"&&module.exports
 
 <script id="game">
 /*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
- * CONFIG. The finale opens the sealed ending itself (a replay skips seen beats, so story.fire does not). */
+ * CONFIG. The finale opens the sealed ending itself (a replay skips seen beats, so story.fire does not).
+ * CORE-WORKAROUND (core 0.2.2): the toolbar's Undo and Redo say "Undone"/"Redone" (ur, before PZ.shell.init). */
 PZ.config.guard(function main(){"use strict";const APP="marrowby",D=document,W=window,En=Engine,Y=PZ.story,F=PZ.feel,P=PZ.config,C=PZ.shell.TEXT
 ;const SW=[],list=x=>Array.isArray(x)?x:[];list(CONFIG.episodes).forEach((e,i)=>e&&list(e.beats).forEach((b,j)=>{if(!b||b.text==null||!b.sign)return
 ;const s=b.sign,at="CONFIG.episodes["+i+"].beats["+j+"].sign"
@@ -3563,12 +3566,13 @@ const w="CONFIG.text."+p+x,bad=typeof o[x]=="string"&&o[x].match(/\{(?!\d\})[^}]
 title:T.title})
 ;for(const k in T.np.labels||{})[...EPS.flatMap(e=>Object.values(e.sets)),...Object.values(T.casebook)].some(l=>Array.isArray(l)&&l.includes(k))||P.qa().warnings.push('CONFIG.text.np.labels["'+k+"\"] matches no label in any shift's sets, so it changes nothing. Fix: write the key as the label is written in sets.")
 ;const storyOk=!!Y,pr=EPS.find(x=>x.practice)
-;let S,B,ep,back,puz,N,M,hist,prev,unsub,tale,kept,done,rvl,grids=[],hint,rung,begun,st,armed,demo,cb,cardCur,stall,pf,stuck,won,last,ud=[]
-;const hc=new Set,bad=new Set,cols=[],opened=new Map;const shell=PZ.shell.init({title:T.title,prefs,store,text:T.shell,timer:R.timer=="shown"?timer:null,
-toolbar:R.hints?["undo","redo","hint"]:["undo","redo"],settings:[...R.timer=="shown"?["timer"]:[],"motion","colors","story",...R.hints?[{name:"hints",
-label:U.hintButton}]:[]],menu:contents,colophon:U.credits,help:{body:h("div","",h("p","",T.rule),pr&&btn(U.practise,"",e=>{e.target.closest("dialog").close()
-;go(pr)})),controls:{values:["x","o"],commands:{undo:1},text:T.input}},on:{undo:()=>done||won||hist.undo(),redo:()=>done||won||hist.redo(),hint:()=>hintStep()}
-});const{els:E,dialog,announce}=shell,[w1,...w2]=T.title.split(" ");E.title.replaceChildren(h("span","nb",w1)," ",h("span","lt",w2.join(" ")))
+;let S,B,ep,back,puz,N,M,hist,prev,unsub,tale,kept,done,rvl,grids=[],hint,rung,begun,st,armed,demo,cb,cardCur,stall,pf,stuck,won,last,nt,ud=[]
+;const hc=new Set,bad=new Set,cols=[],opened=new Map;const IW=P.text("input",PZ.input.TEXT,T.input),ur=(f,w)=>()=>{done||won||f()&&PZ.input.echo(w)}
+;const shell=PZ.shell.init({title:T.title,prefs,store,text:T.shell,timer:R.timer=="shown"?timer:null,toolbar:R.hints?["undo","redo","hint"]:["undo","redo"],
+settings:[...R.timer=="shown"?["timer"]:[],"motion","colors","story",...R.hints?[{name:"hints",label:U.hintButton}]:[]],menu:contents,colophon:U.credits,help:{
+body:h("div","",h("p","",T.rule),pr&&btn(U.practise,"",e=>{e.target.closest("dialog").close();go(pr)})),controls:{values:["x","o"],commands:{undo:1},
+text:T.input}},on:{undo:ur(()=>hist.undo(),IW.undo),redo:ur(()=>hist.redo(),IW.redo),hint:()=>hintStep()}})
+;const{els:E,dialog,announce}=shell,[w1,...w2]=T.title.split(" ");E.title.replaceChildren(h("span","nb",w1)," ",h("span","lt",w2.join(" ")))
 ;const mb=h("div","mb"),sky=hide(h("i","sky")),cs=h("div","cs"),rail=h("p","rail"),tabs=att(h("div","tabs"),{role:"tablist"})
 ;const pl=h("section","pg"),ph=h("section","pg"),lb=h("ol","lb"),carry=h("div"),seal=h("p","seal",U.sealed),ll=h("p","ll",U.lastPage),sl=hide(h("div","sl",seal,ll))
 ;const tb=[U.logbook,U.hooks].map((t,k)=>{const b=att(h("button","tab",t),{type:"button",id:"t"+k,role:"tab","aria-controls":"p"+k});b.onclick=()=>tab(k)
@@ -3639,7 +3643,7 @@ yourLine:U.yourLine,line:line.replace(/[.!?]+$/,""),noted:U.noted})),hide(h("spa
 puzzleId:e.id,size:{rows:M*N,cols:N},moves:hist.moves},P.qa().ready?{state:done?"solved":"playing"}:{}))}const lock=()=>{const f=done||won
 ;shell.setEnabled("hint",!f);f&&["undo","redo"].forEach(a=>shell.setEnabled(a,false))};const snapshot=()=>{hist&&Object.assign(B,{m:hist.log(),r:hist.redoLog(),
 t:timer.toJSON()});return S};const save=()=>store.save(snapshot()),go=e=>{if(e){openEp(e);save();W.scrollTo(0,0)}};function onChange(s,why){const was=prev
-;prev=s;hc.clear();(bad.size||stuck)&&shell.setStatus("");stuck&&unchip();stuck=0;bad.clear();hint=null;draw();rest();if(why=="undo"){const t=Date.now()
+;prev=s;hc.clear();(bad.size||stuck||nt)&&shell.setStatus("");stuck&&unchip();stuck=nt=0;bad.clear();hint=null;draw();rest();if(why=="undo"){const t=Date.now()
 ;ud=ud.filter(x=>t-x<3e4).concat(t);if(ud.length>5&&t-offered>12e4){ud=[];offer()}}if(why=="do"||why=="redo"){timer.input();pf&&(pf.remove(),pf=null)
 ;s.marks.forEach((m,k)=>{if(was.marks[k]>1&&m<2)B.x=(B.x|0)+1});const ps=[],rv=rvl,evs=En.events(puz,was,s),un=evs.filter(e=>e.on=="unit")
 ;if(cardCur&&(un.length||Date.now()-cardCur.at>1500))cardCur.end("g");if(un.length)last=un[un.length-1].key;if(evs.length&&!begun&&!rv){clearTimeout(st);armed=0
@@ -3647,35 +3651,37 @@ t:timer.toJSON()});return S};const save=()=>store.save(snapshot()),go=e=>{if(e){
 if(ev.on=="mistake")hintsOn()?chip(T.windowEmpty,T.rungs.check,()=>{hs.hidden=false;checkMarks()}):say(T.windowEmpty)
 ;if(ev.on!="solved")ps.push(tell(ev.on,ev.key))}begun||arm();if(!En.isSolved(puz,s)&&keys(N).every(k=>En.hookState(puz,s,k)!="open"))Promise.all(ps).then(()=>{
 if(prev!=s||won)return;stuck=1;shell.setStatus(U.notQuite);hintsOn()&&chip(null,T.rungs.check,()=>{hs.hidden=false;checkMarks()},1)});if(En.isSolved(puz,s)){
-won=1;hs.hidden=true;clearTimeout(stall);shell.bindHistory(null);lock();Promise.all(ps).then(()=>finale(rv));requestAnimationFrame(()=>{
+won=1;timer.complete();hs.hidden=true;clearTimeout(stall);shell.bindHistory(null);lock();Promise.all(ps).then(()=>finale(rv));requestAnimationFrame(()=>{
 const g=cardCur&&cardCur.querySelector(".is-primary");g&&D.activeElement&&D.activeElement.closest("[role=grid]")&&g.focus()})}}save()}function arm(){armed=1
 ;clearTimeout(st);st=setTimeout(()=>{armed=0;begun=1;done||tell("start")},700)}W.addEventListener("pointerdown",()=>armed&&clearTimeout(st),true)
 ;W.addEventListener("pointerup",()=>armed&&arm(),true);let offered=-1e9;function offer(){if(done||won||!hintsOn()||(B.so|0)>2||!hs.hidden||cardCur)return 0
 ;offered=Date.now();stuck=1;B.so=(B.so|0)+1;save();chip(U.stuck,X.actions.hint,hintStep);return 1}function rest(){clearTimeout(stall)
 ;if(!done&&hintsOn()&&(B.so|0)<3)stall=setTimeout(()=>offer()||rest(),Math.max(9e4,offered+12e4-Date.now()))}function show(b){
 if(/^(solved|revealed)$/.test(b.on)||b.on=="unit"&&b.key!=last)return
-;if(b.kind=="inline")return b.on=="hint"?void(hp.textContent=b.text):b.on=="mistake"?say(T.windowEmpty,b.text):say(b.text);if(S.sk)return
+;if(b.kind=="inline")return b.on=="hint"?void(hp.textContent=b.text):b.on=="mistake"?say(T.windowEmpty,b.text):(nt=b.on=="progress",say(b.text));if(S.sk)return
 ;const k=b.on=="unit"?b.key.slice(5)-1:-1,nm=who(b.who),body=h("div","cf"),pv=EPS[EPS.indexOf(ep)-1],q=pv&&S.b[pv.id]
 ;const scene=k<0?"":nm?fmt(T.sceneAlt.window,{name:nm}):T.sceneAlt.empty
 ;if(k>=0)body.append(h("p","sc pz-sr",scene),h("dl","",h("dt","",T.rows.item),h("dd","",at(0,k)),M>2&&h("dt","",U.found),M>2&&h("dd","",at(2,k))),h("p","sg"+(nm?"":" bl"),h("small","",U.receivedBy),h("span","hd",nm)),nm?h("b","stp",U.returned):"");else if(q&&pv.recap&&!pv.practice&&q.e<today())body.append(h("p","rc",pv.recap))
 ;body.append(Y.prose(b.text,YT));const title=k>=0?fmt(U.counterfoil,{n:k+1}):nm||ep.title
 ;return card(title,body,[title,scene.replace(/\.$/,""),b.text.replace(/~~/g,"")].filter(Boolean).join(". "))}function card(title,body,spoken){
-return new Promise(res=>{hs.hidden=true;const d=att(h("section","hs cd"),{"aria-label":title}),from=D.activeElement;d.at=Date.now();d.end=v=>{
-const had=d.contains(D.activeElement);d.remove();if(cardCur==d)cardCur=null;pad();had&&from&&from.isConnected&&from.focus({preventScroll:true});res(v)}
-;d.append(h("h2","k",title),body,h("div","pz-acts",btn(T.skipStory,"",()=>d.end("s")),btn(T.continue,"is-primary",()=>d.end("g"))));cardCur=d
+return new Promise(res=>{hs.hidden=true;const d=att(h("section","hs cd"),{"aria-label":title}),from=D.activeElement;d.at=Date.now();d.end=v=>{timer.input()
+;const had=d.contains(D.activeElement);d.remove();if(cardCur==d)cardCur=null;pad();had&&from&&from.isConnected&&from.focus({preventScroll:true});res(v)}
+;d.append(h("h2","k",title),body,h("div","pz-acts",btn(T.skipStory,"",()=>d.end("s")),btn(T.continue,"is-primary",()=>d.end("g"))));timer.pause();cardCur=d
 ;E.toolbar.append(d);ro.observe(d);PZ.input.announce(spoken)}).then(v=>v=="s"&&skip(1))}function sheet(title,body,acts,c,f){const p=dialog({title,body,sheet:1,
 actions:acts.map(([label,value,primary])=>({label,value,primary}))}),d=D.body.lastElementChild,t=d.querySelector("h2");d.classList.add(c);t.className="k"
 ;t.tabIndex=-1;t.focus();f&&f(d);return p}function skip(on){S.sk=on;save();on&&chip(U.skipToast,U.turnBackOn,()=>skip(0))}D.addEventListener("keydown",e=>{
 if(e.key=="Escape"&&cardCur&&!D.querySelector("dialog[open]")){e.preventDefault();cardCur.end("g")}},true);const RUNG=["where","why","which","what"]
 ;function hintStep(){if(done||won||!hintsOn())return;if(!begun){clearTimeout(st);armed=0;begun=1;return void tell("start").then(()=>hintStep())}
 cardCur&&cardCur.end("g");if(hs.hidden&&hint)return void(hs.hidden=false);hs.hidden=false;if(!hint||rung>3){hint=En.hint(puz,hist.state,T);rung=0
-;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}const r=RUNG[rung++],q=hint;if(r=="where"&&q.line){tab(0);openLine(q.line-1,1)
-;lb.children[q.line-1].scrollIntoView({block:"nearest"})}if(r=="which"){q.which.cells.forEach(c=>hc.add(cid(c)));refresh()}ht.textContent=q[r].text||q[r]
-;if(r=="what"){B.hp=1;hist.dispatch({type:"batch",actions:q.what.actions});hint=q}nx.textContent=T.rungs[RUNG[rung]||"where"];PZ.input.announce(ht.textContent)
-;save()}function checkMarks(){const r=En.check(puz,hist.state,T);r.cells.forEach(c=>bad.add(cid(c)));refresh();hint||(nx.textContent=T.rungs.where)
-;PZ.input.announce(ht.textContent=r.text)}function askReveal(){shell.ask(U.revealAsk,{ok:U.reveal,cancel:U.keepGoing}).then(y=>{if(!y||done||won)return;B.rv=1
-;hs.hidden=true;rvl=1;hist.dispatch({type:"batch",actions:En.reveal(puz,hist.state)});rvl=0})}function morning(L,m){L.expose([sky],{dur:700})
-;L.douse(B.o.concat(keys(N)).filter((k,i,a)=>a.indexOf(k)==i&&(m=="off"||k!=kept)).map(k=>cols[k].hl),{step:110,dur:300,delay:60})
+;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}
+const r=RUNG[rung++],q=hint,cs=q.which&&q.which.cells||[],seen=c=>[...opened.keys()].some(i=>En.lineValues(puz,i).includes(c.a*N+c.v));if(r=="where"&&q.line){
+tab(0);openLine(q.line-1,1);lb.children[q.line-1].scrollIntoView({block:"nearest"})}else if(pl.classList.contains("on")&&cs.length&&!cs.some(seen)){tab(1)
+;ph.querySelector("#g"+cs[0].a).scrollIntoView({block:"nearest"})}if(r=="which"){q.which.cells.forEach(c=>hc.add(cid(c)));refresh()}
+ht.textContent=q[r].text||q[r];if(r=="what"){B.hp=1;hist.dispatch({type:"batch",actions:q.what.actions});hint=q}nx.textContent=T.rungs[RUNG[rung]||"where"]
+;PZ.input.announce(ht.textContent);save()}function checkMarks(){const r=En.check(puz,hist.state,T);r.cells.forEach(c=>bad.add(cid(c)));refresh()
+;hint||(nx.textContent=T.rungs.where);PZ.input.announce(ht.textContent=r.text)}function askReveal(){shell.ask(U.revealAsk,{ok:U.reveal,cancel:U.keepGoing
+}).then(y=>{if(!y||done||won)return;B.rv=1;hs.hidden=true;rvl=1;hist.dispatch({type:"batch",actions:En.reveal(puz,hist.state)});rvl=0})}function morning(L,m){
+L.expose([sky],{dur:700});L.douse(B.o.concat(keys(N)).filter((k,i,a)=>a.indexOf(k)==i&&(m=="off"||k!=kept)).map(k=>cols[k].hl),{step:110,dur:300,delay:60})
 ;if(kept>=0&&m!="off")L.ignite([cols[kept].rg],{from:"scale(.9)",dur:260,delay:400});L.douse([seal],{dur:240,delay:440});L.ignite([ll],{from:"none",dur:200,
 delay:480})}function after(live){const l=kept>=0&&B.sn&&cols[kept].hl;if(l&&!l.classList.contains("is-out")){if(live){F.light.douse([l],{dur:300})
 ;say(T.sceneAlt.out)}else l.classList.add("is-out")}draw()}async function finale(rev){if(done||!En.isSolved(puz,hist.state))return;done=1;hs.hidden=true
@@ -3695,12 +3701,12 @@ const b=ev.target.closest(".is-primary"),s=body.lastChild;if(!b||signed)return;s
 ;const c=[0],ap=(q,a)=>a.type=="batch"?a.actions.reduce(ap,q):a.type=="restart"?En.newState(puz):En.apply(q,a)||q;for(const a of hist.log()){s=ap(s,a)
 ;c.push(s.marks.filter(x=>x).length)}const top=Math.max(...c)||1;return c.map(v=>v/top)}function result(m,sg,cut){
 const c=curve(),lr=hide(h("div","lr")),i=EPS.indexOf(ep),nxt=nextEp(),nl=nextLine(ep),line=En.shareLine(T,{label:label(),ms:B.ms,hints:B.h|0,revealed:!!B.rv,
-home:N,total:N});lr.style.setProperty("--n",N);keys(N).forEach(k=>{const u=unitOf(ep,k)
+home:N,total:N}),kp=tale&&m!="off"&&!ep.practice&&(S.sk||cut||sg&&sg.player&&B.sg!=1);lr.style.setProperty("--n",N);keys(N).forEach(k=>{const u=unitOf(ep,k)
 ;lr.append(h("span","ml"+(m=="off"||!u||u.who||B.sn?" out":""),h("i"),h("span","",u?u.who?who(u.who):B.sg==1?U.you:B.sn||at(1,k):at(1,k))))});shell.win({
-kicker:fmt(U.endKicker,{label:label()}),title:T.winTitle,line:B.hp||B.rv?T.helpedLine:T.winLine,
-body:h("div","",lr,tale&&m!="off"&&!ep.practice&&(S.sk||cut||sg&&sg.player&&B.sg!=1)&&h("p","pz-note",U.lastPageKept)),curve:c,
-stats:[[U.time,F.formatTime(B.ms)],[U.hints,B.h|0],[U.crossings,B.x|0]].map(([label,v])=>({label,value:""+v})),share:{text:line+"\n"+PZ.shell.shareCurve(c,{
-width:10}),alt:line}});const d=D.body.lastElementChild,pre=d.querySelector(".pz-share"),row=d.querySelector(".pz-acts"),cv=d.querySelector(".pz-curve")
+kicker:fmt(U.endKicker,{label:label()}),title:T.winTitle,line:B.hp||B.rv?T.helpedLine+(kp?" "+U.lastPageKept:""):kp?U.lastPageKept:T.winLine,
+body:h("div","",lr),curve:c,stats:[[U.time,F.formatTime(B.ms)],[U.hints,B.h|0],[U.crossings,B.x|0]].map(([label,v])=>({label,value:""+v})),share:{
+text:line+"\n"+PZ.shell.shareCurve(c,{width:10}),alt:line}})
+;const d=D.body.lastElementChild,pre=d.querySelector(".pz-share"),row=d.querySelector(".pz-acts"),cv=d.querySelector(".pz-curve")
 ;cv&&d.querySelector(".pz-stats").after(cv);d.querySelector("[data-pz-action=copy]").classList.add("is-primary")
 ;if(m=="full"&&ST.after&&EPS[i+1]&&!ep.practice){const mx=ST.after.max||90;const inp=att(h("input"),{id:"lv",maxlength:mx,autocomplete:"off"
 }),f=h("div","lv",att(h("label","",ST.after.prompt),{for:"lv"}),h("div","",inp,btn(U.leave,"",()=>{S.ln[ep.id]=inp.value.trim().slice(0,mx);save()
@@ -3718,13 +3724,16 @@ body.firstChild||body.append(h("p","pz-note",T.story.empty||Y.TEXT.empty));const
 ;["full","short","off"].forEach(v=>{const r=att(h("input"),{type:"radio",name:"sm"});r.checked=!S.sk&&prefs.get("story")==v;r.onchange=()=>{prefs.set("story",v)
 ;S.sk&&skip(0)};fs.append(h("label","pz-opt",r,T.storyModes[v]))});body.append(fs,S.sk?btn(U.turnBackOn,"",e=>{skip(0);e.target.remove()}):"");return dialog({
 title:T.journal,body})}function contents(){const j=tale&&tale.journalItem(),c=caseEp(),L=[...EPS,c].filter(e=>e&&isDone(e)).map(e=>{
-const q=S.b[e.id],n=e.sets.item.length;return En.shareLine(T,{label:label(e),ms:q.ms,hints:q.h|0,revealed:!!q.rv,home:n,total:n})});const note=j&&j.note
-;return[{label:X.help,run:shell.help},{label:T.journal,note,run:journal},U.shifts,...sh().map(s=>({
+const q=S.b[e.id],n=e.sets.item.length;return En.shareLine(T,{label:label(e),ms:q.ms,hints:q.h|0,revealed:!!q.rv,home:n,total:n})})
+;const note=j&&label()+" · "+j.note;return[{label:X.help,run:shell.help},{label:T.journal,note,run:journal},U.shifts,...sh().map(s=>({
 label:s.n?night(epOf(s.id)):EPS.some(e=>!e.practice&&isDone(e))?pr.title:U.practise,note:s.note,off:s.state=="waiting",run:()=>go(epOf(s.id))})),c&&{
 label:c.title,note:isDone(c)?U.shiftDone:"",run:()=>go(c)},{label:U.stats,run:()=>dialog({title:U.stats,body:L.length?L:T.story.empty||Y.TEXT.empty})},{
-label:X.settings,run:shell.settings},{label:U.restart,off:done||won||!hist.moves,run:()=>{hist.restart();chip(U.restarted,U.undoRestart,()=>hist.undo())}}]}
-P.qa({answer:()=>{if(!puz||done||won)return[];const st={...hist.state,marks:hist.state.marks.slice()},out=[["#t1",1]];let cf=tale&&tale.mode()=="full"&&!S.sk
-;for(const q of En.reveal(puz,hist.state)){const x=(q.a*N+q.v)*N+q.h,was=En.hookState(puz,st,q.h)
+label:X.settings,run:settings},{label:U.restart,off:done||won||!hist.moves,run:()=>{hist.restart();chip(U.restarted,U.undoRestart,()=>hist.undo())}}]}
+function settings(){
+const p=shell.settings(),f=D.querySelector("[data-pz-dialog=settings] [value=short]"),fs=f&&f.closest("fieldset"),n=h("p","pz-note",U.skipToast);if(fs&&S.sk){
+fs.querySelectorAll("input").forEach(r=>r.checked=false);fs.append(n);fs.addEventListener("click",e=>e.target.type=="radio"&&S.sk&&(skip(0),n.remove()))}
+return p}P.qa({answer:()=>{if(!puz||done||won)return[];const st={...hist.state,marks:hist.state.marks.slice()},out=[["#t1",1]]
+;let cf=tale&&tale.mode()=="full"&&!S.sk;for(const q of En.reveal(puz,hist.state)){const x=(q.a*N+q.v)*N+q.h,was=En.hookState(puz,st,q.h)
 ;out.push(["#g"+q.a+" [role=row]:nth-child("+(q.v+1)+") [role=gridcell]:nth-child("+(q.h+1)+")",(q.mark-st.marks[x]+3)%3]);st.marks[x]=q.mark
 ;if(cf&&was!="right"&&En.hookState(puz,st,q.h)=="right"&&(ep.beats||[]).some(b=>b.on=="unit"&&b.key=="hook-"+(q.h+1)))out.push([".cd .pz-acts .pz-btn:not(.is-primary)",1]),
 cf=0}return out}});function start(saved){S=saved&&saved.b?saved:{b:{}};S.ln=S.ln||{};const want=sh().find(s=>s.id==S.e&&s.state!="waiting"),c=caseEp()

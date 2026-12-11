@@ -4,8 +4,8 @@ Skip the "== CORE pz-core" and "== STORY pz-story" blocks when reading; never ed
   Edit with a whole CONFIG line as old_text: bare keys such as title: also occur in the core.
 A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.text     every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
-    text.ui: page buttons; text.hints: hint rungs; text.shell / input / save / story: core's own words (Undo,
-    Settings, the save line, "row 1, column 1"; keys as in the core's TEXT objects; a function stays a function).
+    text.ui: page buttons; text.hints: hint rungs; text.shell / input / save / story / config: core's words (Undo,
+    the save line, the error box; keys as in core's TEXT objects; a function may be text with {0}, {1}).
   CONFIG.theme    band (the canopy, stays dark), tile (paper), ink, fill (a ringed hook), glow (morning);
     dark.well (the open line in dark): re-tint it with band.
   CONFIG.rules    hints: false removes the Hint button; timer: "shown" shows a clock.

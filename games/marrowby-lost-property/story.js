@@ -20,7 +20,7 @@ var CONFIG = {
     continue: "Go on",
     journal: "Story so far",
     storyMenu: "Story",
-    storyModes: { full: "Full story", short: "Short", off: "Off" },
+    storyModes: { full: "Full", short: "Short", off: "Off" },
     sealedWait: "Turning to the last page…",
     windowEmpty: "Nobody comes to the window yet. Look at that hook again.",
     winTitle: "All home",
@@ -108,7 +108,7 @@ var CONFIG = {
     // save line under the tools), story (struck: what a screen reader says before a crossed-out word); also config (the
     // error box) and feel. Keys as in PZ.shell.TEXT, PZ.input.TEXT, PZ.state.TEXT… (search "const TEXT"); a function
     // there may be text with {0}, {1} for its arguments. A misspelt key is named on load. Empty keeps core's English.
-    shell: {}, input: {}, save: {}, story: {}
+    shell: {}, input: { help: { values: "Type x to strike a hook out or o to ring it; Backspace clears it." } }, save: {}, story: {}
   },
   theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)", dark: { well: "oklch(.24 .025 165)" } },
   rules: { gen: 1, hints: true, timer: "hidden", casebook: { size: 5, tier: 2 } },

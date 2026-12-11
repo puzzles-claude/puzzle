@@ -2,6 +2,7 @@
 /* Marrowby Lost Property: the full test run (node, then headless Chromium for byte-identical goldens).
  *   timeout 900 node games/marrowby-lost-property/test/run.js [--update-goldens] [--no-browser] [--quick] [--page-engine]
  * --page-engine runs every check on the engine as page/index.html ships it (terser, names kept: the minified mirror).
+ * The browser sections load the built page itself: rebuild it (page/src/assemble.mjs) before a run.
  * Loads core's pz-core and the optional pz-story block (PZ.story checks, runs and opens the story; the engine does not).
  * Exit 0 = every check passed. Prints one summary block at the end. */
 'use strict';
@@ -531,9 +532,9 @@ async function fixtures() {
   const dawn1 = /(\{ id: "dawn-1", on: "solved", who: "marsh", )sealed: "[^"]*"/;
   const FX = [
     ['shipped page', pg],
-    ['C1 core word written as text with {0} and {1}', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: "{0} de {1}" }')],
-    ['C1 core word written as text with named slots', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: "{n} de {m}" }')],
-    ['C1 core word written as a number', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: 5 }')],
+    ['C1 core word written as text with {0} and {1}', swap('save: {}, story: {}', 'save: {}, story: { of: "{0} de {1}" }')],
+    ['C1 core word written as text with named slots', swap('save: {}, story: {}', 'save: {}, story: { of: "{n} de {m}" }')],
+    ['C1 core word written as a number', swap('save: {}, story: {}', 'save: {}, story: { of: 5 }')],
     ['C2 plain-text ending with misspelt sign keys', swap(dawn1, '$1text: "Fixture morning.", sign: { plyer: true, lg: "You signed." }')],
     ['C2 plain-text ending with a 140-character log', swap(dawn1, '$1text: "Fixture morning.", sign: { player: true, log: "' + 'x'.repeat(140) + '" }')],
     ['C3 beats that are not a list', swap('beats: [\n        { id: "practice", on: "start"', 'beats: { x: 1 }, zz: [\n        { id: "practice", on: "start"')],
@@ -565,7 +566,7 @@ async function fixtures() {
   let x = r('shipped page');
   ok(x.state !== 'error' && !x.errors.length && !x.warnings.length && clean(x), 'shipped page: ready, 0 errors, 0 warnings', x.state + ' · ' + (all(x) || 'none'));
   x = r('C1 core word written as text with {0} and {1}');
-  ok(x.state !== 'error' && !x.errors.length && !x.warnings.length && /^0 de \d$/.test(x.journalNote) && clean(x), 'C1: story.of as "{0} de {1}" is core 0.2.1 text: no warning, and Contents reads it', x.journalNote || all(x));
+  ok(x.state !== 'error' && !x.errors.length && !x.warnings.length && /^Shift 1 · 0 de \d$/.test(x.journalNote) && clean(x), 'C1: story.of as "{0} de {1}" is core 0.2.1 text: no warning, and Contents reads it (after the shift\'s name)', x.journalNote || all(x));
   x = r('C1 core word written as text with named slots');
   ok(/CONFIG\.text\.story\.of has \{n\}, which core shows as typed\. Fix: write \{0\}, \{1\}/.test(all(x)) && x.state !== 'error' && clean(x), 'C1: story.of as "{n} de {m}" is warned: core fills only {0} and {1}', x.warnings.find((w) => /story\.of/.test(w)));
   x = r('C1 core word written as a number');
@@ -579,6 +580,133 @@ async function fixtures() {
   ok((pg.match(/\/\*! SPEC: CONFIG\.text/g) || []).length === 1 && /search "SPEC: CONFIG\.text"/.test(pg), 'C4: the engine\'s SPEC legend ships once, and the CONFIG header points to it');
   x = r('C5 np.labels key that matches no label');
   ok(/CONFIG\.text\.np\.labels\["Tiket E"\] matches no label/.test(all(x)) && x.state !== 'error' && clean(x), 'C5: an orphaned np.labels key is warned');
+}
+
+// ------------------------------------------------------------------ 10c. the round-4 polish musts, on the built page
+// The built page in Chromium (served from memory as http://localhost/, fresh storage per run, no network, fallback fonts),
+// played with __qa.answer()'s plan. Must 1: the result sheet on the "last page kept" path. Must 2: a hint about a row no
+// open line shows goes to the Hooks page, on every rung. Must 3: Settings after Skip story. Must 4: the clock.
+async function polish() {
+  sec('Round 4 polish (musts 1-4)');
+  if (args.includes('--no-browser')) { info('Chromium skipped (--no-browser)'); return; }
+  const html = fs.readFileSync(path.join(ROOT, 'page', 'index.html'), 'utf8'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let chromium;
+  try { ({ chromium } = require('playwright')); } catch (e) { ok(false, 'playwright is available', e.message); return; }
+  const b = await chromium.launch(), errs = [];
+  const fresh = async (w, h) => {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } }), page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.route('http://localhost/m.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+    await page.route(/^(?!http:\/\/localhost\/m\.html)/, (r) => r.abort());
+    await page.goto('http://localhost/m.html'); await page.waitForSelector('html[data-ready]', { timeout: 15000 });
+    return page;
+  };
+  const SKIP = '.cd .pz-acts .pz-btn:not(.is-primary)', save = (page) => page.evaluate(() => JSON.parse(localStorage['pz.marrowby.save'] || '{}').data || {});
+  const tap = async (page, [sel, n]) => { for (let k = 0; k < n; k++) { await page.click(sel); await wait(70); } };
+  const plan = (page) => page.evaluate(() => window.__qa.answer().filter(([s]) => s.startsWith('#g')));
+  const skipNow = async (page, first) => { await page.click('#t1'); await tap(page, first); await page.waitForSelector(SKIP, { timeout: 4000 }); await page.click(SKIP); await wait(200); };
+  const qa = (page) => page.evaluate(() => ({ errors: window.__qa.errors, warnings: window.__qa.warnings }));
+  try {
+    // must 1: Skip story, then the result: the note is the line, and the figures clear the actions in both viewer frames
+    let page = await fresh(390, 592), P = await plan(page);
+    await skipNow(page, P[0]);
+    for (const st of (await plan(page))) await tap(page, st);
+    await page.waitForSelector('dialog[data-pz-dialog=win][open]', { timeout: 8000 }); await wait(900);
+    const sheet = () => page.evaluate(() => { const d = document.querySelector('dialog[data-pz-dialog=win][open]'); d.scrollTop = 0;
+      const st = d.querySelector('.pz-stats').getBoundingClientRect(), ac = d.querySelector('.pz-acts').getBoundingClientRect();
+      return { line: (d.querySelector('.pz-line') || {}).textContent, note: !!d.querySelector('.lr ~ .pz-note'), clear: Math.round(ac.top - st.bottom), max: getComputedStyle(d).maxHeight, vh: innerHeight }; });
+    let r = await sheet(), lk = RAW_CONFIG.text.ui.lastPageKept;
+    ok(r.line === lk && !r.note, 'must 1: after Skip story the result\'s line is "' + lk + '", with no extra note in the body', r.line);
+    ok(r.max === (r.vh - 88) + 'px', 'must 1: at 390x592 (the owner frame) the short-phone rule (max-height 600px) lets the sheet rise to the canopy', r.max);
+    ok(r.clear >= 0, 'must 1: at 390x592 the figures end above the actions at scroll 0', r.clear + ' px clear');
+    await page.setViewportSize({ width: 390, height: 551 }); await wait(400); r = await sheet();
+    ok(r.clear >= 0, 'must 1: at 390x551 (the signed-out frame) the figures end above the actions at scroll 0', r.clear + ' px clear');
+    let q = await qa(page);
+    ok(!q.errors.length && !q.warnings.length, 'must 1: no errors or warnings on the Skip path', (q.errors.concat(q.warnings).join(' | ') || 'none'));
+    await page.context().close();
+
+    // must 2: a hint about a row that no open line shows (shift 1: Mr Abara, the seed tray) goes to the Hooks page
+    page = await fresh(390, 844); P = await plan(page);
+    await skipNow(page, P[0]);
+    const look = () => page.evaluate(() => ({ hooks: document.querySelector('#t1').getAttribute('aria-selected') == 'true', text: document.querySelector('.hs .ht').textContent,
+      seen: [...document.querySelectorAll('.pg.on .is-hint')].filter((c) => c.getBoundingClientRect().height > 0).length }));
+    const probe = async () => { await page.click('#t0'); await wait(100); await page.click('button[data-pz-action=hint]'); await wait(300); return look(); };
+    let first = null, found = null, rungs = [];
+    for (const st of (await plan(page))) {
+      const h1 = await probe();
+      first = first || h1;
+      if (h1.hooks) { found = h1; break; }
+      await page.click('.hs .pz-acts .pz-btn:last-child'); await page.click('#t1'); await tap(page, st);
+    }
+    ok(first && !first.hooks && /line \d/i.test(first.text), 'must 2: a hint that names a line opens it on the Logbook and stays there', first && first.text);
+    ok(found && found.hooks, 'must 2: rung 1 of a hint about a row on no open line switches to the Hooks page', found && found.text);
+    if (found) for (let k = 0; k < 3; k++) { await page.click('#t0'); await wait(80); await page.click('.hs .is-primary'); await wait(350); rungs.push(await look()); }
+    ok(rungs.length == 3 && rungs.every((x) => x.hooks), 'must 2: rungs 2, 3 and 4, each asked from the Logbook, go to the Hooks page', rungs.map((x) => x.text).join(' / '));
+    ok(rungs[1] && rungs[1].seen >= 1, 'must 2: rung 3 outlines cells that are on screen', rungs[1] && rungs[1].seen + ' visible hint cells');
+    // the playtester's case: every row placed but the seed tray and Mr Abara, which no logbook line names
+    await page.click('.hs .pz-acts .pz-btn:last-child').catch(() => {}); await page.click('#t1');
+    const rowOf = (sel) => page.evaluate((x) => { const m = /#g(\d+) \[role=row\]:nth-child\((\d+)\)/.exec(x); return document.querySelector('#g' + m[1]).previousElementSibling.children[m[2] - 1].textContent; }, sel);
+    for (const st of (await plan(page))) if (!/^(seed tray|Mr Abara)$/.test(await rowOf(st[0]))) await tap(page, st);
+    let off = null; const h1 = await probe();
+    if (/seed tray|Mr Abara/.test(h1.text)) { await page.click('.hs .is-primary'); await wait(300); await page.click('#t0'); await page.click('.hs .is-primary'); await wait(350); off = { h1, h3: await look() }; }
+    ok(off && off.h1.hooks && off.h3.hooks && off.h3.seen >= 1, 'must 2: a hint about ' + (off ? off.h1.text.replace(/^Look at |\.$/g, '') : 'Mr Abara or the seed tray') + ' (on no logbook line) shows its cell on the Hooks page', off && off.h1.text + ' / ' + off.h3.text + ' · ' + off.h3.seen + ' visible');
+    await page.context().close();
+
+    // the next mark clears Check's wrong flags and the hint (a guard for the round-4 progress-note change)
+    page = await fresh(390, 844); P = await plan(page);
+    await skipNow(page, P[0]);
+    const wrong = P[1][0].replace(/nth-child\((\d)\)$/, (m, d) => 'nth-child(' + (d % 5 + 1) + ')');
+    await page.click(wrong); await wait(80); await page.click(wrong); await wait(500);
+    await page.click('button[data-pz-action=hint]'); await wait(300); await page.click('.hs:not(.cd) .pz-acts button:has-text("' + RAW_CONFIG.text.rungs.check + '")'); await wait(300);
+    const flagged = await page.evaluate(() => document.querySelectorAll('.is-bad').length);
+    await page.click('.hs:not(.cd) .pz-acts .pz-btn:last-child'); await page.click(wrong); await wait(300);
+    ok(flagged > 0 && !(await page.evaluate(() => document.querySelectorAll('.is-bad').length)), 'a mark after Check my marks clears its wrong flags', flagged + ' flagged, then 0');
+    await page.context().close();
+
+    // must 3: Skip story, then Settings: no Story mode is shown as chosen, it says why, and choosing Full brings the cards back
+    page = await fresh(390, 844); P = await plan(page);
+    await skipNow(page, P[0]);
+    const settings = async () => { await page.click('.pz-mast button:last-of-type'); await wait(250); await page.click('dialog[open] .pz-toc button:has-text("Settings")'); await wait(300);
+      return page.evaluate(() => { const fs = document.querySelector('dialog[data-pz-dialog=settings][open] [value=short]').closest('fieldset');
+        return { checked: [...fs.querySelectorAll('input')].filter((x) => x.checked).map((x) => x.value), note: (fs.querySelector('.pz-note') || {}).textContent || '' }; }); };
+    let s1 = await settings();
+    ok(!s1.checked.length && s1.note === RAW_CONFIG.text.ui.skipToast, 'must 3: after Skip story, Settings shows no Story mode chosen, and says the story is skipped', JSON.stringify(s1));
+    await page.click('dialog[data-pz-dialog=settings][open] fieldset:has([value=short]) [value=full]'); await wait(200);
+    const sk = (await save(page)).sk;
+    await page.keyboard.press('Escape'); await wait(300);
+    let card = null;
+    for (const st of (await plan(page)).slice(1)) { await tap(page, st); await wait(250); card = await page.evaluate(() => { const c = document.querySelector('.cd'); return c && c.getAttribute('aria-label'); }); if (card) break; }
+    ok(!sk && card, 'must 3: choosing Full in Settings ends the skip: the next counterfoil comes up as a card', card);
+    const s2 = await settings();
+    ok(s2.checked.join() === 'full' && !s2.note, 'must 3: Settings then shows Full, with no note', JSON.stringify(s2));
+    await page.context().close();
+
+    // must 4: the clock waits while a story card is up, and stops at the last mark
+    page = await fresh(390, 844); P = await plan(page);
+    const t0 = Date.now(); let held = 0;
+    await page.click('#t1');
+    for (let i = 0; i < P.length; i++) {
+      await tap(page, P[i]); await wait(120);
+      if (i < P.length - 1 && await page.$('.cd')) { const t = Date.now(); await wait(1600); held += Date.now() - t; await page.click('.cd .is-primary'); await wait(80); }
+    }
+    const tLast = Date.now(), atWin = (await save(page)).b['seed-tray'].t;
+    await page.waitForSelector('.cd .is-primary', { timeout: 4000 }); await wait(2500); await page.click('.cd .is-primary'); // the final counterfoil, read slowly
+    for (let k = 0; k < 4 && !(await page.$('dialog[data-pz-dialog=win][open]')); k++) { await page.waitForSelector('dialog[open] .is-primary', { timeout: 6000 }); await wait(400); await page.click('dialog[open] .is-primary'); await wait(400); }
+    const B4 = (await save(page)).b['seed-tray'];
+    ok(held >= 3000 && B4.ms <= tLast - t0 - held + 700, 'must 4: the time leaves out the ' + (held / 1000).toFixed(1) + ' s that story cards were up', 'Time ' + B4.ms + ' ms, ' + (tLast - t0) + ' ms from load to the last mark');
+    ok(atWin.completed && B4.ms === atWin.ms, 'must 4: the clock stops at the last mark: the final card and the last pages add nothing', atWin.ms + ' ms at the last mark, ' + B4.ms + ' ms on the result');
+    await page.context().close();
+
+    // must 4 across a reload: a reload while a card is up neither resets the clock nor counts the card
+    page = await fresh(390, 844); P = await plan(page);
+    await page.click('#t1'); await tap(page, P[0]); await page.waitForSelector('.cd', { timeout: 4000 });
+    const a = (await save(page)).b['seed-tray'].t.ms; await wait(2500);
+    await page.reload(); await page.waitForSelector('html[data-ready]', { timeout: 15000 });
+    const c = (await save(page)).b['seed-tray'].t.ms;
+    ok(c >= a && c - a < 1000, 'must 4: a reload while a card is up keeps the time and does not count the card', a + ' ms before, ' + c + ' ms after');
+    await page.context().close();
+  } catch (e) { ok(false, 'round 4 polish run', String(e && e.message || e).slice(0, 300)); } finally { await b.close(); }
+  ok(!errs.length, 'round 4 polish: no page errors', errs.join(' | ') || 'none');
 }
 
 // ------------------------------------------------------------------ 11. words per screen, names, sizes
@@ -671,6 +799,7 @@ function sizes() {
   await sealedRuns();
   await browser();
   await fixtures();
+  await polish();
   const table = wordTable();
   nameLint();
   const sz = sizes();
