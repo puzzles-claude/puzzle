@@ -108,7 +108,7 @@ throttle (M).
 | `suggestRepair(n, regions, {letters, where, givens, band, depth, rng})` | for a hand-painted garden: `{ok, status, phrase, message, moves, after}`; `message` reads like core's ("CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.") |
 | `autoRepair(n, regions, {rng})` | multi-square repair for paintings with many solutions; requires a PZ rng (TypeError otherwise) |
 | `verdict(n, regions, {text, lanes, givens, rng})` | the maker's one line: "One solution · Relaxed", "2 solutions: move row 1, column 2 to bed B" |
-| `encode(puzzle)`, `decode(code)` | a board code carrying the garden itself (walls bitfield, base 36) and its givens; 44 characters at 8×8, 55 at 9×9 with givens (H), so it fits a `#play-<code>` route to 9×9. `decode` never throws: `{ok: false, reason}`. |
+| `encode(puzzle)`, `decode(code)` | a board code carrying the garden itself (walls bitfield, base 36) and its givens; 44 characters at 8×8, 55 at 9×9 with givens (H), so it fits a `#play-<code>` route to 9×9. `decode` never throws: `{ok: false, reason}`; since round 1 it also refuses a well-formed code whose garden has no answer, two answers or needs a guess (`reason: 'unsolvable'`), so a crafted `#play-` link cannot reach the error box. |
 | `bedColouring`, `canonical`, `relabel`, `parseBeds`, `validateBeds`, `formatBeds`, `parseGivens`, `formatGivens`, `validateGivens`, `givensProblem`, `borderMoves`, `applyMoves` | helpers |
 | `fill(template, vars)` | a `CONFIG.text` template with its `{slots}` filled: `fill(text.ui.meter, {lit: 4, n: 7})` -> "4 of 7 lanterns" |
 | `noteFor(notebook, number)` | the note `{id, a, b, tally?}` for daily #number: `notebook.notes[(number - 1) % notes.length]`; `null` when the notebook is off or absent, or for a preview (`number` null). The page shows none on tutorials, practice boards or codes. |
@@ -191,13 +191,13 @@ night first (JUDGE.md 3.11 step 4, a page feature; the progression lint below co
 
 | field | safe to change | notes |
 |---|---|---|
-| `text.*` | yes, all of it | every player word. `{slots}` must stay: "CONFIG.text.hint.single must keep {spot}." `text.rule` at most 120 words. Hint sentences should stay under 140 characters. `text.lanes` needs a name for every lane. `text.ui` holds the page's own 54 keys (buttons, kickers, the card and its share alt text, Gran's list, settings, the offer, the loupe tip, How to play, credits), each one line in `Engine.TEXT.ui` with its slots: `meter` {lit} {n}, `kickerDaily` {n} {lane}, `kickerPreview` and `kickerPractice` {lane}, `kickerTutorial` {name} {i} {count}, `kickerCode` {size}, `morningTally` {tally}, `logColophon` {done} {total}, `manyHints` {n}, `alt` {title} {kicker} {time} {hints}, `altTally` {tally}, `move` {verb} {mark} {cell}, `logPage` {n} {total}. A new UI key goes in `Engine.TEXT.ui` too. |
+| `text.*` | yes, all of it | every player word. `{slots}` must stay: "CONFIG.text.hint.single must keep {spot}." `text.rule` at most 120 words. Hint sentences should stay under 140 characters. `text.lanes` needs a name for every lane. `text.ui` holds the page's own 59 keys (buttons, kickers, the card and its share alt text, Gran's list, settings, the offer, the loupe tip, How to play, credits, the warm-night step, the stuck offer, tomorrow's line), each one line in `Engine.TEXT.ui` with its slots: `meter` {lit} {n}, `kickerDaily` {n} {lane}, `kickerPreview` and `kickerPractice` {lane}, `kickerTutorial` {name} {i} {count}, `kickerCode` {size}, `morningTally` {tally}, `logColophon` {done} {total}, `manyHints` {n}, `alt` {title} {kicker} {time} {hints}, `altTally` {tally}, `move` {verb} {mark} {cell}, `logPage` {n} {total}, `doneToday` {lane}. A new UI key goes in `Engine.TEXT.ui` too. |
 | `theme.*` | yes | core 0.2's five world inputs `band`, `tile`, `ink`, `fill`, `glow` as `"#rrggbb"` or `"oklch(L C h)"`; dark mode derives from them. `light` / `dark` take an input or a `PZ.theme.TOKENS` name exactly as core reads it, so the bed tints are `"region-1"`..`"region-4"` (quoted; `region1` is refused with that fix). `hue` 0–360 (only when there is no band), `ground`, `radius` 0–30, `font` one family name or "". The shipped world is night umber and actinic violet (JUDGE.md 3.2); core gives it 0 notes and a clean audit with `regions: 4` (H). |
-| `rules.archiveDays`, `daily`, `hints`, `checking`, `timer`, `bedLetters`, `maker`, `symbol`, `teamFeatures` | yes | page switches; the engine never reads them |
+| `rules.archiveDays`, `daily`, `hints`, `checking`, `timer`, `bedLetters`, `teamFeatures` | yes | page switches; the engine never reads them. `maker` and `symbol` left the SPEC in round 1 (the page read neither): a CONFIG that still sets them gets "is not a setting this game reads" in `__qa.warnings`. |
 | `rules.week` | yes | any non-practice lane per weekday |
 | `rules.dailyStart` | yes, with care | renumbers the archive (boards stay) |
 | `rules.lanes` | yes, checked | size 5–10, tiers [lo, hi], maxTries 1–5000, practiceOnly, autoDots. A band the generator never reaches at that size, or reaches too rarely for maxTries (99% within maxTries, from `REACH`), is refused with the maxTries it needs. Changing a lane changes its boards. |
-| `notebook.*` | yes | The Moth Book. Not `story`: a top-level `story` key makes `build-page.mjs` add the 18.6 KiB pz-story block, and `check-page.mjs` fails the page without it; `CONFIG.story` is now named as unread. mode full/short/off (the puzzle never reads it: H), hook ≤ 70 characters and 12 words, solved/helped ≤ 90, notes `{id, a, b, tally?}` with `a + " " + b` ≤ 90 characters and `tally` ≤ 24 ("24 moths, 11 kinds", its first number is the moth count), no links. With whole weeks of notes (a multiple of 7), keep `rules.dailyStart` on a Monday, or `weekdayGuard` warns. |
+| `notebook.*` | yes | The Moth Book. Not `story`: a top-level `story` key makes `build-page.mjs` add the 18.6 KiB pz-story block, and `check-page.mjs` fails the page without it; `CONFIG.story` is now named as unread. mode short/off ("full" left the SPEC in round 1: it read the same as short; the puzzle never reads the mode: H), hook ≤ 70 characters and 12 words, solved/helped ≤ 90, notes `{id, a, b, tally?}` with `a + " " + b` ≤ 90 characters and `tally` ≤ 24 ("24 moths, 11 kinds", its first number is the moth count), no links. With whole weeks of notes (a multiple of 7), keep `rules.dailyStart` on a Monday, or `weekdayGuard` warns. |
 | `puzzles` (between the `/*PUZZLES*/` markers) | yes, checked | `{id, name, beds, givens?, tier?}`. Refused with a one-move fix when not unique ("has 2 solutions. Fix: move row 1, column 2 from bed a to bed b."), not solvable by reasoning, or not at its `tier` ("Or set tier: 2."); the same garden twice (turned or mirrored) is refused. |
 | `shareUrl` | yes | "" or an https address |
 | `Engine.GEN`, `POOL`, `GOLDEN`, `REACH`, generator code | no | changing the generator changes every board: add 1 to GEN, rerun `tools/make-pool.js --write` and `test/run.js --write-goldens` |
@@ -247,7 +247,7 @@ Quality results (H, `test/run.js`):
 - Words: the 35 Moth Book notes of JUDGE.md 3.12 J9 (longest 89 characters with both halves), each with a tally
   "N moths, K kinds" (singular at 1, K ≤ N, ≤ 24 characters); the longest result card (kicker, "Morning: {tally}", a,
   b) is 29 words, 143 characters (cap 60 words); present tense, British spelling, no exclamation marks, no emoji;
-  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 54 UI keys included) and on the engine comments.
+  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 59 UI keys included) and on the engine comments.
 - Theme: core's palette with the shipped inputs and `regions: 4` gives 0 notes and a clean audit in all four sets; ink
   on the bed tints is 10.2–13.7:1 light and 7.3–9.7:1 dark; core keeps the four tints exactly as given.
 - `engine-test.mjs` on a scratch page (config, `core/dist/pz-core.js`, engine): PASS, 0 fail, 0 warn; 9/9 fault
@@ -283,17 +283,17 @@ node games/lantern-beds/tools/contact-sheet.js --png       # 20 boards per lane 
 
 ## 8. Open issues
 
-1. **Size.** Engine stripped 72.8 of 73.5 KiB and CONFIG 13.7 of 14.5 KiB (`test/run.js` size group enforces both
-   caps); the game part will pass the 100 KiB warning line once GAME and CSS are added, as JUDGE.md 3.15 expects.
+1. **Size.** Engine stripped 73.3 of 73.5 KiB and CONFIG 15.6 of 16 KiB (`test/run.js` size group enforces both
+   caps; CONFIG's cap moved from 14.5 to 16 KiB with the round-1 owner ruling that re-based the game part to 137 KiB); the game part will pass the 100 KiB warning line once GAME and CSS are added, as JUDGE.md 3.15 expects.
    With `rules.maker: false`, dropping `autoRepair` and `verdict` would save about 5 KB, but `text.verdict` is still
    required by `TEXT` and the maker may return (JUDGE.md: if the UI lands under 24 KiB), so both stay for now.
 2. **Expert on the main thread** is 525 ms p95 at 4× (M): it must run through `offThread`, with `poolBoard` for the
    first board of a visit. Tricky is 110 ms p95 at 4× on the main thread: off thread recommended.
 3. **UI text keys:** the 30 J8 keys are in `TEXT.ui`. The page's share and alt lines, hint-count variants, the loupe
    caption and the solve's live-region line (JUDGE.md 3.8–3.10, 3.14) are not; the UI build adds one line each.
-4. **Theme:** the page must call `PZ.theme.init` with `regions: 4` (see section 3); `symbol` is a page switch the
-   engine ignores. `text.ui.offerEasy` ("A still night first", 19 characters) is one over story.md's 18-character
-   button guide; it is the brief's exact text, so it stays.
+4. **Theme:** the page must call `PZ.theme.init` with `regions: 4` (see section 3). Round 1 lowered the light bed
+   tints' chroma (#e8deb9 #dfbdc6 #c6dabc #c1b9d1) so pattern and wall, not hue, tell the beds apart; the offer
+   buttons are now "Try a still night" and "Stay with tonight" (story editor, S04).
 5. **Real-phone timings** are not measured (L); CDP throttling is only an approximation and does not reach Workers.
 6. A first visit on Friday or Saturday meets a Tricky (T4) daily right after T2 tutorials: the page offers a still
    night first (JUDGE.md 3.11 step 4; words in `text.ui.offer*`).
