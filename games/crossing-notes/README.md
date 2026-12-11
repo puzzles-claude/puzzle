@@ -12,6 +12,7 @@ This folder holds the **rules and content only**. There is no UI, and nothing he
 | `test/goldens.json` | 26 golden layouts and the demo gift code, made with `PZ.rng.create`. |
 | `test/make-goldens.js` | Regenerates the goldens and prints any digest that changed. |
 | `test/old-codes.json` | Four gift codes frozen from engine 1.0.0. Never regenerate it: the tests open each one to prove old `CN1-` codes still work. |
+| `test/render.js` | `render(layout)`: the ASCII picture of a grid, for the goldens and logs (moved out of the engine in 1.2.2). |
 | `test/chromium.js` | Headless Chromium check: goldens byte-identical, `selfTest`, and timings at 1× and 4× CPU throttle. |
 
 Confidence tags used below: **H** means measured here by a test that would fail otherwise. **M** means measured on a proxy, or follows from a design argument. **L** means an estimate.
@@ -84,7 +85,6 @@ const b = Engine.build(PZ.rng, entries, { layoutSeed: 1, maxLane: 'zoom', phoneG
 // ok:    { ok: true, gen: 'cn:g1', seed: 'cn:g1:edcd5ae6:1', cols: 10, rows: 12, lane: 'phone', letters: 42, tried: ['phone'],
 //          placements: [{ entry, answer, row, col, dir: 'across'|'down', number }], stats: { perms, restarts, nodes, distinct, ... } }
 // fail:  { ok: false, gen: 'cn:g1', errors: [ ... ], best?: { placed, of, unplaced } }
-Engine.render(b)          // ASCII grid, for tests and logs
 Engine.digest(b)          // 'fb1f1233' (hex8 of the placements), used by the goldens
 Engine.packLayout(b)      // 'cn:g1/10x12/2.4a 7.3a 1.5d ...'; Engine.unpackLayout(text, entries) reverses it
 ```
@@ -166,7 +166,7 @@ s = Engine.apply(s, { type: 'letter', i: 24, ch: 'B' });
 - `mistake`, `hint`.
 - `solved` or `revealed`. Typing the last letter gives exactly `[{ on: 'solved' }]`.
 
-`start` and `idle` come from the page clock. `Engine.TRIGGERS` lists all eight. The page reads unit, solved and revealed, so CONFIG beats take only those three (1.2.1).
+`start` and `idle` come from the page clock. The page reads unit, solved and revealed, so CONFIG beats take only those three (1.2.1).
 
 ### 1.4 Cursor and keyboards (kept outside the undo history)
 
@@ -199,11 +199,7 @@ Input sources:
 
 - **Physical keyboards.** `Engine.keyIntent(keyboardEvent, { tabMovesClue })` maps keys to intents. It returns `null` for anything the page should leave alone. Tab is left to the browser unless `tabMovesClue` is set. Ctrl/Cmd+C stays with the browser. Ctrl/Cmd+Z is undo; Shift+Ctrl/Cmd+Z and Ctrl/Cmd+Y are redo. Accented keys fold, so é becomes E.
 - **On-screen keyboards.** `Engine.softKey(name)` maps the page's own keys: `'a'..'z'`, `back`, `turn`, `next`, `prev`.
-- **Phone system keyboards.** If the page uses a hidden text field and the phone's own keyboard, pass each `beforeinput` event to `Engine.textIntents(ev.inputType, ev.data)`. It returns a list of intents:
-  - Autocorrect bursts become letters only.
-  - `deleteContentBackward` becomes backspace.
-  - The keyboard's Enter/Go key becomes `next`.
-  - Pastes are capped at 64 characters.
+- **Phone system keyboards.** The page never opens the phone's own keyboard; it uses its on-screen keys. `textIntents` (the `beforeinput` mapper) was test-only and left the engine in 1.2.2.
 
 **Check and reveal.** `Engine.scope(m, view, 'letter'|'word'|'grid')` gives the cells for Check and Reveal:
 
@@ -297,7 +293,7 @@ Gift codes are covered in section 4.
   - the 2027 weekly sweep (one posted week per date, moving on only on Mondays, never back).
 
   **H**: it takes 12–13 ms in Node, 18 ms in Chromium and 62 ms at 4× throttle. The output is identical across runs.
-- **Constants:** `VERSION` (`'1.2.1'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`, `TRIGGERS`.
+- **Constants:** `VERSION` (`'1.2.2'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`.
 - **Utilities:** `fold`, `hash32` (xmur3, the same as `PZ.rng.hash`), `seedFor`, `numberGrid`, `entryAt`, `say`.
 - **Test-only:** `encodeRaw` is an unchecked packer. Pages must not use it.
 
@@ -585,6 +581,10 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 ### 7.3 1.2.1 (round 2): the weekly schedule and SPEC
 
 `weekly()` drops the seeded repeat cycles: `index` is `min(week - 1, count - 1)` and there is no `repeat` flag. selfTest #20 now checks that the posted week moves on only on Mondays and never goes back. The SPEC drops CONFIG inputs the page never read: beat triggers other than unit, solved and revealed, the beats' `who` and `alt`, and story mode `"full"`. `content.js` drops `theme.hue` (core uses the five world inputs). `text.ui` gains `offer`. No layout, code or seed changes; the goldens are unchanged.
+
+### 7.4 1.2.2 (round 3): test-only exports out
+
+The engine drops what only the tests used: `render` (now `test/render.js`), `textIntents` and `TRIGGERS`, and the theme SPEC drops `hue` (a stray `theme.hue` now warns as unknown). The story SPEC gains one check: with the story on, an empty `cast` fails as `CONFIG.story needs at least one person in cast (cast[0] signs the notes)`. No layout, code or seed changes; the goldens are unchanged.
 
 **Adding a SPEC line.** A new CONFIG text key needs its name in the matching `textGroup('…')` list in `engine.js`, or the page names it as unknown on open. Write it as `name`, or `name:a:b` when the text must keep `{a}` and `{b}`. A new rule is one entry beside a sibling, such as `clueBar: { type: 'int', …}`. Add the value to `content.js`, then run `test/run.js --quick`. On the page the ENGINE block is minified: find the sibling by its text and add the entry beside it, as the REMIX GUIDE says.
 ---

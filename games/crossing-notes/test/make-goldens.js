@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 require(path.join(__dirname, '../../../core/dist/pz-core.js'));
-const PZ = globalThis.PZ, E = require('../engine.js'), CONFIG = require('../content.js');
+const PZ = globalThis.PZ, E = require('../engine.js'), CONFIG = require('../content.js'), render = require('./render.js');
 const ENABLE = process.argv[2] || process.env.ENABLE || '/tmp/claude-0/s/745098434361/scratchpad/enable/enable1.txt';
 const OUT = path.join(__dirname, 'goldens.json');
 const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
@@ -42,7 +42,7 @@ const out = cases().map(([name, answers, opts]) => {
   const entries = answers.map((a) => ({ answer: a, clue: 'clue for ' + a }));
   const L = opts.house ? E.build(PZ.rng, entries, { maxLane: 'phone' }) : E.layout(PZ.rng, entries, opts);
   return { name, answers, opts, ok: L.ok, seed: L.seed || null, digest: L.ok ? E.digest(L) : null, errors: L.ok ? null : L.errors.map((e) => e.message),
-    picture: L.ok ? E.render(L) : null, phase: L.ok ? L.stats.phase : null };
+    picture: L.ok ? render(L) : null, phase: L.ok ? L.stats.phase : null };
 });
 const gift = E.encodeGift(PZ.rng, CONFIG.demoGift);
 fs.writeFileSync(OUT, JSON.stringify({ gen: E.GEN, engine: E.VERSION, rng: 'PZ.rng.create (core/src/rng.js: xmur3 + sfc32, 15 warm-up draws)',

@@ -16,7 +16,7 @@ const PZ = globalThis.PZ, R = PZ.rng;
 const realRandom = Math.random;
 let randomCalls = 0;
 Math.random = () => { randomCalls++; return realRandom(); }; // tripwire: the engine must never call it
-const E = require(path.join(GAME, 'engine.js'));
+const E = require(path.join(GAME, 'engine.js')), render = require('./render.js');
 const CONFIG = require(path.join(GAME, 'content.js'));
 globalThis.Engine = E;
 const QUICK = process.argv.includes('--quick');
@@ -256,7 +256,7 @@ t(G.cases.length + ' goldens match in Node (digest, picture, error text)', () =>
   for (const g of G.cases) {
     const entries = ents(g.answers), L = g.opts.house ? E.build(R, entries, { maxLane: 'phone' }) : E.layout(R, entries, g.opts);
     assert.equal(L.ok, g.ok, g.name);
-    if (L.ok) { assert.deepEqual(E.validateLayout(L, entries, box(Object.assign({ maxCols: 15, maxRows: 15 }))), [], g.name); assert.equal(E.digest(L), g.digest, g.name); assert.equal(E.render(L), g.picture, g.name); }
+    if (L.ok) { assert.deepEqual(E.validateLayout(L, entries, box(Object.assign({ maxCols: 15, maxRows: 15 }))), [], g.name); assert.equal(E.digest(L), g.digest, g.name); assert.equal(render(L), g.picture, g.name); }
     else assert.deepEqual(L.errors.map((e) => e.message), g.errors, g.name);
   }
   return G.cases.filter((g) => g.ok).length + ' layouts, ' + G.cases.filter((g) => !g.ok).length + ' named failures';
@@ -382,6 +382,7 @@ const FAULTS = [
   ['a puzzle id in the platform comment-* names', (c) => { c.puzzles[0].id = 'comment-1'; }, /^CONFIG\.puzzles\[0\]\.id is a name the page uses for something else/],
   ['a puzzle id that looks like a week permalink', (c) => { c.puzzles[0].id = 'wk-3'; }, /^CONFIG\.puzzles\[0\]\.id is a name the page uses for something else/],
   ['story.mode "on"', (c) => { c.story.mode = 'on'; }, /^CONFIG\.story\.mode must be one of "short", "off"/],
+  ['an emptied story.cast with the story on', (c) => { c.story.cast = []; }, /^CONFIG\.story needs at least one person in cast \(cast\[0\] signs the notes\)\. Fix: add one/],
   ['a demo gift with a web address', (c) => { c.demoGift.message += ' See www.example.com'; }, /^CONFIG\.demoGift has a problem: CONFIG\.demoGift\.message: has a web address/],
   ['a maker text that lost its placeholder', (c) => { c.text.maker.island = 'No shared letters.'; }, /^CONFIG\.text\.maker\.island must keep \{word\}/],
   ['an inline beat over 90 characters', (c) => { c.puzzles[3].beats[0].text = 'x'.repeat(91); }, /^CONFIG\.puzzles\[3\]\.beats\[0\] text is 91 characters; an inline note holds 90/],
@@ -401,6 +402,12 @@ for (const [name, mutate, re] of FAULTS) {
     return r.errors.find((m) => re.test(m)).slice(0, 110);
   });
 }
+t('1.2.2: a stray theme.hue (core reads the five world inputs) warns as unknown; the shipped CONFIG has no warnings', () => {
+  const c = fresh(); c.theme.hue = 20;
+  const r = check(c); assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, ['CONFIG.theme.hue is not a setting this game reads. Fix: delete it, or check its spelling.']);
+  assert.deepEqual(check(fresh()).warnings, []);
+});
 t('E6: theme takes core 0.2\'s five world inputs (the Onion Skin §3.2 values) as oklch(), #hex or [L, C, h], and core reads them all', () => {
   const c = fresh();
   Object.assign(c.theme, { band: 'oklch(.25 .008 62)', tile: 'oklch(.97 .022 86)', ink: 'oklch(.24 .045 258)', fill: [0.30, 0.07, 258], glow: 'oklch(88% 0.11 232)',
@@ -446,7 +453,7 @@ const MINI = { gen: E.GEN, cols: 5, rows: 3, placements: [
 const MINI_E = ents(['CAT', 'CAB', 'TOE', 'EGG']);
 const m = E.model(MINI, MINI_E), s0 = E.start(m);
 const play = (s, v, ...intents) => { for (const it of intents) { const r = E.input(m, s, v, it); if (r.action) s = E.apply(s, r.action) || s; v = r.view; } return { s, v }; };
-const L = (ch) => ({ type: 'letter', ch });
+const L = (ch) => ({ type: 'letter', ch }), cv = (v) => ({ cur: v.cur, dir: v.dir }); // cv: the cursor without view.back
 t('the hand-made layout validates; model numbers, clue order and cells', () => {
   assert.deepEqual(E.validateLayout(MINI, MINI_E, box({ minCrossings: 1 })), []);
   assert.deepEqual(m.entries.map((x) => x.id + ' ' + x.answer), ['1a CAT', '3a EGG', '1d CAB', '2d TOE']);
@@ -457,24 +464,24 @@ t('the hand-made layout validates; model numbers, clue order and cells', () => {
 t('start view: first empty cell of 1 Across', () => { assert.deepEqual(E.startView(m, s0), { cur: 0, dir: 'across' }); });
 t('typing fills and advances; a finished word jumps to the next unfinished word', () => {
   let r = play(s0, { cur: 0, dir: 'across' }, L('c'));
-  assert.equal(r.s.fill[0], 'C'); assert.deepEqual(r.v, { cur: 1, dir: 'across' });
+  assert.equal(r.s.fill[0], 'C'); assert.deepEqual(cv(r.v), { cur: 1, dir: 'across' });
   r = play(r.s, r.v, L('A'), L('T'));
-  assert.equal(r.s.fill.slice(0, 3), 'CAT'); assert.deepEqual(r.v, { cur: 12, dir: 'across' }, 'jumps to 3 Across');
+  assert.equal(r.s.fill.slice(0, 3), 'CAT'); assert.deepEqual(cv(r.v), { cur: 12, dir: 'across' }, 'jumps to 3 Across');
 });
 t('skip filled: typing passes over filled cells and wraps to the word start', () => {
   let s = E.apply(s0, { type: 'letter', i: 1, ch: 'A' });
   let r = play(s, { cur: 0, dir: 'across' }, L('C'));
-  assert.deepEqual(r.v, { cur: 2, dir: 'across' });
+  assert.deepEqual(cv(r.v), { cur: 2, dir: 'across' });
   s = E.apply(s0, { type: 'letter', i: 2, ch: 'T' });
   r = play(s, { cur: 1, dir: 'across' }, L('A'));
-  assert.deepEqual(r.v, { cur: 0, dir: 'across' }, 'wraps back to the empty first cell');
+  assert.deepEqual(cv(r.v), { cur: 0, dir: 'across' }, 'wraps back to the empty first cell');
 });
 t('correcting a full word moves one cell on (no jump); skipFilled:false always moves one cell on', () => {
   const full = ['C', 'A', 'X'].reduce((s, ch, i) => E.apply(s, { type: 'letter', i, ch }), s0);
   let r = E.input(m, full, { cur: 0, dir: 'across' }, L('C'));
-  assert.equal(r.action, null, 'same letter: no history step'); assert.deepEqual(r.view, { cur: 1, dir: 'across' });
+  assert.equal(r.action, null, 'same letter: no history step'); assert.deepEqual(cv(r.view), { cur: 1, dir: 'across' });
   r = E.input(m, E.apply(s0, { type: 'letter', i: 1, ch: 'A' }), { cur: 0, dir: 'across' }, L('C'), { skipFilled: false });
-  assert.deepEqual(r.view, { cur: 1, dir: 'across' });
+  assert.deepEqual(cv(r.view), { cur: 1, dir: 'across' });
 });
 t('Backspace clears the current letter, else steps back and clears; at a word start it goes to the previous word', () => {
   const s = ['C', 'A'].reduce((x, ch, i) => E.apply(x, { type: 'letter', i, ch }), s0);
@@ -486,6 +493,28 @@ t('Backspace clears the current letter, else steps back and clears; at a word st
   assert.equal(r.action, null); assert.deepEqual(r.view, { cur: 2, dir: 'across' }, 'previous word, last cell, nothing cleared');
   r = E.input(m, s, { cur: 0, dir: 'across' }, { type: 'delete' });
   assert.deepEqual(r.action, { type: 'clear', i: 0 }); assert.deepEqual(r.view, { cur: 0, dir: 'across' });
+});
+t('1.2.2: Delete straight after a letter clears that letter, so the next letter never lands on a crossing word', () => {
+  // 2 Down TOE is in, so its E (square 12) belongs to 3 Across too. C then the typo X fill 1 Across and jump to 3 Across.
+  const toe = [[2, 'T'], [7, 'O'], [12, 'E']].reduce((x, [i, ch]) => E.apply(x, { type: 'letter', i, ch }), s0);
+  let r = play(toe, { cur: 0, dir: 'across' }, L('C'), L('X'));
+  assert.deepEqual(cv(r.v), { cur: 13, dir: 'across' }, 'the word is full: the cursor jumps to 3 Across');
+  r = play(r.s, r.v, { type: 'backspace' });
+  assert.equal(r.s.fill, 'C.T....O....E..', 'the X is cleared; TOE keeps its E'); assert.deepEqual(r.v, { cur: 1, dir: 'across' });
+  r = play(r.s, r.v, L('A'));
+  assert.equal(r.s.fill, 'CAT....O....E..'); assert.deepEqual(cv(r.v), { cur: 13, dir: 'across' });
+  // the old path (a Backspace from 13 with no view.back) steps back onto TOE's E: the trap this guards
+  assert.deepEqual(E.input(m, play(toe, { cur: 0, dir: 'across' }, L('C'), L('X')).s, { cur: 13, dir: 'across' }, { type: 'backspace' }).action, { type: 'clear', i: 12 });
+  // the last empty square of the grid: the cursor stays in the word on a crossing letter (T); Backspace still clears the typo
+  const last = m.cells.reduce((x, i) => (i === 1 ? x : E.apply(x, { type: 'letter', i, ch: m.sol[i] })), s0);
+  r = play(last, { cur: 1, dir: 'across' }, L('X'), { type: 'backspace' }, L('A'));
+  assert.equal(r.s.fill, m.sol); assert.equal(r.s.done, true, 'solved, the T untouched');
+  // a plain Backspace after a letter that moved one square on behaves as before
+  r = play(s0, { cur: 0, dir: 'across' }, L('C'), { type: 'backspace' });
+  assert.equal(r.s.fill, s0.fill); assert.deepEqual(r.v, { cur: 0, dir: 'across' });
+  // a locked square keeps no view.back: typing over a checked letter changes nothing, and Backspace works as before
+  const chk = E.apply(E.apply(s0, { type: 'letter', i: 0, ch: 'C' }), { type: 'check', cells: [0] });
+  assert.equal(E.input(m, chk, { cur: 0, dir: 'across' }, L('Q')).view.back, undefined);
 });
 t('tap: a new cell keeps the direction when it can; the selected cell turns it; Space turns it', () => {
   let r = E.input(m, s0, { cur: 2, dir: 'across' }, { type: 'tap', i: 0 });
@@ -535,18 +564,6 @@ t('on-screen keys map to the same intents', () => {
   assert.deepEqual(E.softKey('k'), { type: 'letter', ch: 'K' });
   assert.deepEqual(['back', 'turn', 'next', 'prev'].map((k) => E.softKey(k).type), ['backspace', 'toggle', 'next', 'prev']);
   assert.equal(E.softKey('nope'), null);
-});
-t('phone keyboard text events (beforeinput): insertText, autocorrect bursts, deletes, junk', () => {
-  assert.deepEqual(E.textIntents('insertText', 'k'), [L('K')]);
-  assert.deepEqual(E.textIntents('insertReplacementText', 'Caf\u00e9!'), ['C', 'A', 'F', 'E'].map(L), 'autocorrect word: letters only, accents fold');
-  assert.deepEqual(E.textIntents('insertCompositionText', '\uff21'), [L('A')], 'full-width letter');
-  assert.deepEqual(E.textIntents('deleteContentBackward', null), [{ type: 'backspace' }]);
-  assert.deepEqual(E.textIntents('deleteContentForward', null), [{ type: 'delete' }]);
-  assert.deepEqual(E.textIntents('insertLineBreak', null), [{ type: 'next' }], 'the keyboard Enter / Go key moves to the next word');
-  for (const [it, d] of [['insertText', '7'], ['insertText', ' '], ['insertFromPaste', null], ['historyUndo', 'a'], [undefined, 'a'], ['insertText', '\ud83d\ude00']]) assert.deepEqual(E.textIntents(it, d), [], String(it) + ' ' + d);
-  assert.equal(E.textIntents('insertFromPaste', 'A'.repeat(500)).length, 64, 'a paste never floods the grid');
-  const r = E.textIntents('insertText', 'cat').reduce((x, it) => { const o = E.input(m, x.s, x.v, it); return { s: o.action ? E.apply(x.s, o.action) || x.s : x.s, v: o.view }; }, { s: s0, v: { cur: 0, dir: 'across' } });
-  assert.equal(r.s.fill.slice(0, 3), 'CAT');
 });
 t('scope: letter, word and grid cells for Check and Reveal', () => {
   const v = { cur: 2, dir: 'down' };
@@ -634,7 +651,8 @@ t('story events (E2): unit only when Check, Hint or Reveal confirms a word; prog
   assert.deepEqual(E.events(m, nearly, E.apply(nearly, { type: 'reveal' })), ['CAT', 'EGG', 'CAB', 'TOE'].map((key) => ({ on: 'unit', key })).concat([{ on: 'revealed' }]));
   const rx = E.start(m, { assist: 'relaxed' });
   assert.deepEqual(E.events(m, rx, E.apply(rx, { type: 'letter', i: 1, ch: 'A' })), [], 'relaxed: given letters alone confirm nothing');
-  assert.deepEqual(E.TRIGGERS, ['start', 'unit', 'progress', 'mistake', 'hint', 'idle', 'solved', 'revealed']);
+  assert.deepEqual(E.SPEC.puzzles.items.props.beats.items.props.on.enum, ['unit', 'solved', 'revealed'], 'CONFIG beats take the triggers the page shows');
+  assert.equal(E.TRIGGERS, undefined, '1.2.2: no test-only exports'); assert.equal(E.render, undefined); assert.equal(E.textIntents, undefined);
 });
 t('letters (E1): filled and total, right or wrong alike; progress is filled / total', () => {
   assert.deepEqual(E.letters(m, s0), { filled: 0, total: 9 });

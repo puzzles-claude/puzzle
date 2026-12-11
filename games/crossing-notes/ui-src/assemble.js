@@ -4,7 +4,7 @@ const { stripInline } = require('/home/user/puzzle/core/build.js');
 // The ENGINE block is minified (brief §3.16 cut 6, the owner's call): terser compress + mangle, quotes kept, the /*! notice kept.
 const TERSER = '/root/.npm/_npx/324f53bcef4592c4/node_modules/terser/bin/terser';
 const min = require('child_process').execFileSync('node', [TERSER, '/home/user/puzzle/games/crossing-notes/engine.js', '-c', '-m', '--comments', '/^!/', '--format', 'quote_style=3,max_line_len=1000'], { encoding: 'utf8' });
-const engine = '/* == ENGINE == Crossing Notes rules (engine.js 1.2.1, minified). Pure: no DOM, Math.random or Date. */\n' + min.trim();
+const engine = '/* == ENGINE == Crossing Notes rules (engine.js 1.2.2, minified). Pure: no DOM, Math.random or Date. */\n' + min.trim();
 const out = src('head.html') + '<style>\n' + src('style.css') + '</style>\n</head>\n<body>\n<div id="pz-app"></div>\n' +
   '<div class="pz-sr" data-pz-live="polite" aria-live="polite" aria-atomic="true"></div>\n' +
   '<div class="pz-sr" data-pz-live="assertive" aria-live="assertive" aria-atomic="true"></div>\n\n' +

@@ -8,7 +8,7 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
 const read = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');
 const CORE = read('../../../core/dist/pz-core.js'), ENGINE = read('../engine.js'), CONTENT = read('../content.js');
-const G = JSON.parse(read('goldens.json'));
+const G = JSON.parse(read('goldens.json')), render = require('./render.js');
 const TIMING = JSON.parse(read('../../../research/synthesis/gap-1/timing-lists.json')).lists;
 
 (async () => {
@@ -24,7 +24,7 @@ const TIMING = JSON.parse(read('../../../research/synthesis/gap-1/timing-lists.j
     const out = cases.map((g) => {
       const entries = g.answers.map((a) => ({ answer: a, clue: 'clue for ' + a }));
       const L = g.opts.house ? Engine.build(PZ.rng, entries, { maxLane: 'phone' }) : Engine.layout(PZ.rng, entries, g.opts);
-      return { name: g.name, ok: L.ok, digest: L.ok ? Engine.digest(L) : null, picture: L.ok ? Engine.render(L) : null, errors: L.ok ? null : L.errors.map((e) => e.message) };
+      return { name: g.name, ok: L.ok, digest: L.ok ? Engine.digest(L) : null, lay: L.ok ? { rows: L.rows, cols: L.cols, placements: L.placements } : null, errors: L.ok ? null : L.errors.map((e) => e.message) };
     });
     const gift = Engine.encodeGift(PZ.rng, CONFIG.demoGift);
     const back = Engine.decodeGift(PZ.rng, gift.code);
@@ -36,7 +36,7 @@ const TIMING = JSON.parse(read('../../../research/synthesis/gap-1/timing-lists.j
   const bad = [];
   G.cases.forEach((g, i) => {
     const c = got.out[i];
-    const match = c.ok === g.ok && (g.ok ? c.digest === g.digest && c.picture === g.picture : JSON.stringify(c.errors) === JSON.stringify(g.errors));
+    const match = c.ok === g.ok && (g.ok ? c.digest === g.digest && render(c.lay) === g.picture : JSON.stringify(c.errors) === JSON.stringify(g.errors));
     if (match) same++; else bad.push(g.name);
   });
   // timing: each list built 5 times per throttle level, after one warm-up build
