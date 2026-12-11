@@ -13,10 +13,10 @@ KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 
 | engine (names kept) | 39,173 | 38.25 |
 | CONFIG | 27,215 | 26.58 (cap 27) |
 | game JS (names kept) | 27,120 | 26.48 |
-| game CSS | 11,951 | 11.67 |
+| game CSS | 11,901 | 11.62 |
 | frame | 5,260 | 5.14 |
-| **Game part** | **134,501** | **131.35** (target 135, hard cap 137) |
-| **Page** | **298,273** | **291.28** (gzip 102.8; cap 300) |
+| **Game part** | **134,451** | **131.30** (target 135, hard cap 137) |
+| **Page** | **298,223** | **291.23** (gzip 102.3; cap 300) |
 
 game.js ships through terser with names kept, per the owner's ruling: no mangle, no compress, the `/*!` banner kept, lines wrapped at 160. Long strings cannot be wrapped, so 9 lines run longer. A remixer can find `finale`, `result` or `journal` by name.
 
@@ -27,15 +27,15 @@ With the round-2 code, the names-kept UI alone put the game part at 141.4 KiB an
 All on ports 6121/6122.
 - check-page: 0 FAIL, 4 WARN. The warnings are size bands only. The guide is 2,996 characters over 35 lines.
 - meta-check, name-lint, engine-test: 0/0. Engine-test ran 9/9 fault fixtures and every selfTest row.
-- Full `test/run.js` with Chromium: **234/234**. The goldens match byte for byte, the shift-3 owner order included. The re-based size gates pass: game part 131.35 KiB, CONFIG block 27,215 B, page 298,271 B.
+- Full `test/run.js` with Chromium: **234/234**. The goldens match byte for byte, the shift-3 owner order included. The re-based size gates pass: game part 131.30 KiB, CONFIG block 27,215 B, page 298,223 B.
 - `seal.js --check`: 6 ok, 0 problems.
-- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 310–584 ms.
+- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 309–555 ms.
 - `assets/qa-steps-win.js` as owner and anon: **PASS**, with 0 page errors. `__qa.answer()` still taps Skip story on the start card.
 - Tours A–K: `__qa.errors` and `warnings` are empty on every tour. Tours that reload log the harness's "(frame gone)".
   - A–I are round 1's.
   - J is the card model at 360×640.
   - K covers sheets, padding, tabs, type, the practice, 1240 and the casebook.
-  - The last build changed only Copy's min-width. Static checks, the suite, the matrix, the win run and tours A and K were run again on it.
+  - The last two builds changed only CSS: Copy's min-width, then the counterfoil's Item and Found rows staying stacked at 360. The rows stack so the Returned stamp clears "platform bench". Static checks, the suite, the matrix and the win run were run again on the final build. Tours A and K were run on the min-width build, and J on the final one.
 - axe-core 4 (tours F and K): 0 violations on 13 surfaces, the Check sheet included.
 - Remix copies over file:// (`r2/remix/probe.js`):
   - typo: 5 warnings with "did you mean";
@@ -159,14 +159,14 @@ P = playtester, A = art director, S = story editor, C = compliance. Measurements
 
 ### The owner's rulings
 
-- **Caps in KiB.** The page is 298,273 B, under 307,200 B. `test/run.js` now gates on the page itself: game part ≤ 137 KiB (it warns above 135), CONFIG block ≤ 27 KiB, page ≤ 300 KiB. JUDGE §3.15 has the re-based line.
+- **Caps in KiB.** The page is 298,223 B, under 307,200 B. `test/run.js` now gates on the page itself: game part ≤ 137 KiB (it warns above 135), CONFIG block ≤ 27 KiB, page ≤ 300 KiB. JUDGE §3.15 has the re-based line.
 - **Names kept.** See Sizes. `grep -c "function finale" index.html` gives 1. The REMIX GUIDE no longer points at `page/src` or `assemble.mjs`.
 - **One story-card model** (P1, P2, P4, P5, S1, S2, S3):
   - Keyboard. The card's own key handler is gone. Escape closes the card from anywhere unless a dialog is open. Tab from the board walks Undo → Redo → Hint → Skip story → Go on, and Shift+Tab walks back. Enter on Go on closes the card, and focus returns to the cell it came from.
   - One card at a time. A newer counterfoil closes the older one, which stays in Story so far, and the newer one is read out. Tour J tapped on without closing anything: at most one card at a time, each read in turn. A card up for 1.6 s closed on the next mark. An older counterfoil still waiting in the story queue is not shown.
   - The start card first. It is told before the first story event. In a fast solve with no pause, the first card is "The seed tray".
   - After the solve, Undo, Redo and Hint are off, taps, Enter and Ctrl+Z change nothing, and `__qa.answer()` is empty. Only the final hook's card stands before the morning. `finale` rechecks the board.
-  - Small screens. The card's actions are sticky, and phone cards are capped at `50svh − 100px`. At 360×640 Go on is in view on the start card and on every counterfoil. Card plus footer is 45.2% and 48.6% of the height.
+  - Small screens. The card's actions are sticky, and phone cards are capped at `50svh − 100px`. At ≤ 370 px the counterfoil header is spaced tighter, so it fits on one line. At 360×640 Go on is in view on the start card and on every counterfoil. Card plus footer is 45.2% and 48.6% of the height.
   - The page gets bottom padding equal to an open card or hint sheet. At the page's end the last Place cell sits above the card (254 vs 295 at 360×640) and above the Check sheet (475 vs 515 at 390×844). The padding is set a frame later, so the observer never loops.
 - **Sign for it** (S6, P7). Tag 5 reads "you" the moment the player signs. A plain-text ending keeps its `sign: { … }`: the page lifts it before `PZ.config.load`, a CORE-WORKAROUND. A copy with dawn-1 as plain text shows Received by and Sign for it, with no warnings. The CONFIG header and the guide say how to read a sealed ending and how to keep the sign line.
 - **Art musts** (A1–A5): see Art director.

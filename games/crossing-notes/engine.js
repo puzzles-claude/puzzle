@@ -1,4 +1,4 @@
-/*! Crossing Notes engine 1.2.0, layout generator cn:g1 | MIT License | @puzzle 2026
+/*! Crossing Notes engine 1.2.1, layout generator cn:g1 | MIT License | @puzzle 2026
  *  Includes the xmur3 string hash by bryc (public domain) and the murmur3 fmix32 mixer by Austin Appleby (public domain). */
 /* == ENGINE == Pure rules: no DOM, no Math.random, no Date. Runs as <script id="engine">, in a Worker and in node.
  * Seeded functions take `rng` first: the PZ.rng module (its .create is used) or a function seed -> generator.
@@ -15,7 +15,7 @@
  * Layout format: { gen:'cn:g1', seed, cols, rows, placements:[{ entry, answer, row, col, dir:'across'|'down', number }] }. */
 var Engine = (function () {
   'use strict';
-  const VERSION = '1.2.0', GEN = 'cn:g1';
+  const VERSION = '1.2.1', GEN = 'cn:g1';
   const isInt = Number.isInteger, isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const put = (s, i, ch) => s.slice(0, i) + ch + s.slice(i + 1);
   const mk = (rng, seed) => (typeof rng === 'function' ? rng(seed) : rng.create(seed));
@@ -773,23 +773,11 @@ var Engine = (function () {
   const hintAction = (h) => (!h ? null : h.kind === 'check' ? { type: 'check', cells: h.cells } : h.kind === 'fix' ? null : { type: 'hint', cells: h.cells });
 
   // ---------------------------------------------------------------- weekly house crossing
-  // Week w (Monday to Sunday, local date keys) since rules.firstWeek shows puzzle w; before it, puzzle 0. After the list
-  // runs out, seeded cycles repeat it with no repeat within count/2 weeks of a cycle boundary (marked repeat: true).
+  // Week n (Monday to Sunday, local date keys) since rules.firstWeek; week 1 before it. GAME caps it at the list.
   function weekly(rng, count, key, firstWeek) {
     const D = rng.daily, d = D.number(key), f = D.number(firstWeek), mon = (x) => x - ((((x + 3) % 7) + 7) % 7);
-    const w = Math.floor((mon(d) - mon(f)) / 7), base = { week: Math.max(0, w) + 1, monday: D.fromNumber(Math.max(mon(d), mon(f))) };
-    if (w < count) return Object.assign(base, { index: Math.max(0, w), repeat: false });
-    const x = w - count, cyc = Math.floor(x / count), g = Math.floor(count / 2);
-    let prev = [...Array(count).keys()], p = null; // the runway counts as the cycle before the first
-    for (let c = 0; c <= cyc; c++) {
-      p = mk(rng, 'cn:g1:week:' + c).shuffle([...Array(count).keys()]);
-      if (g > 0) {
-        const tail = new Set(prev.slice(count - g));
-        for (let i = 0; i < g; i++) if (tail.has(p[i])) for (let j = g; j < count; j++) if (!tail.has(p[j])) { const t = p[i]; p[i] = p[j]; p[j] = t; break; }
-      }
-      prev = p;
-    }
-    return Object.assign(base, { index: p[x % count], repeat: true });
+    const w = Math.max(0, Math.floor((mon(d) - mon(f)) / 7));
+    return { week: w + 1, monday: D.fromNumber(Math.max(mon(d), mon(f))), index: Math.min(w, count - 1) };
   }
 
   // ---------------------------------------------------------------- visitor text: clean, lint, sanitize
@@ -1085,13 +1073,11 @@ var Engine = (function () {
   function beatCheck(b, root) {
     const [i] = where(root, (p) => (Array.isArray(p.beats) ? p.beats.indexOf(b) : -1));
     if (i < 0) return;
-    const p = root.puzzles[i], cast = ((root.story || {}).cast || []).map((c) => c.id), card = ['start', 'solved', 'revealed'].includes(b.on);
+    const p = root.puzzles[i], card = b.on !== 'unit';
     if (b.on === 'unit') {
       const answers = p.entries.map((e) => normAnswer(e.answer).answer);
       if (!answers.includes(normAnswer(b.key || '').answer)) return 'key ' + JSON.stringify(b.key || '') + ' is not an answer of this puzzle; fix: use one of ' + answers.join(', ') + '.';
     }
-    if (b.on === 'progress' && !['0.25', '0.5', '0.75'].includes(String(b.key))) return 'key must be "0.25", "0.5" or "0.75".';
-    if (b.who && !cast.includes(b.who)) return 'who ' + JSON.stringify(b.who) + ' is not in story.cast; fix: use one of ' + (cast.join(', ') || 'no one yet') + '.';
     if (card && words(b.text) > 60) return 'text is ' + words(b.text) + ' words; the limit is 60; fix: cut ' + (words(b.text) - 60) + ' words.';
     if (!card && glen(b.text) > 90) return 'text is ' + glen(b.text) + ' characters; an inline note holds 90; fix: cut it.';
     if (LINK.test(b.text)) return 'text has a web address; fix: remove it.';
@@ -1165,13 +1151,13 @@ var Engine = (function () {
       entries: { type: 'array', required: true, min: CAPS.minEntries, max: CAPS.maxEntries, check: listCheck, items: { type: 'object', check: entryCheck, props: {
         answer: ruleStr(40, { example: 'LANTERN' }), clue: ruleStr(CAPS.clue, { example: 'Hung at the bow until the sun takes over' }) } } },
       beats: { type: 'array', default: [], max: 12, unique: 'id', items: { type: 'object', check: beatCheck, props: {
-        id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$' }, on: { type: 'string', required: true, enum: TRIGGERS.slice() },
-        key: { type: 'string', max: 15 }, who: { type: 'string', max: 30 }, text: ruleStr(320), alt: { type: 'string', max: 200 } } } },
+        id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$' }, on: { type: 'string', required: true, enum: ['unit', 'solved', 'revealed'] },
+        key: { type: 'string', max: 15 }, text: ruleStr(320) } } },
       layoutSeed: { type: 'int', default: 1, min: 1, max: 999 },
       layout: { type: 'string', default: '', max: 400 },
     } } },
     story: { type: 'object', default: { mode: 'off' }, props: {
-      mode: { type: 'string', default: 'short', enum: ['full', 'short', 'off'] },
+      mode: { type: 'string', default: 'short', enum: ['short', 'off'] },
       cast: { type: 'array', default: [], max: 12, unique: 'id', items: { type: 'object', props: {
         id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$' }, name: ruleStr(40) } } } } },
     demoGift: { type: 'object', default: null, props: {
@@ -1245,11 +1231,11 @@ var Engine = (function () {
     const n = cfg.puzzles.length, first = rules.firstWeek || '2026-12-14';
     for (let t = R.daily.number('2027-01-01'), prev = null; t <= R.daily.number('2027-12-31'); t++) {
       const key = R.daily.fromNumber(t), w = weekly(R, n, key, first), mon = ((t + 3) % 7 + 7) % 7 === 0;
-      const good = isInt(w.index) && w.index >= 0 && w.index < n && (!prev || mon || prev.index === w.index) && (!prev || !mon || n < 2 || prev.index !== w.index);
+      const good = isInt(w.index) && w.index >= 0 && w.index < n && (!prev || mon || prev.week === w.week) && (!prev || w.week >= prev.week);
       if (good) wk++; else if (!bad) bad = key;
       prev = w;
     }
-    ok(20, 'every local date of 2027 has one weekly crossing, changing only on Mondays (DST dates included)', wk === 365, bad ? 'first bad date ' + bad : '365/365');
+    ok(20, 'every local date of 2027 has one posted week, moving on only on Mondays, never back (DST dates included)', wk === 365, bad ? 'first bad date ' + bad : '365/365');
     return out;
   }
 
