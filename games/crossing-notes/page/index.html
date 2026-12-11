@@ -331,7 +331,7 @@ text: {
   checkBad: "{n} letters need another look.",
   checkBad1: "1 letter needs another look.",
   checkGood: "Those letters are right.",
-  goal: "Fill the grid, then hold it to the light.", // the first frame: what to do (under the sheet; How it works on wide screens)
+  goal: "Fill the grid, then hold it to the light.", // the first frame: what to do
   inline: "Fill the grid. {name} writes on the back.", // the first frame, when a note waits on the back
   make: "Make a gift", // button labels: 18 characters at most
   open: "Open a gift",
@@ -3291,7 +3291,7 @@ const shell = PZ.shell.init({
 const X = shell.els, root = X.root, mast = X.header.querySelector('.pz-mast'), cap = X.status.parentNode;
 mast.insertBefore(btn(h('span', {}, P.open), 'cn-pill', opener), mast.lastChild);
 const pm = sv('svg', { viewBox: '0 0 52 52', class: 'cn-pm', 'aria-hidden': 'true' }, sv('circle', { cx: 26, cy: 26, r: 24, 'stroke-width': 1.5 }), sv('circle', { cx: 26, cy: 26, r: 19, 'stroke-dasharray': '2 3' }),
- sv('path', { d: 'M12 22q3.5-3 7 0t7 0 7 0 7 0M12 30q3.5-3 7 0t7 0 7 0 7 0' })); // a cancelled postmark: no words, the kicker has the week
+ sv('path', { d: 'M12 22q3.5-3 7 0t7 0 7 0 7 0M12 30q3.5-3 7 0t7 0 7 0 7 0' })); // a cancelled postmark
 const hk = h('div', 'cn-hk');
 X.hook.replaceWith(hk); hk.append(X.hook, pm);
 const wrap = h('div', 'cn-wrap'), halo = h('div', 'cn-halo'), sheet = h('div', 'cn-sheet'), front = h('div', 'cn-front'), lit = h('div', 'cn-lit');
@@ -3501,8 +3501,8 @@ function clueUi() {
  clue.set(kick(e), e.clue);
  clue.el.classList.toggle('is-hint', hintAt >= 0);
  clue.el.classList.toggle('cn-long', [...e.clue].length > 64);
- howP.textContent = puz.note && (!puz.house || storyOn()) ? say(P.inline, { name: puz.from }) : P.goal; // what to do: under the sheet on phones, How it works on wide screens
- cross.setAttribute('aria-hidden', mode !== 'poster'); // in play it repeats a clue
+ howP.textContent = puz.note && (!puz.house || storyOn()) ? say(P.inline, { name: puz.from }) : P.goal; // the goal: How it works (wide), under the sheet (phones)
+ cross.setAttribute('aria-hidden', mode !== 'poster');
  cross.textContent = mode === 'poster' ? howP.textContent : o >= 0 ? kick(m.entries[o]) + ' · ' + m.entries[o].clue : '';
  for (const b of list.querySelectorAll('button')) if (+b.dataset.k === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
  if (k !== lastK && mode === 'play' && !done) { lastK = k; PZ.input.announce(kick(e) + ': ' + e.clue); } // CORE-WORKAROUND: PZ.words.cluebar has no live region
@@ -3761,7 +3761,7 @@ function lint(errs, u) {
  for (const l of li) l.lastChild.textContent = '';
  let top = '';
  for (const x of errs) {
-  if (!sawBack && (x.code === 'messageEmpty' || !u.length)) continue; // no red on a fresh maker; the note only after the Back tab
+  if (!sawBack && (x.code === 'messageEmpty' || !u.length)) continue; // no red on a fresh maker
   const r = x.j != null && u[x.j] && li[u[x.j][1]]; if (r) r.lastChild.textContent = r.lastChild.textContent || msg(x); else top = top || msg(x);
  }
  F.err.textContent = top;
@@ -3781,7 +3781,7 @@ function rebuild() {
    F.band.textContent = say(T.bands[f.band], { word: f.word });
   }, () => { if (n === job) stop(); });
 }
-function send() { // the copy starts inside the click; if refused, the text waits selected in a box
+function send() { // copy inside the click; if refused, the text waits selected
  if (!ready) { if (!sawBack) { sawBack = true; rebuild(); } return; }
  const t = wrapText(dr, ready);
  let p;
