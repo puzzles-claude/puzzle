@@ -85,20 +85,20 @@ The fix ids are P (playtester), A (art director), S (story editor) and C (compli
 | P4 | changed | Under 700 px tall, the share text and the journal button are hidden on the card, and the status line hides beneath it. Under 360 px wide, the button icons are dropped. The stats are now in view at 360×640 and 390×551. At 320×568 the stats still sit under the action row until the card is scrolled. |
 | P5 | done | `page.full` now reads "Every square is filled. Check shows what to fix." |
 | P6 | declined | ★47 (a 60-second first puzzle): a genre waiver is asked for. Week 1 is the shortest note crossing (9 clues), and a smaller house grid would break the story arc. |
-| P7, S4 | changed | The goal line "Fill the grid. Teodor writes on the back." sits under the sheet on phones and in How it works on desktop. `page.howItWorks` was removed. Gifts show `P.goal`. |
+| P7, S4 | changed | The goal line "Fill the grid. Teodor writes on the back." sits under the sheet on phones and in How it works on desktop. `page.howItWorks` was removed. With story off, or no note, it shows `page.goal`. |
 | P8, A6 | done | The show-through uses `scale:-1 1`, so it reads mirrored throughout. The cursor is cleared on the solved sheet. The back's h2 has `min-height:46px`. |
 | P9 | done | The card now opens at 891 ms. |
 | P10 | changed | The wording follows story editor fixes 6 and 7: `wordsFor`, `hints.fix` and `hints.check`. |
 | P11 | declined | No idle help offer and no Help lane in Settings, for bytes. `rules.assist` stays an owner setting, and Hint hides on expert. |
 | P12 | done | The tools are hidden after the solve. |
-| A1 | done | The current word gets an inset outline box as well as its wash. |
+| A1 | done | The current word has a deeper wash (light `oklch(.74 .08 232)`, dark `oklch(.13 .04 240)`) and a 3 px fill-coloured foot as a shape cue. The "confirmed" triangle moves to the bottom-left. |
 | A2 | done | Nothing is under 12 px (emulator count 0/84), and the instruction is 14 px. |
 | A3 | done | The 1200×630 card holds 42 words, with one "Open a gift" and the hook on one line. The clean 1:1 crop is `05`/`06`. |
 | A4 | done | The airmail edge is on the sheet and on the back (ruling 2). |
 | A5 | done | The first paint is dark (`oklch(.165 .021 290)`) until ready, with no white flash. |
 | A7 | done | The status line hides under the card. On desktop the card is 300 px wide with its right margin aligned, so nothing peeks out. The short-height stats are covered under P4. |
 | A8 | done | In play, the chevron strip becomes the meter. |
-| A9 | done | The card title and kicker use Plex Mono. The label face is one rule, and the maker's word field is weight 500. |
+| A9 | done | The card title and kicker use Plex Mono, and the labels share one 12 px rule. |
 | A10 | done | The named colours are oklch tokens. The surface is fixed through the band. Four near-neutral hex stops remain (glow gradient, back ink) to save bytes. |
 | A11 | done | No keys on desktop with a fine pointer, and the chevron strip runs edge to edge. |
 | A12 | declined | No date on the kicker, postmark or share text, for bytes. The postmark is now wordless. |
@@ -158,7 +158,7 @@ The fix ids are P (playtester), A (art director), S (story editor) and C (compli
 - **`PZ.words.cluebar` has no live region.**
 - **Stat roll-up:** the stat values show the final number for one frame, then roll up from 0:00 (`shell.win`).
 - **Forced colours:** the cursor is a Highlight outline applied with `!important`, so the unplayed poster shows it.
-- **`.is-bad` triangle:** the corner triangle on `.is-bad` is drawn only by colour.
+- **`.is-bad` triangle:** core's red `.is-bad` triangle uses the bottom-right corner, which games reach for first, so the page moved its own "confirmed" mark to the bottom-left.
 - **`__qa`:** it has no `seek`, `shots` or `metrics`.
 - **Generic win step:** `/copy/i` finds no button on cards whose copy button is labelled "Share".
 
