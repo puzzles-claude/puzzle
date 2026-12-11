@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
-const PAGE = fs.readFileSync(path.join(__dirname, '../page/index.html'), 'utf8');
+const PAGE = fs.readFileSync(process.env.CN_PAGE || path.join(__dirname, '../page/index.html'), 'utf8'); // CN_PAGE: test another build
 const T0 = new Date('2026-12-11T10:00:00');
 const res = [];
 const ok = (name, cond, note) => { res.push({ name, ok: !!cond, note: note || '' }); console.log((cond ? 'ok   ' : 'FAIL ') + name + (note ? '  [' + note + ']' : '')); };

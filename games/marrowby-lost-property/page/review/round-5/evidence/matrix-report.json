@@ -1,16 +1,16 @@
 {
- "source": "/opt/frame-emulator/run/src-ZgFkL1",
- "out": "/opt/frame-emulator/run/look-0YPtz7",
+ "source": "/opt/frame-emulator/run/src-Ybhpzi",
+ "out": "/opt/frame-emulator/run/look-IEQGVv",
  "runs": [
   {
    "viewer": "owner",
    "theme": "light",
    "width": 360,
    "log": {},
-   "viewerReadyMs": 737,
+   "viewerReadyMs": 650,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 776,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-360.png",
+   "pageReadyMs": 688,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-360.png",
    "checks": {
     "frame": [
      360,
@@ -43,7 +43,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[533,360,753],[553,360,752]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[468,360,753],[487,360,752]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -52,17 +52,17 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1868
+   "totalMs": 1778
   },
   {
    "viewer": "owner",
    "theme": "light",
    "width": 390,
    "log": {},
-   "viewerReadyMs": 658,
+   "viewerReadyMs": 593,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 711,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-390.png",
+   "pageReadyMs": 632,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-390.png",
    "checks": {
     "frame": [
      390,
@@ -95,7 +95,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[191,390,753],[211,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[421,390,753],[438,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -105,16 +105,16 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1788
+   "totalMs": 1677
   },
   {
    "viewer": "owner",
    "theme": "light",
    "width": 1240,
    "log": {},
-   "viewerReadyMs": 535,
-   "pageReadyMs": 593,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-1240.png",
+   "viewerReadyMs": 593,
+   "pageReadyMs": 659,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-1240.png",
    "checks": {
     "frame": [
      1240,
@@ -147,7 +147,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[139,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[206,1240,753],[222,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -157,17 +157,17 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1681
+   "totalMs": 1719
   },
   {
    "viewer": "owner",
    "theme": "dark",
    "width": 360,
    "log": {},
-   "viewerReadyMs": 478,
+   "viewerReadyMs": 443,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 535,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-360.png",
+   "pageReadyMs": 484,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-360.png",
    "checks": {
     "frame": [
      360,
@@ -200,7 +200,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[125,360,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[136,360,753],[150,360,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -210,17 +210,17 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1581
+   "totalMs": 1544
   },
   {
    "viewer": "owner",
    "theme": "dark",
    "width": 390,
    "log": {},
-   "viewerReadyMs": 466,
+   "viewerReadyMs": 520,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 527,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-390.png",
+   "pageReadyMs": 580,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-390.png",
    "checks": {
     "frame": [
      390,
@@ -253,7 +253,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[136,390,753],[150,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[161,390,753],[182,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -263,16 +263,16 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1630
+   "totalMs": 1643
   },
   {
    "viewer": "owner",
    "theme": "dark",
    "width": 1240,
    "log": {},
-   "viewerReadyMs": 604,
-   "pageReadyMs": 706,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-1240.png",
+   "viewerReadyMs": 548,
+   "pageReadyMs": 620,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-1240.png",
    "checks": {
     "frame": [
      1240,
@@ -305,7 +305,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[182,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[138,1240,753],[146,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -315,7 +315,7 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1758
+   "totalMs": 1696
   },
   {
    "viewer": "anon",
@@ -326,10 +326,10 @@
      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
     ]
    },
-   "viewerReadyMs": 508,
+   "viewerReadyMs": 426,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 541,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-360.png",
+   "pageReadyMs": 455,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-360.png",
    "checks": {
     "frame": [
      360,
@@ -362,17 +362,16 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[336,360,711]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[324,360,711]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
    "marks": [
     "reveal",
     "app-ready",
-    "load",
     "ready",
     "init",
     "connect",
     "mount"
    ],
-   "totalMs": 1599
+   "totalMs": 1512
   },
   {
    "viewer": "anon",
@@ -383,10 +382,10 @@
      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
     ]
    },
-   "viewerReadyMs": 279,
+   "viewerReadyMs": 260,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 372,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-390.png",
+   "pageReadyMs": 309,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-390.png",
    "checks": {
     "frame": [
      390,
@@ -419,7 +418,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[138,390,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[119,390,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -429,7 +428,7 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1414
+   "totalMs": 1367
   },
   {
    "viewer": "anon",
@@ -440,9 +439,9 @@
      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
     ]
    },
-   "viewerReadyMs": 305,
-   "pageReadyMs": 352,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-1240.png",
+   "viewerReadyMs": 338,
+   "pageReadyMs": 386,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-1240.png",
    "checks": {
     "frame": [
      1240,
@@ -475,7 +474,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[140,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[169,1240,716],[173,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -485,7 +484,7 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1423
+   "totalMs": 1444
   },
   {
    "viewer": "anon",
@@ -496,14 +495,14 @@
      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
     ]
    },
-   "viewerReadyMs": 280,
+   "viewerReadyMs": 320,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 330,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-360.png",
+   "pageReadyMs": 374,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-360.png",
    "checks": {
     "frame": [
      360,
-     711
+     715
     ],
     "docHeight": 1170,
     "hScroll": false,
@@ -532,7 +531,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[151,360,712],[156,360,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[146,360,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -542,7 +541,7 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1379
+   "totalMs": 1417
   },
   {
    "viewer": "anon",
@@ -553,10 +552,10 @@
      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
     ]
    },
-   "viewerReadyMs": 303,
+   "viewerReadyMs": 301,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 356,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-390.png",
+   "pageReadyMs": 349,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-390.png",
    "checks": {
     "frame": [
      390,
@@ -589,7 +588,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[110,390,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[120,390,712],[136,390,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -599,7 +598,7 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1418
+   "totalMs": 1433
   },
   {
    "viewer": "anon",
@@ -610,9 +609,9 @@
      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
     ]
    },
-   "viewerReadyMs": 351,
-   "pageReadyMs": 401,
-   "shot": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-1240.png",
+   "viewerReadyMs": 311,
+   "pageReadyMs": 367,
+   "shot": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-1240.png",
    "checks": {
     "frame": [
      1240,
@@ -645,7 +644,7 @@
     }
    },
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[154,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[129,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
    "marks": [
     "reveal",
     "app-ready",
@@ -655,7 +654,7 @@
     "connect",
     "mount"
    ],
-   "totalMs": 1450
+   "totalMs": 1426
   }
  ],
  "steps": [
@@ -667,7 +666,7 @@
    "results": [
     {
      "step": 0,
-     "ms": 4,
+     "ms": 2,
      "before": {
       "moves": 0,
       "state": "playing"
@@ -675,15 +674,15 @@
     },
     {
      "step": 1,
-     "ms": 114
+     "ms": 85
     },
     {
      "step": 2,
-     "ms": 402
+     "ms": 401
     },
     {
      "step": 3,
-     "ms": 3,
+     "ms": 2,
      "afterTap": {
       "moves": 1,
       "state": "playing",
@@ -692,7 +691,7 @@
     },
     {
      "step": 4,
-     "ms": 2,
+     "ms": 1,
      "afterKey": {
       "typed": false,
       "moves": 1
@@ -700,17 +699,17 @@
     },
     {
      "step": 5,
-     "ms": 7
+     "ms": 6
     },
     {
      "step": 6,
-     "ms": 2,
+     "ms": 1,
      "focusAfterArrow": "umbrella, hook 2, empty, row 1, column 2"
     },
     {
      "step": 7,
-     "ms": 284,
-     "value": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-step-after-tap.png"
+     "ms": 269,
+     "value": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-step-after-tap.png"
     },
     {
      "step": 8,
@@ -725,7 +724,7 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "wide": [],
-      "targets": 25,
+      "targets": 23,
       "dense": 0,
       "smallTargets": 0,
       "small": [],
@@ -749,18 +748,18 @@
     }
    ],
    "log": {},
-   "viewerReadyMs": 569,
+   "viewerReadyMs": 499,
    "scrollbars": "hidden (phone overlay)",
-   "pageReadyMs": 638,
+   "pageReadyMs": 556,
    "pageErrors": [],
-   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[124,390,592],[1558,391,592],[1674,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
-   "totalMs": 2767
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[138,390,592],[1453,391,592],[1553,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "totalMs": 2585
   }
  ],
  "timing": {
-  "serve-owner": 406,
-  "serve-anon": 382,
-  "totalMs": 23198
+  "serve-owner": 415,
+  "serve-anon": 321,
+  "totalMs": 22736
  },
  "verdict": {
   "runs": 12,

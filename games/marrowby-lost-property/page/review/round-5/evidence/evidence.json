@@ -1,7 +1,7 @@
 {
  "page": "/home/user/puzzle/games/marrowby-lost-property/page/index.html",
  "out": "/home/user/puzzle/games/marrowby-lost-property/page/review/round-5/evidence",
- "when": "2026-12-11T07:10:55.015Z",
+ "when": "2026-12-11T07:12:40.857Z",
  "runs": {
   "build-page": {
    "exit": 0,
@@ -66,41 +66,41 @@
  },
  "shots": {
   "matrix": [
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-360.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-390.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-1240.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-360.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-390.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-1240.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-360.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-390.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-1240.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-360.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-390.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-1240.png",
-   "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-step-after-tap.png"
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-360.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-390.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-1240.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-360.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-390.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-1240.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-360.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-390.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-1240.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-360.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-390.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-1240.png",
+   "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-step-after-tap.png"
   ],
   "win": [
-   "/opt/frame-emulator/run/look-WI9Bda/win-owner-light-390.png",
-   "/opt/frame-emulator/run/look-WI9Bda/win-anon-light-390.png",
-   "/opt/frame-emulator/run/look-WI9Bda/win-owner-step-win.png",
-   "/opt/frame-emulator/run/look-WI9Bda/win-owner-step-after-copy.png",
-   "/opt/frame-emulator/run/look-WI9Bda/win-anon-step-win.png",
-   "/opt/frame-emulator/run/look-WI9Bda/win-anon-step-after-copy.png"
+   "/opt/frame-emulator/run/look-bUYUkg/win-owner-light-390.png",
+   "/opt/frame-emulator/run/look-bUYUkg/win-anon-light-390.png",
+   "/opt/frame-emulator/run/look-bUYUkg/win-owner-step-win.png",
+   "/opt/frame-emulator/run/look-bUYUkg/win-owner-step-after-copy.png",
+   "/opt/frame-emulator/run/look-bUYUkg/win-anon-step-win.png",
+   "/opt/frame-emulator/run/look-bUYUkg/win-anon-step-after-copy.png"
   ],
   "critic": [
-   "/opt/frame-emulator/run/look-sZwGMc/critic-owner-light-390.png",
-   "/opt/frame-emulator/run/look-sZwGMc/critic-owner-step-greyscale.png",
-   "/opt/frame-emulator/run/look-sZwGMc/critic-owner-step-forced-colors.png"
+   "/opt/frame-emulator/run/look-CpYU3j/critic-owner-light-390.png",
+   "/opt/frame-emulator/run/look-CpYU3j/critic-owner-step-greyscale.png",
+   "/opt/frame-emulator/run/look-CpYU3j/critic-owner-step-forced-colors.png"
   ],
   "reduced": [
-   "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-light-390.png",
-   "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-dark-390.png",
-   "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-step-win.png",
-   "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-step-after-copy.png"
+   "/opt/frame-emulator/run/look-qH68F7/reduced-owner-light-390.png",
+   "/opt/frame-emulator/run/look-qH68F7/reduced-owner-dark-390.png",
+   "/opt/frame-emulator/run/look-qH68F7/reduced-owner-step-win.png",
+   "/opt/frame-emulator/run/look-qH68F7/reduced-owner-step-after-copy.png"
   ],
   "w320": [
-   "/opt/frame-emulator/run/look-77fBZj/w320-anon-light-320.png"
+   "/opt/frame-emulator/run/look-Mmn2xi/w320-anon-light-320.png"
   ]
  },
  "checks": [
@@ -151,7 +151,7 @@
    "name": "render first: ready <= 1 s, input before capabilities",
    "status": "PASS",
    "evidence": [
-    "PASS: emu matrix: ready 330-776 ms"
+    "PASS: emu matrix: ready 309-688 ms"
    ]
   },
   {
@@ -308,7 +308,7 @@
    "status": "PASS",
    "evidence": [
     "PASS: engine-test: selfTest: story never reaches the solver: identical puzzles in full, short and off",
-    "INFO: engine-test: selfTest took 128 ms, 125 ms in node"
+    "INFO: engine-test: selfTest took 124 ms, 169 ms in node"
    ]
   },
   {
@@ -393,10 +393,10 @@
    "star": true,
    "lens": "P",
    "name": "APG grid: one Tab stop, arrows, value-first names",
-   "status": "FAIL",
+   "status": "PASS",
    "evidence": [
     "INFO: smoke: ArrowRight focus label \"umbrella, hook 2, empty, row 1, column 2\"",
-    "FAIL: keyboard: role gridcell, tab stops 4, focused \"waiting room, hook 2, empty, row 2, column 2\""
+    "PASS: keyboard: role gridcell, tab stops 1 in the focused grid, focused \"waiting room, hook 2, empty, row 2, column 2\""
    ]
   },
   {
@@ -496,7 +496,7 @@
    "status": "PASS",
    "evidence": [
     "PASS: emu matrix: no horizontal scroll at 360/390/1240",
-    "PASS: 320 px anon: PASS; anon/light/320: ready 561 ms | frame 320,697 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
+    "PASS: 320 px anon: PASS; anon/light/320: ready 606 ms | frame 320,697 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
    ]
   },
   {
@@ -534,7 +534,7 @@
    "name": "burst-safe: 20 taps -> 20 changes",
    "status": "PASS",
    "evidence": [
-    "PASS: burst: 20 taps -> 20 moves (991 ms)"
+    "PASS: burst: 20 taps -> 20 moves (1024 ms)"
    ]
   },
   {
@@ -721,7 +721,7 @@
    "name": "ready <= 1 s desktop; one real phone run",
    "status": "PASS",
    "evidence": [
-    "PASS: emulator ready max 776 ms (a real mid-range phone run is still owed)"
+    "PASS: emulator ready max 688 ms (a real mid-range phone run is still owed)"
    ]
   },
   {
@@ -777,18 +777,18 @@
    "status": "JUDGE",
    "evidence": [
     "INFO: meta-check: view these first-frame shots at ~400 px wide: board, title and a readable goal line; no spinner, dialog, empty state or overlay",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-1240.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-360.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-390.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-1240.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-360.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-390.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-1240.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-360.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-390.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-1240.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-360.png",
-    "INFO: meta-check: /opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-390.png",
     "INFO: look at the matrix load shots (light + dark, 390 + 1240) as a ~400 px card"
    ]
   },
@@ -1290,7 +1290,7 @@
      {
       "status": "INFO",
       "ref": "19",
-      "msg": "selfTest took 128 ms, 125 ms in node"
+      "msg": "selfTest took 124 ms, 169 ms in node"
      }
     ],
     "fails": 0,
@@ -1306,34 +1306,34 @@
     "fails": [],
     "warns": [],
     "shots": [
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-360.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-390.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-1240.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-360.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-390.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-1240.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-360.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-390.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-1240.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-360.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-390.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-1240.png",
-     "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-step-after-tap.png"
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-360.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-390.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-1240.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-360.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-390.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-1240.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-360.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-390.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-1240.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-360.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-390.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-1240.png",
+     "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-step-after-tap.png"
     ],
-    "report": "/opt/frame-emulator/run/look-0YPtz7/report.json",
+    "report": "/opt/frame-emulator/run/look-IEQGVv/report.json",
     "runs": [
-     "owner/light/360: ready 776 ms | frame 360,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "owner/light/390: ready 711 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "owner/light/1240: ready 593 ms | frame 1240,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "owner/dark/360: ready 535 ms | frame 360,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
-     "owner/dark/390: ready 527 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
-     "owner/dark/1240: ready 706 ms | frame 1240,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
-     "anon/light/360: ready 541 ms | frame 360,711 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "anon/light/390: ready 372 ms | frame 390,711 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "anon/light/1240: ready 352 ms | frame 1240,715 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "anon/dark/360: ready 330 ms | frame 360,711 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
-     "anon/dark/390: ready 356 ms | frame 390,711 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
-     "anon/dark/1240: ready 401 ms | frame 1240,715 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0"
+     "owner/light/360: ready 688 ms | frame 360,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "owner/light/390: ready 632 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "owner/light/1240: ready 659 ms | frame 1240,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "owner/dark/360: ready 484 ms | frame 360,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
+     "owner/dark/390: ready 580 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
+     "owner/dark/1240: ready 620 ms | frame 1240,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
+     "anon/light/360: ready 455 ms | frame 360,711 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "anon/light/390: ready 309 ms | frame 390,711 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "anon/light/1240: ready 386 ms | frame 1240,715 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "anon/dark/360: ready 374 ms | frame 360,715 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
+     "anon/dark/390: ready 349 ms | frame 390,711 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0",
+     "anon/dark/1240: ready 367 ms | frame 1240,715 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0"
     ],
     "steps": [
      {
@@ -1344,7 +1344,7 @@
       "results": [
        {
         "step": 0,
-        "ms": 4,
+        "ms": 2,
         "before": {
          "moves": 0,
          "state": "playing"
@@ -1352,15 +1352,15 @@
        },
        {
         "step": 1,
-        "ms": 114
+        "ms": 85
        },
        {
         "step": 2,
-        "ms": 402
+        "ms": 401
        },
        {
         "step": 3,
-        "ms": 3,
+        "ms": 2,
         "afterTap": {
          "moves": 1,
          "state": "playing",
@@ -1369,7 +1369,7 @@
        },
        {
         "step": 4,
-        "ms": 2,
+        "ms": 1,
         "afterKey": {
          "typed": false,
          "moves": 1
@@ -1377,17 +1377,17 @@
        },
        {
         "step": 5,
-        "ms": 7
+        "ms": 6
        },
        {
         "step": 6,
-        "ms": 2,
+        "ms": 1,
         "focusAfterArrow": "umbrella, hook 2, empty, row 1, column 2"
        },
        {
         "step": 7,
-        "ms": 284,
-        "value": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-step-after-tap.png"
+        "ms": 269,
+        "value": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-step-after-tap.png"
        },
        {
         "step": 8,
@@ -1402,7 +1402,7 @@
          "scrollWidth": 390,
          "clientWidth": 390,
          "wide": [],
-         "targets": 25,
+         "targets": 23,
          "dense": 0,
          "smallTargets": 0,
          "small": [],
@@ -1426,12 +1426,12 @@
        }
       ],
       "log": {},
-      "viewerReadyMs": 569,
+      "viewerReadyMs": 499,
       "scrollbars": "hidden (phone overlay)",
-      "pageReadyMs": 638,
+      "pageReadyMs": 556,
       "pageErrors": [],
-      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[124,390,592],[1558,391,592],[1674,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
-      "totalMs": 2767
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[138,390,592],[1453,391,592],[1553,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 2585
      }
     ]
    },
@@ -1444,17 +1444,17 @@
     "fails": [],
     "warns": [],
     "shots": [
-     "/opt/frame-emulator/run/look-WI9Bda/win-owner-light-390.png",
-     "/opt/frame-emulator/run/look-WI9Bda/win-anon-light-390.png",
-     "/opt/frame-emulator/run/look-WI9Bda/win-owner-step-win.png",
-     "/opt/frame-emulator/run/look-WI9Bda/win-owner-step-after-copy.png",
-     "/opt/frame-emulator/run/look-WI9Bda/win-anon-step-win.png",
-     "/opt/frame-emulator/run/look-WI9Bda/win-anon-step-after-copy.png"
+     "/opt/frame-emulator/run/look-bUYUkg/win-owner-light-390.png",
+     "/opt/frame-emulator/run/look-bUYUkg/win-anon-light-390.png",
+     "/opt/frame-emulator/run/look-bUYUkg/win-owner-step-win.png",
+     "/opt/frame-emulator/run/look-bUYUkg/win-owner-step-after-copy.png",
+     "/opt/frame-emulator/run/look-bUYUkg/win-anon-step-win.png",
+     "/opt/frame-emulator/run/look-bUYUkg/win-anon-step-after-copy.png"
     ],
-    "report": "/opt/frame-emulator/run/look-WI9Bda/report.json",
+    "report": "/opt/frame-emulator/run/look-bUYUkg/report.json",
     "runs": [
-     "owner/light/390: ready 747 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "anon/light/390: ready 481 ms | frame 390,711 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
+     "owner/light/390: ready 835 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "anon/light/390: ready 580 ms | frame 390,711 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
     ],
     "steps": [
      {
@@ -1465,11 +1465,11 @@
       "results": [
        {
         "step": 0,
-        "ms": 5
+        "ms": 4
        },
        {
         "step": 1,
-        "ms": 3,
+        "ms": 2,
         "start": {
          "state": "playing",
          "taps": 17
@@ -1477,25 +1477,25 @@
        },
        {
         "step": 2,
-        "ms": 2399,
+        "ms": 2223,
         "tapped": 17
        },
        {
         "step": 3,
-        "ms": 876
+        "ms": 869
        },
        {
         "step": 4,
-        "ms": 1502
+        "ms": 1501
        },
        {
         "step": 5,
-        "ms": 276,
-        "value": "/opt/frame-emulator/run/look-WI9Bda/win-owner-step-win.png"
+        "ms": 279,
+        "value": "/opt/frame-emulator/run/look-bUYUkg/win-owner-step-win.png"
        },
        {
         "step": 6,
-        "ms": 2,
+        "ms": 1,
         "winPanel": {
          "state": "solved",
          "dialog": true,
@@ -1511,12 +1511,12 @@
        },
        {
         "step": 7,
-        "ms": 536,
+        "ms": 549,
         "copyResult": "clicked"
        },
        {
         "step": 8,
-        "ms": 3,
+        "ms": 2,
         "afterCopy": {
          "shareShown": true,
          "url": false,
@@ -1525,12 +1525,12 @@
        },
        {
         "step": 9,
-        "ms": 275,
-        "value": "/opt/frame-emulator/run/look-WI9Bda/win-owner-step-after-copy.png"
+        "ms": 282,
+        "value": "/opt/frame-emulator/run/look-bUYUkg/win-owner-step-after-copy.png"
        },
        {
         "step": 10,
-        "ms": 3,
+        "ms": 2,
         "checksAtWin": {
          "frame": [
           390,
@@ -1565,12 +1565,12 @@
        }
       ],
       "log": {},
-      "viewerReadyMs": 600,
+      "viewerReadyMs": 510,
       "scrollbars": "hidden (phone overlay)",
-      "pageReadyMs": 676,
+      "pageReadyMs": 591,
       "pageErrors": [],
-      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"seed-tray\",\"moves\":30,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[223,390,593],[239,390,592],[1529,391,592],[1634,390,592]]},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
-      "totalMs": 7823
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"seed-tray\",\"moves\":30,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[153,390,593],[160,390,592],[1466,391,592],[1577,390,592]]},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 7573
      },
      {
       "viewer": "anon",
@@ -1592,12 +1592,12 @@
        },
        {
         "step": 2,
-        "ms": 2032,
+        "ms": 2254,
         "tapped": 17
        },
        {
         "step": 3,
-        "ms": 872
+        "ms": 870
        },
        {
         "step": 4,
@@ -1605,12 +1605,12 @@
        },
        {
         "step": 5,
-        "ms": 283,
-        "value": "/opt/frame-emulator/run/look-WI9Bda/win-anon-step-win.png"
+        "ms": 288,
+        "value": "/opt/frame-emulator/run/look-bUYUkg/win-anon-step-win.png"
        },
        {
         "step": 6,
-        "ms": 2,
+        "ms": 3,
         "winPanel": {
          "state": "solved",
          "dialog": true,
@@ -1626,7 +1626,7 @@
        },
        {
         "step": 7,
-        "ms": 542,
+        "ms": 580,
         "copyResult": "clicked"
        },
        {
@@ -1640,12 +1640,12 @@
        },
        {
         "step": 9,
-        "ms": 285,
-        "value": "/opt/frame-emulator/run/look-WI9Bda/win-anon-step-after-copy.png"
+        "ms": 279,
+        "value": "/opt/frame-emulator/run/look-bUYUkg/win-anon-step-after-copy.png"
        },
        {
         "step": 10,
-        "ms": 3,
+        "ms": 4,
         "checksAtWin": {
          "frame": [
           390,
@@ -1684,12 +1684,12 @@
         "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6131/api/account]"
        ]
       },
-      "viewerReadyMs": 269,
+      "viewerReadyMs": 282,
       "scrollbars": "hidden (phone overlay)",
-      "pageReadyMs": 314,
+      "pageReadyMs": 335,
       "pageErrors": [],
-      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"seed-tray\",\"moves\":30,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[161,390,551],[1245,391,551],[1346,390,551]]},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
-      "totalMs": 7109
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"seed-tray\",\"moves\":30,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[128,390,551],[1260,391,551],[1365,390,551]]},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 7398
      }
     ]
    },
@@ -1702,13 +1702,13 @@
     "fails": [],
     "warns": [],
     "shots": [
-     "/opt/frame-emulator/run/look-sZwGMc/critic-owner-light-390.png",
-     "/opt/frame-emulator/run/look-sZwGMc/critic-owner-step-greyscale.png",
-     "/opt/frame-emulator/run/look-sZwGMc/critic-owner-step-forced-colors.png"
+     "/opt/frame-emulator/run/look-CpYU3j/critic-owner-light-390.png",
+     "/opt/frame-emulator/run/look-CpYU3j/critic-owner-step-greyscale.png",
+     "/opt/frame-emulator/run/look-CpYU3j/critic-owner-step-forced-colors.png"
     ],
-    "report": "/opt/frame-emulator/run/look-sZwGMc/report.json",
+    "report": "/opt/frame-emulator/run/look-CpYU3j/report.json",
     "runs": [
-     "owner/light/390: ready 627 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
+     "owner/light/390: ready 751 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
     ],
     "steps": [
      {
@@ -1723,7 +1723,7 @@
        },
        {
         "step": 1,
-        "ms": 1,
+        "ms": 2,
         "start": {
          "moves": 0,
          "state": "playing"
@@ -1731,11 +1731,11 @@
        },
        {
         "step": 2,
-        "ms": 72
+        "ms": 91
        },
        {
         "step": 3,
-        "ms": 4
+        "ms": 6
        },
        {
         "step": 4,
@@ -1747,25 +1747,27 @@
         "keyboard": {
          "role": "gridcell",
          "label": "waiting room, hook 2, empty, row 2, column 2",
-         "tabStops": 4,
-         "cells": 85,
+         "tabStops": 1,
+         "grids": 1,
+         "worstGrid": 1,
+         "cells": 10,
          "gridLabel": "Line 1"
         }
        },
        {
         "step": 6,
-        "ms": 1552,
+        "ms": 1596,
         "burst": {
          "mode": "taps",
          "before": 2,
          "after": 22,
          "delta": 20,
-         "ms": 991
+         "ms": 1024
         }
        },
        {
         "step": 7,
-        "ms": 1162,
+        "ms": 1124,
         "undoAll": {
          "found": true,
          "undos": 22,
@@ -1775,7 +1777,7 @@
        },
        {
         "step": 8,
-        "ms": 659,
+        "ms": 665,
         "hint": {
          "found": true,
          "said": "The seed tray. Your first night at Marrowby Halt. The clerk before you has gone home. Five things hang on the lost-property hooks, and her logbook says whose they are, if you read it carefully."
@@ -1783,7 +1785,7 @@
        },
        {
         "step": 9,
-        "ms": 8
+        "ms": 6
        },
        {
         "step": 10,
@@ -1791,22 +1793,22 @@
        },
        {
         "step": 11,
-        "ms": 4,
+        "ms": 2,
         "value": true
        },
        {
         "step": 12,
-        "ms": 275,
-        "value": "/opt/frame-emulator/run/look-sZwGMc/critic-owner-step-greyscale.png"
+        "ms": 277,
+        "value": "/opt/frame-emulator/run/look-CpYU3j/critic-owner-step-greyscale.png"
        },
        {
         "step": 13,
-        "ms": 3,
+        "ms": 2,
         "value": true
        },
        {
         "step": 14,
-        "ms": 4,
+        "ms": 3,
         "value": true
        },
        {
@@ -1815,17 +1817,17 @@
        },
        {
         "step": 16,
-        "ms": 273,
-        "value": "/opt/frame-emulator/run/look-sZwGMc/critic-owner-step-forced-colors.png"
+        "ms": 277,
+        "value": "/opt/frame-emulator/run/look-CpYU3j/critic-owner-step-forced-colors.png"
        },
        {
         "step": 17,
-        "ms": 2,
+        "ms": 3,
         "value": true
        },
        {
         "step": 18,
-        "ms": 293,
+        "ms": 252,
         "axe": {
          "ran": true,
          "violations": []
@@ -1833,7 +1835,7 @@
        },
        {
         "step": 19,
-        "ms": 2,
+        "ms": 1,
         "value": true
        },
        {
@@ -1847,7 +1849,7 @@
        },
        {
         "step": 22,
-        "ms": 2,
+        "ms": 3,
         "defaults": {
          "timerShown": false,
          "liveRegions": 2,
@@ -1858,7 +1860,7 @@
        },
        {
         "step": 23,
-        "ms": 3,
+        "ms": 4,
         "checksEnd": {
          "frame": [
           390,
@@ -1893,12 +1895,12 @@
        }
       ],
       "log": {},
-      "viewerReadyMs": 457,
+      "viewerReadyMs": 520,
       "scrollbars": "hidden (phone overlay)",
-      "pageReadyMs": 514,
+      "pageReadyMs": 564,
       "pageErrors": [],
-      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[162,390,592],[1442,391,592],[1542,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
-      "totalMs": 13012
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"seed-tray\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[171,390,593],[188,390,592],[1453,391,592],[1553,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 13059
      }
     ]
    },
@@ -1911,15 +1913,15 @@
     "fails": [],
     "warns": [],
     "shots": [
-     "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-light-390.png",
-     "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-dark-390.png",
-     "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-step-win.png",
-     "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-step-after-copy.png"
+     "/opt/frame-emulator/run/look-qH68F7/reduced-owner-light-390.png",
+     "/opt/frame-emulator/run/look-qH68F7/reduced-owner-dark-390.png",
+     "/opt/frame-emulator/run/look-qH68F7/reduced-owner-step-win.png",
+     "/opt/frame-emulator/run/look-qH68F7/reduced-owner-step-after-copy.png"
     ],
-    "report": "/opt/frame-emulator/run/look-y5ZY01/report.json",
+    "report": "/opt/frame-emulator/run/look-qH68F7/report.json",
     "runs": [
-     "owner/light/390: ready 605 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
-     "owner/dark/390: ready 573 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0"
+     "owner/light/390: ready 699 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0",
+     "owner/dark/390: ready 704 ms | frame 390,752 | board in view | hScroll false | small 0/24 | bg rgb(7, 17, 13) | errors 0"
     ],
     "steps": [
      {
@@ -1930,7 +1932,7 @@
       "results": [
        {
         "step": 0,
-        "ms": 4
+        "ms": 3
        },
        {
         "step": 1,
@@ -1942,21 +1944,21 @@
        },
        {
         "step": 2,
-        "ms": 1978,
+        "ms": 1965,
         "tapped": 17
        },
        {
         "step": 3,
-        "ms": 430
+        "ms": 443
        },
        {
         "step": 4,
-        "ms": 1501
+        "ms": 1500
        },
        {
         "step": 5,
         "ms": 273,
-        "value": "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-step-win.png"
+        "value": "/opt/frame-emulator/run/look-qH68F7/reduced-owner-step-win.png"
        },
        {
         "step": 6,
@@ -1976,12 +1978,12 @@
        },
        {
         "step": 7,
-        "ms": 536,
+        "ms": 542,
         "copyResult": "clicked"
        },
        {
         "step": 8,
-        "ms": 2,
+        "ms": 3,
         "afterCopy": {
          "shareShown": true,
          "url": false,
@@ -1990,8 +1992,8 @@
        },
        {
         "step": 9,
-        "ms": 278,
-        "value": "/opt/frame-emulator/run/look-y5ZY01/reduced-owner-step-after-copy.png"
+        "ms": 271,
+        "value": "/opt/frame-emulator/run/look-qH68F7/reduced-owner-step-after-copy.png"
        },
        {
         "step": 10,
@@ -2030,12 +2032,12 @@
        }
       ],
       "log": {},
-      "viewerReadyMs": 498,
+      "viewerReadyMs": 516,
       "scrollbars": "hidden (phone overlay)",
-      "pageReadyMs": 564,
+      "pageReadyMs": 593,
       "pageErrors": [],
-      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"seed-tray\",\"moves\":30,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[171,390,592],[1472,391,592],[1587,390,592]]},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"reduce\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
-      "totalMs": 6861
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"seed-tray\",\"moves\":30,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[165,390,592],[1476,391,592],[1580,390,592]]},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"reduce\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 6869
      }
     ]
    },
@@ -2048,11 +2050,11 @@
     "fails": [],
     "warns": [],
     "shots": [
-     "/opt/frame-emulator/run/look-77fBZj/w320-anon-light-320.png"
+     "/opt/frame-emulator/run/look-Mmn2xi/w320-anon-light-320.png"
     ],
-    "report": "/opt/frame-emulator/run/look-77fBZj/report.json",
+    "report": "/opt/frame-emulator/run/look-Mmn2xi/report.json",
     "runs": [
-     "anon/light/320: ready 561 ms | frame 320,697 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
+     "anon/light/320: ready 606 ms | frame 320,697 | board in view | hScroll false | small 0/24 | bg rgb(249, 246, 237) | errors 0"
     ],
     "steps": []
    },
@@ -2116,62 +2118,62 @@
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-1240.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-1240.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-360.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-360.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-dark-390.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-dark-390.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-1240.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-1240.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-360.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-360.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-anon-light-390.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-anon-light-390.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-1240.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-1240.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-360.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-360.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-dark-390.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-dark-390.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-1240.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-1240.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-360.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-360.png"
      },
      {
       "status": "INFO",
       "ref": "64",
-      "msg": "/opt/frame-emulator/run/look-0YPtz7/matrix-owner-light-390.png"
+      "msg": "/opt/frame-emulator/run/look-IEQGVv/matrix-owner-light-390.png"
      }
     ],
     "fails": 0,
