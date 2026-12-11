@@ -997,6 +997,9 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       givens = formatGivens(n, { lit: f.flatMap((ch, i) => (ch === '*' ? [i] : [])), dots: f.flatMap((ch, i) => (ch === 'x' ? [i] : [])) });
       if (givensProblem(givens, n, Int8Array.from(regions))) return no('givens');
     }
+    // a well-formed code can still name a garden with no answer, two answers or a guess: refuse it here, so a
+    // crafted #play- link opens tonight's garden with a toast instead of the owner's error box
+    try { board({ beds, givens }); } catch (e) { return no('unsolvable'); }
     return { ok: true, n, beds, givens, reason: null };
   }
 
@@ -1099,6 +1102,11 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       badCode: '',
       made: '',
       credits: '',
+      warmNext: '',
+      stuck: '',
+      setOffers: '',
+      doneToday: 'lane',
+      notQuite: '',
     },
   };
   const holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1][0].toLowerCase() + m[1].slice(1));
@@ -1187,12 +1195,10 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       checking: { type: 'string', default: 'rules', enum: ['rules', 'off'] },
       timer: { type: 'string', default: 'hidden', enum: ['hidden', 'shown'] },
       bedLetters: { type: 'bool', default: false },
-      maker: { type: 'bool', default: true },
-      symbol: { type: 'string', default: 'lantern', enum: ['lantern', 'star', 'bauble', 'flower', 'shell', 'moon'] },
       teamFeatures: { type: 'bool', default: false },
     } },
     notebook: { type: 'object', props: { // optional; absent = off. The puzzle never reads it. Not "story": see the header.
-      mode: { type: 'string', default: 'short', enum: ['full', 'short', 'off'] },
+      mode: { type: 'string', default: 'short', enum: ['short', 'off'] }, // "short": notes a and b; "off" hides the book
       hook: { type: 'string', min: 1, max: 70, check: (v) => noLink(v) || (v.trim().split(/\s+/).length > 12 ? 'is more than 12 words. Fix: shorten it.' : undefined) },
       solved: { type: 'string', min: 1, max: 90, check: noLink },
       helped: { type: 'string', min: 1, max: 90, check: noLink },
@@ -1284,8 +1290,8 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       add(9, 'the vendored generator equals the research one (seed lantern:g1:practice:19:relaxed rebuilds tutorial 5)', t5.beds === FALLBACK, t5.beds);
       const s = practiceSeed(R, 'standard', 7), x = generate(R.create(s), { lane: 'standard' }), y = generate(R.create(s), { lane: 'standard' });
       add(9, 'the same seed gives the same board twice', JSON.stringify(x) === JSON.stringify(y));
-      const modes = ['full', 'short', 'off'].map((mode) => dailyBoard(R, '2027-01-06', Object.assign({}, rules, { notebook: { mode } })).puzzle.beds);
-      add(9, 'notebook mode full, short and off give the same daily board (the puzzle never reads the notebook)', modes.every((b) => b === modes[0]));
+      const modes = ['short', 'off'].map((mode) => dailyBoard(R, '2027-01-06', Object.assign({}, rules, { notebook: { mode } })).puzzle.beds);
+      add(9, 'notebook mode short and off give the same daily board (the puzzle never reads the notebook)', modes.every((b) => b === modes[0]));
     });
     guard(20, 'daily calendar', () => {
       const start = rules.dailyStart || DAILY_START, keys = new Set(), seeds = new Set(), week = rules.week || WEEK;

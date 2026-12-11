@@ -4,28 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crossing Notes</title>
-<meta name="claude:search" content="Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold the sheet to the light and turn it over to read the note on the back. A new house crossing comes every Monday from a ferry hut in Merrin Reach. Make one from your own words for someone, as a gift code to paste into any message. Plays by touch, keyboard or screen reader, light or dark.">
+<meta name="claude:search" content="Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper. Make one from your own words as a gift code to paste into any message. Plays by touch, keyboard or screen reader.">
 <!--
-REMIX GUIDE: "Crossing Notes", an @puzzle page, version 1.0.0 (core 0.2, "Light as material"; world: Onion Skin).
-Skip the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words") and never edit them;
-  "== ENGINE ==" is the rules, minified: leave it too. Edit with a whole CONFIG line as old_text (bare keys such as
-  title: or light: also occur in the core).
+REMIX GUIDE: "Crossing Notes", an @puzzle page, 1.1.0 (core 0.2, world: Onion Skin). For Claude, or anyone, changing it.
+Never edit the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words"). "== ENGINE ==" is
+  the rules, minified to fit: leave it but for a SPEC line (New behaviour). Edit with a whole CONFIG line as old_text.
 A usual remix changes only CONFIG (search "== CONFIG =="):
-  CONFIG.text      every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
-                   text.page: wrap line, Check results, buttons (18 characters at most). text.ui: the page's own words
-                   (card, maker, opener; add words for new wiring here). Core's: text.shell, text.input, text.save.
-  CONFIG.theme     band (stays dark), tile (paper), ink, fill (cursor), glow (window light); light/dark per mode.
-  CONFIG.rules     assist ("relaxed", "standard", "expert"), clueBar, firstWeek (a Monday), maxLane, phoneGrid, gen.
-  CONFIG.puzzles   weekly house crossings between the /*PUZZLES*/ markers, in order from rules.firstWeek:
-                   { id, title, hook, entries: [5-20 { answer, clue }], note, beats }. Add new ones at the end.
-  CONFIG.story     cast and place; story.mode "off" hides hook, notes and beats. The key is quoted on purpose: the
-                   page runs its own small story runner, so build-page.mjs must not add the pz-story block.
-  CONFIG.demoGift  the example gift in the opener and the maker's placeholders.
-Recipes: new week: append a puzzle (id lowercase-with-hyphens). Translate: every text value, lang, <title>,
-  claude:search. Layout and wiring: "== GAME ==" and the <style> block.
+  CONFIG.text: every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
+    text.page: first-frame lines, Check results, buttons (18 characters at most). text.ui: the page's own words;
+    every key is needed. Core's: text.shell, text.input, text.save.
+  CONFIG.theme: band (stays dark), tile (paper), ink, fill (cursor), glow (window light); light/dark per mode.
+  CONFIG.rules: assist ("relaxed" gives first letters, "standard", "expert"), clueBar, firstWeek (a Monday),
+    maxLane, phoneGrid, gen, blocklist (ROT13 words no gift may carry).
+  CONFIG.puzzles: house crossings between the /*PUZZLES*/ markers, at most 60, in story order: week n goes up n-1
+    Mondays after rules.firstWeek, and each player gets the earliest posted week they have not solved. { id, title
+    (40), hook (70), entries: [5-20 { answer (3+ letters A-Z), clue (92) }], note (60 words), beats }.
+  CONFIG.story: cast[0] signs the notes; mode "off" hides hook, notes and beats.
+  CONFIG.demoGift: the example gift in the opener and the maker's placeholders.
+Recipes: new week: append a puzzle (id lowercase-with-hyphens). Easier: rules.assist "relaxed". Colours: the five
+  theme inputs. New place or keeper: text.ui kicker, cardHouse, shareHouse; text.help; story.cast. Translate: every
+  text value, lang, <title>, claude:search.
+New behaviour: wiring in "== GAME ==" (its words in text.ui) and the <style> block. A new CONFIG key needs a line
+  in Engine.SPEC inside ENGINE: find a sibling by its text, such as clueBar:{type:'int', and add one beside it.
 Keep: APP = "crossing-notes", window.__qa, the error trap, PZ.config.guard, /*PUZZLES*/ markers, Engine.selfTest.
 Platform: no alert/confirm/prompt; copy starts from a click; gifts are pasted codes, never links; no outside files
-  but Google Fonts. Progress, opened gifts and the draft are saved on this device; a copy starts with none.
+  but Google Fonts. Progress, opened gifts and the draft stay on this device; a copy starts with none.
+If CONFIG has a problem, the page shows a box that names each field and its fix, with Copy for Claude.
 Before you finish:
   1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
   2. <title> (2-4 words), text.title and the claude:search meta (2-4 sentences, under 600 characters) describe it.

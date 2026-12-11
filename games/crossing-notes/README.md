@@ -235,7 +235,8 @@ const wk = Engine.weekly(PZ.rng, CONFIG.puzzles.length, PZ.rng.daily.key(new Dat
 ```
 
 - **Weeks.** Weeks run Monday to Sunday on the viewer's **local** date. Week *n* shows puzzle *n-1*. Before `firstWeek`, the page shows puzzle 0.
-- **Repeats.** After the list runs out, seeded cycles repeat it, flagged `repeat: true` (text: "From the archive"). The same crossing never appears two weeks running, including at cycle boundaries.
+- **Repeats.** After the list runs out, seeded cycles repeat it, flagged `repeat: true`. The same crossing never appears two weeks running, including at cycle boundaries.
+- **The page's arc (round 1).** The page does not show repeats. It caps `week` at the number of puzzles and gives each player the earliest posted week they have not solved, so nobody skips a note. "Go to week {n}" and the journal keep earlier weeks reachable. When all are solved the status reads "That's every crossing so far.", and any replay is labelled "From the archive". No "Week 7" ever shows.
 - **H, 2027 sweep.** Every 2027 date gives one crossing that changes only on Mondays.
 - **H, ten-year check.** Over ten years there is no back-to-back repeat.
 - **H, time zones.** A child-process sweep over 6 time zones (UTC, New York, London, Lord Howe, Chatham, Kolkata) at every hour around the DST changes passes 2,190 checks per zone.
@@ -297,7 +298,7 @@ Gift codes are covered in section 4.
   - the 2027 weekly sweep.
 
   **H**: it takes 12–13 ms in Node, 18 ms in Chromium and 62 ms at 4× throttle. The output is identical across runs.
-- **Constants:** `VERSION` (`'1.1.0'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`, `TRIGGERS`.
+- **Constants:** `VERSION` (`'1.2.0'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`, `TRIGGERS`.
 - **Utilities:** `fold`, `hash32` (xmur3, the same as `PZ.rng.hash`), `seedFor`, `numberGrid`, `entryAt`, `say`.
 - **Test-only:** `encodeRaw` is an unchecked packer. Pages must not use it.
 
@@ -338,7 +339,7 @@ hintBtn.onclick = () => { const x = Engine.hint(m, h.state, view); say(C.text.hi
 
 - **No story during play.** Draw right and wrong letters alike until Check, Hint or Reveal marks them. A full grid that is not solved shows `text.page.full`. The note and the solved beat show at the solve; `unit` beats ("Also that week") wait for the journal, `text.page.journal`.
 
-- **Permalinks.** Use only plain hash names: `#<puzzle id>` and `#wk-<n>`. The SPEC refuses puzzle ids that clash with these or with claude.ai's reserved names (settings, sidebar, customize, upgrade, downloads, comment and comment-*).
+- **No permalinks.** The page reads no URL hash. The SPEC still refuses puzzle ids that clash with claude.ai's reserved names (settings, sidebar, customize, upgrade, downloads, comment and comment-*), so a later hash route stays safe.
 - **Rendering text.** Use `textContent` for every clue, note, beat and gift field, and never `innerHTML`. The engine already turns `<` and `>` into ‹ and ›, but treat that as a second line of defence, not the first.
 - **Finish card.** `Engine.outcome(state)` decides between `text.solved` and `text.solvedHelp`.
 
@@ -376,7 +377,7 @@ const band = Engine.friendliness(out.layout);                                   
 | `shareUrl` | Yes | Empty, or an `https://` address. |
 | `puzzles[i].title` | Yes | At most 40 characters. |
 | Adding puzzles | Yes, **at the end** | The weekly schedule is by index. Appending keeps every past week. Inserting or reordering changes what past and future weeks show. More puzzles also reshuffle future archive repeats. |
-| `puzzles[i].id` | Care | It is the permalink `#<id>`, so changing it breaks old links. It may only use `a-z0-9-` and may not be a reserved name. |
+| `puzzles[i].id` | Care | It is part of the save key, so changing it loses players' saved progress on that week. It may only use `a-z0-9-` and may not be a reserved name. |
 | `puzzles[i].layoutSeed`, `.layout`, `rules.phoneGrid`, `rules.maxLane` | Care | These change the grid. `layout` freezes a grid as a string; delete it to rebuild from the entries. |
 | `rules.firstWeek` | Care | It must be a Monday, and moving it shifts the whole schedule. |
 | `rules.gen` | No | Only `1` exists, which is generator `cn:g1`. A new generator gets a new number, so old grids never change. |
@@ -577,6 +578,12 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 
 `make-goldens.js` reports **no golden changed**: all 26 layouts, both named failures and the demo gift code (604 characters) are byte-identical. E1–E7 change play state, story events, the gift reader and the SPEC, and none of them touches the builder, the encoder or the seeds. The house goldens are built from the answers only, so the new hook, note and beats cannot move them. The one line that changed in `goldens.json` is its label `"engine": "1.0.0"` → `"1.1.0"`, because `VERSION` went up with the new meaning of `progress` and `unit`. `GEN` stays `cn:g1`.
 
+
+### 7.2 1.2.0 (round 1): SPEC only
+
+1.2.0 changes no rule, layout, code or seed. It drops SPEC entries for CONFIG fields the page never read: `cast[].role`, the story beats' `who`, `text.ui` `forClaude`/`forClaudeText`/`forClaudeDone`, `lane`/`relaxed`/`standard`/`expert`, `offer` and `postmark`, `text.page.howItWorks` and `text.gift.empty`. `content.js` drops the same fields, and `test/run.js` pins the new first-frame line (`inline`). The goldens are unchanged, so `goldens.json` keeps its `"engine": "1.1.0"` label.
+
+**Adding a SPEC line.** A new CONFIG text key needs its name in the matching `textGroup('…')` list in `engine.js`, or the page names it as unknown on open. Write it as `name`, or `name:a:b` when the text must keep `{a}` and `{b}`. A new rule is one entry beside a sibling, such as `clueBar: { type: 'int', …}`. Add the value to `content.js`, then run `test/run.js --quick`. On the page the ENGINE block is minified: find the sibling by its text and add the entry beside it, as the REMIX GUIDE says.
 ---
 
 ## 8. Claims and confidence

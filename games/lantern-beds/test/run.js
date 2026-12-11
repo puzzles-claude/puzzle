@@ -259,7 +259,7 @@ function goldenBoard(Eng, R, seed) {
     info(`theme: ink on beds light ${inkOn('light').map((x) => x.toFixed(1)).join('/')}, dark ${inkOn('dark').map((x) => x.toFixed(1)).join('/')}; glow ${pal.inputs.glow}; dark fill ${pal.dark.fill}`);
     // E4: every J8 key is in Engine.TEXT.ui, one line each, and the shipped words fill their slots
     const ui = CONFIG.text.ui, keys = Object.keys(E.TEXT.ui);
-    ok(keys.length === 54 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 54 keys (30 from J8, 24 the page added)', keys.length);
+    ok(keys.length === 59 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 59 keys (30 from J8, 29 the page added)', keys.length);
     const filled = [E.fill(ui.meter, { lit: 4, n: 7 }), E.fill(ui.kickerDaily, { n: 4, lane: CONFIG.text.lanes.standard }), E.fill(ui.kickerTutorial, { name: 'First light', i: 1, count: 5 }),
       E.fill(ui.morningTally, { tally: CONFIG.notebook.notes[3].tally }), E.fill(ui.logColophon, { done: 4, total: 35 }), E.fill(ui.kickerCode, { size: '9×9' })];
     ok(filled.join('|') === "4 of 7 lanterns|Night 4 · Warm night|First light · 1 of 5|Morning: 24 moths, 11 kinds|Trap: Gran's, since 1974 · Book: ink and pencil · Nights: 4 of 35|A friend's garden · 9×9", 'E4: the UI templates fill as the brief shows them', filled.join(' | '));
@@ -789,13 +789,13 @@ function goldenBoard(Eng, R, seed) {
     const kinds = E.conflicts(s).map((k) => k.kind).sort();
     ok(kinds.includes('row') && kinds.includes('touch'), 'conflicts name a shared row and touching lanterns', kinds.join());
     const words = E.conflicts(s).map((k) => E.conflictText(k, s, text));
-    ok(words.includes('Two lanterns share row 1.') && words.some((w) => /^The lanterns at row 1, column 1 and row 2, column 2 touch\.$/.test(w)), 'conflict sentences read well', words.join(' | '));
+    ok(words.includes('Two lanterns share row 1. Move one of them.') && words.some((w) => /^The lanterns at row 1, column 1 and row 2, column 2 touch\. Move one of them\.$/.test(w)), 'conflict sentences read well and say what to do next', words.join(' | '));
     const v = E.view(s, 0, 0, text);
     ok(v.mark === 'lantern' && v.filled && v.bad && v.letter === 'A' && v.region === v.tint + 1 && v.spoken === 'lantern, bed A', 'view: semantic fields and the spoken label', JSON.stringify(v));
     ok(E.view(g.start, (gi / 4) | 0, gi % 4, text).spoken === 'lantern, given, bed ' + E.view(g.start, (gi / 4) | 0, gi % 4).letter, 'a given is spoken as given');
     let dots = s0;
     for (let c = 0; c < n; c++) dots = E.apply(dots, { type: 'dot', r: 5, c });
-    ok(E.conflicts(dots).some((k) => k.kind === 'full' && k.unit === 5) && E.conflictText(E.conflicts(dots).find((k) => k.kind === 'full'), dots, text) === 'Row 6 has no open square left.', 'a fully dotted row is a conflict');
+    ok(E.conflicts(dots).some((k) => k.kind === 'full' && k.unit === 5) && E.conflictText(E.conflicts(dots).find((k) => k.kind === 'full'), dots, text) === 'Row 6 has no open square left. Clear a dot in it.', 'a fully dotted row is a conflict');
     const solvedState = E.apply(s0, { type: 'step', lit: cellsOf(n, p.solution), dots: [] });
     const pr = E.progress(solvedState);
     ok(pr.solved && pr.lit === n && pr.beds.length === n && E.statusText(solvedState, text) === `${n} of ${n} lanterns lit`, 'progress and status on a solved board', JSON.stringify(pr));
@@ -856,6 +856,9 @@ function goldenBoard(Eng, R, seed) {
     let refused = 0;
     for (const j of junk) { try { if (!E.decode(j).ok) refused++; } catch (e) { ok(false, 'decode threw on ' + j); } }
     ok(refused === junk.length, 'garbage codes are refused with a reason', refused);
+    // well-formed codes for a garden with two answers or none (compliance round 1, fix 1): refused, never a throw later
+    const bad = ['54p10zf00', '503yd2bib'].map((c) => E.decode(c));
+    ok(bad.every((d) => !d.ok && d.reason === 'unsolvable'), 'a well-formed code for an ambiguous or unsolvable garden is refused', bad.map((d) => d.reason).join());
     info('longest code by size: ' + Object.entries(maxLen).map(([n, l]) => `${n}x${n} ${l}`).join(', '));
   });
 
@@ -870,7 +873,8 @@ function goldenBoard(Eng, R, seed) {
     ok(new Set(st.notes.map((x) => x.a)).size === st.notes.length, 'no first half repeats');
     const words = (s) => s.trim().split(/\s+/).length;
     ok(st.hook === 'One lantern to every row, column and bed. The moths will come.' && words(st.hook) <= 12 && st.hook.length <= 70, 'J2: the hook, at most 12 words and 70 characters', `${words(st.hook)} words`);
-    ok(st.mode === 'short' && st.helped === 'Every bed is lit, with a little help. The garden settles.', 'J1: mode short; solved and helped kept verbatim');
+    // round 1 (owner ruling 9, story fix 4): solved and helped name Gran, so the premise reaches a new player at the first card
+    ok(st.mode === 'short' && st.helped === 'Every bed is lit, with a little help. Gran would still call it a good night.' && st.helped.length <= 90, 'J1: mode short; the helped line names Gran');
     // E2 + J9: every note has a morning tally "N moths, K kinds" (singular at 1), at most 24 characters, K <= N
     const tallyOk = (t) => { const m = /^(\d+) moths?, (\d+) kinds?$/.exec(t || ''); return !!m && t.length <= 24 && +m[2] <= +m[1] && /moths?/.exec(t)[0] === (m[1] === '1' ? 'moth' : 'moths') && / kinds?$/.exec(t)[0] === (m[2] === '1' ? ' kind' : ' kinds'); };
     ok(st.notes.every((x) => tallyOk(x.tally)), 'every tally reads "N moths, K kinds", singular at 1, kinds never above moths, at most 24 characters', st.notes.filter((x) => !tallyOk(x.tally)).map((x) => x.id).join());
@@ -884,7 +888,7 @@ function goldenBoard(Eng, R, seed) {
     ok(!all.some((s) => /\p{Extended_Pictographic}/u.test(s)), 'no emoji');
     ok(!all.some((s) => /\b(color|center|gray|favorite|neighbor|realize)\b/i.test(s)), 'British spelling (spot check)');
     ok(!st.notes.some((x) => /\b(was|were|had|did|opened|left)\b/i.test(x.a + ' ' + x.b)), 'notes are in the present tense (spot check)');
-    ok(/^Every bed is lit\. The garden settles\.$/.test(st.solved), 'the solve line');
+    ok(/^Every bed is lit\. Gran would call that a good night\.$/.test(st.solved), 'the solve line');
     const lint = path.join(ROOT, '.claude/skills/puzzle-artifact/scripts/name-lint.mjs');
     if (!fs.existsSync(lint)) { info('name-lint.mjs not found: skipped'); return; }
     const run = (txt) => cp.spawnSync(process.execPath, [lint, '--text', txt], { encoding: 'utf8', timeout: 60000 });
@@ -906,14 +910,15 @@ function goldenBoard(Eng, R, seed) {
     }
     info(`together ${(raw / 1024).toFixed(1)} KiB raw, ${(gz / 1024).toFixed(1)} KiB gzip`);
     // JUDGE.md 3.15: engine block with comments stripped (as the page build inlines it) <= 73.5 KiB; the CONFIG block
-    // (content.js without its module line, comments kept for remixers) <= 14.5 KiB.
+    // (content.js without its module line, comments kept for remixers) <= 16 KiB (14.5 until the round-1 owner ruling
+    // re-based the bytes: game part <= 137 KiB, so CONFIG keeps its remix comments and the page's new words).
     const build = optional(path.join(ROOT, 'core/build.js'));
     if (!build || !build.stripInline) { info('core/build.js stripInline not found: budget checks skipped'); return; }
     const eng = Buffer.byteLength(build.stripInline(fs.readFileSync(ENGINE_FILE, 'utf8')));
     const cfgBlock = Buffer.byteLength(fs.readFileSync(CONTENT_FILE, 'utf8').replace(/\nif \(typeof module[^\n]*\n?$/, '\n'));
     ok(eng <= 73.5 * 1024, 'engine block, comments stripped, is at most 73.5 KiB', eng);
-    ok(cfgBlock <= 14.5 * 1024, 'CONFIG block is at most 14.5 KiB', cfgBlock);
-    info(`budget: engine stripped ${(eng / 1024).toFixed(1)} of 73.5 KiB; CONFIG ${(cfgBlock / 1024).toFixed(1)} of 14.5 KiB; together ${((eng + cfgBlock) / 1024).toFixed(1)} KiB`);
+    ok(cfgBlock <= 16 * 1024, 'CONFIG block is at most 16 KiB', cfgBlock);
+    info(`budget: engine stripped ${(eng / 1024).toFixed(1)} of 73.5 KiB; CONFIG ${(cfgBlock / 1024).toFixed(1)} of 16 KiB; together ${((eng + cfgBlock) / 1024).toFixed(1)} KiB`);
   });
 
   // ============================================================== summary
