@@ -7,7 +7,7 @@ Verdicts this round:
 | COMPLIANCE | GO, but non-★ rows 60 and 67 fail |
 | ART DIRECTOR | NO-GO: ★12 and C33 (Queens) |
 | STORY EDITOR | NO-GO: S04 and S21 (cut hint lines) |
-| PLAYTESTER | see the PLAYTESTER section below |
+| PLAYTESTER | NO-GO: C16, Reveal card covers the board; non-★ row 50 and C19 fail |
 
 Read all four reports in this folder in full: `playtester.md`, `art-director.md`, `story-editor.md` and
 `compliance.md`. Fix every numbered fix in them. Fix the nits too where they are cheap. Where the reports conflict,
@@ -118,7 +118,27 @@ Report the before and after sizes for each fix group in BUILD-NOTES.
 
 ## PLAYTESTER
 
-_(Added when the playtester's report lands; its numbered fixes are musts unless ruled otherwise here.)_
+Playtester fixes 1–8 are all musts:
+1. **Help on an untouched board (row 50).** Add `unquiet()` and call it from `nudge()` and `giveHint()`, so the
+   offer and a keyboard H are never sent to a hidden caption. Combine this with story editor fix 2: the Stuck? offer
+   is a toast.
+2. **Hint reasons cut off (C19, row 24).** This is the same fix as story editor fix 1 (the 88-character block). Do it
+   once.
+3. **Dot runs under Hint at 360.** Apply the container-query line. Verify with `elementFromPoint` across the whole
+   Dot option at 320, 360 and 390.
+4. **After Show the answer, the card covers the board (C16, the gate row).** Make `fitCard()` shared by `win()`
+   and `shown()`. Re-measure 0 px overlap at 360×640, 390×640, 390×551, 375×667, 390×844 and 1240×800, for owner
+   and anon, light and dark, for both the solve and the Reveal.
+5. **The Friday offer above the fold on desktop.** Mount it at the top of the left column at ≥ 1180. This was not
+   run by the critic, so run and screenshot it yourself.
+6. **The card's payoff line on short phones.** Use the merged paragraph. The night's closing note and Gran's line
+   must show without scrolling the card at 360×640 and 390×551.
+7. **Copy gives a visible tick.** If the cause is core's invisible "Copied" state, keep your fix as a
+   `CORE-WORKAROUND`.
+8. **Restart says what it did** in the status, the same way Undo does.
+
+The playtester recommends one real-phone pass of the loupe, hold and drag. That is owed before public release; I
+will do it myself, so it is not your task.
 
 ## Core-side items (do not fix core)
 
