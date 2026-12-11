@@ -238,7 +238,7 @@ var Engine = (function () {
         const at = '.lines[' + li + '].facts[' + fi + ']', t = Array.isArray(f) && VERB[f[0]];
         if (!Array.isArray(f) || f.length !== 3) return bad(at, 'must look like ["same", "umbrella", "waiting room"] or ["hook", "umbrella", 1].');
         if (!t) return bad(at, 'uses ' + JSON.stringify(f[0]) + ', which is not a fact this logbook knows. Fix: use one of ' + Object.keys(VERB).join(', ') + '.' + mean(f[0], Object.keys(VERB), ' Did you mean '));
-        const x = who(f[1]), y = who(f[2]), c = { t, x, line: li, fact: fi }, ab = (q) => JSON.stringify(q) + ', which is not in this shift\'s sets.' + mean(q, labels);
+        const x = who(f[1]), y = who(f[2]), c = { t, x, line: li, fact: fi }, ab = (q) => JSON.stringify(q) + ', which is not in this shift\'s sets.' + (mean(q, labels) || ' Fix: use a label from sets, spelled the same.');
         if (x === undefined) return bad(at, 'names ' + ab(f[1]));
         if (t === 'at' || t === 'notAt') {
           if (!Number.isInteger(f[2]) || f[2] < 1 || f[2] > N) return bad(at, 'names hook ' + JSON.stringify(f[2]) + '; this shift has hooks 1 to ' + N + '.');
