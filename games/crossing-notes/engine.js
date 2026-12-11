@@ -1,4 +1,4 @@
-/*! Crossing Notes engine 1.2.2, layout generator cn:g1 | MIT License | @puzzle 2026
+/*! Crossing Notes engine 1.2.3, layout generator cn:g1 | MIT License | @puzzle 2026
  *  Includes the xmur3 string hash by bryc (public domain) and the murmur3 fmix32 mixer by Austin Appleby (public domain). */
 /* == ENGINE == Pure rules: no DOM, no Math.random, no Date. Runs as <script id="engine">, in a Worker and in node.
  * Seeded functions take `rng` first: the PZ.rng module (its .create is used) or a function seed -> generator.
@@ -15,7 +15,7 @@
  * Layout format: { gen:'cn:g1', seed, cols, rows, placements:[{ entry, answer, row, col, dir:'across'|'down', number }] }. */
 var Engine = (function () {
   'use strict';
-  const VERSION = '1.2.2', GEN = 'cn:g1';
+  const VERSION = '1.2.3', GEN = 'cn:g1';
   const isInt = Number.isInteger, isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const put = (s, i, ch) => s.slice(0, i) + ch + s.slice(i + 1);
   const mk = (rng, seed) => (typeof rng === 'function' ? rng(seed) : rng.create(seed));
@@ -1104,7 +1104,7 @@ var Engine = (function () {
     page: { type: 'object', required: true, props: textGroup('wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 ' +
       'checkGood goal inline:name make open journal journalCount:n:total') },
     ui: { type: 'object', required: true, props: Object.assign(textGroup('kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted ' +
-      'undo undoLetter:ch:clue undoClear:clue undoMark tip offer std gentle noHint keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
+      'undo undoLetter:ch:clue undoClear:clue undoMark tip offer std gentle noHint laneNote keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
       'checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time ' +
       'help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text ' +
       'paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them ' +
@@ -1112,7 +1112,7 @@ var Engine = (function () {
       { keysText: { type: 'object', required: true, props: textGroup('letters del prev next turn') } }) },
   });
   TEXT.page.props.make.max = TEXT.page.props.open.max = 18; // button labels
-  for (const k of ['shell', 'input', 'save']) TEXT[k] = { type: 'object', default: {} }; // core's own words
+  for (const k of ['shell', 'input', 'save', 'config']) TEXT[k] = { type: 'object', default: {} }; // core's own words (config: the error box)
   const SPEC = {
     lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
     text: { type: 'object', required: true, props: TEXT },

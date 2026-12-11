@@ -33,7 +33,29 @@ Round 3 added 3,126 B: the remix-safety checks, the reload and card-model fixes,
 
 ## Checks on the final build (round 5)
 
-CHECKS_R5
+All on ports 6121/6122, on the final build (page 301,271 B).
+- build-page `--check`: OK. Core 0.2.1 with shell 0.3.2, sha256:67430b98412b69cd; pz-story sha256:edfbb829e901fad3.
+- check-page: 0 FAIL, 4 WARN. The warnings are size bands only.
+- meta-check, name-lint, engine-test: 0/0.
+- `test/run.js` with Chromium: **262/262** on the source, and **262/262** with `--page-engine`. The 19 new checks are listed under Round 5 below.
+- `seal.js --check`: 0 problems.
+- Emulator matrix (owner and anon, light and dark, 320/360/390/1240): **PASS**. In all 16 runs the board is in view, there are 0 errors, no horizontal scroll and small targets 0/24. Ready time is 301–791 ms.
+- `assets/qa-steps-win.js`: **PASS** as owner and anon, with 0 page errors.
+- Tours A–S were re-run, plus three new ones:
+  - T: the result sheet at nine sizes on three paths, as owner and anon (see must 1);
+  - U: musts 2 and 3 and fixes 5, 8, 9, 10 and 12, the hairline and the teach line;
+  - V: axe on Settings after Skip story and on the result after Skip, light and dark.
+- Every tour matches round 4 except where round 5 meant a change:
+  - the Contents count names the shift (A, B, M, R);
+  - the result's note is now its line, so tours B and O find no separate note;
+  - at 390×592 the sheet rises to the canopy and the figures clear the actions (N, P);
+  - the progress note has gone by the next mark (L1).
+- `__qa.errors` and `warnings` are empty on every tour. Tours that reload log the harness's "(frame gone)".
+- axe-core 4:
+  - Tours F and K: 0 violations once the card has faded in, as in round 4.
+  - Tour Q: 0 after the fade; mid-fade it still flags the counterfoil's text, as in round 4.
+  - Tour V: 0 on all four surfaces.
+- Shots: `r5-*` are new. `contact.png` is rebuilt (128 shots).
 
 The remix copies and the fault copies were run in round 4 (below) and are not affected by round 5's changes, except C1's fixture, which the suite re-runs.
 

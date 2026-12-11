@@ -13,7 +13,7 @@ Skip and never edit the core and kit blocks ("== CORE pz-core" to "== END CORE =
 A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.text: every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
     text.page: first-frame lines, Check results, buttons (18 characters at most). text.ui: the page's own words;
-    every key is needed. Core's: text.shell, text.input, text.save.
+    every key is needed. Core's: text.shell, input, save, config.
   CONFIG.theme: band (stays dark), tile (paper), ink, fill (cursor), glow (window light); light/dark per mode.
   CONFIG.rules: assist ("relaxed" gives first letters, "standard", "expert"), clueBar, firstWeek (a Monday),
     maxLane, phoneGrid, gen, blocklist (ROT13 words no gift may carry).
@@ -22,7 +22,7 @@ A usual remix changes only CONFIG (search "== CONFIG =="):
     (40), hook (70), entries: [5-20 { answer (3+ letters A-Z), clue (92) }], note (60 words), beats }.
   CONFIG.story: cast[0] signs the notes; mode "off" hides hook, notes and beats.
   CONFIG.demoGift: the example gift in the opener and the maker's placeholders.
-Recipes: new week: append a puzzle (id lowercase-with-hyphens). Easier: rules.assist "relaxed". Colours: the five
+Recipes: new week: append a puzzle (id lowercase-with-hyphens). Easier: rules.assist "relaxed" (Help's default). Colours: the five
   theme inputs. New place or keeper: text.ui kicker, cardHouse, shareHouse; text.help; story.cast; claude:search. Translate: every
   text value, lang, <title>, claude:search.
 New behaviour: wiring in "== GAME ==" (its words in text.ui) and the <style> block. A new CONFIG key needs a line
@@ -30,11 +30,11 @@ New behaviour: wiring in "== GAME ==" (its words in text.ui) and the <style> blo
   A new text.ui key: add it to the word list that starts "kicker:n from:name" (name:placeholder).
 Keep: APP = "crossing-notes", window.__qa, the error trap, PZ.config.guard, /*PUZZLES*/ markers, Engine.selfTest.
 Platform: no alert/confirm/prompt; copy starts from a click; gifts are pasted codes, never links; no outside files
-  but Google Fonts. Progress, opened gifts and the draft stay on this device; a copy starts with none.
-If CONFIG has a problem, the page shows a box that names each field and its fix, with Copy for Claude.
+  but Google Fonts. Progress, gifts and drafts stay on this device; a copy starts empty.
+If CONFIG has a problem, a box names each field and its fix (Copy for Claude); a story problem only turns the story off.
 Before you finish:
   1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
-  2. <title> (2-4 words), claude:search (2-4 sentences, under 600 characters), text.title, text.ui.wrap, shareGift and shareHouse all name it.
+  2. <title> (2-4 words), claude:search (2-4 sentences, <600 chars), text.title, text.page.wrap, shareGift and shareHouse all name it.
   3. No other game's name anywhere, and no "like X".
   4. This guide is still true.
   5. If you can run the page: window.__qa.errors and window.__qa.warnings are both empty.
@@ -105,6 +105,7 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .cn-play .is-current .cn-n{color:var(--pz-on-fill)}
 .cn-done .cn-front .is-current .cn-n,.cn-front[inert] .is-current .cn-n{color:var(--pz-ink-muted)}
 .cn-front .pz-cell.is-bad{color:var(--pz-bad);outline:2px dashed var(--pz-bad);outline-offset:-3px;text-decoration:underline 2px}
+.cn-play .is-current.is-bad{outline-color:var(--pz-on-fill)}.cn-play .is-current.is-bad::after{background:var(--pz-on-fill)}
 .cn-front .pz-cell:is(.cn-g,.cn-r){color:var(--pz-ink-muted)}
 .cn-c::before,.cn-r::before{content:"";position:absolute;right:1px;width:6px;height:6px;background:var(--pz-ink-muted)}
 .cn-c::before{bottom:1px;left:1px;right:auto;clip-path:polygon(0 0,100% 100%,0 100%)}
@@ -122,7 +123,6 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .cn-poster .cn-x2{margin-top:8px;font-size:16px;color:var(--pz-ink)}
 .cn-pb{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .cn-pb .pz-btn{min-height:48px;padding:0 22px}
-[data-pz-mode=dark] .cn-pb .is-primary{box-shadow:inset 0 0 0 1px var(--pz-on-band-2)}
 .pz-btn svg:not(.pz-icon){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .cn-poster .pz-tools,.cn-poster:not(.cn-done) .pz-meter,.cn-done .pz-tools,.cn-dock,.cn-after,.cn-list,.cn-mk,:is(.cn-play,.cn-make,.cn-done) .cn-pb,.cn-done .cn-kb,.cn-make :is(.cn-wrap,.cn-x2,.pz-r,.pz-l,.pz-tools,.pz-meter),.cn-play .cn-how{display:none}
 :is(.cn-play,.cn-done) .cn-dock,.cn-play .cn-list,.cn-make .cn-mk{display:block}
@@ -134,10 +134,10 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-chip{display:flex;margin:8px auto 0;box-shadow:0 6px 16px -8px #0008}
 .pz-clue{margin:0 auto}.pz-clue>.pz-btn{border:0;background:none}
-.pz-clue-t{min-height:48px;padding:1px 7px;font:italic 16px/17px var(--cn-v);border:3px solid;border-image:var(--cn-edge) 3;background:var(--pz-cell)}
+.pz-clue-t{min-height:48px;padding:1px 7px;font:italic 16px/17px var(--cn-v);border:3px solid;border-image:var(--cn-edge) 3;background:var(--pz-cell);text-wrap:pretty}
 .cn-long .pz-clue-t{font-size:14px;line-height:16px}
 .pz-clue-t b{font:500 12px/14px var(--cn-m);letter-spacing:.06em;font-style:normal}
-.pz-clue.is-hint .pz-clue-t{outline:2px dashed var(--pz-focus);outline-offset:2px}
+.pz-clue.is-hint .pz-clue-t{outline:2px solid var(--pz-focus);outline-offset:2px}
 .pz-keys{gap:5px;margin-top:2px}
 .pz-key{height:44px;font:600 17px var(--pz-font)}
 @media (min-height:700px){.pz-key{height:46px}.pz-clue-t{line-height:19px}}
@@ -187,8 +187,8 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .pz-dlg .pz-kick{text-wrap:balance}
 .pz-dlg[data-pz-dialog=win] .is-primary{background:var(--pz-glow);color:#0c181e}
 .pz-dlg[data-pz-dialog=win] .pz-share{display:block;margin:0 0 12px;font:500 14px/1.45 var(--cn-m);white-space:pre-wrap}
-@media (max-height:699px){.pz-dlg[data-pz-dialog=win] :is(.pz-curve,.pz-share){display:none}.pz-dlg[data-pz-dialog=win] :is(.pz-kick,h2){margin-bottom:4px}.pz-dlg .pz-line{font-size:15px;line-height:19px}.pz-stats>div{display:flex;gap:6px;align-items:baseline}}
-@media (max-width:359px){.pz-acts .pz-icon{display:none}}
+.pz-dlg.cn-tight .pz-share,.pz-dlg.cn-tighter .pz-curve{display:none}.pz-dlg.cn-tight :is(.pz-kick,h2){margin-bottom:4px}.pz-dlg.cn-tight .pz-line{font-size:15px;line-height:19px}.pz-dlg.cn-tight .pz-stats>div{display:flex;gap:6px;align-items:baseline}body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-after{visibility:hidden}
+@media (max-width:359px){.pz-acts .pz-icon{display:none}.pz-dlg .pz-kick{letter-spacing:.06em}}
 .cn-also{color:var(--pz-ink-muted)}
 .cn-od textarea{box-sizing:border-box;width:100%;max-height:132px;margin:6px 0 0;font:500 14px/1.4 var(--cn-m)}
 .cn-od label{font-weight:600}
@@ -373,11 +373,12 @@ text: {
   std: "Standard",
   gentle: "Gentle",
   noHint: "No hints",
+  laneNote: "Gentle gives each word its first letter. No hints hides the bulb. Once you’ve filled a square, a change waits for the next crossing or Start again.",
   live: "Solved. Turned over: a note from {name}.",
   dear: "Dear {name},",
   showAnswers: "Show the answers",
   showNote: "Show the note",
-  result: "Result",
+  result: "See the result",
   cardGift: "From {name} · on the back",
   cardHouse: "Merrin Reach · Week {n} · {date}",
   words: "Words",
@@ -536,7 +537,7 @@ puzzles: /*PUZZLES*/[
   beats: [
    { id: "green", on: "unit", key: "LAMP", text: "Hamid ran out of clear glass, so the lamp is green. It will hold." },
    { id: "in", on: "solved", text: "From the far bank the green lamp looks like a star somebody kept. Three flashes would mean come across. Nobody has sent three in years. The last boat comes in." },
-   { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in under its green lamp." },
+   { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in. Three flashes would mean come across." },
   ],
  },
  {
@@ -3205,8 +3206,8 @@ shareUrl: "", // the published page's https address, for the "open this page" li
 </script>
 
 <script id="engine">
-/* == ENGINE == Crossing Notes rules (engine.js 1.2.2, minified). Pure: no DOM, Math.random or Date. */
-/*! Crossing Notes engine 1.2.2, layout generator cn:g1 | MIT License | @puzzle 2026
+/* == ENGINE == Crossing Notes rules (engine.js 1.2.3, minified). Pure: no DOM, Math.random or Date. */
+/*! Crossing Notes engine 1.2.3, layout generator cn:g1 | MIT License | @puzzle 2026
  *  Includes the xmur3 string hash by bryc (public domain) and the murmur3 fmix32 mixer by Austin Appleby (public domain). */
 var Engine=function(){'use strict';const e='cn:g1',t=Number.isInteger,r=e=>!!e&&'object'==typeof e&&!Array.isArray(e),n=(e,t,r)=>e.slice(0,t)+r+e.slice(t+1),s=(e,t)=>'function'==typeof e?e(t):e.create(t),o='object'==typeof Intl&&Intl.Segmenter?new Intl.Segmenter:null,l=e=>/^[ -~]*$/.test(e)?e.length:o?[...o.segment(e)].length:[...e].length,a=(e,t)=>String(e).replace(/\{(\w+)\}/g,(e,r)=>t&&null!=t[r]?String(t[r]):e),i=Object.freeze({minEntries:5,maxEntries:20,minLen:3,maxLen:15,clue:92,clueBar:46,title:40,to:30,from:30,message:280,lines:6,body:4e3,input:12e3}),c=Object.freeze([Object.freeze({id:'phone',maxCols:10,maxRows:12,maxLetters:60}),Object.freeze({id:'zoom',maxCols:13,maxRows:13,maxLetters:72}),Object.freeze({id:'large',maxCols:15,maxRows:15,maxLetters:95})]),u=Object.freeze({id:'phone',maxCols:11,maxRows:11,maxLetters:55}),d=e=>'11x11'===e?[u,c[1],c[2]]:c,f=Object.freeze({maxCols:10,maxRows:12,minCrossings:1,layoutSeed:1,permutations:40,backtrackNodes:1e5,backtrackWork:1e6,
 restartBase:256,memoSize:2e5,minEntries:5,maxEntries:20,minLen:3,path:'CONFIG.puzzles[0]'});function m(e,t,r,n,s,o,l){return{code:e,path:t,j:null==r?null:r,word:n||'',params:Object.assign({word:n||''},l),problem:s,fix:o,message:t+': '+s+'; fix: '+o}}const h={'Æ':'AE','Œ':'OE','Ø':'O','Ł':'L','Þ':'TH','Đ':'D','Ð':'D','Ħ':'H','Ŧ':'T','Ŋ':'NG'},p=e=>String(e).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase();function g(e){if('string'!=typeof e||!e.trim())return{answer:'',error:{code:'missing'}};const t=p(e.trim()),r=[],n=[],s=[];for(const e of t){if(/[A-Z\s\-\u2010-\u2015'\u2019.]/.test(e))continue;const t=/\p{L}/u.test(e)?r:/\p{N}/u.test(e)?n:s;t.includes(e)||t.push(e)}const o=t.replace(/[^A-Z]/g,'');return r.length?{answer:o,error:{code:'lost',chars:r}}:n.length?{answer:o,error:{code:'digit',chars:n}}:s.length?{answer:o,error:{code:'symbol',chars:s}}:o.length<i.minLen?{answer:o,error:{code:'short'}}:{answer:o,error:null}}function w(e,t,r,n,s){
@@ -3250,13 +3251,13 @@ maxRows:15,path:'gift'}).length&&(s=null),!s&&(s=F(e,n.gift.entries,{path:'gift'
 ;return t.length?'must keep '+t.map(e=>'{'+e+'}').join(' and ')+'.':void 0}),t[e]=s}return t}const Te=['band','tile','ink','fill','glow'],De='a colour like "#3a7bd5", "oklch(0.6 0.15 250)" or [0.6, 0.15, 250]',Fe=/^(#([\da-f]{3}){1,2}|oklch\(\s*([01]|0?\.\d+|1\.0+|\d{1,3}(\.\d+)?%)\s+[\d.]+\s+[\d.]+(deg)?\s*\))$/i,He=e=>!(Array.isArray(e)?3===e.length&&e.every(Number.isFinite):Fe.test(e)),Pe={type:'any',check:e=>He(e)?'must be '+De+'. It is '+JSON.stringify(e)+'.':void 0},We={type:'object',default:{},check(e){for(const[t,r]of Object.entries(e)){const e=t.replace(/[A-Z]/g,e=>'-'+e.toLowerCase()).replace(/(\D)(\d)/,'$1-$2'),n='object'==typeof globalThis&&globalThis.PZ&&globalThis.PZ.theme;if(!Te.includes(t)&&n&&n.TOKENS&&!n.TOKENS.includes(e))return'has "'+t+'", which is not a colour name this page uses ('+Te.join(', ')+' or PZ.theme.TOKENS).';if(He(r))return'has '+t+': '+JSON.stringify(r)+'. Each colour must be '+De+'.'}}
 },Ze=Be('title board across down clueTag:num:dir repeat solved solvedHelp counter:letters:max');Ze.help={type:'array',required:!0,min:1,max:8,items:Ie(400)},Object.assign(Ze,{hints:{type:'object',required:!0,props:Be('check:clue fix:n letter:clue word:clue none')},bands:{type:'object',required:!0,props:Be('friendly typical tough:word')},maker:{type:'object',required:!0,props:Be("missing:n lost:word:chars digit:word symbol:word:chars short:word long:word:max repeat:word count:min:max island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout")},gift:{type:'object',required:!0,props:Be('notCode tooLong incomplete typo newer invalid blocked layout from:name')},page:{type:'object',required:!0,
 props:Be("wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 checkGood goal inline:name make open journal journalCount:n:total")},ui:{type:'object',required:!0,
-props:Object.assign(Be("kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted undo undoLetter:ch:clue undoClear:clue undoMark tip offer std gentle noHint keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll someone"),{keysText:{type:'object',required:!0,props:Be('letters del prev next turn')}})}}),Ze.page.props.make.max=Ze.page.props.open.max=18
-;for(const e of['shell','input','save'])Ze[e]={type:'object',default:{}};const $e={lang:{type:'string',default:'en',pattern:'^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$',hint:'a language code such as "en" or "es"'},text:{type:'object',required:!0,props:Ze},theme:{type:'object',default:{},props:{band:Pe,tile:Pe,ink:Pe,fill:Pe,glow:Pe,ground:{type:'string',default:'tint',enum:['tint','white','field']},light:We,dark:We,radius:{type:'int',default:14,min:0,max:24},font:{type:'string',default:'',max:120,pattern:'^[A-Za-z0-9 ,"\'-]*$',hint:'font names separated by commas, such as "Georgia, serif"'}}},rules:{type:'object',default:{},props:{gen:{type:'int',default:1,min:1,max:1,hint:'the whole number 1 (generator cn:g1; a new generator gets a new number)'},maxLane:{type:'string',default:'zoom',enum:['phone','zoom','large']},phoneGrid:{type:'string',default:'10x12',enum:['10x12','11x11']},assist:{type:'string',default:'standard',enum:['relaxed','standard','expert']},clueBar:{type:'int',default:46,min:30,
-max:92},blocklist:{type:'string',default:'',max:3e3,pattern:'^[a-z ]*$',hint:'lowercase words in ROT13, separated by spaces'},firstWeek:{type:'string',default:'2026-12-14',pattern:'^\\d{4}-\\d{2}-\\d{2}$',hint:'a Monday as "YYYY-MM-DD"',check(e){const t=Re();let r;try{r=t&&t.daily.number(e)}catch(e){return'must be a real date.'}return t&&((r+3)%7+7)%7?'must be a Monday.':void 0}}}},puzzles:{type:'array',required:!0,min:1,max:60,unique:'id',items:{type:'object',props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$',hint:'lowercase letters, digits and hyphens, 1 to 30 long',example:'morning-boat',check:e=>Oe.has(e)||/^(wk-\d+|comment-.*)$/.test(e)?'is a name the page uses for something else; fix: choose another id.':void 0},title:Ie(40,{example:'The Morning Boat'}),hook:{type:'string',default:'',max:70},note:{type:'string',default:'',max:400,check:e=>Ge(e)>60?'is '+Ge(e)+' words; the limit is 60; fix: cut '+(Ge(e)-60)+' words.':void 0},entries:{type:'array',required:!0,
+props:Object.assign(Be("kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted undo undoLetter:ch:clue undoClear:clue undoMark tip offer std gentle noHint laneNote keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll someone"),{keysText:{type:'object',required:!0,props:Be('letters del prev next turn')}})}}),Ze.page.props.make.max=Ze.page.props.open.max=18
+;for(const e of['shell','input','save','config'])Ze[e]={type:'object',default:{}};const $e={lang:{type:'string',default:'en',pattern:'^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$',hint:'a language code such as "en" or "es"'},text:{type:'object',required:!0,props:Ze},theme:{type:'object',default:{},props:{band:Pe,tile:Pe,ink:Pe,fill:Pe,glow:Pe,ground:{type:'string',default:'tint',enum:['tint','white','field']},light:We,dark:We,radius:{type:'int',default:14,min:0,max:24},font:{type:'string',default:'',max:120,pattern:'^[A-Za-z0-9 ,"\'-]*$',hint:'font names separated by commas, such as "Georgia, serif"'}}},rules:{type:'object',default:{},props:{gen:{type:'int',default:1,min:1,max:1,hint:'the whole number 1 (generator cn:g1; a new generator gets a new number)'},maxLane:{type:'string',default:'zoom',enum:['phone','zoom','large']},phoneGrid:{type:'string',default:'10x12',enum:['10x12','11x11']},assist:{type:'string',default:'standard',enum:['relaxed','standard','expert']},clueBar:{type:'int',default:46,
+min:30,max:92},blocklist:{type:'string',default:'',max:3e3,pattern:'^[a-z ]*$',hint:'lowercase words in ROT13, separated by spaces'},firstWeek:{type:'string',default:'2026-12-14',pattern:'^\\d{4}-\\d{2}-\\d{2}$',hint:'a Monday as "YYYY-MM-DD"',check(e){const t=Re();let r;try{r=t&&t.daily.number(e)}catch(e){return'must be a real date.'}return t&&((r+3)%7+7)%7?'must be a Monday.':void 0}}}},puzzles:{type:'array',required:!0,min:1,max:60,unique:'id',items:{type:'object',props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$',hint:'lowercase letters, digits and hyphens, 1 to 30 long',example:'morning-boat',check:e=>Oe.has(e)||/^(wk-\d+|comment-.*)$/.test(e)?'is a name the page uses for something else; fix: choose another id.':void 0},title:Ie(40,{example:'The Morning Boat'}),hook:{type:'string',default:'',max:70},note:{type:'string',default:'',max:400,check:e=>Ge(e)>60?'is '+Ge(e)+' words; the limit is 60; fix: cut '+(Ge(e)-60)+' words.':void 0},entries:{type:'array',required:!0,
 min:i.minEntries,max:i.maxEntries,check:function(e,t){const r=Re(),[n]=Ne(t,t=>t.entries===e?0:-1);if(!r||n<0)return;const s=Me(r,t,n),o=s.ok?null:s.errors.find(e=>null==e.j);return o?'list: '+o.problem+'; fix: '+o.fix:void 0},items:{type:'object',check:function(e,t){const r=Re(),[n,s]=Ne(t,t=>Array.isArray(t.entries)?t.entries.indexOf(e):-1);if(!r||n<0)return;const o=Me(r,t,n),l=o.ok?null:o.errors.find(e=>e.j===s);if(l)return'answer: '+l.problem+'; fix: '+l.fix;const a=xe(t.puzzles[n].entries,{clueBar:i.clue}).find(e=>e.j===s&&'error'===e.level);return a?'clue: '+a.message.replace(/^.*?: /,''):void 0},props:{answer:Ie(40,{example:'LANTERN'}),clue:Ie(i.clue,{example:'Hung at the bow until the sun takes over'})}}},beats:{type:'array',default:[],max:12,unique:'id',items:{type:'object',check:function(e,t){const[r]=Ne(t,t=>Array.isArray(t.beats)?t.beats.indexOf(e):-1);if(r<0)return;const n=t.puzzles[r],s='unit'!==e.on;if('unit'===e.on){const t=n.entries.map(e=>g(e.answer).answer)
 ;if(!t.includes(g(e.key||'').answer))return'key '+JSON.stringify(e.key||'')+' is not an answer of this puzzle; fix: use one of '+t.join(', ')+'.'}return s&&Ge(e.text)>60?'text is '+Ge(e.text)+' words; the limit is 60; fix: cut '+(Ge(e.text)-60)+' words.':!s&&l(e.text)>90?'text is '+l(e.text)+' characters; an inline note holds 90; fix: cut it.':fe.test(e.text)?'text has a web address; fix: remove it.':void 0},props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$'},on:{type:'string',required:!0,enum:['unit','solved','revealed']},key:{type:'string',max:15},text:Ie(320)}}},layoutSeed:{type:'int',default:1,min:1,max:999},layout:{type:'string',default:'',max:400}}}},story:{type:'object',default:{mode:'off'},check:e=>'off'!==e.mode&&!e.cast.length&&'needs at least one person in cast (cast[0] signs the notes). Fix: add one, or set mode to "off".',props:{mode:{type:'string',default:'short',enum:['short','off']},cast:{type:'array',default:[],max:12,unique:'id',items:{type:'object',
 props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$'},name:Ie(40)}}}}},demoGift:{type:'object',default:null,props:{title:{type:'string',default:'',max:i.title},to:{type:'string',default:'',max:i.to},from:{type:'string',default:'',max:i.from},message:Ie(i.message),entries:{type:'array',required:!0,items:{type:'object',props:{answer:Ie(40),clue:Ie(i.clue)}}}},check(e){const t=ke(e,{path:'CONFIG.demoGift'});if(!t.ok)return'has a problem: '+t.errors[0].message;const r=Re(),n=r&&F(r,t.gift.entries,{path:'CONFIG.demoGift'});return n&&!n.ok?'has a problem: '+n.errors[0].message:void 0}},shareUrl:{type:'string',default:'',pattern:'^(https://\\S+)?$',hint:'empty, or the https:// address of the published page'}},qe=[['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL',1,'fb1f1233'],['CAT CATS SCAT TACO COAST',1,'f29b2ad0'],['CAFE CREMEBRULEE JALAPENO SMORGASBORD PINATA NAIVE',1,'afa5a6a3'],['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL',3,'c7c149f8']];return Object.freeze({
-VERSION:'1.2.2',GEN:e,LANES:c,CAPS:i,DEFAULTS:f,SPEC:$e,fold:p,normAnswer:g,hash32:y,seedFor:k,checkEntries:b,counter:function(e,t={}){const r=t.lanes||d(t.phoneGrid),n=Math.max(0,r.findIndex(e=>e.id===(t.maxLane||'zoom'))),s=r.slice(0,n+1),o=s[s.length-1],l=(Array.isArray(e)?e.slice(0,4*i.maxEntries):[]).map(e=>g('string'==typeof e?e:e&&e.answer).answer).filter(Boolean),a=l.reduce((e,t)=>e+t.length,0),c=s.find(e=>a<=e.maxLetters)||null;return{entries:l.length,letters:a,lane:c?c.id:null,max:(c||o).maxLetters,top:o.maxLetters,left:Math.max(0,o.maxLetters-a),over:Math.max(0,a-o.maxLetters)}},lanesFor:d,layout:D,layoutSteps:I,build:F,buildSteps:B,validateLayout:P,friendliness:W,numberGrid:H,digest:Z,packLayout:e=>e.gen+'/'+e.cols+'x'+e.rows+'/'+e.placements.map(e=>e.row+'.'+e.col+e.dir[0]).join(' '),unpackLayout:$,prepare:Me,model:q,start:U,apply:X,isSolved:V,progress:J,letters:Q,outcome:_,units:e=>e.entries.map(e=>e.answer),events:ee,solution:e=>e.sol,entryAt:re,startView:le,
+VERSION:'1.2.3',GEN:e,LANES:c,CAPS:i,DEFAULTS:f,SPEC:$e,fold:p,normAnswer:g,hash32:y,seedFor:k,checkEntries:b,counter:function(e,t={}){const r=t.lanes||d(t.phoneGrid),n=Math.max(0,r.findIndex(e=>e.id===(t.maxLane||'zoom'))),s=r.slice(0,n+1),o=s[s.length-1],l=(Array.isArray(e)?e.slice(0,4*i.maxEntries):[]).map(e=>g('string'==typeof e?e:e&&e.answer).answer).filter(Boolean),a=l.reduce((e,t)=>e+t.length,0),c=s.find(e=>a<=e.maxLetters)||null;return{entries:l.length,letters:a,lane:c?c.id:null,max:(c||o).maxLetters,top:o.maxLetters,left:Math.max(0,o.maxLetters-a),over:Math.max(0,a-o.maxLetters)}},lanesFor:d,layout:D,layoutSteps:I,build:F,buildSteps:B,validateLayout:P,friendliness:W,numberGrid:H,digest:Z,packLayout:e=>e.gen+'/'+e.cols+'x'+e.rows+'/'+e.placements.map(e=>e.row+'.'+e.col+e.dir[0]).join(' '),unpackLayout:$,prepare:Me,model:q,start:U,apply:X,isSolved:V,progress:J,letters:Q,outcome:_,units:e=>e.entries.map(e=>e.answer),events:ee,solution:e=>e.sol,entryAt:re,startView:le,
 input:function e(r,s,o,l,a={}){const i=!1!==a.skipFilled,c=!1!==a.jumpOnComplete,u=(e,t,r)=>Object.assign({action:e||null,view:t},r);o&&r.sol[o.cur]>='A'||(o=le(r,s));const d=re(r,o),f=r.entries[d],m=f.cells.indexOf(o.cur),h=l&&l.type,g=e=>u(null,{cur:se(r,s,e),dir:r.entries[e].dir});if('letter'===h){const e=p(l.ch||'');if(!/^[A-Z]$/.test(e)||s.done)return u(null,o);const t=o.cur,a=K(s,t)||s.fill[t]===e&&'.'===s.mark[t]?null:{type:'letter',i:t,ch:e},h=a?n(s.fill,t,e):s.fill,g=f.cells.every(e=>'.'!==s.fill[e]),w=(e,r)=>u(a,K(s,t)?{cur:e,dir:r}:{cur:e,dir:r,back:{cur:t,dir:f.dir}});let y=-1;if(i&&!g){for(let e=m+1;e<f.len&&y<0;e++)'.'===h[f.cells[e]]&&(y=f.cells[e]);for(let e=0;e<m&&y<0;e++)'.'===h[f.cells[e]]&&(y=f.cells[e]);if(y<0&&c){const e=oe(r,{fill:h},d,1,!0);if(e>=0)return w(se(r,{fill:h},e),r.entries[e].dir)}}return w(y<0?f.cells[Math.min(m+1,f.len-1)]:y,f.dir)}if('backspace'===h){if(o.back)return e(r,s,o.back,l,a);if('.'!==s.fill[o.cur]&&!K(s,o.cur))return u({type:'clear',
 i:o.cur},{cur:o.cur,dir:f.dir});if(m>0){const e=f.cells[m-1];return u('.'===s.fill[e]||K(s,e)?null:{type:'clear',i:e},{cur:e,dir:f.dir})}const t=r.entries[oe(r,s,d,-1,!1)];return u(null,{cur:t.cells[t.len-1],dir:t.dir})}if('delete'===h)return u('.'===s.fill[o.cur]||K(s,o.cur)?null:{type:'clear',i:o.cur},o);if('move'===h){const e=Math.sign(l.dr||0),t=Math.sign(l.dc||0);if(!e==!t)return u(null,o);const n=e?'down':'across';if(f.dir!==n&&('down'===n?r.dwn:r.acr)[o.cur]>=0)return u(null,{cur:o.cur,dir:n});for(let s=o.cur/r.cols|0,l=o.cur%r.cols;;){if(s+=e,l+=t,s<0||l<0||s>=r.rows||l>=r.cols)return u(null,{cur:o.cur,dir:f.dir});if('.'!==r.sol[s*r.cols+l])return u(null,ne(r,s*r.cols+l,n))}}if('toggle'===h)return u(null,ne(r,o.cur,te(f.dir)));if('tap'===h)return t(l.i)&&r.sol[l.i]>='A'?u(null,l.i===o.cur?ne(r,o.cur,te(f.dir)):ne(r,l.i,f.dir)):u(null,o);if('clue'===h)return r.entries[l.k]?g(l.k):u(null,o);if('next'===h||'prev'===h){let e=i?oe(r,s,d,'next'===h?1:-1,!0):-1
 ;return e<0&&(e=oe(r,s,d,'next'===h?1:-1,!1)),g(e)}return'home'===h?u(null,{cur:f.cells[0],dir:f.dir}):'end'===h?u(null,{cur:f.cells[f.len-1],dir:f.dir}):'undo'===h||'redo'===h?u(null,o,{command:h}):u(null,o)},keyIntent:function(e,t={}){if(!e||'string'!=typeof e.key)return null;const r=e.key,n=e.ctrlKey||e.metaKey;if(n&&!e.altKey){const t=r.toLowerCase();return'z'===t?{type:e.shiftKey?'redo':'undo'}:'y'===t?{type:'redo'}:null}if(n||e.altKey)return null;if(1===[...r].length){const e=p(r);return/^[A-Z]$/.test(e)?{type:'letter',ch:e}:' '===r?{type:'toggle'}:null}return'Enter'===r?{type:e.shiftKey?'prev':'next'}:'Tab'===r?t.tabMovesClue?{type:e.shiftKey?'prev':'next'}:null:ae[r]?Object.assign({},ae[r]):null},softKey:function(e){if(/^[A-Za-z]$/.test(e))return{type:'letter',ch:e.toUpperCase()};const t={back:'backspace',turn:'toggle',next:'next',prev:'prev'}[e];return t?{type:t}:null},scope:(e,t,r)=>'grid'===r?e.cells.slice():'word'===r?e.entries[re(e,t)].cells.slice():[t.cur],hint:ie,
@@ -3281,7 +3282,7 @@ const T = cfg.text, U = T.ui, P = T.page, say = E.say, L = PZ.feel.light, RU = c
 const BL = RU.blocklist.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)).split(' '); // ROT13
 D.documentElement.lang = cfg.lang;
 PZ.config.qa({ version: { game: '1.2.0', gen: RU.gen } });
-const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false, lane: '' });
+const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false, lane: RU.assist });
 PZ.theme.init({ prefs, seed: APP, theme: cfg.theme });
 PZ.feel.init({ prefs });
 const store = PZ.state.store({ app: APP, version: 1, text: T.save }), timer = PZ.feel.timer();
@@ -3301,7 +3302,7 @@ let moved = -1, hintAt = -1, offT = 0, offN = 0, capHint = false, syncing = fals
 const shell = PZ.shell.init({
  title: T.title, hook: '', prefs, store, timer, text: T.shell,
  toolbar: ['undo', 'redo', 'hint', 'check'],
- settings: ['motion', 'colors', { name: 'lane', label: U.help, options: [{ value: '', label: U.std }, { value: 'relaxed', label: U.gentle }, { value: 'expert', label: U.noHint }] }, { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] }, 'timer'],
+ settings: ['motion', 'colors', { name: 'lane', label: U.help, help: U.laneNote, options: [{ value: 'standard', label: U.std }, { value: 'relaxed', label: U.gentle }, { value: 'expert', label: U.noHint }] }, { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] }, 'timer'],
  help: { body: T.help.concat(U.keys), controls: false }, menu: contents,
  on: { undo: () => step({ type: 'undo' }), redo: () => step({ type: 'redo' }), hint: giveHint, check: askCheck },
 });
@@ -3433,7 +3434,8 @@ function fit(force) {
 addEventListener('resize', () => { place(); fit(); });
 if (D.fonts) D.fonts.onloadingdone = () => fit(true); // measure again in the web fonts
 function hookLine() { shell.setHook(puz.vis ? U.visitor : puz.house && storyOn() ? puz.hook : ''); }
-prefs.subscribe((k) => { if (k === 'story' && puz) { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } } });
+prefs.subscribe((k) => { if (k === 'lane' && puz && !done && !hist.moves && mode !== 'make') { const pl = mode === 'play'; delete all[key]; open(key); if (pl) play(); save(); } // an untouched grid takes the new Help at once
+ if (k === 'story' && puz) { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } } });
 
 // ---- play: the engine owns the cursor; the core grid follows it
 function play() {
@@ -3443,11 +3445,11 @@ function play() {
  L.ignite(dock, { from: 'translateY(24px)', dur: 200, cls: 'cn-on' });
  if (!json('tip', 0)) { keep('tip', 1); shell.setStatus(U.tip); }
  timer.start();
- meter(); offer();
+ draw(); offer();
 }
-function offer() { // once after 90 s with no progress, 3 times a puzzle at most, never when Hint is hidden
+function offer() { // after 90 s with no progress, then 2 min apart; 3 times a puzzle at most; never when Hint is hidden or No hints is on
  clearTimeout(offT);
- if (offN < 3) offT = setTimeout(() => { if (mode === 'play' && !done && !X.toolbar.querySelector('[data-pz-action=hint]').hidden) { offN++; shell.setStatus(U.offer); capHint = true; } }, 9e4);
+ if (offN < 3) offT = setTimeout(() => { if (mode === 'play' && !done && !X.toolbar.querySelector('[data-pz-action=hint]').hidden && prefs.get('lane') !== 'expert') { offN++; shell.setStatus(U.offer); capHint = true; } }, offN ? 12e4 : 9e4);
 }
 function step(it) {
  if (!it || !hist || done) return;
@@ -3555,7 +3557,8 @@ function giveHint() {
  if (!a || !hist.dispatch(a)) draw();
  if (done) return;
  hintAt = x.cells[0]; draw(); save(); capHint = true;
- return say(T.hints[x.kind], { clue: tag(e), n: x.kind === 'fix' ? x.cells.length : x.n });
+ const t = say(T.hints[x.kind], { clue: tag(e), n: x.kind === 'fix' ? x.cells.length : x.n });
+ shell.setStatus(t); return t; // changed() wrote the line during the hint, so core would keep that one
 }
 function askCheck() {
  if (done || !hist) return;
@@ -3614,7 +3617,7 @@ function win() {
 function helpText() {
  if (help.r || hist.state.reveals) return U.withHelp;
  const c = help.c, n = help.h;
- return [c && (c > 1 ? say(U.checkN, { n: c }) : U.check1), n && (n > 1 ? say(U.hintN, { n }) : U.hint1)].filter(Boolean).join(', ') || U.noHelp;
+ return [hist.state.assist === 'relaxed' && U.gentle, c && (c > 1 ? say(U.checkN, { n: c }) : U.check1), n && (n > 1 ? say(U.hintN, { n }) : U.hint1)].filter(Boolean).join(', ') || U.noHelp;
 }
 function showCard(ms0) {
  const p = puz, g = !p.house, ms = ms0 == null ? timer.elapsed() : ms0, time = PZ.feel.formatTime(ms), hp = helpText(), rev = hp === U.withHelp;
@@ -3634,10 +3637,12 @@ function showCard(ms0) {
  // CORE-WORKAROUND: core 0.2.1's sheet fit can stop the win scroll part-way through the header. Finish it.
  const fin = () => { const y = X.header.getBoundingClientRect().bottom; if (scrollY && y > 0 && d.open) scrollBy({ top: y, behavior: PZ.feel.reduced() ? 'instant' : 'smooth' }); };
  D.onscrollend = fin; setTimeout(() => { D.onscrollend = null; fin(); }, 900);
+ d.addEventListener('close', () => { const r = X.header.getBoundingClientRect(); if (r.top < 0 && r.bottom > 0) scrollBy(0, r.top); }, { once: true }); // and never leave the bar sliced after Close
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });
- if (g || innerHeight >= 700) cp.after(extra); // short phones keep the stats in view
+ cp.after(extra); const over = () => d.scrollHeight > d.clientHeight; // too tall for its room: drop the preview, then the curve
+ if (over()) { d.classList.add('cn-tight'); g || extra.remove(); if (over()) d.classList.add('cn-tighter'); }
  if (!g) { cp.classList.add('is-primary'); nx.classList.remove('is-primary'); cp.focus(); }
 }
 const turnLabel = () => (back && !back.classList.contains('is-out') ? U.showAnswers : U.showNote);

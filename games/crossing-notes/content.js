@@ -139,11 +139,12 @@ var CONFIG = {
       std: "Standard",
       gentle: "Gentle",
       noHint: "No hints",
+      laneNote: "Gentle gives each word its first letter. No hints hides the bulb. Once you’ve filled a square, a change waits for the next crossing or Start again.",
       live: "Solved. Turned over: a note from {name}.",
       dear: "Dear {name},",
       showAnswers: "Show the answers",
       showNote: "Show the note",
-      result: "Result",
+      result: "See the result",
       cardGift: "From {name} · on the back",
       cardHouse: "Merrin Reach · Week {n} · {date}",
       words: "Words",
@@ -302,7 +303,7 @@ var CONFIG = {
       beats: [
         { id: "green", on: "unit", key: "LAMP", text: "Hamid ran out of clear glass, so the lamp is green. It will hold." },
         { id: "in", on: "solved", text: "From the far bank the green lamp looks like a star somebody kept. Three flashes would mean come across. Nobody has sent three in years. The last boat comes in." },
-        { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in under its green lamp." },
+        { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in. Three flashes would mean come across." },
       ],
     },
     {
