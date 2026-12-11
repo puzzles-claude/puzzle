@@ -14,6 +14,7 @@ This folder holds the **rules and content only**. There is no UI, and nothing he
 | `test/old-codes.json` | Four gift codes frozen from engine 1.0.0. Never regenerate it: the tests open each one to prove old `CN1-` codes still work. |
 | `test/render.js` | `render(layout)`: the ASCII picture of a grid, for the goldens and logs (moved out of the engine in 1.2.2). |
 | `test/chromium.js` | Headless Chromium check: goldens byte-identical, `selfTest`, and timings at 1× and 4× CPU throttle. |
+| `test/page.js` | Headless Chromium on the built `page/index.html`: the Help row, the offers, the card's Help value and share line, the bulb's sentence (round 4). |
 
 Confidence tags used below: **H** means measured here by a test that would fail otherwise. **M** means measured on a proxy, or follows from a design argument. **L** means an estimate.
 
@@ -293,7 +294,7 @@ Gift codes are covered in section 4.
   - the 2027 weekly sweep (one posted week per date, moving on only on Mondays, never back).
 
   **H**: it takes 12–13 ms in Node, 18 ms in Chromium and 62 ms at 4× throttle. The output is identical across runs.
-- **Constants:** `VERSION` (`'1.2.2'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`.
+- **Constants:** `VERSION` (`'1.2.3'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`.
 - **Utilities:** `fold`, `hash32` (xmur3, the same as `PZ.rng.hash`), `seedFor`, `numberGrid`, `entryAt`, `say`.
 - **Test-only:** `encodeRaw` is an unchecked packer. Pages must not use it.
 
@@ -362,7 +363,7 @@ const band = Engine.friendliness(out.layout);                                   
 
 | Field | Safe to change? | Notes |
 |---|---|---|
-| `text.*` | Yes | Keep each `{placeholder}`. The SPEC names any that go missing. `text.shell`, `text.input` and `text.save` are passed through to the core. `text.page` holds the page's own lines: the gift wrap sentence, copy results, Check results, the solve status, "How it works", the two gift buttons (18 characters at most) and the journal label. |
+| `text.*` | Yes | Keep each `{placeholder}`. The SPEC names any that go missing. `text.shell`, `text.input`, `text.save` and `text.config` (the error box's words) are passed through to the core. `text.page` holds the page's own lines: the gift wrap sentence, copy results, Check results, the solve status, "How it works", the two gift buttons (18 characters at most) and the journal label. |
 | `theme.*` | Yes | The five world inputs `band`, `tile`, `ink`, `fill`, `glow` (`#rrggbb`, `oklch(L C h)` or `[L, C, h]`), `ground`, `light` / `dark` (an input or a `PZ.theme.TOKENS` name per mode), `radius` and `font`. |
 | `story.*`, `puzzles[i].hook`, `.note`, `.beats` | Yes | The puzzle never reads them. `story.mode: "off"` removes the story and leaves the puzzles unchanged. A note is at most 60 words, and a note plus its solved (or revealed) beat at most 80. A card beat is at most 60 words; an inline beat is at most 90 characters. A `unit` beat fires only when Check, Hint or Reveal confirms its word. |
 | `puzzles[i].entries[j].clue` | Yes | The lint runs: a giveaway is an error, and anything over `rules.clueBar` is a warning. |
@@ -585,6 +586,10 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 ### 7.4 1.2.2 (round 3): test-only exports out
 
 The engine drops what only the tests used: `render` (now `test/render.js`), `textIntents` and `TRIGGERS`, and the theme SPEC drops `hue` (a stray `theme.hue` now warns as unknown). The story SPEC gains one check: with the story on, an empty `cast` fails as `CONFIG.story needs at least one person in cast (cast[0] signs the notes)`. `input()` fixes the Delete trap: a letter's view keeps `back` (the square just typed, unless it is locked), and the next Backspace clears that square. Before, a typo that filled a word jumped the cursor to the next word, and one Delete stepped back onto a crossing letter. Tests: the trap on the hand-made grid (jump, last empty square, plain step, locked square); three cursor asserts compare `{cur, dir}` only. `text.ui` gains `std`, `gentle`, `noHint` (the Help row). No layout or seed changes; the goldens are unchanged.
+
+### 7.5 1.2.3 (round 4): two text keys
+
+The SPEC accepts `text.config`, the words of core 0.2.1's error box (`heading`, `claude`, `copied`, `select`, `ask`), with no warning; before, a translated box warned "not a setting this game reads". `text.ui` gains `laneNote`, the note under the Help row. No rule, layout, code or seed changes; the goldens are unchanged. `test/page.js` (new, run by `test/run.js` unless `--quick`) drives the built page in headless Chromium: the Help row (a change applies at once to an untouched grid and waits once a square is filled; its note; No hints stops the offers; a remixed `rules.assist` shows its level and Standard can be had), the offers (the first after 90 s, then at least 120 s apart, 3 at most), the card's Help value and share line for Standard, Gentle and No hints with and without bulbs, the bulb's own sentence, and the word wash after Start again. `CN_PAGE=<file>` points it at another build.
 
 **Adding a SPEC line.** A new CONFIG text key needs its name in the matching `textGroup('…')` list in `engine.js`, or the page names it as unknown on open. Write it as `name`, or `name:a:b` when the text must keep `{a}` and `{b}`. A new rule is one entry beside a sibling, such as `clueBar: { type: 'int', …}`. Add the value to `content.js`, then run `test/run.js --quick`. On the page the ENGINE block is minified: find the sibling by its text and add the entry beside it, as the REMIX GUIDE says.
 ---

@@ -58,6 +58,7 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .cn-play .is-current .cn-n{color:var(--pz-on-fill)}
 .cn-done .cn-front .is-current .cn-n,.cn-front[inert] .is-current .cn-n{color:var(--pz-ink-muted)}
 .cn-front .pz-cell.is-bad{color:var(--pz-bad);outline:2px dashed var(--pz-bad);outline-offset:-3px;text-decoration:underline 2px}
+.cn-play .is-current.is-bad{outline-color:var(--pz-on-fill)}.cn-play .is-current.is-bad::after{background:var(--pz-on-fill)}
 .cn-front .pz-cell:is(.cn-g,.cn-r){color:var(--pz-ink-muted)}
 .cn-c::before,.cn-r::before{content:"";position:absolute;right:1px;width:6px;height:6px;background:var(--pz-ink-muted)}
 .cn-c::before{bottom:1px;left:1px;right:auto;clip-path:polygon(0 0,100% 100%,0 100%)}
@@ -75,7 +76,6 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .cn-poster .cn-x2{margin-top:8px;font-size:16px;color:var(--pz-ink)}
 .cn-pb{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .cn-pb .pz-btn{min-height:48px;padding:0 22px}
-[data-pz-mode=dark] .cn-pb .is-primary{box-shadow:inset 0 0 0 1px var(--pz-on-band-2)}
 .pz-btn svg:not(.pz-icon){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .cn-poster .pz-tools,.cn-poster:not(.cn-done) .pz-meter,.cn-done .pz-tools,.cn-dock,.cn-after,.cn-list,.cn-mk,:is(.cn-play,.cn-make,.cn-done) .cn-pb,.cn-done .cn-kb,.cn-make :is(.cn-wrap,.cn-x2,.pz-r,.pz-l,.pz-tools,.pz-meter),.cn-play .cn-how{display:none}
 :is(.cn-play,.cn-done) .cn-dock,.cn-play .cn-list,.cn-make .cn-mk{display:block}
@@ -87,10 +87,10 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-chip{display:flex;margin:8px auto 0;box-shadow:0 6px 16px -8px #0008}
 .pz-clue{margin:0 auto}.pz-clue>.pz-btn{border:0;background:none}
-.pz-clue-t{min-height:48px;padding:1px 7px;font:italic 16px/17px var(--cn-v);border:3px solid;border-image:var(--cn-edge) 3;background:var(--pz-cell)}
+.pz-clue-t{min-height:48px;padding:1px 7px;font:italic 16px/17px var(--cn-v);border:3px solid;border-image:var(--cn-edge) 3;background:var(--pz-cell);text-wrap:pretty}
 .cn-long .pz-clue-t{font-size:14px;line-height:16px}
 .pz-clue-t b{font:500 12px/14px var(--cn-m);letter-spacing:.06em;font-style:normal}
-.pz-clue.is-hint .pz-clue-t{outline:2px dashed var(--pz-focus);outline-offset:2px}
+.pz-clue.is-hint .pz-clue-t{outline:2px solid var(--pz-focus);outline-offset:2px}
 .pz-keys{gap:5px;margin-top:2px}
 .pz-key{height:44px;font:600 17px var(--pz-font)}
 @media (min-height:700px){.pz-key{height:46px}.pz-clue-t{line-height:19px}}
@@ -140,8 +140,9 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .pz-dlg .pz-kick{text-wrap:balance}
 .pz-dlg[data-pz-dialog=win] .is-primary{background:var(--pz-glow);color:#0c181e}
 .pz-dlg[data-pz-dialog=win] .pz-share{display:block;margin:0 0 12px;font:500 14px/1.45 var(--cn-m);white-space:pre-wrap}
-@media (max-height:699px){.pz-dlg[data-pz-dialog=win] :is(.pz-curve,.pz-share){display:none}.pz-dlg[data-pz-dialog=win] :is(.pz-kick,h2){margin-bottom:4px}.pz-dlg .pz-line{font-size:15px;line-height:19px}.pz-stats>div{display:flex;gap:6px;align-items:baseline}}
-@media (max-width:359px){.pz-acts .pz-icon{display:none}}
+.pz-dlg.cn-tight .pz-share,.pz-dlg.cn-tighter .pz-curve{display:none}.pz-dlg.cn-tight :is(.pz-kick,h2){margin-bottom:4px}.pz-dlg.cn-tight .pz-line{font-size:15px;line-height:19px}.pz-dlg.cn-tight .pz-stats>div{display:flex;gap:6px;align-items:baseline}body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-after{visibility:hidden}
+@media (max-width:359px){.pz-acts .pz-icon{display:none}.pz-dlg .pz-kick{letter-spacing:.06em}}
+@media (max-width:359px) and (max-height:699px){.pz-dlg[data-pz-dialog=win]{max-height:max(268px,var(--cn-room,46svh))!important}.pz-dlg.cn-tight .pz-line{font-size:14px;line-height:18px}.pz-dlg.cn-tight .pz-stats dd{font-size:18px}}
 .cn-also{color:var(--pz-ink-muted)}
 .cn-od textarea{box-sizing:border-box;width:100%;max-height:132px;margin:6px 0 0;font:500 14px/1.4 var(--cn-m)}
 .cn-od label{font-weight:600}

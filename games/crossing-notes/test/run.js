@@ -1,7 +1,8 @@
 'use strict';
 // Crossing Notes engine + content tests. Run: timeout 900 node games/crossing-notes/test/run.js [--quick]
 // Node 22, no npm installs. Loads core/dist/pz-core.js (PZ) and the shipped engine.js / content.js bytes.
-// --quick skips the Chromium run, the time-zone child processes and the timing sweep.
+// --quick skips the Chromium runs (goldens and test/page.js, the page's Help row, offers and card), the time-zone child
+// processes and the timing sweep.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -407,6 +408,12 @@ t('1.2.2: a stray theme.hue (core reads the five world inputs) warns as unknown;
   const r = check(c); assert.deepEqual(r.errors, []);
   assert.deepEqual(r.warnings, ['CONFIG.theme.hue is not a setting this game reads. Fix: delete it, or check its spelling.']);
   assert.deepEqual(check(fresh()).warnings, []);
+});
+t('1.2.3: core 0.2.1\'s error-box words (text.config) are accepted with no warning; text.ui.laneNote (the Help row\'s note) is required', () => {
+  const c = fresh(); c.text.config = { heading: 'X', claude: 'Y', copied: 'Z', select: 'W', ask: 'V' };
+  const r = check(c); assert.deepEqual(r.errors, []); assert.deepEqual(r.warnings, []);
+  const d = fresh(); delete d.text.ui.laneNote;
+  assert.ok(check(d).errors.some((m) => /text\.ui\.laneNote/.test(m)), 'a missing laneNote is not reported');
 });
 t('E6: theme takes core 0.2\'s five world inputs (the Onion Skin §3.2 values) as oklch(), #hex or [L, C, h], and core reads them all', () => {
   const c = fresh();
@@ -1023,6 +1030,21 @@ const after = offThreadTest.then(() => {
     const kb = (n) => (n / 1024).toFixed(1) + ' KiB';
     return Object.entries(sizes).map(([k, v]) => k + ' ' + kb(v.raw) + ' raw / ' + kb(v.gzip) + ' gzip').join('; ') + (sizes.total.raw > 45 * 1024 ? ' (OVER the 45 KiB raw target)' : '');
   });
+
+  // ====================================================================== 14. The page in Chromium (test/page.js)
+  suite('Page in Chromium: Help row, offers, card Help value, bulb sentence');
+  if (!QUICK) {
+    let resolved = true;
+    try { require.resolve('playwright'); } catch (e) { resolved = fs.existsSync('/opt/node22/lib/node_modules/playwright'); }
+    if (!resolved || !fs.existsSync(path.join(GAME, 'page/index.html'))) t('page tests', () => 'SKIPPED: ' + (resolved ? 'no page/index.html' : 'playwright not installed'));
+    else {
+      const r = spawnSync(process.execPath, [path.join(__dirname, 'page.js')], { encoding: 'utf8', timeout: 400000 });
+      let pr;
+      try { pr = JSON.parse(r.stdout.trim().split('\n').pop()); } catch (e) { pr = { error: 'no result line from page.js: ' + String(r.stderr || r.stdout).slice(-400) }; }
+      if (pr.error) t('page tests ran', () => { throw new Error(pr.error); });
+      else for (const x of pr.results) t(x.name, () => { assert.ok(x.ok, x.note); return x.note || undefined; });
+    }
+  }
 
   // ====================================================================== summary
   console.log('\n== summary');

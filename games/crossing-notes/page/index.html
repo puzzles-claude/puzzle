@@ -189,6 +189,7 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .pz-dlg[data-pz-dialog=win] .pz-share{display:block;margin:0 0 12px;font:500 14px/1.45 var(--cn-m);white-space:pre-wrap}
 .pz-dlg.cn-tight .pz-share,.pz-dlg.cn-tighter .pz-curve{display:none}.pz-dlg.cn-tight :is(.pz-kick,h2){margin-bottom:4px}.pz-dlg.cn-tight .pz-line{font-size:15px;line-height:19px}.pz-dlg.cn-tight .pz-stats>div{display:flex;gap:6px;align-items:baseline}body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-after{visibility:hidden}
 @media (max-width:359px){.pz-acts .pz-icon{display:none}.pz-dlg .pz-kick{letter-spacing:.06em}}
+@media (max-width:359px) and (max-height:699px){.pz-dlg[data-pz-dialog=win]{max-height:max(268px,var(--cn-room,46svh))!important}.pz-dlg.cn-tight .pz-line{font-size:14px;line-height:18px}.pz-dlg.cn-tight .pz-stats dd{font-size:18px}}
 .cn-also{color:var(--pz-ink-muted)}
 .cn-od textarea{box-sizing:border-box;width:100%;max-height:132px;margin:6px 0 0;font:500 14px/1.4 var(--cn-m)}
 .cn-od label{font-weight:600}
@@ -3434,7 +3435,7 @@ function fit(force) {
 addEventListener('resize', () => { place(); fit(); });
 if (D.fonts) D.fonts.onloadingdone = () => fit(true); // measure again in the web fonts
 function hookLine() { shell.setHook(puz.vis ? U.visitor : puz.house && storyOn() ? puz.hook : ''); }
-prefs.subscribe((k) => { if (k === 'lane' && puz && !done && !hist.moves && mode !== 'make') { const pl = mode === 'play'; delete all[key]; open(key); if (pl) play(); save(); } // an untouched grid takes the new Help at once
+prefs.subscribe((k) => { if (k === 'lane' && puz && !done && !hist.moves && mode !== 'make') { const pl = mode === 'play'; delete all[key]; open(key); if (pl) play(); save(); } // an untouched grid takes it at once
  if (k === 'story' && puz) { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } } });
 
 // ---- play: the engine owns the cursor; the core grid follows it
@@ -3558,7 +3559,7 @@ function giveHint() {
  if (done) return;
  hintAt = x.cells[0]; draw(); save(); capHint = true;
  const t = say(T.hints[x.kind], { clue: tag(e), n: x.kind === 'fix' ? x.cells.length : x.n });
- shell.setStatus(t); return t; // changed() wrote the line during the hint, so core would keep that one
+ shell.setStatus(t); return t; // core 0.2.1 keeps changed()'s line
 }
 function askCheck() {
  if (done || !hist) return;
@@ -3637,7 +3638,7 @@ function showCard(ms0) {
  // CORE-WORKAROUND: core 0.2.1's sheet fit can stop the win scroll part-way through the header. Finish it.
  const fin = () => { const y = X.header.getBoundingClientRect().bottom; if (scrollY && y > 0 && d.open) scrollBy({ top: y, behavior: PZ.feel.reduced() ? 'instant' : 'smooth' }); };
  D.onscrollend = fin; setTimeout(() => { D.onscrollend = null; fin(); }, 900);
- d.addEventListener('close', () => { const r = X.header.getBoundingClientRect(); if (r.top < 0 && r.bottom > 0) scrollBy(0, r.top); }, { once: true }); // and never leave the bar sliced after Close
+ d.addEventListener('close', () => { const r = X.header.getBoundingClientRect(); if (r.top < 0 && r.bottom > 0) scrollBy(0, r.top); }, { once: true }); // nor leave the bar sliced on Close
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });

@@ -11,7 +11,7 @@ const T = cfg.text, U = T.ui, P = T.page, say = E.say, L = PZ.feel.light, RU = c
 const BL = RU.blocklist.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)).split(' '); // ROT13
 D.documentElement.lang = cfg.lang;
 PZ.config.qa({ version: { game: '1.2.0', gen: RU.gen } });
-const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false, lane: '' });
+const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false, lane: RU.assist });
 PZ.theme.init({ prefs, seed: APP, theme: cfg.theme });
 PZ.feel.init({ prefs });
 const store = PZ.state.store({ app: APP, version: 1, text: T.save }), timer = PZ.feel.timer();
@@ -31,7 +31,7 @@ let moved = -1, hintAt = -1, offT = 0, offN = 0, capHint = false, syncing = fals
 const shell = PZ.shell.init({
  title: T.title, hook: '', prefs, store, timer, text: T.shell,
  toolbar: ['undo', 'redo', 'hint', 'check'],
- settings: ['motion', 'colors', { name: 'lane', label: U.help, options: [{ value: '', label: U.std }, { value: 'relaxed', label: U.gentle }, { value: 'expert', label: U.noHint }] }, { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] }, 'timer'],
+ settings: ['motion', 'colors', { name: 'lane', label: U.help, help: U.laneNote, options: [{ value: 'standard', label: U.std }, { value: 'relaxed', label: U.gentle }, { value: 'expert', label: U.noHint }] }, { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] }, 'timer'],
  help: { body: T.help.concat(U.keys), controls: false }, menu: contents,
  on: { undo: () => step({ type: 'undo' }), redo: () => step({ type: 'redo' }), hint: giveHint, check: askCheck },
 });
@@ -163,7 +163,8 @@ function fit(force) {
 addEventListener('resize', () => { place(); fit(); });
 if (D.fonts) D.fonts.onloadingdone = () => fit(true); // measure again in the web fonts
 function hookLine() { shell.setHook(puz.vis ? U.visitor : puz.house && storyOn() ? puz.hook : ''); }
-prefs.subscribe((k) => { if (k === 'story' && puz) { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } } });
+prefs.subscribe((k) => { if (k === 'lane' && puz && !done && !hist.moves && mode !== 'make') { const pl = mode === 'play'; delete all[key]; open(key); if (pl) play(); save(); } // an untouched grid takes it at once
+ if (k === 'story' && puz) { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } } });
 
 // ---- play: the engine owns the cursor; the core grid follows it
 function play() {
@@ -173,11 +174,11 @@ function play() {
  L.ignite(dock, { from: 'translateY(24px)', dur: 200, cls: 'cn-on' });
  if (!json('tip', 0)) { keep('tip', 1); shell.setStatus(U.tip); }
  timer.start();
- meter(); offer();
+ draw(); offer();
 }
-function offer() { // once after 90 s with no progress, 3 times a puzzle at most, never when Hint is hidden
+function offer() { // after 90 s with no progress, then 2 min apart; 3 times a puzzle at most; never when Hint is hidden or No hints is on
  clearTimeout(offT);
- if (offN < 3) offT = setTimeout(() => { if (mode === 'play' && !done && !X.toolbar.querySelector('[data-pz-action=hint]').hidden) { offN++; shell.setStatus(U.offer); capHint = true; } }, 9e4);
+ if (offN < 3) offT = setTimeout(() => { if (mode === 'play' && !done && !X.toolbar.querySelector('[data-pz-action=hint]').hidden && prefs.get('lane') !== 'expert') { offN++; shell.setStatus(U.offer); capHint = true; } }, offN ? 12e4 : 9e4);
 }
 function step(it) {
  if (!it || !hist || done) return;
@@ -285,7 +286,8 @@ function giveHint() {
  if (!a || !hist.dispatch(a)) draw();
  if (done) return;
  hintAt = x.cells[0]; draw(); save(); capHint = true;
- return say(T.hints[x.kind], { clue: tag(e), n: x.kind === 'fix' ? x.cells.length : x.n });
+ const t = say(T.hints[x.kind], { clue: tag(e), n: x.kind === 'fix' ? x.cells.length : x.n });
+ shell.setStatus(t); return t; // core 0.2.1 keeps changed()'s line
 }
 function askCheck() {
  if (done || !hist) return;
@@ -344,7 +346,7 @@ function win() {
 function helpText() {
  if (help.r || hist.state.reveals) return U.withHelp;
  const c = help.c, n = help.h;
- return [c && (c > 1 ? say(U.checkN, { n: c }) : U.check1), n && (n > 1 ? say(U.hintN, { n }) : U.hint1)].filter(Boolean).join(', ') || U.noHelp;
+ return [hist.state.assist === 'relaxed' && U.gentle, c && (c > 1 ? say(U.checkN, { n: c }) : U.check1), n && (n > 1 ? say(U.hintN, { n }) : U.hint1)].filter(Boolean).join(', ') || U.noHelp;
 }
 function showCard(ms0) {
  const p = puz, g = !p.house, ms = ms0 == null ? timer.elapsed() : ms0, time = PZ.feel.formatTime(ms), hp = helpText(), rev = hp === U.withHelp;
@@ -364,10 +366,12 @@ function showCard(ms0) {
  // CORE-WORKAROUND: core 0.2.1's sheet fit can stop the win scroll part-way through the header. Finish it.
  const fin = () => { const y = X.header.getBoundingClientRect().bottom; if (scrollY && y > 0 && d.open) scrollBy({ top: y, behavior: PZ.feel.reduced() ? 'instant' : 'smooth' }); };
  D.onscrollend = fin; setTimeout(() => { D.onscrollend = null; fin(); }, 900);
+ d.addEventListener('close', () => { const r = X.header.getBoundingClientRect(); if (r.top < 0 && r.bottom > 0) scrollBy(0, r.top); }, { once: true }); // nor leave the bar sliced on Close
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });
- if (g || innerHeight >= 700) cp.after(extra); // short phones keep the stats in view
+ cp.after(extra); const over = () => d.scrollHeight > d.clientHeight; // too tall for its room: drop the preview, then the curve
+ if (over()) { d.classList.add('cn-tight'); g || extra.remove(); if (over()) d.classList.add('cn-tighter'); }
  if (!g) { cp.classList.add('is-primary'); nx.classList.remove('is-primary'); cp.focus(); }
 }
 const turnLabel = () => (back && !back.classList.contains('is-out') ? U.showAnswers : U.showNote);
