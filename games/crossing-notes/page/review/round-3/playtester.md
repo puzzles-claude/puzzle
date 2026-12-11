@@ -13,14 +13,16 @@ The owner's condition: a first-time player finishes week 1 (9 clues, 33 letters)
 | Model | Solver | Card timer | From page open | Notes |
 |---|---|---|---|---|
 | **A**, round 2's model | 6 s on the first frame. Reads the visible clue and kicker at 3.3 words/s + 1 s. Thinks 4–10 s per clue (1 Down skipped once after 8 s and filled last). 0.45 s per key. 2 typos fixed with Delete. 1.5 s look after each word | **2:27** | **2:37** | 33 letters, 37 key presses, no help. Card: "Time 2:27 · Help no hints". `scrollY` 0 throughout. Statuses seen: the tip, then "Solved. The sheet turns over." Round 2 measured 2:36 / 2:46 with the same model. The ~9 s difference is that round 2 also "read" the screen-reader-only "(switch across and down)" text after every clue |
-| **B**, a slower stranger | 8 s on the first frame. Reads at 2.5 words/s + 1.5 s. Thinks ×1.5. 0.55 s per key. 3 typos fixed with Delete. Types LINE for ROPE and spends 6 s seeing it clash before clearing it. Skips 1 Down twice. Taps the empty squares directly once a word is full | {B_NOW} | {B_NOW_OPEN} | {B_NOW_NOTE} |
-| **B**, on a scratch copy with fix 1 | same solver | {B_FIX} | {B_FIX_OPEN} | {B_FIX_NOTE} |
+| **B**, a slower stranger | 8 s on the first frame. Reads at 2.5 words/s + 1.5 s. Thinks ×1.5. 0.55 s per key. 3 typos fixed with Delete. Types LINE for ROPE and spends 6 s seeing it clash before clearing it. Skips 1 Down twice. Taps the empty squares directly once a word is full | **4:15** | **4:27** | On the live page. The grid was full at 4:00 from open, but wrong: the third typo hit the Delete trap in fix 1, which left the typed F in 6 Across (row 5, column 5) and overwrote 3 Down's N (row 5, column 7). The status read "Every square is filled. Check shows what to fix." I gave the solver 20 s to spot the odd word by eye and retype two squares; a real no-help player may take longer, or press Check and lose "no hints" |
+| **B**, on a scratch copy with fix 1 | same solver | **3:46** | **3:58** | Same solver and same typos. The word-end typo is fixed with one Delete, and the grid solves at once ("Solved. The sheet turns over."). 47 key presses, `scrollY` 0, no help. This is the slow end of "about 3 minutes" |
 
-**Ruling: the waiver condition holds (PASS).** A capable first-timer finishes in about 2½ minutes, and a slow one in about {B_FIX_SHORT} once the Delete trap in fix 1 is gone. Two things still cost real players time in this solve:
+**Ruling: the waiver condition holds (PASS).** A capable first-timer finishes in about 2½ minutes, and a slow one in about 3¾ minutes once the Delete trap in fix 1 is gone. Two things still cost real players time in this solve:
 - In the 390 px frame, 2 of the 9 clues are struck through by the slip's lower edge: 2 Down and 6 Across (fix 2).
 - In model B, the third typo landed in the last empty square of 6 Across. One Delete plus the right letter then corrupted a correct crossing letter (fix 1). On the live page, the solver ended on "Every square is filled. Check shows what to fix." A no-help player has to hunt for the wrong letter by eye, and a player who uses Check instead ends with "1 check" on the card.
 
-Screenshot: `playtester-cold-solve-A-card-390x844.png` (the model A card, 2:27, no hints).
+Screenshots:
+- `playtester-cold-solve-A-card-390x844.png`: the model A card, 2:27, no hints.
+- `playtester-cold-solve-B-card-390x844.png`: the model B card on the live page, 4:15. The stale clue line under the sheet is a nit (below).
 
 ## Previous fixes
 
@@ -47,7 +49,7 @@ Screenshot: `playtester-cold-solve-A-card-390x844.png` (the model A card, 2:27, 
 ## Top fixes (by player impact)
 
 1. **[2 · lens question "does anything type into the wrong word?" · ★47 condition] A typo in the last empty square of a word, fixed the natural way (Delete, then the right letter), overwrites a correct letter in the crossing word.**
-   Evidence (`probe4.mjs`, `trapshot.mjs`; touch at 390×844, and the same with a physical keyboard at 1240):
+   Evidence (`probe4.mjs`, `trapshot.mjs`; touch at 390×844). A physical Backspace takes the same engine path: in `probe5.mjs` at 1240, TIDF → Backspace leaves TIDF unchanged.
    - 3 Down DAWN and 7 Down ROPE are in. The player types L A N T, then F instead of E, into 6 Across. The word is now full, so the cursor jumps to 9 Across.
    - One Delete moves the cursor to the **last** square of 6 Across, the N that belongs to DAWN. It does not move to the F, and it clears nothing.
    - The player types E. The grid now reads "LANTFRE", and 3 Down reads "DAWE": two wrong letters, and a correct word broken (`playtester-delete-after-word-fill-390x844.png`, top row).
@@ -66,7 +68,7 @@ Screenshot: `playtester-cold-solve-A-card-390x844.png` (the model A card, 2:27, 
       view = r.view;
      ```
      A Delete that comes straight after a letter which filled its word now goes back to that letter and clears it. Any other Delete behaves as now. The protection that keeps one Delete at an empty word start from clearing the previous word stays.
-   - Bytes: **+195 B** (measured on `patched7/index.html`). They come from fix 2's −39 B plus 156 B of today's 169 B headroom, leaving 13 B. This fix can also wait for core 0.2.1.
+   - Bytes: **+195 B** (measured on `patched7/index.html`). They come from fix 2's −39 B plus 156 B of today's 169 B headroom, leaving 13 B. It fits now.
 
    Verify (done on the scratch copy):
    - The same sequence gives LANT_RN after one Delete and LANTERN after E, and the cursor moves on to 9 Across (bottom row of the screenshot).
@@ -74,7 +76,7 @@ Screenshot: `playtester-cold-solve-A-card-390x844.png` (the model A card, 2:27, 
    - Delete from an empty word start still steps back first (`probe2.mjs`).
    - Model B finishes cleanly on the copy (table above).
 
-2. **[3 · ★35 and ★36 (art director's rows); brief §3.5 "height reserved for the puzzle's longest clue" · REGRESSION of art director fix 2] At 390 px, the airmail slip strikes through the last line of 2 of week 1's 9 clues: "…queue / forms" and "…sun takes / over".**
+2. **[3 · ★35 (art director's row); brief §3.5 "height reserved for the puzzle's longest clue" · REGRESSION of art director fix 2] At 390 px, the airmail slip strikes through the last line of 2 of week 1's 9 clues: "…queue / forms" and "…sun takes / over".**
    Evidence:
    - The slip's height comes from the clue with the most characters, `lg` at index.html:3402–3403. With Newsreader loaded, that clue fits on one line at 390, so the slip is 48 px. Two shorter clues full of wide letters (w, W) wrap to a second line, which runs 7–10 px past the inner edge into the red and blue stripe.
    - `clues.mjs` on every clue of all six weeks: week 1 overflows 2/9 at 390×844, 390×640 and 390×551. Every other week and size has 0, including 360, 375, 393, 412, 414 and 430, and every size with fonts blocked. 390 is the iPhone 12–15 width and the emulator's width.
@@ -129,15 +131,22 @@ Screenshot: `playtester-cold-solve-A-card-390x844.png` (the model A card, 2:27, 
 | 4 | +20 |
 
 - All four together are +328 B, which puts the game part at 141,471 B, 159 B over the 141,312 B cap.
-- My order is fix 2 and fix 1 now (+156 B, 13 B spare). Fixes 3 and 4 (+172 B) then wait for the bytes core 0.2.1 frees: the keyboard, `cardAt`, cluebar-live-region and landmark CORE-WORKAROUNDs at index.html:3304–3309, 3514 and 3599–3605.
-- If the owner needs the non-★ gate before 0.2.1, swap them: fixes 2, 3 and 4 fit now (+133 B, 36 B spare), and fix 1 waits.
+- Before core 0.2.1, the headroom takes either fixes 2 and 1 (+156 B, 13 B spare) or fixes 2, 3 and 4 (+133 B, 36 B spare), not both sets.
+- I would build fixes 2 and 1 now, because they are what players hit. Fixes 3 and 4 (+172 B) would then land with the bytes core 0.2.1 frees, before round 4: the keyboard, `cardAt`, cluebar-live-region and landmark CORE-WORKAROUNDs at index.html:3304–3309, 3514 and 3599–3605.
+- If the owner needs the non-★ gate met before 0.2.1, build fixes 2, 3 and 4 now, and fix 1 waits.
+- The stale-clue nit (+21 B) and the full Help row's extra 144 B also take core 0.2.1 bytes.
 
 ## The 90% non-★ gate (owner's question)
 
 - **With 44, 49 and 56 failing:** 28/31 = 90.3%, so the page clears, but only if every other non-★ row in every lens passes. If row 25 (par/target) is N/A for a crossword, the count is 27/30 = 90.0%, which clears exactly. There is no margin either way.
 - **As built:** row 50 also fails (no purist toggle), giving 27/31 = 87.1% or 26/30 = 86.7%. **The page misses the gate.**
 
-**Fund first:** the purist toggle for row 50 (fix 3, +152 B, fits now). Then the full three-lane Help row from the core 0.2.1 bytes (296 B in all, replacing fix 3). That flips 49 as well and gives the gate a one-row margin. Sound (row 44, the 9 KiB kit) comes last.
+**Fund first:**
+1. Row 50, through the purist toggle in fix 3 (+152 B). It is the cheapest flip and puts the page back at the line.
+2. Row 49: grow fix 3 into the three-lane Help row (296 B in all, so 144 B more, from the core 0.2.1 bytes). That gives the gate a one-row margin.
+3. Row 44, sound (the 9 KiB kit), last.
+
+Row 56 is compliance's to judge.
 
 ## What a player feels (PLAYTESTER)
 
@@ -146,7 +155,7 @@ Screenshot: `playtester-cold-solve-A-card-390x844.png` (the model A card, 2:27, 
 - The play bar stays put while the sheet scrolls under it on short phones, and the active word never hides under the keys in any week.
 - Typing feels immediate: the burst test lands 20/20, and the light comes 123 ms after the last key.
 
-**Week 1 is a pleasant 2½ minutes**, and a slower stranger finishes in about {B_FIX_SHORT} once fix 1 is in. Two things snag:
+**Week 1 is a pleasant 2½ minutes**, and a slower stranger finishes in about 3¾ minutes once fix 1 is in. Two things snag:
 - At 390 px, the clues for JETTY and LANTERN have their last word struck through by the airmail stripe.
 - A natural typo fix at the end of a word can quietly break DAWN. When that happens, the player is left on a full grid with two wrong letters, and the only way out without help is to hunt for them by eye.
 
@@ -174,7 +183,7 @@ There are no streaks, countdowns or guilt. Coming back the same week greets me w
 | 43 | ★ | P | PASS | gather undo: 20 Undos back to 0, Redo enabled. The Start again chip restores 3 and 33 moves (emulator and local) |
 | 44 | | P | FAIL | No sound (declined: the 9 KiB kit does not fit). Haptics are off by default |
 | 45 | | P | PASS | One wrong letter on a full grid: the sentence, 33 of 33, strip `matrix(0.92…)`, halo and lit opacity 0, no card. Check marks the letter ("1 letter needs another look."). The offer later hides the sentence (fix 4) |
-| 47 | ★ | P | PASS (waiver) | Owner ruling. Model A: 2:27 on the timer, 2:37 from open. Model B: {B_ROW} (`cold.mjs`) |
+| 47 | ★ | P | PASS (waiver) | Owner ruling. Model A: 2:27 on the timer, 2:37 from open. Model B: 4:15 timer / 4:27 from open on the live page (it hit the Delete trap); 3:46 / 3:58 with fix 1 (`cold.mjs`) |
 | 48 | | P | PASS | `help[0..2]` runs about 85 words, with the OTTER worked example (index.html:248–250) |
 | 49 | | P | FAIL | No player lanes; `assist` is CONFIG-only (declined, 296 B; owner funds it from core 0.2.1) |
 | 50 | | P | FAIL | The offer passes the fake-clock test (120 s, ≤3, never with Hint hidden), but there is no purist toggle (fix 3) |
@@ -199,6 +208,9 @@ There are no streaks, countdowns or guilt. Coming back the same week greets me w
 | C31 | stretch | FAIL | A spoiler-free share line, but no `#hash` replay (gifts are codes by design) |
 
 ## Further nits
+- **A stale clue sits under the solved sheet.** If the last letter typed leaves the cursor on a crossing square, the crossing-clue line under the sheet keeps its text through the card and after Close: "6 Across · 7 letters · Hung at the bow until the sun takes over" above "Next crossing on Monday." (`playtester-stale-clue-after-solve-390x844.png`, 390×844; at 360×640 there is no room, so it is hidden). Model B's card shows it too.
+  - Fix: in `win()` after `words = new Set(); grid.refresh();` (index.html:3588), add ` cross.hidden = true;` (+21 B; it can wait for core 0.2.1).
+  - Verify (done on `patched9`): `x2.mjs` shows `.cn-x2` hidden on the card and after Close.
 - On a full word, Next does not skip to an unfinished clue; near the end, the player taps through full clues or taps the empty squares.
 - After fixing a word-end typo on the live page, the cursor stays on the fixed square instead of moving on (fix 1 also cures this).
 - The one-time tip stays in the status line for the whole first solve.
