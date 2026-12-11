@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Marrowby Lost Property: the full test run (node, then headless Chromium for byte-identical goldens).
- *   timeout 900 node games/marrowby-lost-property/test/run.js [--update-goldens] [--no-browser] [--quick]
+ *   timeout 900 node games/marrowby-lost-property/test/run.js [--update-goldens] [--no-browser] [--quick] [--page-engine]
+ * --page-engine runs every check on the engine as page/index.html ships it (terser, names kept: the minified mirror).
  * Loads core's pz-core and the optional pz-story block (PZ.story checks, runs and opens the story; the engine does not).
  * Exit 0 = every check passed. Prints one summary block at the end. */
 'use strict';
@@ -23,10 +24,16 @@ const HOOK = /\bhooks? \d/i; // Where and Why never name a hook (E2)
 require(CORE);
 require(STORY);
 const PZ = globalThis.PZ;
-const Engine = require(path.join(ROOT, 'engine.js'));
+const PAGE_ENGINE = args.includes('--page-engine');
+const ENGINE_SRC = PAGE_ENGINE ? (() => { // the <script id="engine"> block, as shipped
+  const m = /<script id="engine">\n([\s\S]*?)\n<\/script>/.exec(fs.readFileSync(path.join(ROOT, 'page', 'index.html'), 'utf8'));
+  if (!m) throw new Error('no <script id="engine"> block in page/index.html');
+  return m[1].replace(/<\\\/script/gi, '</script');
+})() : fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8');
+const Engine = PAGE_ENGINE ? (() => { const M = require('module'), m = new M(path.join(ROOT, 'engine.page.js'), module); m.filename = m.id; m.paths = module.paths; m._compile(ENGINE_SRC, m.filename); return m.exports; })() : require(path.join(ROOT, 'engine.js'));
 const RAW_CONFIG = require(path.join(ROOT, 'story.js'));
 const ENDINGS = require(path.join(ROOT, 'authoring', 'endings.js'));
-const SRC = { engine: fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8'), story: fs.readFileSync(path.join(ROOT, 'story.js'), 'utf8') };
+const SRC = { engine: ENGINE_SRC, story: fs.readFileSync(path.join(ROOT, 'story.js'), 'utf8') };
 
 // ------------------------------------------------------------------ reporter
 const rows = [];
@@ -302,7 +309,7 @@ const sealedRuns = async () => {
   const t2 = PZ.story.run({ story: CONFIG.story, item: EPS[i3], app: 'marrowby-test-2', prefs, ok: true, subtle, show: () => {} });
   t2.reset();
   const sh = await t2.fire('solved', null, { unlock: Engine.sealKey(r3.puz, solved3) });
-  ok(sh.length === 1 && sh[0].id === 'short-end' && !sh[0].sign, 'PZ.story.run, short mode: only the short line, so the page opens dawn-3 itself (PZ.story.open) to read sign', sh.map((b) => b.id).join());
+  ok(sh.length === 1 && sh[0].id === 'short-end' && sh[0].sign && sh[0].sign.name === 'O. Marsh', 'PZ.story.run, short mode: only the short line, and it carries the sealed ending\'s sign (core 0.2.1)', sh.map((b) => b.id).join());
   const qa0 = PZ.config.qa().errors.length, t3 = PZ.story.run({ story: CONFIG.story, item: EPS[i3], app: 'marrowby-test-3', prefs: { get: () => 'full' }, ok: true, subtle, show: () => {} });
   t3.reset();
   const wrongKey = await t3.fire('solved', null, { unlock: 'not the board' });
@@ -488,7 +495,8 @@ async function browser() {
     await page.route('http://localhost/marrowby-test.html', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>marrowby-test</title><body></body>' }));
     await page.goto('http://localhost/marrowby-test.html');
     // the page's order: config, pz-core, the pz-story block as pages carry it (inline build), engine
-    for (const f of [path.join(ROOT, 'story.js'), CORE, path.join(REPO, 'core', 'dist', 'pz-story.inline.js'), path.join(ROOT, 'engine.js')]) await page.addScriptTag({ content: fs.readFileSync(f, 'utf8') });
+    for (const f of [path.join(ROOT, 'story.js'), CORE, path.join(REPO, 'core', 'dist', 'pz-story.inline.js')]) await page.addScriptTag({ content: fs.readFileSync(f, 'utf8') });
+    await page.addScriptTag({ content: ENGINE_SRC });
     const res = await page.evaluate(async ([fnSrc]) => {
       const fn = new Function('return ' + fnSrc)();
       const v = PZ.config.check(CONFIG, Engine.SPEC, { story: Engine.storyOpts });
@@ -523,7 +531,9 @@ async function fixtures() {
   const dawn1 = /(\{ id: "dawn-1", on: "solved", who: "marsh", )sealed: "[^"]*"/;
   const FX = [
     ['shipped page', pg],
-    ['C1 core word that is a function written as text', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: "{n} de {m}" }')],
+    ['C1 core word written as text with {0} and {1}', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: "{0} de {1}" }')],
+    ['C1 core word written as text with named slots', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: "{n} de {m}" }')],
+    ['C1 core word written as a number', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: 5 }')],
     ['C2 plain-text ending with misspelt sign keys', swap(dawn1, '$1text: "Fixture morning.", sign: { plyer: true, lg: "You signed." }')],
     ['C2 plain-text ending with a 140-character log', swap(dawn1, '$1text: "Fixture morning.", sign: { player: true, log: "' + 'x'.repeat(140) + '" }')],
     ['C3 beats that are not a list', swap('beats: [\n        { id: "practice", on: "start"', 'beats: { x: 1 }, zz: [\n        { id: "practice", on: "start"')],
@@ -543,6 +553,10 @@ async function fixtures() {
       await page.waitForSelector('html[data-ready]', { timeout: 15000 }).catch(() => {});
       out[name] = await page.evaluate(() => ({ state: document.documentElement.dataset.state, errors: (window.__qa || {}).errors || [], warnings: (window.__qa || {}).warnings || [],
         overlay: (document.querySelector('[data-pz-fail=overlay]') || {}).innerText || '' }));
+      if (out[name].state !== 'error') { // the Contents: the Story so far row's count, in CONFIG's words
+        await page.click('.pz-mast button:last-of-type').catch(() => {}); await page.waitForTimeout(300);
+        out[name].journalNote = await page.evaluate(() => { const b = [...document.querySelectorAll('dialog[open] .pz-toc button')].find((x) => /Story so far/.test(x.textContent)); const n = b && b.querySelector('small'); return n ? n.textContent.trim() : null; });
+      }
       out[name].type = errs.filter((e) => /TypeError/.test(e));
       await page.close();
     }
@@ -550,8 +564,12 @@ async function fixtures() {
   const r = (k) => out[k], all = (x) => x.errors.concat(x.warnings).join(' | '), clean = (x) => !x.type.length;
   let x = r('shipped page');
   ok(x.state !== 'error' && !x.errors.length && !x.warnings.length && clean(x), 'shipped page: ready, 0 errors, 0 warnings', x.state + ' · ' + (all(x) || 'none'));
-  x = r('C1 core word that is a function written as text');
-  ok(x.state === 'error' && /CONFIG\.text\.story\.of must stay a function/.test(x.overlay) && /Fix:/.test(x.overlay) && clean(x), 'C1: story.of written as text stops the page with a named fault', x.overlay.split('\n').find((l) => /story\.of/.test(l)) || x.state);
+  x = r('C1 core word written as text with {0} and {1}');
+  ok(x.state !== 'error' && !x.errors.length && !x.warnings.length && /^0 de \d$/.test(x.journalNote) && clean(x), 'C1: story.of as "{0} de {1}" is core 0.2.1 text: no warning, and Contents reads it', x.journalNote || all(x));
+  x = r('C1 core word written as text with named slots');
+  ok(/CONFIG\.text\.story\.of has \{n\}, which core shows as typed\. Fix: write \{0\}, \{1\}/.test(all(x)) && x.state !== 'error' && clean(x), 'C1: story.of as "{n} de {m}" is warned: core fills only {0} and {1}', x.warnings.find((w) => /story\.of/.test(w)));
+  x = r('C1 core word written as a number');
+  ok(x.state === 'error' && /CONFIG\.text\.story\.of must be a function, as in core/.test(x.overlay) && /Fix:/.test(x.overlay) && clean(x), 'C1: story.of as a number stops the page with a named fault', x.overlay.split('\n').find((l) => /story\.of/.test(l)) || x.state);
   x = r('C2 plain-text ending with misspelt sign keys');
   ok(/sign\.plyer is not a sign setting/.test(all(x)) && /sign\.lg is not a sign setting/.test(all(x)) && x.state !== 'error' && clean(x), 'C2: a plain-text ending\'s misspelt sign keys are warned, play goes on', x.warnings.filter((w) => /sign/.test(w)).length + ' sign warnings');
   x = r('C2 plain-text ending with a 140-character log');
@@ -666,6 +684,7 @@ function sizes() {
   const bySec = {};
   for (const r of rows) { bySec[r.section] = bySec[r.section] || [0, 0]; bySec[r.section][r.ok ? 0 : 1]++; }
   for (const [k, [p, f]] of Object.entries(bySec)) console.log((k + '                                    ').slice(0, 36) + p + ' pass' + (f ? ', ' + f + ' FAIL' : ''));
+  console.log('engine:       ' + (PAGE_ENGINE ? 'the <script id="engine"> block in page/index.html (the minified mirror)' : 'engine.js (the source)'));
   console.log('TOTAL: ' + (rows.length - fails.length) + '/' + rows.length + ' checks pass' + (fails.length ? ' — FAILED: ' + fails.map((f) => f.name).join(' | ') : ''));
   process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

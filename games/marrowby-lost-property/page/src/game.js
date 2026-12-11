@@ -1,21 +1,16 @@
 /*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
- * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug), by where they sit: `sign` on a plain-text ending
- * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode,
- * feel.solve's cardAt cap and Y.chapter taking no words; result: story.after.max; journal: the sign line; contents:
- * the Story so far count (0.2.0 only); the styles: .is-out, the kicker and How to play h3 sizes, the primary button's
- * edge in forced colours (0.2.0 only). */
+ * CONFIG. The finale opens the sealed ending itself (a replay skips seen beats, so story.fire does not). */
 PZ.config.guard(function main() {
   'use strict';
   const APP = 'marrowby', D = document, W = window, En = Engine, Y = PZ.story, F = PZ.feel, P = PZ.config, C = PZ.shell.TEXT;
-  // CORE-WORKAROUND: core takes `sign` only inside a sealed ending; a plain-text ending keeps its sign line here, checked
-  // here since core never sees it. Lists are guarded, so core still names a CONFIG shape fault.
-  const SG = {}, SW = [], list = (x) => (Array.isArray(x) ? x : []);
+  // a plain-text ending's `sign`: core checks only that it is an object, so its keys and log are checked here. Lists are
+  // guarded, so core still names a CONFIG shape fault.
+  const SW = [], list = (x) => (Array.isArray(x) ? x : []);
   list(CONFIG.episodes).forEach((e, i) => e && list(e.beats).forEach((b, j) => {
     if (!b || b.text == null || !b.sign) return;
     const s = b.sign, at = 'CONFIG.episodes[' + i + '].beats[' + j + '].sign';
     for (const k in s) ['player', 'name', 'log'].includes(k) || SW.push(at + '.' + k + ' is not a sign setting. Fix: use player: true with log: "…", or name: "…".');
     if (s.log != null && (typeof s.log != 'string' || s.log.length > 90)) SW.push(at + '.log must be text of at most 90 characters. Fix: shorten it.');
-    SG[e.id + '/' + b.id] = s; delete b.sign;
   }));
   const cfg = P.load(CONFIG, En.SPEC, { title: CONFIG.text && CONFIG.text.title, app: APP, story: En.storyOpts });
   SW.forEach((w) => P.qa().warnings.push(w));
@@ -35,10 +30,12 @@ PZ.config.guard(function main() {
   F.init({ prefs });
   const se = Y ? Y.check(cfg, En.storyOpts).errors : [];
   if (se.length) { const q = P.qa().errors; se.forEach((m) => q.includes(m) && q.splice(q.indexOf(m), 1)); return P.fail(se, { app: APP, title: T.title }); } // the box, with Copy for Claude
-  const fb = []; // a misspelt core word changes nothing: say so; a core word that is a function must stay one
-  [['shell', C], ['input', PZ.input.TEXT], ['save', PZ.state.TEXT], ['story', Y && Y.TEXT]].forEach(([k, ref]) => {
+  const fb = []; // a misspelt core word changes nothing: say so; a core word that is a function must stay one, or be text with {0}
+  [['shell', C], ['input', PZ.input.TEXT], ['save', PZ.state.TEXT], ['story', Y && Y.TEXT], ['feel', F.TEXT], ['config', P.TEXT]].forEach(([k, ref]) => {
     const chk = (o, r, p) => { for (const x in o) if (!(x in r)) P.qa().warnings.push('CONFIG.text.' + p + x + ' is not one of core\'s words, so it changes nothing.' + (P.near(x, Object.keys(r)).replace(' Did', ' Fix: did') || ' Fix: delete it.'));
-      else if (typeof r[x] == 'function' && typeof o[x] != 'function') fb.push('CONFIG.text.' + p + x + ' must stay a function, as in core: ' + r[x] + '. Fix: write it as one, keeping its arguments.');
+      else if (typeof r[x] == 'function' && typeof o[x] != 'function') { const w = 'CONFIG.text.' + p + x, bad = typeof o[x] == 'string' && o[x].match(/\{(?!\d\})[^}]*\}/);
+        typeof o[x] != 'string' ? fb.push(w + ' must be a function, as in core: ' + r[x] + ', or text with {0}, {1} for its arguments. Fix: write it as one.')
+          : bad && P.qa().warnings.push(w + ' has ' + bad[0] + ', which core shows as typed. Fix: write {0}, {1} for the arguments of ' + r[x] + '.'); }
       else if (o[x] && r[x] && typeof r[x] == 'object' && typeof o[x] == 'object') chk(o[x], r[x], p + x + '.'); };
     ref && chk(T[k] || {}, ref, k + '.');
   });
@@ -85,8 +82,6 @@ PZ.config.guard(function main() {
   ro.observe(hs); W.addEventListener('scroll', () => mb.style.paddingBottom && requestAnimationFrame(pad), { passive: true });
   const cap = E.status.parentNode, hintB = E.toolbar.querySelector('[data-pz-action=hint]');
   E.toolbar.insertBefore(cap, hintB); E.toolbar.append(hs); // footer: Undo, Redo, the caption, Hint
-  // CORE-WORKAROUND: core's toolbar is a role=group outside every landmark (axe: region); a named region keeps it in one
-  if (E.toolbar.getAttribute('role') == 'group') E.toolbar.setAttribute('role', 'region');
   const hintsOn = () => R.hints && prefs.get('hints'); // the Hint button setting: a purist turns it off
   const showHint = () => { if (hintB) hintB.hidden = !prefs.get('hints'); if (!hintsOn()) hs.hidden = true; };
   prefs.subscribe((k) => k == 'hints' && showHint()); showHint();
@@ -343,23 +338,21 @@ PZ.config.guard(function main() {
     Object.assign(B, { d: 1, ms: timer.complete(), e: today(), k: En.sealKey(puz, hist.state) });
     const m = mode(), on = rev ? 'revealed' : 'solved', eb = (ep.beats || []).find((x) => x.on == on);
     let got = 0;
-    // CORE-WORKAROUND: core's Short mode never opens the sealed beat, so the page opens it here to read `sign` in every mode
+    // the page opens the sealed ending itself: a replay skips seen beats, so story.fire does not open it again
     const op = Promise.resolve(eb && (eb.sealed ? Y.open(eb.sealed, B.k) : eb)).catch(() => null).finally(() => (got = 1));
     tell(on, null, { unlock: B.k }); save();
     say(T.sceneAlt.dawn + (kept >= 0 && m != 'off' ? ' ' + T.sceneAlt.keep : ''));
     const wait = setTimeout(() => got || say(T.sealedWait), 810);
-    /*! CORE-WORKAROUND: feel.solve caps cardAt at 800; the card is due at 860 */
     if (rev) F.still((L) => morning(L, m));
-    else if (!(await F.solve((L) => morning(L, m), { breath: 120, cardAt: 800, hold: 420 })) && !PZ.theme.reducedMotion()) await new Promise((r) => setTimeout(r, 60));
-    const pay = await op, sg = m != 'off' && pay && (pay.sign || SG[ep.id + '/' + eb.id]), pages = !S.sk && tale && (m == 'full' ? pay && pay.text.split(/\n\s*\n/) : m == 'short' && ep.short && [ep.short]);
+    else await F.solve((L) => morning(L, m), { breath: 120, cardAt: 860, hold: 420 });
+    const pay = await op, sg = m != 'off' && pay && pay.sign, pages = !S.sk && tale && (m == 'full' ? pay && pay.text.split(/\n\s*\n/) : m == 'short' && ep.short && [ep.short]);
     clearTimeout(wait);
     if (sg && sg.name) B.sn = sg.name;
     let cut = 0; // Escape before the last page: the result says where the rest went
     if (pages) {
       W.scrollTo(0, E.header.offsetHeight); // the band goes; the canopy stays over the page
       for (let i = 0; i < pages.length; i++) {
-        const body = Y.chapter(''), end = i == pages.length - 1, me = end && sg && sg.player; // CORE-WORKAROUND: chapter takes no words
-        body.replaceChildren(...Y.prose(pages[i], YT).childNodes); // so the page fills it with prose in CONFIG's words
+        const body = Y.chapter(pages[i], YT), end = i == pages.length - 1, me = end && sg && sg.player; // prose in CONFIG's words ("crossed out:")
         if (end && sg) body.append(h('p', 'sg' + (me ? ' bl' : ''), h('small', '', U.receivedBy), h('span', 'hd', me ? '' : sg.name)));
         let signed = 0; // Sign for it: "you" is written on the line and the page stays open, with Close the logbook
         const v = await sheet(U.lastPage, body, !end ? [[U.turnPage, 't', 1]] : me ? [[U.notYet, 0], [U.sign, 1, 1]] : [[U.closeBook, 'c', 1]], 'lpg', me && ((d) => d.addEventListener('click', (ev) => {
@@ -385,7 +378,7 @@ PZ.config.guard(function main() {
     const c = curve(), lr = hide(h('div', 'lr')), i = EPS.indexOf(ep), nxt = nextEp(), nl = nextLine(ep),
       line = En.shareLine(T, { label: label(), ms: B.ms, hints: B.h | 0, revealed: !!B.rv, home: N, total: N });
     lr.style.setProperty('--n', N);
-    keys(N).forEach((k) => { const u = unitOf(ep, k); lr.append(h('span', 'ml' + (m == 'off' || !u || u.who || B.sn ? ' out' : ''), h('i'), h('span', '', u ? (u.who ? who(u.who) : B.sg == 1 ? U.you : B.sn) : at(1, k)))); });
+    keys(N).forEach((k) => { const u = unitOf(ep, k); lr.append(h('span', 'ml' + (m == 'off' || !u || u.who || B.sn ? ' out' : ''), h('i'), h('span', '', u ? (u.who ? who(u.who) : B.sg == 1 ? U.you : B.sn || at(1, k)) : at(1, k)))); });
     shell.win({ kicker: fmt(U.endKicker, { label: label() }), title: T.winTitle, line: B.hp || B.rv ? T.helpedLine : T.winLine,
       body: h('div', '', lr, tale && m != 'off' && !ep.practice && (S.sk || cut || (sg && sg.player && B.sg != 1)) && h('p', 'pz-note', U.lastPageKept)), curve: c,
       stats: [[U.time, F.formatTime(B.ms)], [U.hints, B.h | 0], [U.crossings, B.x | 0]].map(([label, v]) => ({ label, value: '' + v })),
@@ -394,7 +387,7 @@ PZ.config.guard(function main() {
     cv && d.querySelector('.pz-stats').after(cv); // the figures come first, so a phone sheet never opens on a sliver of curve
     d.querySelector('[data-pz-action=copy]').classList.add('is-primary');
     if (m == 'full' && ST.after && EPS[i + 1] && !ep.practice) { // Leave a line: kept on the device, never shared
-      const mx = Math.min(ST.after.max || 90, 90); // CORE-WORKAROUND: core does not check story.after.max, so the page caps it at 90
+      const mx = ST.after.max || 90; // core keeps after.max to 1-90
       const inp = att(h('input'), { id: 'lv', maxlength: mx, autocomplete: 'off' }), f = h('div', 'lv', att(h('label', '', ST.after.prompt), { for: 'lv' }),
         h('div', '', inp, btn(U.leave, '', () => { S.ln[ep.id] = inp.value.trim().slice(0, mx); save(); f.replaceChildren(h('p', 'pz-note', U.lineLeft)); })));
       inp.value = S.ln[ep.id] || ''; lr.after(f); // right under the lamp row, in view without scrolling the sheet
@@ -416,10 +409,10 @@ PZ.config.guard(function main() {
       body.append(h('h3', 'k', e.practice ? e.title : night(e)));
       q.d && e.recap && body.append(h('p', 'rc', e.recap));
       for (const id of seen) {
-        const b = (e.beats || []).find((x) => x.id == id), p = b && (b.sealed ? await Y.open(b.sealed, q.k).catch(() => null) : b), sg = p && (p.sign || SG[e.id + '/' + b.id]);
+        const b = (e.beats || []).find((x) => x.id == id), p = b && (b.sealed ? await Y.open(b.sealed, q.k).catch(() => null) : b), sg = p && p.sign;
         if (!p) continue;
         body.append(b.sealed ? Y.prose(p.text, YT) : h('p', '', p.log || p.text)); // the last page whole; other beats by their log
-        if (sg && sg.player) { // CORE-WORKAROUND: core's journal drops `sign`; the page keeps the sign line, signed or waiting
+        if (sg && sg.player) { // the sign line, signed or waiting: Sign for it works from here too
           const w = q.sg ? h('p', 'hd', sg.log) : h('p', 'sg bl', h('small', '', U.receivedBy), h('span', 'hd'), btn(U.sign, '', () => { q.sg = 1; save(); w.replaceWith(h('p', 'hd', sg.log)); e == ep && draw(); }));
           body.append(w);
         }
@@ -436,8 +429,7 @@ PZ.config.guard(function main() {
   // -- the Contents: How to play, Story so far, Shifts (Engine.shifts opens them), Casebook, Statistics, Settings, Restart
   function contents() {
     const j = tale && tale.journalItem(), c = caseEp(), L = [...EPS, c].filter((e) => e && isDone(e)).map((e) => { const q = S.b[e.id], n = e.sets.item.length; return En.shareLine(T, { label: label(e), ms: q.ms, hints: q.h | 0, revealed: !!q.rv, home: n, total: n }); });
-    // CORE-WORKAROUND (pz-story 0.2.0 only): core counts the Reveal ending among the cards to see; a solver never sees it
-    const note = j && (Y.version == '0.2.0' ? j.note.replace(/\d+$/, (n) => n - (ep.beats || []).some((b) => b.on == 'revealed')) : j.note);
+    const note = j && j.note;
     return [{ label: X.help, run: shell.help }, { label: T.journal, note, run: journal }, U.shifts,
       ...sh().map((s) => ({ label: s.n ? night(epOf(s.id)) : EPS.some((e) => !e.practice && isDone(e)) ? pr.title : U.practise, note: s.note, off: s.state == 'waiting', run: () => go(epOf(s.id)) })),
       c && { label: c.title, note: isDone(c) ? U.shiftDone : '', run: () => go(c) },
@@ -478,24 +470,9 @@ PZ.config.guard(function main() {
   // the remix check, once the page is idle: the content lint, and every sealed ending against its shift's answer
   setTimeout(() => {
     const qw = P.qa().warnings; qw.push(...En.lint(cfg));
-    ST && ST.after && ST.after.max > 90 && qw.push('CONFIG.story.after.max is ' + ST.after.max + '; the page keeps lines to 90 characters. Fix: set it to 90 or less.');
     EPS.forEach((e, i) => {
       const r = En.load(e, En.band(EPS, i), T);
       r.ok && (e.beats || []).forEach((b, j) => b.sealed && Y.open(b.sealed, En.solutionKey(r.puz, r.puz.solution)).catch(() => qw.push('CONFIG.episodes[' + i + '].beats[' + j + '].sealed no longer opens with this shift\'s answer (a label in sets changed). Fix: put the old words back, or replace sealed: "…" with text: "…".')));
     });
   }, 0);
 });
-(function copyForClaude() {
-  const box = document.querySelector('[data-pz-fail="overlay"]');
-  if (!box || box.querySelector('.pz-copy-claude')) return;
-  const items = [...box.querySelectorAll('li')].map((li) => '- ' + li.textContent.trim());
-  const text = 'Please fix these problems in my puzzle page (they are in CONFIG at the top of the file):\n' + items.join('\n');
-  const btn = document.createElement('button'), note = document.createElement('pre');
-  btn.type = 'button'; btn.className = 'pz-copy-claude'; btn.textContent = 'Copy for Claude';
-  note.className = 'pz-copy-text'; note.hidden = true; note.textContent = text;
-  btn.addEventListener('click', () => {
-    const shown = () => { note.hidden = false; btn.textContent = 'Select the text below and copy it'; };
-    try { navigator.clipboard.writeText(text).then(() => { btn.textContent = 'Copied'; }, shown); } catch (e) { shown(); }
-  });
-  (box.querySelector('ul') || box).after(btn, note);
-})();

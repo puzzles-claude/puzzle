@@ -626,7 +626,7 @@ var Engine = (function () {
     share: { line: '120 title label time help home', shift: '30 n', casebook: '30 week', help: { none: 30, one: 30, some: '30 n', revealed: 30 }, home: { all: '40 count', some: '40 n count' } },
     dates: { format: '40 day d month', days: '#7x20', months: '#12x20', daysShort: '#7x12', monthsShort: '#12x12' },
     casebook: { title: '40 week', subtitle: 90, items: '#0x30', owners: '#0x30', places: '#0x30' },
-    shell: null, input: null, save: null, story: null, // optional overrides for core's own words (default {})
+    shell: null, input: null, save: null, story: null, feel: null, config: null, // optional overrides for core's own words (default {})
   };
   function specOf(t) {
     if (t === null) return { type: 'object', default: {} };

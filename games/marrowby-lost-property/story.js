@@ -105,9 +105,9 @@ var CONFIG = {
         "signal box", "level crossing", "luggage rack", "booking hall", "flower bed", "bus stop", "lamp post"]
     },
     // core's own words, to translate or reword: shell (Undo, Settings, Contents…), input ("row 1, column 1"), save (the
-    // save line under the tools), story (Story so far when empty; struck: what a screen reader says before a crossed-out
-    // word). Keys as in PZ.shell.TEXT, PZ.input.TEXT, PZ.state.TEXT and PZ.story.TEXT (search "const TEXT"); a value
-    // that is a function there must stay a function. A misspelt key is named on load. Empty keeps core's English.
+    // save line under the tools), story (struck: what a screen reader says before a crossed-out word); also config (the
+    // error box) and feel. Keys as in PZ.shell.TEXT, PZ.input.TEXT, PZ.state.TEXT… (search "const TEXT"); a function
+    // there may be text with {0}, {1} for its arguments. A misspelt key is named on load. Empty keeps core's English.
     shell: {}, input: {}, save: {}, story: {}
   },
   theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)", dark: { well: "oklch(.24 .025 165)" } },
