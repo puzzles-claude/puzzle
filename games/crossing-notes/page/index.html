@@ -148,11 +148,11 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .pz-scale>i{background:var(--cn-edge)}
 /* phones: the play bar, the dock */
 @media (max-width:1179px){
-.cn-poster :is(.cn-how,.pz-foot){display:none}
+.cn-poster .cn-how,:is(.cn-poster,.cn-bar):not(.cn-done) .pz-foot{display:none}
 .cn-bar .pz-band{flex-direction:row;align-items:center;gap:2px;height:56px;min-height:0;padding:4px 4px 0}
 .cn-bar .pz-art::before{display:none}
 .cn-bar .pz-mast{display:contents}
-.cn-bar :is(.pz-mark,.cn-pill,.cn-hk,.pz-sub,.pz-foot,.pz-side,.cn-x2[hidden]){display:none}
+.cn-bar :is(.pz-mark,.cn-pill,.cn-hk,.pz-sub,.pz-side,.cn-x2[hidden]){display:none}
 .cn-bar .pz-head{flex:1;min-width:0;margin:0;align-items:flex-start}
 .cn-bar h1{max-width:100%;font-size:16px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cn-bar .pz-meter{width:auto;margin:2px 0 0}
@@ -172,6 +172,7 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .pz-shell{grid-template-columns:300px minmax(0,1fr) 300px;column-gap:24px}
 .cn-poster .pz-shell{grid-template-columns:260px minmax(0,1fr) 260px}
 .cn-poster .pz-hook{font-size:20px;line-height:26px}
+.cn-poster .cn-x2{display:none}
 .pz-band{min-height:232px}
 .cn-pb{flex-direction:column;margin:0}
 .pz-dlg[data-pz-dialog=win]{width:300px;margin-right:max(8px,50vw - 612px)}
@@ -330,8 +331,7 @@ text: {
   checkBad: "{n} letters need another look.",
   checkBad1: "1 letter needs another look.",
   checkGood: "Those letters are right.",
-  howItWorks: "Make one: your words on the front, your note on the back.",
-  goal: "Fill the grid, then hold it to the light.", // the first frame: what to do
+  goal: "Fill the grid, then hold it to the light.", // the first frame: what to do (under the sheet; How it works on wide screens)
   inline: "Fill the grid. {name} writes on the back.", // the first frame, when a note waits on the back
   make: "Make a gift", // button labels: 18 characters at most
   open: "Open a gift",
@@ -3232,7 +3232,7 @@ if(t+r>e.length)throw new Error('short');let n=0;for(let s=0;s<r;s++)n=2*n+e[t++
 layout:d,rebuilt:m}}const Oe=new Set(['settings','sidebar','customize','upgrade','downloads','comment']),Re=new WeakMap,Me=()=>'object'==typeof globalThis&&globalThis.PZ&&globalThis.PZ.rng||null;function Ne(e,t,r){const n=t.puzzles[r],s=t.rules||{};if(!n)return{ok:!1,errors:[m('missing','CONFIG.puzzles['+r+']',null,'','no such puzzle','pick 0 to '+(t.puzzles.length-1)+'.')]};let o=Re.get(n);if(o)return o;const l='CONFIG.puzzles['+r+']',i=d(s.phoneGrid),a=i[Math.max(0,i.findIndex(e=>e.id===(s.maxLane||'zoom')))];if(n.layout){const e=$(n.layout,n.entries),t=e?P(e,n.entries,{path:l,maxCols:a.maxCols,maxRows:a.maxRows}):['unreadable'];o=t.length?{ok:!1,errors:[m('layout',l+'.layout',null,'','does not match the entries ('+t[0].replace(/^.*?: /,'')+')','delete the layout line; the page builds a new one.')]}:Object.assign(e,{ok:!0,seed:'stored'})}else o=F(e,n.entries,{path:l,layoutSeed:n.layoutSeed||1,maxLane:s.maxLane,phoneGrid:s.phoneGrid});return o.ok&&(o.model=q(o,n.entries)),Re.set(n,o),
 o}const Ge=(e,t)=>{for(let r=0;r<e.puzzles.length;r++){const n=t(e.puzzles[r]);if(n>=0)return[r,n]}return[-1,-1]},Ie=e=>(String(e).match(/\S+/g)||[]).length;const Be=(e,t)=>Object.assign({type:'string',required:!0,min:1,max:e},t);function Te(e){const t={};for(const r of e.split(' ')){const[e,...n]=r.split(':'),s=Be(300);n.length&&(s.check=e=>{const t=n.filter(t=>!e.includes('{'+t+'}'));return t.length?'must keep '+t.map(e=>'{'+e+'}').join(' and ')+'.':void 0}),t[e]=s}return t}const De=['band','tile','ink','fill','glow'],Fe='a colour like "#3a7bd5", "oklch(0.6 0.15 250)" or [0.6, 0.15, 250]',He=/^(#([\da-f]{3}){1,2}|oklch\(\s*([01]|0?\.\d+|1\.0+|\d{1,3}(\.\d+)?%)\s+[\d.]+\s+[\d.]+(deg)?\s*\))$/i,Pe=e=>!(Array.isArray(e)?3===e.length&&e.every(Number.isFinite):He.test(e)),We={type:'any',check:e=>Pe(e)?'must be '+Fe+'. It is '+JSON.stringify(e)+'.':void 0},Ze={type:'object',default:{},check(e){for(const[t,r]of Object.entries(e)){
 const e=t.replace(/[A-Z]/g,e=>'-'+e.toLowerCase()).replace(/(\D)(\d)/,'$1-$2'),n='object'==typeof globalThis&&globalThis.PZ&&globalThis.PZ.theme;if(!De.includes(t)&&n&&n.TOKENS&&!n.TOKENS.includes(e))return'has "'+t+'", which is not a colour name this page uses ('+De.join(', ')+' or PZ.theme.TOKENS).';if(Pe(r))return'has '+t+': '+JSON.stringify(r)+'. Each colour must be '+Fe+'.'}}},$e=Te('title board across down clueTag:num:dir repeat solved solvedHelp counter:letters:max');$e.help={type:'array',required:!0,min:1,max:8,items:Be(400)},Object.assign($e,{hints:{type:'object',required:!0,props:Te('check:clue fix:n letter:clue word:clue none')},bands:{type:'object',required:!0,props:Te('friendly typical tough:word')},maker:{type:'object',required:!0,
-props:Te("missing:n lost:word:chars digit:word symbol:word:chars short:word long:word:max repeat:word count:min:max island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout")},gift:{type:'object',required:!0,props:Te('notCode tooLong incomplete typo newer invalid blocked layout from:name')},page:{type:'object',required:!0,props:Te("wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 checkGood howItWorks goal inline:name make open journal journalCount:n:total")},ui:{type:'object',required:!0,
+props:Te("missing:n lost:word:chars digit:word symbol:word:chars short:word long:word:max repeat:word count:min:max island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout")},gift:{type:'object',required:!0,props:Te('notCode tooLong incomplete typo newer invalid blocked layout from:name')},page:{type:'object',required:!0,props:Te("wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 checkGood goal inline:name make open journal journalCount:n:total")},ui:{type:'object',required:!0,
 props:Object.assign(Te("kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted undo undoLetter:ch:clue undoClear:clue undoMark tip keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll someone"),{keysText:{type:'object',required:!0,props:Te('letters del prev next turn')}})}}),$e.page.props.make.max=$e.page.props.open.max=18;for(const e of['shell','input','save'])$e[e]={
 type:'object',default:{}};const qe={lang:{type:'string',default:'en',pattern:'^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$',hint:'a language code such as "en" or "es"'},text:{type:'object',required:!0,props:$e},theme:{type:'object',default:{},props:{band:We,tile:We,ink:We,fill:We,glow:We,hue:{type:'number',min:0,max:360},ground:{type:'string',default:'tint',enum:['tint','white','field']},light:Ze,dark:Ze,radius:{type:'int',default:14,min:0,max:24},font:{type:'string',default:'',max:120,pattern:'^[A-Za-z0-9 ,"\'-]*$',hint:'font names separated by commas, such as "Georgia, serif"'}}},rules:{type:'object',default:{},props:{gen:{type:'int',default:1,min:1,max:1,hint:'the whole number 1 (generator cn:g1; a new generator gets a new number)'},maxLane:{type:'string',default:'zoom',enum:['phone','zoom','large']},phoneGrid:{type:'string',default:'10x12',enum:['10x12','11x11']},assist:{type:'string',default:'standard',enum:['relaxed','standard','expert']},clueBar:{type:'int',default:46,min:30,max:92},
 blocklist:{type:'string',default:'',max:3e3,pattern:'^[a-z ]*$',hint:'lowercase words in ROT13, separated by spaces'},firstWeek:{type:'string',default:'2026-12-14',pattern:'^\\d{4}-\\d{2}-\\d{2}$',hint:'a Monday as "YYYY-MM-DD"',check(e){const t=Me();let r;try{r=t&&t.daily.number(e)}catch(e){return'must be a real date.'}return t&&((r+3)%7+7)%7?'must be a Monday.':void 0}}}},puzzles:{type:'array',required:!0,min:1,max:60,unique:'id',items:{type:'object',props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$',hint:'lowercase letters, digits and hyphens, 1 to 30 long',example:'morning-boat',check:e=>Oe.has(e)||/^(wk-\d+|comment-.*)$/.test(e)?'is a name the page uses for something else; fix: choose another id.':void 0},title:Be(40,{example:'The Morning Boat'}),hook:{type:'string',default:'',max:70},note:{type:'string',default:'',max:400,check:e=>Ie(e)>60?'is '+Ie(e)+' words; the limit is 60; fix: cut '+(Ie(e)-60)+' words.':void 0},entries:{type:'array',required:!0,
@@ -3308,7 +3308,9 @@ PZ.words.keyboard(kb, { onKey: (c) => step(E.softKey(c)), onDelete: () => step({
 kb.addEventListener('pointerdown', (e) => { const k = !e.button && e.target.closest('.pz-key'), l = k && k.getAttribute('aria-label'); if (l) step(l === U.keysText.del ? { type: 'backspace' } : E.softKey(l)); }, true);
 kb.addEventListener('click', (e) => { if (e.detail && e.target.closest('.pz-key')) e.stopPropagation(); }, true);
 const list = h('div', 'cn-list');
-X.side.append(h('section', 'cn-how', h('h2', {}, U.how), h('p', {}, P.howItWorks)), list);
+const howP = h('p');
+X.side.setAttribute('role', 'complementary');
+X.side.append(h('section', 'cn-how', h('h2', {}, U.how), howP), list);
 const turnB = btn(U.showAnswers, '', turn), resB = btn(U.result, '', () => showCard()), goB = btn('', '', () => (goB.k ? go(goB.k) : maker()));
 after.append(turnB, resB, goB);
 
@@ -3499,8 +3501,9 @@ function clueUi() {
  clue.set(kick(e), e.clue);
  clue.el.classList.toggle('is-hint', hintAt >= 0);
  clue.el.classList.toggle('cn-long', [...e.clue].length > 64);
- cross.setAttribute('aria-hidden', mode !== 'poster'); // the goal line is read; in play it repeats a clue
- cross.textContent = mode === 'poster' ? (puz.note && (!puz.house || storyOn()) ? say(P.inline, { name: puz.from }) : P.goal) : o >= 0 ? kick(m.entries[o]) + ' · ' + m.entries[o].clue : '';
+ howP.textContent = puz.note && (!puz.house || storyOn()) ? say(P.inline, { name: puz.from }) : P.goal; // what to do: under the sheet on phones, How it works on wide screens
+ cross.setAttribute('aria-hidden', mode !== 'poster'); // in play it repeats a clue
+ cross.textContent = mode === 'poster' ? howP.textContent : o >= 0 ? kick(m.entries[o]) + ' · ' + m.entries[o].clue : '';
  for (const b of list.querySelectorAll('button')) if (+b.dataset.k === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
  if (k !== lastK && mode === 'play' && !done) { lastK = k; PZ.input.announce(kick(e) + ': ' + e.clue); } // CORE-WORKAROUND: PZ.words.cluebar has no live region
 }

@@ -93,8 +93,7 @@ var CONFIG = {
       checkBad: "{n} letters need another look.",
       checkBad1: "1 letter needs another look.",
       checkGood: "Those letters are right.",
-      howItWorks: "Make one: your words on the front, your note on the back.",
-      goal: "Fill the grid, then hold it to the light.", // the first frame: what to do
+      goal: "Fill the grid, then hold it to the light.", // the first frame: what to do (under the sheet; How it works on wide screens)
       inline: "Fill the grid. {name} writes on the back.", // the first frame, when a note waits on the back
       make: "Make a gift",                       // button labels: 18 characters at most
       open: "Open a gift",

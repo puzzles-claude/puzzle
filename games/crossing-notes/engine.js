@@ -1128,7 +1128,7 @@ var Engine = (function () {
       'other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout') },
     gift: { type: 'object', required: true, props: textGroup('notCode tooLong incomplete typo newer invalid blocked layout from:name') },
     page: { type: 'object', required: true, props: textGroup('wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 ' +
-      'checkGood howItWorks goal inline:name make open journal journalCount:n:total') },
+      'checkGood goal inline:name make open journal journalCount:n:total') },
     ui: { type: 'object', required: true, props: Object.assign(textGroup('kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted ' +
       'undo undoLetter:ch:clue undoClear:clue undoMark tip keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
       'checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time ' +
