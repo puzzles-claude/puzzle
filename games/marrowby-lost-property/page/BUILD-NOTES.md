@@ -55,7 +55,7 @@ All on ports 6121/6122. The page was 301,271 B for this run; the spot-check fixe
   - Tours F and K: 0 violations once the card has faded in, as in round 4.
   - Tour Q: 0 after the fade; mid-fade it still flags the counterfoil's text, as in round 4.
   - Tour V: 0 on all four surfaces.
-- Shots: `r5-*` are new. `contact.png` is rebuilt (128 shots).
+- Shots: `r5-*` are new. `contact.png` is rebuilt (129 shots).
 
 The remix copies and the fault copies were run in round 4 (below) and are not affected by round 5's changes, except C1's fixture, which the suite re-runs.
 
@@ -410,7 +410,7 @@ All four lenses were GO in round 4. These are the brief's items (`page/review/ro
 1. **Done: the result figures clear the actions on the note path.**
    - The "last page is in Story so far" note is now the result's line (`U.lastPageKept`). After Reveal it follows the helped line. The separate note under Leave a line is gone, so the sheet is one line shorter.
    - The short-phone rule now reaches 600 px, not 580, so it covers both viewer frames (551 and 592 px).
-   - Tour T measured nine sizes from 320×554 to 390×844 on three paths (Not yet on shift 1, Skip story on shift 2, Reveal on shift 3). The figures clear the actions at every size, by 18–75 px on the note paths and 45–155 px after Reveal. Leave a line is in view on the note paths at every size.
+   - Tour T measures nine sizes from 320×554 to 390×844 on three paths: Not yet on shift 1; Skip story, then Reveal on shift 2 (the helped line and the note, two lines); Skip story and a solve on shift 3. With the spot check's fix 1, the figures clear the actions at every size, as owner and anon: by 35–85 px on the note path, 12–62 px on the two-line path, and 57–159 px on shift 3, which has no Leave a line. Leave a line is in view wherever there is one.
 2. **Done: the hint opens the tab that holds its cell.**
    - A "where" rung with a line still opens the Logbook.
    - Any other hint whose cells lie on no open line switches to Hooks on rung 1 and scrolls to the hook. That covers Mr Abara and the seed tray, and also any other hook in the same state, such as the cake tin.
@@ -451,12 +451,26 @@ All four lenses were GO in round 4. These are the brief's items (`page/review/ro
 
 ### New tests (test/run.js, "Round 4 polish (musts 1-4)")
 
-19 checks were added, so the suite is 262 checks:
+20 checks were added, so the suite is 263 checks:
 - must 1: the line, no note under it, the sheet height at 390×592, and the figures clear at 390×592 and 390×551;
 - must 2: a line hint stays on the Logbook; a no-line hint (the cake tin) moves to Hooks on rung 1 and stays there for rungs 2–4; rung 3's cell is visible; a Mr Abara hint shows its cell on Hooks;
 - must 3: after Skip, the Story row has none checked and the note; Full ends the skip, and the caption and chip go; Settings then shows Full;
-- must 4: the time a card is up is not counted; the saved time is the last mark's; a reload with a card up keeps it;
+- must 4: the time a card is up is not counted; the saved time is the last mark's; a reload with a card up keeps it; a mark in a card's first 1.5 s does not restart the clock (the spot check's leak);
 - a guard that a mark after Check my marks clears the wrong flags and the hint, and no page errors.
+
+### After the spot check
+
+The round-5 spot check (`page/review/round-5/spot-check.md`) was GO with no regressions. Its four fixes are in, +185 B (the brief said about 182; the journal's `?.` adds 1 B, the rest is the build):
+1. **Must 1, the last case.** A helped player (Do it for me or Reveal) who then took Skip story, Not yet or Escape got a two-line line, and the figures were cut by 5 px at 390×551 and 2 px at 320×554. In the short-phone block the line, the lamps and Leave a line now have `margin-bottom:6px`. Tour T's shift 2 is now Skip story, then Reveal: it clears by 13 px at 390×551 and 16 px at 320×554, and by 12–62 px at the other sizes. The note path gains 18 px (36 at 390×551).
+2. **Must 2, the ring under the hint sheet.** Rung 1 scrolls the line's first child to the centre. Rung 3 scrolls the first ring to the centre. Tour U at 390×592, one ladder per move left on the board, starting on the Logbook: 8 of 8 pinned lines and 10 of 10 rings sit between the top bar and the sheet. The spot check had 26 of 49 lines and 47 of 49 rings out of view.
+3. **Must 4, the clock leak.** A mark in a card's first 1.5 s no longer restarts the clock under the card: `timer.input()` now runs after the card check, and only when no card is left up. A new test holds a card for 3 s after such a mark. It counted 3,953 ms on the old page and counts 920 ms now.
+4. **The journal.** Choosing a mode there ends the skip and also removes its Turn back on button.
+
+Re-run on the final page (301,456 B), on ports 6121/6122:
+- build-page `--check` OK (core 67430b98412b69cd); check-page 0 FAIL, 4 size WARN; meta-check, name-lint, engine-test 0/0;
+- `test/run.js` **263/263** on the source and with `--page-engine`; `seal.js --check` 0 problems;
+- the matrix (16 runs) PASS, ready 304–733 ms; the win run PASS as owner and anon;
+- tours T (owner and anon) and U: as above, `__qa` clean. T's only FAIL is the harness's "(frame gone)" after its reload.
 
 ## Core workarounds
 
