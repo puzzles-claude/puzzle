@@ -10,18 +10,17 @@ REMIX GUIDE: "Crossing Notes", an @puzzle page, 1.1.0 (core 0.2, world: Onion Sk
 Never edit the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words"). "== ENGINE ==" is
   the rules, minified to fit: leave it but for a SPEC line (New behaviour). Edit with a whole CONFIG line as old_text.
 A usual remix changes only CONFIG (search "== CONFIG =="):
-  CONFIG.text      every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
-                   text.page: first-frame lines, Check results, buttons (18 characters at most). text.ui: the page's
-                   own words; every key is needed. Core's: text.shell, text.input, text.save.
-  CONFIG.theme     band (stays dark), tile (paper), ink, fill (cursor), glow (window light); light/dark per mode.
-  CONFIG.rules     assist ("relaxed" gives first letters, "standard", "expert"), clueBar, firstWeek (a Monday),
-                   maxLane, phoneGrid, gen, blocklist (ROT13 words no gift may carry).
-  CONFIG.puzzles   house crossings between the /*PUZZLES*/ markers, at most 60, in story order: week n goes up n-1
-                   Mondays after rules.firstWeek, and each player gets the earliest posted week they have not solved.
-                   { id, title (40), hook (70), entries: [5-20 { answer (3+ letters A-Z), clue (92) }], note (60
-                   words), beats }.
-  CONFIG.story     cast[0] signs the notes; mode "off" hides hook, notes and beats.
-  CONFIG.demoGift  the example gift in the opener and the maker's placeholders.
+  CONFIG.text: every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
+    text.page: first-frame lines, Check results, buttons (18 characters at most). text.ui: the page's own words;
+    every key is needed. Core's: text.shell, text.input, text.save.
+  CONFIG.theme: band (stays dark), tile (paper), ink, fill (cursor), glow (window light); light/dark per mode.
+  CONFIG.rules: assist ("relaxed" gives first letters, "standard", "expert"), clueBar, firstWeek (a Monday),
+    maxLane, phoneGrid, gen, blocklist (ROT13 words no gift may carry).
+  CONFIG.puzzles: house crossings between the /*PUZZLES*/ markers, at most 60, in story order: week n goes up n-1
+    Mondays after rules.firstWeek, and each player gets the earliest posted week they have not solved. { id, title
+    (40), hook (70), entries: [5-20 { answer (3+ letters A-Z), clue (92) }], note (60 words), beats }.
+  CONFIG.story: cast[0] signs the notes; mode "off" hides hook, notes and beats.
+  CONFIG.demoGift: the example gift in the opener and the maker's placeholders.
 Recipes: new week: append a puzzle (id lowercase-with-hyphens). Easier: rules.assist "relaxed". Colours: the five
   theme inputs. New place or keeper: text.ui kicker, cardHouse, shareHouse; text.help; story.cast. Translate: every
   text value, lang, <title>, claude:search.
@@ -452,7 +451,7 @@ rules: {
  phoneGrid: "10x12", // phone-sized grid: "10x12" (60 letters) or "11x11" (55 letters)
  assist: "standard", // "relaxed" (first letters given), "standard" or "expert" (no hints)
  clueBar: 46, // clues longer than this get a gentle warning in the maker
- firstWeek: "2026-12-14", // the Monday the first house crossing goes up; one more each Monday
+ firstWeek: "2026-12-14", // the Monday week 1 goes up; one more each Monday
  // words no gift may carry (whole words, any field), in ROT13 so the page source doesn't spell them out
  blocklist: "shpx shpxf shpxrq shpxvat shpxre zbgureshpxre fuvg fuvggl phag phagf gjng jnaxre ovgpu ovgpurf juber fyhg avttre avttref avttn snttbg snttbgf snt ergneq ergneqrq fcvp xvxr puvax genaal pbba tbbx jrgonpx enturnq cnxv",
 },
@@ -3309,7 +3308,8 @@ kb.addEventListener('pointerdown', (e) => { const k = !e.button && e.target.clos
 kb.addEventListener('click', (e) => { if (e.detail && e.target.closest('.pz-key')) e.stopPropagation(); }, true);
 const list = h('div', 'cn-list');
 const howP = h('p');
-X.side.setAttribute('role', 'complementary');
+X.side.setAttribute('role', 'complementary'); // CORE-WORKAROUND: the side columns are not landmarks (axe region)
+for (const [k, v] of [['role', 'region'], ['aria-label', X.toolbar.getAttribute('aria-label')]]) X.controls.parentNode.setAttribute(k, v);
 X.side.append(h('section', 'cn-how', h('h2', {}, U.how), howP), list);
 const turnB = btn(U.showAnswers, '', turn), resB = btn(U.result, '', () => showCard()), goB = btn('', '', () => (goB.k ? go(goB.k) : maker()));
 after.append(turnB, resB, goB);
@@ -3559,7 +3559,7 @@ function restart() {
  shell.setStatus(U.restarted);
 }
 
-// ---- the light moment: held to the window, the note shows through, the sheet turns over
+// ---- the light moment: the note shows through, the sheet turns over
 function backEl() {
  const p = puz, on = !p.house || storyOn(), b = h('section', { class: 'cn-back', role: 'region', 'aria-labelledby': 'cn-bh' });
  const gh = h('div', { class: 'cn-gh', 'aria-hidden': 'true' });

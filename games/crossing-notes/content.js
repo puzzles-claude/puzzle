@@ -214,7 +214,7 @@ var CONFIG = {
     phoneGrid: "10x12",                         // phone-sized grid: "10x12" (60 letters) or "11x11" (55 letters)
     assist: "standard",                         // "relaxed" (first letters given), "standard" or "expert" (no hints)
     clueBar: 46,                                // clues longer than this get a gentle warning in the maker
-    firstWeek: "2026-12-14",                    // the Monday the first house crossing goes up; one more each Monday
+    firstWeek: "2026-12-14",                    // the Monday week 1 goes up; one more each Monday
     // words no gift may carry (whole words, any field), in ROT13 so the page source doesn't spell them out
     blocklist: "shpx shpxf shpxrq shpxvat shpxre zbgureshpxre fuvg fuvggl phag phagf gjng jnaxre ovgpu ovgpurf juber fyhg avttre avttref avttn snttbg snttbgf snt ergneq ergneqrq fcvp xvxr puvax genaal pbba tbbx jrgonpx enturnq cnxv",
   },
