@@ -299,8 +299,8 @@ const CONFIG = {
     spare: 'Spare bay used. <b>Three stars</b> need it to stay empty.'
   },
   help: [
-    '<b>Tap a vehicle</b> to dispatch it. Its lane must be clear to the edge of the lot.',
-    'It parks in a bay. Riders board <b>in line order</b>, only into their own colour. Full vehicles depart.',
+    '<b>Tap a vehicle</b> to dispatch it. It drives the way its white <b>arrow</b> points, so that lane must be clear.',
+    'It parks in a bay. Riders board <b>in line order</b>, only into a vehicle of their <b>shirt colour</b>. Full vehicles depart.',
     'If every bay is taken and the next rider has no match, the stop <b>gridlocks</b>.',
     'Keep the <b>spare bay</b> empty for three stars. Use <b>hint</b> or <b>undo</b> when stuck.'
   ]
@@ -439,76 +439,131 @@ function oval(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, Math.max(0,
 function star4(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
 
 /* ---------- vehicles: seen from above, facing +x, length len cells, in units of one cell ---------- */
-/* o: { col (index, or -1 for unmarked), cap, got, lock (colour), key (colour) } */
+/* o: { col (index, or -1 for unmarked), cap, got, lock (colour), key (colour), arrow (show the way it drives instead of the seats) } */
+const SKIN = ['#f2c9a5', '#dba47d', '#c08660', '#8f5f3e', '#f5d6bd', '#6e4630'];
+const HAIR = ['#2a211c', '#4a3123', '#8a5a34', '#d2a865', '#17171c', '#9a9aa2', '#5a2e1e'];
+function vArrow(g, x0, x1, hwid) {
+  const head = Math.min(0.28, (x1 - x0) * 0.55), sw = 0.075;
+  g.beginPath(); g.moveTo(x1, 0); g.lineTo(x1 - head, -hwid); g.lineTo(x1 - head, -sw); g.lineTo(x0, -sw);
+  g.lineTo(x0, sw); g.lineTo(x1 - head, sw); g.lineTo(x1 - head, hwid); g.closePath();
+}
+function glass(g, x0, x1, y0, y1) {
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  gr.addColorStop(0, '#d7e8f7'); gr.addColorStop(0.55, '#9cbad6'); gr.addColorStop(1, '#6f8fae');
+  return gr;
+}
 function drawVehicle(g, x, y, s, ang, len, o) {
   o = o || {};
-  const myst = o.col < 0, c = myst ? { body: ['#6b7486', '#4b5363'], dark: '#2c323d' } : COL[o.col];
-  const bus = len >= 3, hl = len / 2 - 0.07, hw = 0.36, rad = bus ? 0.1 : 0.15;
+  const myst = o.col < 0, c = myst ? { body: ['#959eb0', '#737c8e'], dark: '#454c5a' } : COL[o.col];
+  const kind = len >= 4 ? 'bus' : len === 3 ? 'van' : 'car';
+  const hl = len / 2 - 0.08, hw = kind === 'car' ? 0.34 : 0.37, rad = kind === 'car' ? 0.17 : 0.1;
   g.save();
   g.translate(x, y);
   g.rotate(ang);
   g.scale(s, s);
-  g.fillStyle = 'rgba(0, 0, 0, .38)'; rr(g, -hl + 0.02, -hw + 0.07, hl * 2, hw * 2, rad); g.fill();
-  /* body with light from above-left */
+  g.fillStyle = 'rgba(0, 0, 0, .42)'; rr(g, -hl + 0.03, -hw + 0.08, hl * 2, hw * 2, rad); g.fill();
+  /* tyres peeking out at the sides */
+  g.fillStyle = '#07090d';
+  const wx = kind === 'bus' ? [hl - 0.45, -hl + 0.55] : kind === 'van' ? [hl - 0.4, -hl + 0.42] : [hl - 0.38, -hl + 0.36];
+  for (const px of wx) for (const k of [-1, 1]) { rr(g, px - 0.13, k * (hw - 0.01) - 0.065, 0.26, 0.13, 0.04); g.fill(); }
+  /* body, lit from above */
   const gr = g.createLinearGradient(0, -hw, 0, hw);
-  gr.addColorStop(0, c.body[0]); gr.addColorStop(0.35, c.body[1]); gr.addColorStop(1, c.dark);
+  gr.addColorStop(0, c.body[0]); gr.addColorStop(0.5, c.body[1]); gr.addColorStop(1, c.dark);
   g.fillStyle = gr; rr(g, -hl, -hw, hl * 2, hw * 2, rad); g.fill();
-  /* roof panel */
-  const r0 = -hl + (bus ? 0.12 : 0.2), r1 = hl - (bus ? 0.34 : 0.4);
-  g.fillStyle = c.body[1]; rr(g, r0, -hw + 0.06, r1 - r0, hw * 2 - 0.12, 0.08); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.1)'; rr(g, r0, -hw + 0.06, r1 - r0, 0.1, 0.05); g.fill();
-  /* glass: windscreen at the front, a thin rear window */
-  g.fillStyle = '#141a24';
-  g.beginPath(); g.moveTo(r1 + 0.03, -hw + 0.07); g.lineTo(hl - 0.07, -hw + 0.1); g.lineTo(hl - 0.07, hw - 0.1); g.lineTo(r1 + 0.03, hw - 0.07); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(160, 200, 255, .2)'; g.beginPath(); g.moveTo(r1 + 0.07, -hw + 0.1); g.lineTo(hl - 0.1, -hw + 0.12); g.lineTo(hl - 0.1, -0.06); g.lineTo(r1 + 0.07, -0.1); g.closePath(); g.fill();
-  g.fillStyle = '#141a24'; rr(g, -hl + 0.04, -hw + 0.09, 0.08, hw * 2 - 0.18, 0.03); g.fill();
-  /* lamps */
-  g.fillStyle = '#fff3d6'; for (const k of [-1, 1]) { rr(g, hl - 0.05, k * (hw - 0.1) - 0.045, 0.045, 0.09, 0.02); g.fill(); }
-  g.fillStyle = '#ff4b4b'; for (const k of [-1, 1]) { rr(g, -hl, k * (hw - 0.1) - 0.04, 0.035, 0.08, 0.015); g.fill(); }
-  /* seats on the roof, or the unmarked sign */
-  if (myst) {
-    g.save(); g.rotate(-ang);
-    g.fillStyle = 'rgba(230, 236, 245, .85)'; g.font = '700 0.42px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('?', 0, 0.02);
-    g.restore();
+  g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 0.025; g.stroke();
+  /* glass and roof, by kind */
+  let rx0, rx1;
+  const iy = hw - 0.07;
+  if (kind === 'car') {
+    const ws0 = hl - 0.6, ws1 = hl - 0.36;
+    g.fillStyle = glass(g, ws0, -iy, ws1, iy);
+    g.beginPath(); g.moveTo(ws0, -iy + 0.03); g.lineTo(ws1, -iy); g.lineTo(ws1, iy); g.lineTo(ws0, iy - 0.03); g.closePath(); g.fill();
+    g.fillStyle = glass(g, -hl + 0.2, -iy, -hl + 0.36, iy);
+    g.beginPath(); g.moveTo(-hl + 0.18, -iy + 0.02); g.lineTo(-hl + 0.34, -iy + 0.04); g.lineTo(-hl + 0.34, iy - 0.04); g.lineTo(-hl + 0.18, iy - 0.02); g.closePath(); g.fill();
+    rx0 = -hl + 0.36; rx1 = ws0;
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(hl - 0.34, -0.01, 0.26, 0.02);
+  } else if (kind === 'van') {
+    const ws0 = hl - 0.44, ws1 = hl - 0.22;
+    g.fillStyle = glass(g, ws0, -iy, ws1, iy);
+    g.beginPath(); g.moveTo(ws0, -iy + 0.02); g.lineTo(ws1, -iy); g.lineTo(ws1, iy); g.lineTo(ws0, iy - 0.02); g.closePath(); g.fill();
+    rx0 = -hl + 0.08; rx1 = ws0;
   } else {
-    const cap = o.cap || 4, cols = cap / 2, span = r1 - r0 - 0.08, sx = span / cols;
+    const ws0 = hl - 0.2, ws1 = hl - 0.05;
+    g.fillStyle = glass(g, ws0, -iy, ws1, iy); rr(g, ws0, -iy, ws1 - ws0, iy * 2, 0.04); g.fill();
+    rx0 = -hl + 0.08; rx1 = ws0 - 0.04;
+  }
+  if (kind !== 'car') {
+    /* a row of side windows along each flank */
+    g.fillStyle = glass(g, 0, -hw, 0, hw);
+    for (const k of [-1, 1]) rr(g, rx0 + 0.06, k > 0 ? hw - 0.075 : -hw + 0.025, rx1 - rx0 - 0.14, 0.05, 0.02), g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.14)'; rr(g, rx0, -iy + 0.04, rx1 - rx0, iy * 2 - 0.08, 0.07); g.fill();
+  /* lamps */
+  g.fillStyle = '#fff6dc'; for (const k of [-1, 1]) { rr(g, hl - 0.06, k * (hw - 0.1) - 0.05, 0.05, 0.1, 0.02); g.fill(); }
+  g.fillStyle = '#ff4b4b'; for (const k of [-1, 1]) { rr(g, -hl, k * (hw - 0.1) - 0.045, 0.04, 0.09, 0.015); g.fill(); }
+  const badge = myst || o.lock || o.key;
+  if (o.lock) { g.fillStyle = 'rgba(12, 15, 22, .5)'; rr(g, -hl, -hw, hl * 2, hw * 2, rad); g.fill(); }
+  if (o.arrow) {
+    /* the way it drives: a white arrow painted on the roof */
+    let a0 = rx0 + 0.08, a1 = rx1 + 0.06;
+    if (badge) a0 = rx0 + 0.44;
+    if (a1 - a0 > 1.25) { const m = (a0 + a1) / 2; a0 = m - 0.62; a1 = m + 0.62; }
+    g.globalAlpha = o.lock ? 0.55 : 1;
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.save(); g.translate(0.02, 0.03); vArrow(g, a0, a1, 0.2); g.fill(); g.restore();
+    g.fillStyle = '#ffffff'; vArrow(g, a0, a1, 0.2); g.fill();
+    g.globalAlpha = 1;
+  } else if (!myst) {
+    /* seats; a filled seat shows the rider's head */
+    const cap = o.cap || 4, cols = cap / 2, span = rx1 - rx0 - 0.06, sx = span / cols;
     for (let i = 0; i < cap; i++) {
-      const cx = r0 + 0.04 + sx * ((i >> 1) + 0.5), cy = (i % 2 ? 1 : -1) * 0.12;
-      if (i < (o.got || 0)) { g.fillStyle = '#ffffff'; dot(g, cx, cy, 0.062); }
-      else { g.fillStyle = 'rgba(0,0,0,.26)'; dot(g, cx, cy, 0.058); }
+      const cx = rx0 + 0.03 + sx * ((i >> 1) + 0.5), cy = (i % 2 ? 1 : -1) * 0.13;
+      g.fillStyle = 'rgba(0,0,0,.32)'; rr(g, cx - 0.085, cy - 0.085, 0.17, 0.17, 0.04); g.fill();
+      if (i < (o.got || 0)) {
+        g.fillStyle = SKIN[(i * 3 + (o.col | 0)) % SKIN.length]; dot(g, cx, cy, 0.075);
+        g.fillStyle = HAIR[(i * 5 + (o.col | 0)) % HAIR.length]; g.beginPath(); g.arc(cx, cy, 0.077, Math.PI * 0.5, Math.PI * 1.5); g.closePath(); g.fill();
+      }
     }
   }
-  /* a small heading mark just behind the windscreen */
-  g.fillStyle = 'rgba(255,255,255,.78)';
-  g.beginPath(); g.moveTo(r1 - 0.02, 0); g.lineTo(r1 - 0.13, -0.075); g.lineTo(r1 - 0.13, 0.075); g.closePath(); g.fill();
-  if (o.lock) {
-    g.fillStyle = 'rgba(12, 15, 22, .55)'; rr(g, -hl, -hw, hl * 2, hw * 2, rad); g.fill();
-    g.save(); g.rotate(-ang);
-    g.strokeStyle = '#d8dee9'; g.lineWidth = 0.05; g.beginPath(); g.arc(0, -0.07, 0.085, Math.PI, 0); g.stroke();
-    g.fillStyle = typeof o.lock === 'string' ? o.lock : '#f4b740'; rr(g, -0.14, -0.07, 0.28, 0.21, 0.04); g.fill();
-    g.fillStyle = 'rgba(0,0,0,.55)'; dot(g, 0, 0.03, 0.028);
-    g.restore();
-  }
-  if (o.key) {
-    g.save(); g.rotate(-ang);
-    const kc = typeof o.key === 'string' ? o.key : '#f4b740';
-    g.fillStyle = 'rgba(12,15,22,.7)'; dot(g, 0, 0, 0.2);
-    g.strokeStyle = kc; g.lineWidth = 0.045; g.beginPath(); g.arc(-0.07, 0, 0.06, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(-0.01, 0); g.lineTo(0.13, 0); g.moveTo(0.1, 0); g.lineTo(0.1, 0.05); g.moveTo(0.05, 0); g.lineTo(0.05, 0.04); g.stroke();
+  if (badge) {
+    const bx = o.arrow ? rx0 + 0.22 : (rx0 + rx1) / 2;
+    g.save(); g.translate(bx, 0); g.rotate(-ang);
+    g.fillStyle = 'rgba(12,15,22,.78)'; dot(g, 0, 0, 0.19);
+    if (myst) {
+      g.fillStyle = '#eef1f6'; g.font = '800 0.3px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 0.015);
+    } else if (o.lock) {
+      const lc = typeof o.lock === 'string' ? o.lock : '#f4b740';
+      g.strokeStyle = '#e9edf5'; g.lineWidth = 0.035; g.beginPath(); g.arc(0, -0.04, 0.06, Math.PI, 0); g.stroke();
+      g.fillStyle = lc; rr(g, -0.1, -0.04, 0.2, 0.15, 0.03); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.55)'; dot(g, 0, 0.03, 0.02);
+    } else {
+      const kc = typeof o.key === 'string' ? o.key : '#f4b740';
+      g.strokeStyle = kc; g.lineWidth = 0.04; g.beginPath(); g.arc(-0.06, 0, 0.05, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(-0.01, 0); g.lineTo(0.12, 0); g.moveTo(0.1, 0); g.lineTo(0.1, 0.045); g.moveTo(0.05, 0); g.lineTo(0.05, 0.035); g.stroke();
+    }
     g.restore();
   }
   g.restore();
 }
-/* a rider: a coloured token seen from above, s is the cell size */
+/* a rider: a person standing in line, wearing the colour of the vehicle they need; s is the cell size */
 function drawPassenger(g, x, y, s, col, k, o) {
   o = o || {};
-  const c = col < 0 ? { body: ['#9aa3b3', '#6b7486'], dark: '#3b414d' } : COL[col], r = s * 0.3;
-  g.fillStyle = 'rgba(0,0,0,.35)'; dot(g, x, y + r * 0.22, r);
-  g.fillStyle = c.body[1]; dot(g, x, y, r);
-  g.fillStyle = c.body[0]; dot(g, x - r * 0.2, y - r * 0.22, r * 0.55);
-  g.fillStyle = c.body[1]; dot(g, x + r * 0.05, y + r * 0.05, r * 0.5);
-  if (o.ring) { g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1.5, s * 0.06); g.beginPath(); g.arc(x, y, r + s * 0.09, 0, Math.PI * 2); g.stroke(); }
+  const c = col < 0 ? { body: ["#9aa3b3", "#6b7486"], dark: "#3b414d" } : COL[col], u = s * 0.34;
+  k = Math.abs(k | 0);
+  const feet = y + u * 0.95;
+  g.fillStyle = 'rgba(0,0,0,.35)'; oval(g, x, feet, u * 0.85, u * 0.24); g.fill();
+  if (o.ring) { g.strokeStyle = '#f4b740'; g.lineWidth = Math.max(1.5, s * 0.06); oval(g, x, feet, u * 1.15, u * 0.38); g.stroke(); }
+  const bw = u * 0.92, top = y - u * 0.12;
+  const gr = g.createLinearGradient(x - bw, 0, x + bw, 0);
+  gr.addColorStop(0, c.body[0]); gr.addColorStop(1, c.body[1]);
+  g.fillStyle = gr;
+  g.beginPath(); g.moveTo(x - bw, feet); g.lineTo(x - bw, top + bw * 0.55); g.quadraticCurveTo(x - bw, top, x - bw * 0.42, top);
+  g.lineTo(x + bw * 0.42, top); g.quadraticCurveTo(x + bw, top, x + bw, top + bw * 0.55); g.lineTo(x + bw, feet);
+  g.quadraticCurveTo(x, feet + u * 0.12, x - bw, feet); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x - 0.6, top + u * 0.35, 1.2, feet - top - u * 0.4);
+  const hr = u * 0.46, hy = top - hr * 0.92;
+  g.fillStyle = SKIN[k % SKIN.length]; dot(g, x, hy, hr);
+  g.fillStyle = HAIR[(k * 3 + 1) % HAIR.length];
+  g.beginPath(); g.arc(x, hy - hr * 0.08, hr * 1.04, Math.PI * 1.04, Math.PI * 1.96); g.closePath(); g.fill();
 }
 /* a fixed concrete barrier with a hazard edge */
 function drawPlanter(g, x, y, s, k) {
@@ -1076,9 +1131,9 @@ function iconCanvas(c, kind, col) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S);
   if (kind === 'person') drawPassenger(g, S / 2, S / 2, S * 1.4, col, 2);
   else if (kind === 'planter') drawPlanter(g, S / 2, S / 2, S * 0.85, 0);
-  else if (kind === 'myst') drawVehicle(g, S / 2, S / 2, S * 0.44, 0, 2, { col: -1 });
-  else if (kind === 'lock') drawVehicle(g, S / 2, S / 2, S * 0.44, 0, 2, { col: 3, cap: 4, lock: PAIR[0] });
-  else if (kind === 'key') drawVehicle(g, S / 2, S / 2, S * 0.44, 0, 2, { col: 1, cap: 4, key: PAIR[0] });
+  else if (kind === 'myst') drawVehicle(g, S / 2, S / 2, S * 0.44, 0, 2, { col: -1, arrow: true });
+  else if (kind === 'lock') drawVehicle(g, S / 2, S / 2, S * 0.44, 0, 2, { col: 3, cap: 4, lock: PAIR[0], arrow: true });
+  else if (kind === 'key') drawVehicle(g, S / 2, S / 2, S * 0.44, 0, 2, { col: 1, cap: 4, key: PAIR[0], arrow: true });
   else if (kind === 'bus') drawVehicle(g, S / 2, S / 2, S * 0.3, 0, 3, { col: col, cap: 6, got: 6 });
 }
 function updateHud() {
@@ -1210,7 +1265,7 @@ function drawPreview(c, n) {
   d.cones.forEach((p) => drawPlanter(g, ox + (p.x + 0.5) * s, oy + (p.y + 0.5) * s, s, p.x));
   d.cars.forEach((c2) => {
     const cs = cellsOf(c2), a = cs[0], b = cs[cs.length - 1];
-    drawVehicle(g, ox + ((a[0] + b[0]) / 2 + 0.5) * s, oy + ((a[1] + b[1]) / 2 + 0.5) * s, s, c2.dir * Math.PI / 2, c2.len, { col: c2.myst ? -1 : c2.col, cap: c2.cap, lock: c2.lock >= 0 ? PAIR[c2.lock] : null, key: c2.key >= 0 ? PAIR[c2.key] : null });
+    drawVehicle(g, ox + ((a[0] + b[0]) / 2 + 0.5) * s, oy + ((a[1] + b[1]) / 2 + 0.5) * s, s, c2.dir * Math.PI / 2, c2.len, { arrow: true, col: c2.myst ? -1 : c2.col, cap: c2.cap, lock: c2.lock >= 0 ? PAIR[c2.lock] : null, key: c2.key >= 0 ? PAIR[c2.key] : null });
   });
 }
 function openLevelCard(n) {
@@ -1419,23 +1474,41 @@ function drawStop() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let s = 0; s < bays.length; s++) {
     const x = bayX(s) + shk, l = x - BAYW / 2 + 3, wb = BAYW - 6, t = BAYY, sp = s === spare;
-    ctx.fillStyle = sp ? 'rgba(244,183,64,.06)' : 'rgba(255,255,255,.025)'; rr(ctx, l, t, wb, hb, 6); ctx.fill();
-    ctx.strokeStyle = sp ? 'rgba(244,183,64,.75)' : 'rgba(255,255,255,.2)'; ctx.lineWidth = 1.5;
-    if (sp) ctx.setLineDash([5, 4]);
+    /* the bay: its own asphalt, painted lines, and its number when empty */
+    ctx.fillStyle = sp ? 'rgba(244,183,64,.07)' : '#222939'; rr(ctx, l, t, wb, hb, 6); ctx.fill();
+    if (sp) {
+      ctx.save(); rr(ctx, l, t, wb, hb, 6); ctx.clip();
+      ctx.strokeStyle = 'rgba(244,183,64,.1)'; ctx.lineWidth = 5;
+      ctx.beginPath(); for (let k = -hb; k < wb + hb; k += 14) { ctx.moveTo(l + k, t); ctx.lineTo(l + k - hb, t + hb); } ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = sp ? 'rgba(244,183,64,.85)' : 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
+    if (sp) ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.moveTo(l, t + hb); ctx.lineTo(l, t + 6); ctx.arcTo(l, t, l + 6, t, 6); ctx.lineTo(l + wb - 6, t); ctx.arcTo(l + wb, t, l + wb, t + 6, 6); ctx.lineTo(l + wb, t + hb); ctx.stroke();
     ctx.setLineDash([]);
     if (bays[s] < 0) {
-      ctx.font = '600 ' + Math.round(clamp(BAYW * 0.16, 9, 11)) + 'px ' + FONT;
-      ctx.fillStyle = sp ? 'rgba(244,183,64,.9)' : 'rgba(255,255,255,.28)';
-      ctx.fillText(sp ? 'S P A R E' : pad2(s + 1), x, t + hb / 2 + (sp ? 10 : 0));
-      if (sp) { ctx.font = '600 ' + Math.round(clamp(BAYW * 0.3, 12, 20)) + 'px ' + FONT; ctx.fillText('★', x, t + hb / 2 - 10); }
+      const fs = Math.round(clamp(BAYW * 0.34, 15, 28)), fl = Math.round(clamp(BAYW * 0.14, 9, 11));
+      if (sp) {
+        ctx.fillStyle = 'rgba(244,183,64,.95)';
+        ctx.font = '600 ' + fs + 'px ' + FONT; ctx.fillText('★', x, t + hb / 2 - fl * 0.9);
+        ctx.font = '700 ' + fl + 'px ' + FONT; ctx.fillText('S P A R E', x, t + hb / 2 + fs * 0.55);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.4)';
+        ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillText(String(s + 1), x, t + hb / 2 - fl * 0.5);
+        ctx.fillStyle = 'rgba(255,255,255,.26)';
+        ctx.font = '700 ' + fl + 'px ' + FONT; ctx.fillText('B A Y', x, t + hb / 2 + fs * 0.6);
+      }
     }
   }
-  /* the stop sign at the head of the line */
-  const p0 = qPos(0), sx = p0.x - QST * 1.15, sy = p0.y;
-  ctx.fillStyle = '#5b6578'; ctx.fillRect(sx - 1, sy - PS * 0.5, 2, PS * 0.9);
-  ctx.fillStyle = '#e9edf5'; rr(ctx, sx - PS * 0.38, sy - PS * 0.9, PS * 0.76, PS * 0.52, 4); ctx.fill();
-  ctx.fillStyle = '#10141c'; ctx.font = '800 ' + Math.round(PS * 0.27) + 'px ' + FONT; ctx.fillText('BUS', sx, sy - PS * 0.63);
+  /* the stop sign at the head of the line: a pole and a plate with a bus on it */
+  const p0 = qPos(0), sx = p0.x - QST * 1.2, sy = p0.y, pw = PS * 0.98, ph = PS * 0.6, py = sy - PS * 0.95;
+  ctx.fillStyle = '#5b6578'; ctx.fillRect(sx - 1.25, py, 2.5, sy + PS * 0.3 - py);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; oval(ctx, sx, sy + PS * 0.3, PS * 0.2, PS * 0.06); ctx.fill();
+  ctx.fillStyle = '#f4b740'; rr(ctx, sx - pw / 2, py - ph / 2, pw, ph, 4); ctx.fill();
+  const bw = pw * 0.7, bh = ph * 0.46, bx = sx - bw / 2, by = py - bh / 2 - ph * 0.04;
+  ctx.fillStyle = '#14171f'; rr(ctx, bx, by, bw, bh, bh * 0.25); ctx.fill();
+  ctx.fillStyle = '#f4b740'; for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw * (0.1 + k * 0.24), by + bh * 0.18, bw * 0.17, bh * 0.36);
+  ctx.fillStyle = '#14171f'; dot(ctx, bx + bw * 0.24, by + bh, bh * 0.2); dot(ctx, bx + bw * 0.76, by + bh, bh * 0.2);
   if (QR > 1) {
     const y = QY0 - QRH / 2, xa = QX0 - QST * 0.5, xb = QX0 + (QC - 1.5) * QST;
     ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(xa, y - 0.5, xb - xa, 1);
@@ -1484,7 +1557,7 @@ function carScale(i, q) {
   return CS * q.sc;
 }
 function carOpts(c) {
-  return { col: c.shown ? c.col : -1, cap: c.cap, got: seatVis[c.id] || 0, lock: c.lock >= 0 && !keyDone[c.lock] ? PAIR[c.lock] : null, key: c.key >= 0 && !c.gone ? PAIR[c.key] : null };
+  return { arrow: !c.gone, col: c.shown ? c.col : -1, cap: c.cap, got: seatVis[c.id] || 0, lock: c.lock >= 0 && !keyDone[c.lock] ? PAIR[c.lock] : null, key: c.key >= 0 && !c.gone ? PAIR[c.key] : null };
 }
 function drawCars() {
   const moving = [], parked = [];
@@ -1503,7 +1576,20 @@ function drawCars() {
     if (time - v.pop < 0.5 && time > v.pop) { ctx.strokeStyle = 'rgba(255,255,255,' + 0.8 * (1 - (time - v.pop) / 0.5) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, CS * (0.6 + (time - v.pop) * 1.6), 0, Math.PI * 2); ctx.stroke(); }
   }
   for (const [c, q] of parked) drawVehicle(ctx, q.x, q.y, BAYS, q.ang, c.len, carOpts(c));
+  for (const [c, q] of parked) seatTag(c, q);
   for (const [c, q] of moving) drawVehicle(ctx, q.x, q.y, carScale(c.id, q), q.ang, c.len, carOpts(c));
+}
+/* how full a parked vehicle is, on a tag at the mouth of its bay */
+function seatTag(c, q) {
+  const v = carsV[c.id];
+  if ((v.leave && time >= v.leave.t0) || !c.shown) return;
+  const R = ringBox(), y = R.t - ROAD / 2, got = seatVis[c.id] || 0, t = got + '/' + c.cap;
+  const fs = Math.round(clamp(BAYW * 0.18, 10, 13));
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(t).width + fs * 1.1, h = fs * 1.5;
+  ctx.fillStyle = 'rgba(16,20,28,.92)'; rr(ctx, q.x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = COL[c.col].body[0]; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#f4f6fa'; ctx.fillText(t, q.x, y + 0.5);
 }
 /* a hint: an outline round the vehicle, its lane to the edge and a soft pulse */
 function drawHintHand() {
