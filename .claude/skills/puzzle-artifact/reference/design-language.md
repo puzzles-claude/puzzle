@@ -59,6 +59,12 @@ ships.
 | Fernprint (C2 showcase) | Prussian blue | buff | | | pale UV |
 | Marrowby Halt (C2 showcase, story) | platform green | warm paper | | | lamp |
 | Wide Awake (C2 showcase, words) | violet night | white | | | starlight |
+| Lantern Beds (`games/lantern-beds`) | oklch(.23 .05 48) night umber | oklch(.955 .015 75) | oklch(.22 .03 50) | oklch(.29 .035 290) | oklch(.88 .09 292) violet lamp |
+| Crossing Notes (`games/crossing-notes`) | oklch(.23 .07 290) postal violet | oklch(.97 .022 86) airmail paper | oklch(.24 .045 258) | oklch(.23 .07 290) postal ink (play) | oklch(.88 .11 232) window light |
+| Marrowby Lost Property (`games/marrowby-lost-property`) | oklch(.34 .065 168) platform green | oklch(.975 .012 92) | oklch(.22 .03 170) | oklch(.47 .09 165) | oklch(.91 .045 180) |
+
+Crossing Notes' band sits in the same "violet night" family as Wide Awake (ΔEOK .086, passes). A future word game
+should not land between the two.
 
 ## 4. Choosing a light moment
 
