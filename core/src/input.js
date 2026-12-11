@@ -7,7 +7,7 @@
  *     longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
  *   press(root, {selector}) -> {clear, destroy}: .is-down while held (pointer or Space/Enter), kept through a refresh
  *   style(id, css, doc?): '@layer pz{css}' once per id; $name in css is var(--pz-name, a system colour)
- *   announce(text, priority = 'polite'); mirror(el | null)
+ *   announce(text, priority = 'polite'); echo(text): announce unless this task already did
  *   pure: keyIntent(ev, {values, keys}), moveCursor(at, to, {rows, cols}), coordText(r, c), cellLabel(view, r, c, o),
  *     lineSummary(views, o), cellsOnLine(r0, c0, r1, c1, four), extendPath(path, cell, o), helpText(o) -> string[]
  *   TEXT, DEFAULT_KEYS
@@ -18,16 +18,16 @@
  *   research/design-system/jury/VERDICT.md and craft-engineering.md (forced colours, .is-down) */
 (function (PZ) {
   'use strict';
-  if (PZ.input) return void console.warn('PZ.input loaded twice; keeping the first copy');
+  if (PZ.input) return void console.warn('PZ.input loaded twice');
   const err = (fn, what, got, E = TypeError) => new E('PZ.input.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const qa = (list, m) => { // report to __qa when config (or a bare __qa) is there
     try { (PZ.config ? PZ.config.qa() : globalThis.__qa)[list].push(String(m)); } catch { /* no QA object */ }
   };
   function call(fn, ...a) { // game callbacks never break input: report and carry on
-    if (typeof fn !== 'function') return undefined;
+    if (!isFn(fn)) return undefined;
     try { return fn(...a); } catch (e) { console.error('PZ.input: a game callback threw', e); qa('errors', e && e.message || e); }
   }
-  const isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const isFn = (f) => typeof f === 'function', isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
   const lc = (s) => String(s).toLowerCase();
   const same = (p, q) => !!(p && q && p.r === q.r && p.c === q.c);
 
@@ -44,9 +44,11 @@
       path: 'Drag, or hold Shift and press the arrow keys, to draw a path; step back to undo a step; Escape cancels.',
       undo: 'Control+Z undoes and Control+Y redoes.', keys: 'On the board: ', row: 'reads the row', col: 'reads the column',
       region: 'reads the region', status: 'reads the status', help: 'reads this help',
-      next: (k) => 'goes to the next empty cell (Shift+' + k + ' the previous one)',
+      next: (k) => 'goes to the next empty cell (Shift+' + k + ' the previous one)', alt: 'Alt+', range: (a, b) => a + ' to ' + b,
     }),
   });
+  // TEXT, then CONFIG.text.input, then the call's text (PZ.config.text; without config, the call's text over TEXT)
+  const words = (o) => (PZ.config ? PZ.config.text('input', TEXT, o) : { ...TEXT, ...o });
   const DEFAULT_KEYS = Object.freeze({ readRow: 'r', readCol: 'c', readRegion: 'g', status: 's', nextEmpty: 'n', help: '?' });
   const READ = { readRow: 'row', readCol: 'col', readRegion: 'region', status: 'status', nextEmpty: 'next', help: 'help' };
 
@@ -66,7 +68,7 @@
     if (alt && (k === 'Enter' || k === ' ' || k === 'Delete' || k === 'Backspace')) return null;
     if (k === 'Enter' || k === ' ') return { type: 'act', name: sh ? 'secondary' : 'primary' };
     if (k === 'Delete' || k === 'Backspace') return { type: 'act', name: 'clear' };
-    const values = (o.values || []).map(String), keys = Object.assign({}, DEFAULT_KEYS, o.keys);
+    const values = (o.values || []).map(String), keys = { ...DEFAULT_KEYS, ...o.keys };
     let ch = k;
     if (alt) { const m = /^(?:Key|Digit)(.)$/.exec(e.code || ''); if (m) ch = m[1]; } // macOS Option+R types '®'
     if (ch.length !== 1) return null;
@@ -93,22 +95,22 @@
     r = cl(r, d.rows); c = cl(c, d.cols);
     return { r, c, edge: r === pos.r && c === pos.c };
   }
-  const coordText = (r, c, T) => { if (Object(T) !== T) T = TEXT; return T.row + ' ' + (r + 1) + ', ' + T.column + ' ' + (c + 1); };
+  const coordText = (r, c, T) => { if (Object(T) !== T) T = words(); return T.row + ' ' + (r + 1) + ', ' + T.column + ' ' + (c + 1); };
   const hasText = (v) => v.text != null && v.text !== '';
   const isEmpty = (v) => (v.empty != null ? !!v.empty : !(hasText(v) || v.filled || v.marked));
   const spoken = (v, T) => (v.spoken != null && v.spoken !== '' ? String(v.spoken)
     : hasText(v) ? String(v.text) : v.filled ? T.filled : v.marked ? T.marked : T.blank);
   /** Value first, then state words, then coordinates where the player wants them: "5, given, row 3, column 2". */
   function cellLabel(view, r, c, o = {}) {
-    const v = view || {}, T = o.text ? Object.assign({}, TEXT, o.text) : TEXT, parts = [spoken(v, T)];
-    if (v.given) parts.push(T.given);
+    const v = view || {}, T = words(o.text), parts = [spoken(v, T)];
+    if (v.given && !parts[0].split(', ').includes(T.given)) parts.push(T.given); // once, even if spoken says it
     if (v.bad) parts.push(T.wrong);
     if (o.coords !== 'none') { const p = coordText(r, c, T); if (o.coords === 'before') parts.unshift(p); else parts.push(p); }
     return parts.join(', ');
   }
   /** "Row 3: 5, 2 blank, 7. 2 blanks." Runs of a word are counted; numbers are never merged. */
   function lineSummary(views, o = {}) {
-    const T = o.text ? Object.assign({}, TEXT, o.text) : TEXT, vs = views.map((v) => v || {});
+    const T = words(o.text), vs = views.map((v) => v || {});
     const w = vs.map((v) => (v.short != null ? String(v.short) : spoken(v, T))), parts = [];
     for (let i = 0; i < w.length;) {
       let j = i; while (j < w.length && w[j] === w[i]) j++;
@@ -138,18 +140,18 @@
   }
   /** Lines for the help dialog, matching the options the board was built with. */
   function helpText(o = {}) {
-    const H = Object.assign({}, TEXT.help, o.text && o.text.help), vals = (o.values || []).map(String), cmd = o.commands || {};
-    const keys = Object.assign({}, DEFAULT_KEYS, o.keys), out = [H.move];
+    const H = { ...TEXT.help, ...words(o.text).help }, vals = (o.values || []).map(String), cmd = o.commands || {};
+    const keys = { ...DEFAULT_KEYS, ...o.keys }, out = [H.move];
     if (o.tap !== 'select') out.push(H.act);
     if (o.rightClick !== false || o.longPress !== false) out.push(H.mark);
-    if (vals.length) out.push(H.values(vals.length > 4 ? vals[0] + ' to ' + vals[vals.length - 1] : vals.join(', ')));
+    if (vals.length) out.push(H.values(vals.length > 4 ? H.range(vals[0], vals[vals.length - 1]) : vals.join(', ')));
     if (o.drag) out.push(o.drag === 'path' ? H.path : H.paint);
     if (cmd.undo) out.push(H.undo);
     const bits = [];
     for (const name in READ) {
       const key = keys[name], w = READ[name];
       if (!key || (w === 'region' && !cmd.region) || (w === 'status' && !cmd.status)) continue;
-      const shown = (vals.some((v) => lc(v) === lc(key)) ? 'Alt+' : '') + String(key).toUpperCase();
+      const shown = (vals.some((v) => lc(v) === lc(key)) ? H.alt : '') + String(key).toUpperCase();
       bits.push(shown + ' ' + (w === 'next' ? H.next(shown) : H[w]));
     }
     if (bits.length) out.push(H.keys + bits.join(', ') + '.');
@@ -157,11 +159,12 @@
   }
 
   // ---- announcer: one polite and one assertive region per page, shared with shell
-  let mirrorEl = null, clearTimer = 0;
+  let clearTimer = 0, spoke = false;
   function announce(text, priority = 'polite') {
     if (priority !== 'polite' && priority !== 'assertive') throw err('announce', "priority must be 'polite' or 'assertive'", priority, RangeError);
     const doc = globalThis.document;
     if (text == null || text === '' || !doc || !doc.body) return;
+    if (!spoke) { spoke = true; Promise.resolve().then(() => { spoke = false; }); }
     text = String(text);
     let el = doc.querySelector('[data-pz-live="' + priority + '"]');
     if (!el) { // fallback only: regions in the initial markup are more reliable (API.md §2.3)
@@ -170,13 +173,13 @@
       doc.body.append(el);
     }
     el.textContent = el.textContent === text ? text + ' ' : text; // a repeat must change the DOM to be read again
-    if (mirrorEl) mirrorEl.textContent = text;
     if (priority === 'polite') {
       const t = el.textContent; clearTimeout(clearTimer);
       clearTimer = setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 5000);
     }
   }
-  function mirror(el) { mirrorEl = el || null; if (mirrorEl) mirrorEl.setAttribute('aria-hidden', 'true'); } // not read twice
+  // core's own line after a game callback (a cell label, a returned string, "Undone") gives way to anything said in that task
+  const echo = (text) => { if (!spoke) announce(text); };
 
   // ---- CSS, injected once per id; game CSS is unlayered and always wins. $name is var(--pz-name, fallback): a system
   // colour, system-ui for fonts, ease for easings; shell, feel and the optional blocks inject theirs through style() too.
@@ -193,7 +196,7 @@
     // --pz-gap is only read here, never set, so a game can set it on :root or any ancestor; columns always run left to
     // right (hit-testing and "column 1" assume it, also on a dir=rtl page). --pz-p (0-1) warms the board toward the glow.
     '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,3px);padding:var(--pz-gap,3px);box-sizing:border-box;' +
-    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,var(--pz-fit,64px))));margin-inline:auto;direction:ltr;background:$board;' +
+    'width:min(100%,calc(var(--pz-cols,9) * (var(--pz-cell-max,var(--pz-fit,64px)) + var(--pz-gap,3px)) + var(--pz-gap,3px)));margin-inline:auto;direction:ltr;background:$board;' +
     'background:color-mix(in oklab,$board,$glow calc(var(--pz-p,0) * 42%));border-radius:var(--pz-radius-sm,10px);box-shadow:0 18px 36px -18px rgb(0 0 0/.45);' +
     'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
     '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,3px)}' +
@@ -203,15 +206,14 @@
     '.pz-cell>span{position:relative;z-index:1}.pz-cell.is-given{color:$ink;font-weight:800;background:$cell-alt}.pz-cell.is-marked{color:$ink-muted}' +
     '.pz-cell.is-filled{background:$fill;color:$on-fill;border-color:$fill-edge;box-shadow:inset 0 0 0 2px $fill-edge}' +
     '.pz-cell.is-bad{color:$bad;border:2px dashed $bad}.pz-cell.is-bad>span{text-decoration:underline 2px;text-underline-offset:3px}' +
-    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;bottom:2px;width:25%;height:25%;background:$bad;clip-path:polygon(100% 0,100% 100%,0 100%)}' +
+    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;top:2px;width:25%;height:25%;background:$bad;clip-path:polygon(0 0,100% 0,100% 100%)}' +
     '.pz-cell.is-filled.is-bad{color:$on-fill;outline:3px dashed $bad;outline-offset:-1px;z-index:1}.pz-cell.is-filled.is-bad::after{background:$on-fill}' +
-    '.pz-cell.is-current{outline:2px dashed $sel-ring;outline-offset:-4px}.pz-grid:not(:focus-within) .pz-cell.is-current:not(.is-hint){outline:none}' +
+    '.pz-cell.is-current{outline:2px solid $sel-ring;outline-offset:-4px}.pz-grid:not(:focus-within) .pz-cell.is-current:not(.is-hint){outline:none}' +
     '.pz-cell:focus-visible{z-index:3;outline:var(--pz-focus-w,3px) solid $focus;outline-offset:-3px}' +
     '.pz-cell.is-hint,.pz-cell.is-hint:focus-visible{z-index:3;outline:4px solid $focus;outline-offset:-4px}.pz-cell.is-hint-from{outline:2px dashed $focus;outline-offset:-4px}' +
     // pressed: a short travel down, then the spring brings it back (C2 §8); never :active, which touch emulation misses
     '.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down{transform:translateY(1.5px) scale(.965)}' +
     '@media (hover:hover){.pz-cell:hover{border-color:$ink-muted}}' +
-    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}' + // the Motion setting: shell's [data-pz-motion=reduce] rule
     '[data-pz-colors=contrast] ' + NOT + ' .pz-cell{border:2px solid $ink}' +
     // forced colours: important declarations in a layer beat unlayered game CSS, even game !important (jury: A and C failed)
     '@media (forced-colors:active){' + NOT + ',' + NOT + ' .pz-cell,' + NOT + ' .pz-cell>*{' +
@@ -221,18 +223,18 @@
     NOT + ' .pz-cell.is-filled{background:CanvasText!important;color:Canvas!important}' +
     NOT + ' .pz-cell.is-bad{border:3px dashed CanvasText!important}' + NOT + ' .pz-cell.is-filled.is-bad{border-color:Canvas!important}' +
     '.pz-cell.is-bad::after{background:CanvasText!important}.pz-cell.is-filled.is-bad::after{background:Canvas!important}' +
-    '.pz-cell:focus-visible,.pz-cell.is-current,.pz-cell.is-hint{outline:3px solid Highlight!important;outline-offset:-3px!important}}';
+    '.pz-cell:focus-visible,.pz-grid:focus-within .pz-cell.is-current,.pz-cell.is-hint{outline:3px solid Highlight!important;outline-offset:-3px!important}}';
   const css = (doc) => style('input', CSS, doc);
 
   // ---- .is-down from events. Delegated: one listener set per root. pointerleave does not bubble, so it is caught in
   // the capture phase; with pointer capture the up event lands on the capturing element, which still clears it.
   function press(root, { selector = 'button,[role=button],[data-pz-press]' } = {}) {
-    if (!root || typeof root.addEventListener !== 'function') throw err('press', 'root must be an element or document', root);
+    if (!root || !isFn(root.addEventListener)) throw err('press', 'root must be an element or document', root);
     let down = null;
     const set = (el) => { if (down && down !== el) down.classList.remove('is-down'); down = el; if (el) el.classList.add('is-down'); };
     const pick = (t) => (t && t.closest ? t.closest(selector) : null);
     const up = () => set(null), key = (ev) => ev.key === ' ' || ev.key === 'Enter';
-    const inside = (ev) => { try { const b = down.getBoundingClientRect(); return b.width > 0 && ev.clientX >= b.left && ev.clientX < b.right && ev.clientY >= b.top && ev.clientY < b.bottom; } catch (e) { return false; } };
+    const inside = (ev) => { try { const b = down.getBoundingClientRect(); return b.width > 0 && ev.clientX >= b.left && ev.clientX < b.right && ev.clientY >= b.top && ev.clientY < b.bottom; } catch { return false; } };
     const on = {
       pointerdown: (ev) => { if (ev.isPrimary !== false && !(ev.pointerType === 'mouse' && ev.button)) set(pick(ev.target)); },
       pointerup: up, pointercancel: up, lostpointercapture: up,
@@ -247,7 +249,7 @@
 
   // ---- pointer binder: one listener set, explicit capture, maths hit-testing (touch capture breaks pointerenter)
   function pointer(el, o = {}) {
-    if (!el || typeof el.addEventListener !== 'function') throw err('pointer', 'el must be an element', el);
+    if (!el || !isFn(el.addEventListener)) throw err('pointer', 'el must be an element', el);
     if (!o.cellAt && !(isInt(o.rows, 1, 1e4) && isInt(o.cols, 1, 1e4))) throw err('pointer', 'give cellAt(x, y) or integer rows and cols', [o.rows, o.cols]);
     let a = null, rect = null, lastType = ''; // a = the active press; lastType = the last primary pointer's type
     const fire = (n, ...x) => call(o[n], ...x);
@@ -317,17 +319,17 @@
   }
 
   // ---- the board
-  const OPTS = /^(coords|edge|tap|drag|values|label)$/, DRAG = [undefined, false, 'paint', 'path'];
+  const OPTS = /^(coords|edge|tap|drag|values|label)$/, DRAG = [undefined, false, 'paint', 'path'], BAD = ["drag must be false, 'paint' or 'path'", 'rows and cols must be integers 1-60'];
   function grid(host, opts) {
     if (!host || !host.ownerDocument) throw err('grid', 'host must be an element', host);
-    const o = Object.assign({}, opts), doc = host.ownerDocument, win = doc.defaultView || globalThis;
-    const T = Object.assign({}, TEXT, o.text);
-    if (typeof o.cell !== 'function') throw err('grid', 'cell(r, c) must be a function', o.cell);
+    const o = { ...opts }, doc = host.ownerDocument, win = doc.defaultView || globalThis;
+    const T = words(o.text);
+    if (!isFn(o.cell)) throw err('grid', 'cell(r, c) must be a function', o.cell);
     if (!o.label) throw err('grid', 'label is required', o.label);
-    if (!isInt(o.rows, 1, 60) || !isInt(o.cols, 1, 60)) throw err('grid', 'rows and cols must be integers 1-60', [o.rows, o.cols], RangeError);
+    if (!isInt(o.rows, 1, 60) || !isInt(o.cols, 1, 60)) throw err('grid', BAD[1], [o.rows, o.cols], RangeError);
     if (![undefined, 'dom', 'overlay'].includes(o.render)) throw err('grid', "render must be 'dom' or 'overlay'", o.render, RangeError);
     if (o.render === 'overlay' && !PZ.canvas) throw err('grid', "render 'overlay' needs the pz-canvas block (PZ.canvas)", o.render);
-    if (!DRAG.includes(o.drag)) throw err('grid', "drag must be false, 'paint' or 'path'", o.drag, RangeError);
+    if (!DRAG.includes(o.drag)) throw err('grid', BAD[0], o.drag, RangeError);
     css(doc);
     let R = o.rows, C = o.cols, cur = { r: 0, c: 0 }, cells = [], cache = [], stroke = null, geo = null, lastPtr = 0, warned = false, ro = null;
     let pending = false; // a refresh queued by visit()
@@ -340,7 +342,7 @@
     const view = (r, c) => call(o.cell, r, c) || {};
     const lopts = () => ({ coords: pref('coords', 'after'), text: T });
     const label = (r, c) => cellLabel(view(r, c), r, c, lopts());
-    const say = (m) => { if (typeof m === 'string' && m) announce(m); };
+    const say = (m, e) => { if (typeof m === 'string' && m) (e ? echo : announce)(m); };
     const paintKeys = () => (o.shiftPaint != null ? !!o.shiftPaint : !!o.drag);
     const setTouch = () => { board.style.touchAction = o.drag ? 'pinch-zoom' : 'manipulation'; board.classList.toggle('is-drag', !!o.drag); };
 
@@ -420,9 +422,9 @@
       if (!name || name === 'select') return;
       const m = call(o.onAction, cur.r, cur.c, name, value);
       refresh();
-      say(typeof m === 'string' && m ? m : label(cur.r, cur.c));
+      say(typeof m === 'string' && m ? m : label(cur.r, cur.c), 1);
     }
-    const tapName = (r, c, ev) => { const t = o.tap || 'primary'; return typeof t === 'function' ? call(t, r, c, ev) : t; };
+    const tapName = (r, c, ev) => { const t = o.tap || 'primary'; return isFn(t) ? call(t, r, c, ev) : t; };
     function cue(name, words) { // 'edge' and 'invalid' feedback as the player chose (the edge pref): words, a sound or none
       const e = pref('edge', 'speech');
       if (e === 'speech') say(words);
@@ -447,7 +449,7 @@
     }
     function finish() {
       const s = stroke; if (!s) return null;
-      stroke = null; say(call(o.onStrokeEnd, o.drag === 'path' ? s.path : s.cells)); refresh();
+      stroke = null; say(call(o.onStrokeEnd, o.drag === 'path' ? s.path : s.cells), 1); refresh();
       return s.last;
     }
     function cancel() { if (!stroke) return; stroke = null; call(o.onStrokeCancel); refresh(); say(T.cancelled); }
@@ -466,12 +468,13 @@
           if (isEmpty(view(Math.floor(i / C), i % C))) return go(Math.floor(i / C), i % C, true);
         }
         m = T.noEmpty;
-      } else if (name === 'help') m = cmd.help ? call(cmd.help) : helpText(Object.assign({}, o, { text: T })).join(' ');
+      } else if (name === 'help') m = cmd.help ? call(cmd.help) : helpText({ ...o, text: T }).join(' ');
       else if (name === 'region') m = cmd.region ? call(cmd.region, cur.r, cur.c) : T.none;
       else if (name === 'status') m = cmd.status ? call(cmd.status) : T.none;
-      else if (Object.prototype.hasOwnProperty.call(cmd, name)) { // a string result is said; undo/redo also say "Undone"/"Redone"
+      else if (Object.hasOwn(cmd, name)) { // a string result is said; undo/redo also say "Undone"/"Redone"
         m = call(cmd[name]); refresh();
         if (typeof m !== 'string') m = m !== false && (name === 'undo' || name === 'redo') ? T[name] : null;
+        return say(m, 1);
       }
       else if (!/^(undo|redo|check|hint)$/.test(name)) throw err('command', 'unknown command', name, RangeError);
       say(m);
@@ -487,7 +490,7 @@
       if (it.type === 'move') {
         const m = moveCursor(cur, it.to, { rows: R, cols: C });
         if (m.edge) { // Home or End already there is silent; a held arrow cues once, not 30 times a second
-          if (!ev.repeat && (STEP[it.to] || /^page/.test(it.to))) cue('edge', T.edge);
+          if (!ev.repeat && STEP[it.to]) cue('edge', T.edge);
           return;
         }
         if (paint && (stroke || startStroke(cur, true)) && !visit(m)) { // a path can't cross itself: stay on its end
@@ -556,14 +559,14 @@
       act: (name, value) => doAct(name, value),
       setOption(name, v) {
         if (!OPTS.test(name)) throw err('setOption', 'unknown option', name, RangeError);
-        if (name === 'drag' && !DRAG.includes(v)) throw err('setOption', "drag must be false, 'paint' or 'path'", v, RangeError);
+        if (name === 'drag' && !DRAG.includes(v)) throw err('setOption', BAD[0], v, RangeError);
         o[name] = v;
         if (name === 'label') board.setAttribute('aria-label', v);
         if (name === 'drag') { cancel(); setTouch(); }
         invalidate();
       },
       resize(rows, cols) {
-        if (!isInt(rows, 1, 60) || !isInt(cols, 1, 60)) throw err('resize', 'rows and cols must be integers 1-60', [rows, cols], RangeError);
+        if (!isInt(rows, 1, 60) || !isInt(cols, 1, 60)) throw err('resize', BAD[1], [rows, cols], RangeError);
         cancel(); const had = board.contains(doc.activeElement);
         R = rows; C = cols; warned = false; build(); layout();
         if (had) cells[cur.r][cur.c].focus({ preventScroll: true }); // rebuilt nodes: keep focus on the board
@@ -571,11 +574,11 @@
       destroy() {
         if (stroke) { stroke = null; call(o.onStrokeCancel); } // never leave the game's history inside a stroke; say nothing
         ptr.destroy(); prs.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (ov) ov.destroy();
-        doc.removeEventListener('keydown', onGlobalKey); if (typeof unsub === 'function') unsub(); board.remove();
+        doc.removeEventListener('keydown', onGlobalKey); if (isFn(unsub)) unsub(); board.remove();
       },
     });
   }
 
-  PZ.input = Object.freeze({ version: '0.3.0', grid, pointer, press, style, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
+  PZ.input = Object.freeze({ version: '0.3.1', grid, pointer, press, style, announce, echo, keyIntent, moveCursor, coordText, cellLabel,
     lineSummary, cellsOnLine, extendPath, helpText, TEXT, DEFAULT_KEYS });
 })(globalThis.PZ = globalThis.PZ || {});

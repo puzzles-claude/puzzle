@@ -5,7 +5,7 @@
 // (or, without theme, only state + input + feel + shell with ?mods=state,input,feel,shell). Covers API.md §5.2
 // "shell › browser": layout at 360, 768 and 1240 px (no horizontal scroll, 44 px toolbar targets, the board fits, labels
 // from 480 px, the side column from 1180 px); ask (modal, focus, Escape, focus return); dialog labelled by its heading;
-// settings rows bound to prefs both ways (sound off by default, C20; no volume row); audio unlocking from the settings
+// settings rows bound to prefs both ways (sound off by default, C20; a volume row throws); audio unlocking from the settings
 // click; help with input.helpText and the '?' key; toasts in the caption line (polite, never focused, self-hiding);
 // copy with the clipboard granted and with writeText refused (selected read-only textarea); the result card (figures
 // that count up, Copy, Next, revealed, __qa.state); bindHistory; the save line (also with localStorage throwing
@@ -88,6 +88,8 @@ const SPY = `window.__forbidden = [];
   async function axe(page, what) {
     if (!axeSrc) throw new Error('axe-core not found at ' + AXE);
     if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: axeSrc });
+    // a dialog's entrance (opacity) still running reads as low contrast: let it end first (bounded; there is no idle animation)
+    await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]));
     const v = await page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }))
       .violations.map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' ' + (n.failureSummary || '').split('\n')[1]).join(' | ')));
     assert.deepEqual(v, [], 'axe violations (' + what + ')');
@@ -200,13 +202,14 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('settings: the Sound switch click unlocks audio (the pz-sound block); a volume row is dropped; transfer and reset', async () => {
+    await check('settings: the Sound switch click unlocks audio (the pz-sound block); a volume row throws (0.2.1); transfer and reset', async () => {
       const page = await open({ build: null, ctx: { permissions: ['clipboard-read', 'clipboard-write'] } });
       await page.evaluate(() => {
         __fx.build({});
         __fx.prefs.set('sound', false);
-        __fx.build({ shell: { settings: ['sound', 'volume', 'checking', 'coords', 'edge', 'transfer', 'reset'] } });
+        __fx.build({ shell: { settings: ['sound', 'checking', 'coords', 'edge', 'transfer', 'reset'] } });
       });
+      assert.match(await page.evaluate(() => { try { PZ.shell.init({ title: 'Toy', settings: ['volume'] }); return ''; } catch (e) { return e.message; } }), /unknown settings row \(got volume\)/);
       assert.equal(await page.evaluate(() => PZ.sound.state()), 'muted');
       await page.click('[data-pz-action=settings]');
       await page.getByRole('switch', { name: 'Sound' }).click();
@@ -277,6 +280,23 @@ const SPY = `window.__forbidden = [];
       assert.equal(await page.locator('[data-pz-part=toast] button').count(), 0, 'nothing to press (0.2 cut)');
       await t.waitFor({ state: 'hidden', timeout: 2000 });
       await page.done();
+    });
+
+    await check('0.2.1: the phone sheet fits under the stage with no scroll when there is room (the band\'s top line stays); else the band scrolls away, never past the stage', async () => {
+      for (const [h, still] of [[760, true], [480, false]]) {
+        const page = await open({ viewport: { width: 390, height: h } });
+        const k = await page.evaluate(() => innerHeight - document.querySelector('.pz-stage').getBoundingClientRect().bottom - 8);
+        assert.equal(k >= 150, still, h + ': room under the stage ' + k);
+        await page.evaluate(() => __fx.run('win', { stats: [{ label: 'Time', value: '1:05' }], line: 'A line long enough to wrap once on a phone.' }));
+        await page.locator('dialog[data-pz-dialog=win][open]').waitFor();
+        await sleep(900);
+        const r = await page.evaluate(() => { const s = document.querySelector('.pz-stage').getBoundingClientRect(), d = document.querySelector('dialog[data-pz-dialog=win]').getBoundingClientRect();
+          return { y: scrollY, top: s.top, gap: d.top - s.bottom }; });
+        if (still) assert.equal(r.y, 0, h + ': no scroll');
+        else assert.ok(r.y > 0 && r.top >= 0, h + ': scrolled, the stage top in view ' + JSON.stringify(r));
+        if (still) assert.ok(r.gap >= 0, h + ': the sheet does not cover the stage ' + JSON.stringify(r));
+        await page.done();
+      }
     });
 
     await check('win + copy (clipboard granted): stats, Copy result -> clipboard, "Copied" for 2 s, Next runs; __qa solved', async () => {
@@ -387,7 +407,7 @@ const SPY = `window.__forbidden = [];
       await page.done();
     });
 
-    await check('light and dark: follows prefers-color-scheme and data-theme, with theme and without it (state, input, feel, shell); screenshots', async () => {
+    await check('light and dark: follows prefers-color-scheme, with theme and without it (state, input, feel, shell), and data-theme with theme; screenshots', async () => {
       for (const query of ['', '?mods=state,input,feel,shell']) {
         const tag = query ? 'bare' : 'theme';
         for (const scheme of ['light', 'dark']) {
@@ -402,6 +422,7 @@ const SPY = `window.__forbidden = [];
           assert.equal(lum(c.ink) > 0.6, dark, tag + ' ' + scheme + ' text ' + c.ink);
           await page.screenshot({ path: path.join(SHOTS, 'shell-settings-' + tag + '-' + scheme + '.png') });
           await page.keyboard.press('Escape');
+          if (query) { await page.done(); continue; } // without PZ.theme the page follows the OS only (0.2.1: data-theme is read by theme.mode())
           // the platform's data-theme wins over the OS setting
           await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), dark ? 'light' : 'dark');
           await page.waitForFunction((d) => {
@@ -495,7 +516,7 @@ const SPY = `window.__forbidden = [];
       for (const query of ['', '?mods=state,input,feel,shell']) {
         for (const scheme of ['light', 'dark']) {
           for (const width of [360, 1240]) {
-            const page = await open({ scheme, query, viewport: { width, height: 800 }, build: { shell: { settings: ['sound', 'volume', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', 'reset'] } } });
+            const page = await open({ scheme, query, viewport: { width, height: 800 }, build: { shell: { settings: ['sound', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', 'reset'] } } });
             const what = (query ? 'bare' : 'theme') + ' ' + scheme + ' ' + width;
             await page.evaluate(() => __fx.shell.toast('Saved'));
             await axe(page, what + ' page');

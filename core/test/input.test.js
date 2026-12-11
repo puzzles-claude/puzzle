@@ -48,11 +48,12 @@ test('static checks (API.md §4): header, ENGINE line, IIFE shape, forbidden API
 
 test('loads node-safe in a bare vm: no window/document/navigator, no Math.random; frozen API; second copy ignored', () => {
   const { PZ, calls, ctx } = load();
-  assert.equal(PZ.input.version, '0.3.0');
+  assert.equal(PZ.input.version, '0.3.1');
   assert.ok(Object.isFrozen(PZ.input) && Object.isFrozen(PZ.input.TEXT) && Object.isFrozen(PZ.input.DEFAULT_KEYS) && Object.isFrozen(PZ.input.TEXT.help));
-  for (const n of ['grid', 'pointer', 'announce', 'mirror', 'keyIntent', 'moveCursor', 'coordText', 'cellLabel', 'lineSummary', 'cellsOnLine', 'extendPath', 'helpText']) {
+  for (const n of ['grid', 'pointer', 'press', 'style', 'announce', 'echo', 'keyIntent', 'moveCursor', 'coordText', 'cellLabel', 'lineSummary', 'cellsOnLine', 'extendPath', 'helpText']) {
     assert.equal(typeof PZ.input[n], 'function', n);
   }
+  assert.equal(PZ.input.mirror, undefined, 'mirror() went in 0.2.1: no page used it');
   // the pure helpers run in the bare context too
   assert.equal(PZ.input.cellLabel({ text: '5', given: true }, 2, 1), '5, given, row 3, column 2');
   PZ.input.announce('nothing to write to'); // no document: a silent no-op
@@ -71,7 +72,7 @@ test('sandbox: storage throwing SecurityError and missing DOM APIs never reach i
   const I2 = PZ.input;
   assert.deepEqual(JSON.parse(JSON.stringify(I2.keyIntent(K('ArrowUp'), {}))), { type: 'move', to: 'up', paint: false });
   assert.equal(I2.lineSummary([{ text: '1' }, {}]), '1, blank. 1 blank.');
-  I2.announce('hi'); I2.mirror(null);
+  I2.announce('hi'); I2.echo('hi');
   assert.throws(() => I2.grid({ ownerDocument: {} }, { rows: 2, cols: 2, label: 'x' }), (e) => e instanceof TypeError || e.name === 'TypeError');
   assert.deepEqual(calls.error, []);
 });
@@ -270,7 +271,7 @@ function stubDoc() {
   return doc;
 }
 
-test('announce: creates both regions on demand (and the CSS), NBSP repeat, assertive, mirror, polite clears after 5 s', (t) => {
+test('announce: creates both regions on demand (and the CSS), NBSP repeat, assertive, polite clears after 5 s', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const doc = stubDoc();
   globalThis.document = doc;
@@ -289,16 +290,27 @@ test('announce: creates both regions on demand (and the CSS), NBSP repeat, asser
     const as = doc.querySelector('[data-pz-live="assertive"]');
     assert.deepEqual([as.attrs['aria-live'], as.textContent], ['assertive', 'Solved']);
     assert.throws(() => I.announce('x', 'loud'), RangeError);
-    const line = doc.createElement('p');
-    I.mirror(line);
-    I.announce(42);
-    assert.deepEqual([pol.textContent, line.textContent, line.attrs['aria-hidden']], ['42', '42', 'true']);
-    I.announce('42'); assert.equal(line.textContent, '42', 'the mirror never shows the NBSP');
-    I.mirror(null);
+    I.announce(42); assert.equal(pol.textContent, '42');
+    I.announce('42');
     t.mock.timers.tick(4999); assert.equal(pol.textContent, '42 ');
     t.mock.timers.tick(2); assert.equal(pol.textContent, '', 'polite clears after 5 s');
     assert.equal(as.textContent, 'Solved', 'assertive is not cleared');
     assert.equal(doc.nodes.filter((n) => n.tag === 'style').length, 1);
+  } finally { delete globalThis.document; }
+});
+
+test('echo (0.2.1): core\'s own line gives way to anything announced in the same task, and speaks in the next one', async () => {
+  const doc = stubDoc();
+  globalThis.document = doc;
+  try {
+    I.announce('Placed. 3 lit.'); I.echo('Undone');
+    const pol = doc.querySelector('[data-pz-live="polite"]');
+    assert.equal(pol.textContent, 'Placed. 3 lit.', 'the game line from this task stays');
+    await Promise.resolve(); await Promise.resolve();
+    I.echo('Undone'); assert.equal(pol.textContent, 'Undone', 'a new task: echo speaks');
+    I.echo('Redone'); assert.equal(pol.textContent, 'Undone', 'its own line counts too');
+    await Promise.resolve();
+    I.announce(''); I.echo('Redone'); assert.equal(pol.textContent, 'Redone', 'an empty announce does not count');
   } finally { delete globalThis.document; }
 });
 

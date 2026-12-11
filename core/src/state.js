@@ -15,18 +15,18 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.state) return void console.warn('PZ.state loaded twice; keeping the first copy');
-  const G = globalThis, isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v), plain = (v) => JSON.parse(JSON.stringify(v));
+  if (PZ.state) return void console.warn('PZ.state loaded twice');
+  const G = globalThis, isFn = (f) => typeof f == 'function', isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v), plain = (v) => JSON.parse(JSON.stringify(v));
   const err = (fn, what, got, T = TypeError) => new T('PZ.state.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { /* no config */ } };
-  const on = (t, ev, fn) => { if (t && typeof t.addEventListener == 'function') t.addEventListener(ev, fn); };
+  const on = (t, ev, fn) => { if (t && isFn(t.addEventListener)) t.addEventListener(ev, fn); };
   const checkApp = (fn, app) => { if (typeof app != 'string' || !/^[a-z0-9-]{2,32}$/.test(app)) throw err(fn, 'app must match /^[a-z0-9-]{2,32}$/', app); };
   function hub() { // a subscriber that throws is reported; the others still run
     const fns = new Set(), queue = [];
     let busy = false;
     return {
       sub(fn) { // the wrapper lets one function subscribe twice and unsubscribe each separately
-        if (typeof fn != 'function') throw err('subscribe', 'fn must be a function', fn);
+        if (!isFn(fn)) throw err('subscribe', 'fn must be a function', fn);
         const f = (...a) => fn(...a); fns.add(f); return () => { fns.delete(f); };
       },
       emit(...a) { // an event raised inside a subscriber waits until this one reached everyone, so order is kept
@@ -53,7 +53,7 @@
   // ---- history: pure apply(state, action) -> new state | same state (no-op) | null (invalid) ----
   const RESTART = Object.freeze({ type: 'restart' });
   function history(apply, initial, { limit = 1000, freeze: fz = false } = {}) {
-    if (typeof apply != 'function') throw err('history', 'apply must be a function', apply);
+    if (!isFn(apply)) throw err('history', 'apply must be a function', apply);
     if (!(limit >= 1)) throw err('history', 'limit must be 1 or more', limit, RangeError);
     const keep = fz ? (s) => freeze(s) : (s) => s, h = hub();
     let start = keep(initial), now = start, past = [], future = [], trimmed = [], stroke = null, last = null;
@@ -136,7 +136,7 @@
       v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch { /* quota */ }
       mem.set(k, v); return false;
     },
-    remove(k) { mem.delete(k); const s = ls(); if (s) try { s.removeItem(k); } catch (e) { return false; } return true; },
+    remove(k) { mem.delete(k); const s = ls(); if (s) try { s.removeItem(k); } catch { return false; } return true; },
     keys(prefix = '') {
       const out = new Set(mem.keys()), s = ls();
       if (s) try { for (let i = 0; i < s.length; i++) out.add(s.key(i)); } catch { /* blocked */ }
@@ -155,7 +155,7 @@
     let data = env.data, v = env.v;
     for (; v < version; v++) { // steps get a copy: db data is frozen, and the caller's envelope must not change
       if (typeof migrations[v] != 'function') return no('gap@' + v, env.v);
-      try { data = migrations[v](v === env.v ? plain(data) : data); if (data === undefined) throw 0; } catch (e) { return no('threw@' + v, env.v); }
+      try { data = migrations[v](v === env.v ? plain(data) : data); if (data === undefined) throw 0; } catch { return no('threw@' + v, env.v); }
     }
     return { status: env.v === version ? 'ok' : 'migrated', data, from: env.v };
   }
@@ -176,14 +176,14 @@
     const t = setTimeout(() => no(Object.assign(new Error('no answer in ' + ms + ' ms'), { code: 'timeout' })), ms);
     Promise.resolve(p).then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); no(e); });
   });
-  const rid = () => { try { return G.crypto.getRandomValues(new Uint32Array(1))[0].toString(36); } catch (e) { return Date.now().toString(36); } };
+  const rid = () => { try { return G.crypto.getRandomValues(new Uint32Array(1))[0].toString(36); } catch { return Date.now().toString(36); } };
   const bytes = (s) => (typeof TextEncoder == 'function' ? new TextEncoder().encode(s).length : s.length * 3);
 
   function store({ app, slot = 'save', version = 1, migrations = {}, account = false, delayMs = 600, text } = {}) {
     checkApp('store', app);
     if (!/^[a-z0-9-]{1,32}$/.test(slot)) throw err('store', 'slot must match /^[a-z0-9-]{1,32}$/', slot);
     if (!Number.isInteger(version) || version < 1) throw err('store', 'version must be a whole number, 1 or more', version, RangeError);
-    const key = 'pz.' + app + '.' + slot, spec = { app, version, migrations }, T = { ...TEXT, ...text }, h = hub(), sid = rid();
+    const key = 'pz.' + app + '.' + slot, spec = { app, version, migrations }, T = PZ.config ? PZ.config.text('save', TEXT, text) : { ...TEXT, ...text }, h = hub(), sid = rid();
     const local = () => (storage.ok ? 'device' : 'memory');
     const info = { mode: local(), reason: storage.ok ? '' : 'storage-blocked', canSubmit: false, uid: null };
     // seen: newest savedAt from any copy; last/lastAt: this device's envelope and its savedAt; lastData: its data as JSON
@@ -198,7 +198,7 @@
     }
     const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch { /* gone */ } unwatch = null; };
     function consider(env, source) { // a copy from another tab, the account or the hot hand-off: emit it when newer
-      try { env = plain(env); } catch (e) { return false; } // the game gets plain data it may change (db data is frozen)
+      try { env = plain(env); } catch { return false; } // the game gets plain data it may change (db data is frozen)
       const t = isObj(env) ? +env.savedAt : NaN, r = t > seen && !String(env.gen).startsWith(sid + '.') && migrate(env, spec);
       if (!r || !isLoaded(r.status)) return false;
       seen = t; h.emit('remote', Object.freeze({ data: r.data, savedAt: t, source })); return true;
@@ -233,7 +233,7 @@
     function load() { // synchronous: the first render never waits
       const raw = storage.get(key);
       let env = null;
-      try { env = raw == null ? null : JSON.parse(raw); } catch (e) { env = 'corrupt'; }
+      try { env = raw == null ? null : JSON.parse(raw); } catch { env = 'corrupt'; }
       const r = migrate(env, spec), ok = isLoaded(r.status);
       if (/^(corrupt|foreign|gap|threw)/.test(r.status)) storage.set(key + '.bad', raw); // kept for recovery
       if (r.status === 'newer') { newer = true; drop(); note('memory', 'newer-save'); }
@@ -251,12 +251,12 @@
     }
     async function reach() { // capability, identity, permission, then the account copy
       const c = G.claude;
-      if (!c || typeof c.use != 'function') return { reason: 'no-db' };
+      if (!c || !isFn(c.use)) return { reason: 'no-db' };
       const [user, db] = await Promise.all([c.use('user'), c.use('db')]);
       if (!db) return { reason: 'no-db' };
-      const uid = user && typeof user.id == 'function' ? await user.id() : null;
+      const uid = user && isFn(user.id) ? await user.id() : null;
       if (!uid) return { reason: 'no-user' };
-      const can = typeof user.can == 'function' ? await user.can('data.write') : null; // null = unknown: a refused write decides
+      const can = isFn(user.can) ? await user.can('data.write') : null; // null = unknown: a refused write decides
       if (can === false) return { reason: 'read-only-viewer', uid };
       const ref = db.doc('data/users/' + uid + '/' + slot), snap = await ref.get();
       return { ref, uid, env: snap && snap.exists ? snap.data() : null };
@@ -308,7 +308,7 @@
   function boot({ store, start, snapshot, isPristine = () => true, connect = false } = {}) {
     const s = inside.get(store);
     if (!s) throw err('boot', 'store must come from PZ.state.store', store);
-    if (typeof start != 'function') throw err('boot', 'start must be a function', start);
+    if (!isFn(start)) throw err('boot', 'start must be a function', start);
     const r = store.load();
     let source = isLoaded(r.status) ? 'save' : 'fresh';
     if (source === 'save') try { start(r.data, source); } catch (e) { report(e); s.bad(); source = 'fresh'; } // save breaks start: back it up
@@ -318,10 +318,10 @@
     if (s.unboot) s.unboot(); // booting the same store again replaces the earlier boot
     s.unboot = store.subscribe((ev, p) => { if (ev === 'remote' && pristine()) try { start(p.data, p.source); s.clean(); } catch (e) { report(e); } });
     const hot = G.claude && G.claude.hot;
-    if (hot && typeof snapshot == 'function' && typeof hot.snapshot == 'function') {
+    if (hot && isFn(snapshot) && isFn(hot.snapshot)) {
       try { hot.snapshot(() => { try { return s.wrap(snapshot()); } catch (e) { report(e); return {}; } }); } catch (e) { report(e); }
     }
-    if (hot) try { if (typeof hot.ready == 'function') hot.ready((d) => s.offer(d, 'hot')); else s.offer(hot.data, 'hot'); } catch (e) { report(e); }
+    if (hot) try { if (isFn(hot.ready)) hot.ready((d) => s.offer(d, 'hot')); else s.offer(hot.data, 'hot'); } catch (e) { report(e); }
     if (connect) store.connect();
     return { source, status: r.status };
   }
@@ -347,7 +347,7 @@
       return out;
     };
     let vals = read();
-    const known = (fn, k) => { if (!Object.prototype.hasOwnProperty.call(def, k)) throw err('prefs.' + fn, 'unknown setting', k); };
+    const known = (fn, k) => { if (!Object.hasOwn(def, k)) throw err('prefs.' + fn, 'unknown setting', k); };
     const change = (next) => { const old = vals; vals = next; for (const k in def) if (old[k] !== next[k]) h.emit(k, next[k], { ...next }); };
     on(G, 'storage', (e) => { if (e.key === key) change(read()); }); // another tab changed a setting
     return Object.freeze({
@@ -363,5 +363,5 @@
     });
   }
 
-  PZ.state = Object.freeze({ version: '0.2.0', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
+  PZ.state = Object.freeze({ version: '0.2.1', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
 })(globalThis.PZ = globalThis.PZ || {});

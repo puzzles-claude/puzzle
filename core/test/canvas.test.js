@@ -32,7 +32,7 @@ function fakeWin(dpr) {
 test('module shape: header, node-safe load, frozen API, loading twice keeps the first copy; no Math.random', () => {
   assert.match(CANVAS.slice(0, 1200), /^\/\* PZ\.canvas:[\s\S]*\n \* API\n[\s\S]*ENGINE: games call this API; change CONFIG in the game, not this code/);
   const { K, ctx, calls } = load(['canvas'], undefined);
-  assert.equal(K.version, '0.1.0');
+  assert.equal(K.version, '0.1.1');
   assert.deepEqual(Object.keys(K).sort(), ['attach', 'version']);
   assert.ok(Object.isFrozen(K));
   vm.runInContext(CANVAS, ctx);

@@ -162,7 +162,7 @@ async function check(name, fn) {
       const cap = await d.locator('.pz-chap p').evaluate((p) => { const f = getComputedStyle(p, '::first-letter'); return [f.cssFloat, parseFloat(f.fontSize) > parseFloat(getComputedStyle(p).fontSize) * 2]; });
       assert.deepEqual(cap, ['left', true], 'a drop cap');
       assert.equal(await d.evaluate((x) => x.querySelector('.pz-chap').compareDocumentPosition(x.querySelector('dl')) & Node.DOCUMENT_POSITION_FOLLOWING), 4, 'the chapter, then the figures (C2 §8)');
-      assert.deepEqual(await page.evaluate(() => __story.journal()), [{ id: 'open', text: 'My ~~last~~ first night at the halt.\n\nThe kettle is still warm.', log: 'My ~~last~~ first night at the halt.\n\nThe kettle is still warm.' }, { id: 'dawn', text: 'Dawn comes up over the platform.', log: 'Dawn.' }]);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(JSON.stringify(__story.journal()))), [{ id: 'open', text: 'My ~~last~~ first night at the halt.\n\nThe kettle is still warm.', log: 'My ~~last~~ first night at the halt.\n\nThe kettle is still warm.' }, { id: 'dawn', text: 'Dawn comes up over the platform.', log: 'Dawn.' }]);
       assert.deepEqual(page.errors.filter((e) => !/did not open/.test(e)), []);
       await page.ctx.close();
     });

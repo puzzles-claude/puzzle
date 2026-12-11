@@ -100,7 +100,7 @@ test('module shape: node-safe load, frozen API, version, double load keeps the f
   const { ctx } = load.last;
   vm.runInContext(SRC, ctx);
   assert.equal(ctx.PZ.theme, th);
-  assert.ok(calls.warn.some((m) => /loaded twice; keeping the first copy/.test(m)));
+  assert.ok(calls.warn.some((m) => /PZ\.theme loaded twice/.test(m)));
 });
 
 test('header names the module, its API and the ENGINE line', () => {
@@ -164,12 +164,13 @@ test('the audit really is independent: re-auditing every variant from scratch ag
 // 0.4.0 (core 0.2.0): one C2 derivation from five inputs replaced the generator, so every value changed; the fingerprint
 // now covers every token, on-accent included.
 // Then high contrast held its text at 7:1 (C2 §11): a darker band and walked text in the contrast layer.
+// 0.2.1: dark primary lifted to 3:1 on surface (Lantern: the dark primary button was 1.01:1); High contrast glow is a gold ring and dark HC primary is the glow
 const GOLDEN = [
-  ['pz', 'tint', 11, 'c370c8a374bd034c', { lightInk: '#271517', darkInk: '#f7edee', lightBg: '#faf5eb', darkBg: '#19090b', lightPrimary: '#6a1d2f' }],
-  ['a', 'white', 146, '7c7b34160843880f', { lightInk: '#111e12', darkInk: '#ecf2ec', lightBg: '#fffefc', darkBg: '#061207', lightPrimary: '#004b13' }],
-  ['garden-path:g1', 'field', 269, '7e23cb0d950e242e', { lightInk: '#151a29', darkInk: '#edf0f7', lightBg: '#eee7d9', darkBg: '#090e1a', lightPrimary: '#263776' }],
-  ['pz:g1:daily:2026-12-10', 'tint', 116, 'cb59d61d92418fe6', { lightInk: '#1a1c0c', darkInk: '#eff1ea', lightBg: '#faf5eb', darkBg: '#0e1003', lightPrimary: '#3b4200' }],
-  ['ünïcode ✓', 'white', 48, 'd50afeb261829270', { lightInk: '#26160e', darkInk: '#f6eeea', lightBg: '#fffefc', darkBg: '#180a04', lightPrimary: '#642900' }],
+  ['pz', 'tint', 11, 'c436c23e212cba0f', { lightInk: '#271517', darkInk: '#f7edee', lightBg: '#faf5eb', darkBg: '#19090b', lightPrimary: '#6a1d2f' }],
+  ['a', 'white', 146, 'b53b58a0e45255ef', { lightInk: '#111e12', darkInk: '#ecf2ec', lightBg: '#fffefc', darkBg: '#061207', lightPrimary: '#004b13' }],
+  ['garden-path:g1', 'field', 269, '73eacd6aabafd90f', { lightInk: '#151a29', darkInk: '#edf0f7', lightBg: '#eee7d9', darkBg: '#090e1a', lightPrimary: '#263776' }],
+  ['pz:g1:daily:2026-12-10', 'tint', 116, 'f3375b7889ded5d9', { lightInk: '#1a1c0c', darkInk: '#eff1ea', lightBg: '#faf5eb', darkBg: '#0e1003', lightPrimary: '#3b4200' }],
+  ['ünïcode ✓', 'white', 48, '7cd88e03ec831683', { lightInk: '#26160e', darkInk: '#f6eeea', lightBg: '#fffefc', darkBg: '#180a04', lightPrimary: '#642900' }],
 ];
 const fingerprint = (p) => crypto.createHash('sha256').update(JSON.stringify({ light: p.light, dark: p.dark, contrast: p.contrast })).digest('hex').slice(0, 16);
 
@@ -337,7 +338,7 @@ test('onColor() always reaches the target (4.5 default, or a custom one), tinted
 const DOC_RULES = [
   ['ink', 7, ['bg', 'surface', 'mark', 'cell', 'cell-alt', 'sel', 'peer', 'same', 'region-1', 'region-2', 'region-3', 'region-4', 'region-5', 'region-6', 'region-7', 'region-8']],
   ['ink-muted', 4.5, ['bg', 'surface', 'cell', 'cell-alt', 'sel', 'peer', 'same']], ['edge', 3, ['bg', 'surface']],
-  ['on-band', 4.5, ['band']], ['on-band-2', 4.5, ['band']], ['on-primary', 4.5, ['primary']],
+  ['on-band', 4.5, ['band']], ['on-band-2', 4.5, ['band']], ['on-primary', 4.5, ['primary']], ['primary', 3, ['surface']],
   ['accent', 3, ['bg', 'surface']], ['on-accent', 4.5, ['accent']], ['accent-text', 4.5, ['bg', 'surface']], ['focus', 3, ['bg', 'surface', 'cell']],
   ['grid', 3, ['cell', 'cell-alt']], ['grid-strong', 3, ['cell']], ['entry', 4.5, ['cell', 'cell-alt', 'sel', 'peer', 'same']],
   ['fill-edge', 3, ['cell']], ['on-fill', 4.5, ['fill']], ['sel-ring', 3, ['sel', 'cell']],
@@ -394,14 +395,13 @@ test('css() is one @layer pz with exactly 5 rule blocks, no light-dark(), every 
     assert.ok(blocks[0].includes('--pz-' + k + ':' + p.light[k] + ';') || blocks[0].endsWith('--pz-' + k + ':' + p.light[k] + '}'), 'light ' + k);
     assert.ok(blocks[1].includes('--pz-' + k + ':' + p.dark[k]), 'dark ' + k);
   }
-  for (const k of ['radius', 'radius-sm', 'stroke', 'focus-w', 'font', 'font-num', 'font-display', 'font-voice', 'font-mono', 'dur', 'dur-fast', 'ease', 'ease-back', 'spring', 'target', 'target-min', 'gutter']) {
+  for (const k of ['radius', 'radius-sm', 'focus-w', 'font', 'font-num', 'font-display', 'font-voice', 'font-mono', 'dur', 'dur-fast', 'ease', 'spring', 'target']) {
     assert.match(blocks[0], new RegExp('--pz-' + k + ':'), 'fixed ' + k);
   }
-  assert.match(blocks[0], /--pz-radius:14px;--pz-radius-sm:10px;--pz-stroke:2px;--pz-focus-w:3px;/);
+  assert.match(blocks[0], /--pz-radius:14px;--pz-radius-sm:10px;--pz-focus-w:3px;--pz-font:"Archivo",system-ui,sans-serif;/);
   assert.match(blocks[0], /--pz-font-voice:"Newsreader","Iowan Old Style",Charter,Georgia,serif;--pz-font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;/);
-  assert.match(blocks[0], /--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier\(\.16,1,\.3,1\);--pz-ease-back:cubic-bezier\(\.34,1\.56,\.64,1\)/);
+  assert.match(blocks[0], /--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier\(\.16,1,\.3,1\);--pz-target:44px;--pz-spring:/);
   assert.match(blocks[0], /--pz-spring:linear\(0,[\d.,]+,1\)/);
-  assert.match(blocks[0], /--pz-target:44px;--pz-target-min:24px;--pz-gutter:16px/);
   assert.match(blocks[0], /color-scheme:light/);
   assert.match(blocks[1], /color-scheme:dark/);
   assert.equal(blocks[4].trim(), ':root[data-pz-motion=reduce]{--pz-dur:0ms;--pz-dur-fast:0ms}');
@@ -695,11 +695,28 @@ test('palette(null) and init(null) use the defaults instead of throwing a destru
   assert.equal(PZ.theme.init(null).palette.seed, 'pz');
 });
 
-test('init({tokens}) went in core 0.2: it throws and names theme.light and theme.dark', () => {
+test('0.2.1: stroke, gutter, target-min and ease-back are gone (no rule read them); init({tokens}) is ignored, as in 0.2', () => {
+  const css = T.css(T.palette());
+  for (const k of ['stroke', 'gutter', 'target-min', 'ease-back']) assert.ok(!css.includes('--pz-' + k + ':'), k);
   const { PZ } = load();
-  for (const tokens of [{ ink: '#ff0000' }, { light: { ink: '#123' } }]) {
-    assert.throws(() => PZ.theme.init({ tokens }), { name: 'TypeError', message: 'PZ.theme.init: tokens went in core 0.2; use theme.light and theme.dark (got tokens)' });
-  }
+  assert.deepEqual(J(PZ.theme.init({ tokens: { ink: '#ff0000' } }).palette), J(PZ.theme.init({}).palette));
+});
+
+test('0.2.1: theme.hue is a note when band, ink and fill set every hue; a dark focus also moves the cursor ring', () => {
+  const ins = { band: '#334455', tile: '#f4efe4', ink: '#1a1f2b', fill: '#2a3550', glow: '#a9dcf5' };
+  const p = T.palette({ hue: 192, inputs: ins });
+  assert.deepEqual([...p.notes], ['CONFIG.theme.hue is not read: band, ink and fill are set. Fix: delete it.']);
+  assert.deepEqual([...T.palette({ hue: 192, inputs: { ...ins, fill: undefined } }).notes], [], 'hue colours a missing fill');
+  assert.deepEqual([...T.palette({ inputs: ins }).notes], []);
+  const q = T.palette({ inputs: ins, world: { dark: { focus: '#f2c14e' } } });
+  assert.equal(q.dark.focus, '#f2c14e');
+  assert.equal(q.dark['sel-ring'], '#f2c14e', 'the cursor ring follows the focus colour');
+  assert.notEqual(T.palette({ inputs: ins }).dark.focus, '#f2c14e');
+  assert.ok(T.contrast(q.dark.focus, q.dark.cell) >= 3 && T.contrast(q.dark['sel-ring'], q.dark.sel) >= 3);
+  const r = T.palette({ inputs: ins, world: { dark: { focus: '#3a3f4a' } } }); // too dark on the dark cell: walked to 3:1 and noted
+  assert.ok(T.contrast(r.dark.focus, r.dark.cell) >= 3 && T.contrast(r.dark['sel-ring'], r.dark.cell) >= 3);
+  assert.ok(r.notes.some((m) => /^CONFIG\.theme\.dark\.focus "#3a3f4a" was changed to/.test(m)));
+  assert.equal(q.audit.ok, true);
 });
 
 test('init warns about audit failures of the palette it applies', () => {

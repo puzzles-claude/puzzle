@@ -8,8 +8,8 @@
  *   fx(grid, rows, cols) -> {layer, cells, clear}; still(compose(light)): end states, no motion
  *   solve(compose, {cardAt = 760, hold, breath = 120}) -> Promise<skipped>: a held breath, then the events; a tap or key
  *     skips to the end and is swallowed; reduced motion holds still
- *   win({cellEl, rows, cols, from, cardMs, compose}) -> Promise<skipped>; demo(play, {after, again, times = 2}) -> {stop, shown}
- *   idle({after, onChange}) -> {idle, poke, off}; loop(step) -> {stop}; timer({now, idleMs}); formatTime(ms, {long})
+ *   win({cellEl, rows, cols, from, cardMs, compose}) -> Promise<skipped>; demo(play, {after, again, times = 2, hold = 50}) -> {stop, shown}
+ *   idle({after, onChange}) -> {idle, poke, off}; loop(step) -> {stop}; timer({now, idleMs}); formatTime(ms, {long}); TEXT
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 /* Sources: research/design/game-feel-and-ux.{md,sfx.js,ux.js}, visual-art-direction.kit.js; platform/probe-runtime.md;
@@ -17,13 +17,14 @@
  * research/design-system/direction-c2/DESIGN.md §3, §8, §9 (light events, the card at 760 ms) */
 (function (PZ) {
   'use strict';
-  if (PZ.feel) return void console.warn('PZ.feel loaded twice; keeping the first copy');
+  if (PZ.feel) return void console.warn('PZ.feel loaded twice');
   const err = (fn, what, got, T = TypeError) => new T('PZ.feel.' + fn + ': ' + what + ' (got ' + String(got) + ')');
-  const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
-  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 });
+  const G = globalThis, doc = () => (typeof document === 'object' ? document : null), isFn = (f) => typeof f === 'function';
+  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 1200 });
+  const TEXT = Object.freeze({ unit: (n, i) => n + ' ' + ['hour', 'minute', 'second'][i] + (n === 1 ? '' : 's') }); // formatTime's long form; CONFIG.text.feel
   const EASE = Object.freeze({ out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   let prefs = null;
-  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch (e) { return d; } };
+  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch { return d; } };
 
   // ---- sound lives in the optional pz-sound block (PZ.sound); without it the page is silent and play() returns false
   const hidden = () => { const d = doc(); return !!d && d.visibilityState === 'hidden'; };
@@ -35,8 +36,8 @@
   }
   function haptic(pattern = 10) { // opt-in; vibrate() returns true even when the frame blocks it, so true is not proof
     const n = typeof navigator === 'object' ? navigator : null;
-    if (!pref('haptics', false) || !n || typeof n.vibrate !== 'function') return false;
-    try { return n.vibrate(pattern) !== false; } catch (e) { return false; }
+    if (!pref('haptics', false) || !n || !isFn(n.vibrate)) return false;
+    try { return n.vibrate(pattern) !== false; } catch { return false; }
   }
 
   // ---- motion: tokens and WAAPI helpers (null when WAAPI is missing or motion is reduced)
@@ -44,9 +45,9 @@
     const m = pref('motion', 'auto'); // 'reduce' or 'full' decide; 'auto' or anything else follows the OS, as in PZ.theme
     if (m === 'reduce' || m === 'full') return m === 'reduce';
     try { if (PZ.theme && PZ.theme.reducedMotion) return !!PZ.theme.reducedMotion(); } catch { /* fall through */ }
-    try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } // no matchMedia: full motion
   }
-  const anim = (el, frames, o) => { try { return el && typeof el.animate === 'function' ? el.animate(frames, o) : null; } catch (e) { return null; } };
+  const anim = (el, frames, o) => { try { return el && isFn(el.animate) ? el.animate(frames, o) : null; } catch { return null; } };
   const POP = [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }];
   const pop = (el) => (reduced() ? null : anim(el, POP, { duration: MOTION.place, easing: EASE.back }));
   const flashes = new WeakMap(); // el -> its flash timer, so a second wrong move on a cell gets its full flash
@@ -100,6 +101,7 @@
     expose: (els, o) => light.ignite(els, Object.assign({ from: 'none', dur: 380, step: 70 }, o)), // a print developing: fade only
     douse(els, { step = 120, dur = 420, delay = 0 } = {}) { // artificial light fading out
       const e = list(els);
+      style(); // .is-out
       e.forEach((x, k) => { x.classList.add('is-out'); run(x, [{ opacity: 1 }, { opacity: 0 }], { duration: dur, delay: delay + k * step, easing: 'ease-in' }); });
       return e.length ? delay + (e.length - 1) * step + dur : 0;
     },
@@ -125,7 +127,7 @@
   });
   function fx(grid, rows, cols) { // the light layer over a board: one <i> per cell, aria-hidden; a new one replaces the old
     const g = grid && grid.el ? grid.el : grid, d = doc();
-    if (!g || !d || typeof g.append !== 'function') throw err('fx', 'grid must be a Grid or an element', grid);
+    if (!g || !d || !isFn(g.append)) throw err('fx', 'grid must be a Grid or an element', grid);
     style();
     const old = g.querySelector(':scope>.pz-fx'), layer = d.createElement('div'), cells = [];
     if (old) old.remove();
@@ -139,14 +141,14 @@
   // nothing moves). Any tap or key finishes every event at once, resolves with true and is swallowed (it never lands on
   // Undo or the board).
   function solve(compose, { cardAt = MOTION.winPanel, hold = MOTION.winHold, breath = MOTION.winSettle } = {}) {
-    if (typeof compose !== 'function') throw err('solve', 'compose must be a function(light)', compose);
-    const red = reduced(), W = typeof G.removeEventListener === 'function' ? G : null;
+    if (!isFn(compose)) throw err('solve', 'compose must be a function(light)', compose);
+    const red = reduced(), W = isFn(G.removeEventListener) ? G : null;
     let done, over = false, lit = false, swallowUntil = 0;
     const go = () => { if (!lit) { lit = true; try { (red ? still : (f) => f(light))(compose); } catch (e) { console.error(e); } } };
     const t1 = setTimeout(go, red ? 0 : breath);
     const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
     const click = (e) => { if (Date.now() < swallowUntil) eat(e); W.removeEventListener('click', click, true); }; // the skip's own click
-    const skip = (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; eat(e); swallowUntil = Date.now() + 800; finish(true); };
+    const skip = (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; eat(e); if (!e.key) swallowUntil = Date.now() + 800; finish(true); }; // a tap's click; a key makes none
     const finish = (skipped) => {
       if (over) return;
       over = true; clearTimeout(t1); clearTimeout(t2);
@@ -163,9 +165,9 @@
     return new Promise((ok) => { done = ok; });
   }
   // The standard win: the solve sound and buzz after the held breath, then the board lights up from the last move (or
-  // the game's own compose), and the card at cardMs (at most 800). Never after Solve or Reveal.
+  // the game's own compose), and the card at cardMs (at most 1200). Never after Solve or Reveal.
   function win({ cellEl, rows, cols, from, cardMs = MOTION.winPanel, compose } = {}) {
-    if (cellEl && typeof cellEl !== 'function') throw err('win', 'cellEl must be a function(r, c)', cellEl);
+    if (cellEl && !isFn(cellEl)) throw err('win', 'cellEl must be a function(r, c)', cellEl);
     const f = cellEl ? from || mid(rows, cols) : null, d = f ? rippleDelays(rows, cols, f) : null; // bad arguments throw now
     play('solve', { delay: MOTION.winSettle });
     return solve((L) => {
@@ -178,19 +180,19 @@
   }
   // The idle demo (C18): play(light) after `after` ms with no input on the page, again `again` ms later, at most
   // `times` times; any input cancels it within the same frame (its animations and its classes go), then it never returns.
-  function demo(play, { after = 4500, again = 15000, times = 2 } = {}) {
-    if (typeof play !== 'function') throw err('demo', 'play must be a function(light) -> cleanup?', play);
+  function demo(play, { after = 4500, again = 15000, times = 2, hold = 50 } = {}) { // hold: ms the lit picture stays (Lantern: 1200)
+    if (!isFn(play)) throw err('demo', 'play must be a function(light) -> cleanup?', play);
     const d = doc();
     let n = 0, t = 0, mine = [], undo = null, off = false;
-    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (typeof undo === 'function') try { undo(); } catch { /* game code */ } undo = null; };
+    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (isFn(undo)) try { undo(); } catch { /* game code */ } undo = null; };
     const end = () => { off = true; stop(); if (d) for (const k of EV) d.removeEventListener(k, end, true); };
     const show = () => {
       if (off || reduced() || (d && d.hidden)) return;
       const before = A.length;
       try { undo = play(light); } catch (e) { console.error(e); }
       mine = A.splice(before); n++;
-      const last = Math.max(0, ...mine.map((a) => { try { const x = a.effect.getComputedTiming(); return x.endTime; } catch (e) { return 0; } }));
-      t = setTimeout(() => { stop(); if (n < times) t = setTimeout(show, again); }, last + 50);
+      const last = Math.max(0, ...mine.map((a) => { try { const x = a.effect.getComputedTiming(); return x.endTime; } catch { return 0; } }));
+      t = setTimeout(() => { stop(); if (n < times) t = setTimeout(show, again); }, last + hold);
     };
     const EV = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
     if (d) for (const k of EV) d.addEventListener(k, end, { capture: true, passive: true });
@@ -218,7 +220,7 @@
   function idle({ after, onChange } = {}) {
     const d = doc();
     if (after != null) { if (!(after >= 0)) throw err('idle', 'after must be ms >= 0', after, RangeError); idleMs = after; }
-    if (typeof onChange === 'function') idleFns.add(onChange);
+    if (isFn(onChange)) idleFns.add(onChange);
     if (d && !idleUp) {
       idleUp = true; style();
       for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel']) d.addEventListener(t, poke, { capture: true, passive: true });
@@ -228,7 +230,7 @@
     return Object.freeze({ get idle() { return idleOn; }, poke, off() { idleFns.delete(onChange); } });
   }
   function loop(step) {
-    if (typeof step !== 'function') throw err('loop', 'step must be a function(dt)', step);
+    if (!isFn(step)) throw err('loop', 'step must be a function(dt)', step);
     if (typeof requestAnimationFrame !== 'function') return Object.freeze({ stop() {} });
     let id = 0, last = 0, on = true;
     const tick = (t) => { id = 0; if (!on || idleOn) return; const dt = last ? t - last : 0; last = t; if (step(dt) === false) return h.stop(); id = requestAnimationFrame(tick); };
@@ -240,7 +242,7 @@
 
   // ---- play timer: counts only while visible and within idleMs of the last input; frozen by complete()
   function timer({ now = () => performance.now(), idleMs = 60000 } = {}) {
-    if (typeof now !== 'function') throw err('timer', 'now must be a function that returns ms', now); // not Date.now()
+    if (!isFn(now)) throw err('timer', 'now must be a function that returns ms', now); // not Date.now()
     if (typeof idleMs !== 'number' || !(idleMs > 0)) throw err('timer', 'idleMs must be a positive number', idleMs);
     let acc = 0, since = null, seen = 0, done = false, away = false; // away: start again when the page is visible
     const upto = (t) => Math.max(0, Math.min(t, seen + idleMs) - since); // idle time past idleMs is not counted
@@ -269,13 +271,13 @@
   function formatTime(ms, { long = false } = {}) {
     const s = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0, h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
     if (long) { // '1 hour 5 seconds': zero units left out, except a lone '0 seconds'
-      const parts = [[h, 'hour'], [m, 'minute'], [x, 'second']].filter(([n], i) => n || (i === 2 && !h && !m));
-      return parts.map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ');
+      const T = PZ.config ? PZ.config.text('feel', TEXT) : TEXT;
+      return [h, m, x].map((n, i) => (n || (i === 2 && !h && !m) ? T.unit(n, i) : '')).filter(Boolean).join(' ');
     }
     const two = (n) => String(n).padStart(2, '0');
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
 
-  PZ.feel = Object.freeze({ version: '0.4.0', init, play,
-    haptic, MOTION, EASE, reduced, pop, shake, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime });
+  PZ.feel = Object.freeze({ version: '0.4.1', init, play,
+    haptic, MOTION, EASE, reduced, pop, shake, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});

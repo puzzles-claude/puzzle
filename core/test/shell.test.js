@@ -82,7 +82,7 @@ test('static: node-safe load (no window, document or navigator read while loadin
   const trap = {};
   for (const k of ['window', 'document', 'navigator', 'localStorage', 'location']) Object.defineProperty(trap, k, { get() { throw new Error(k + ' read at load'); } });
   const { S, calls } = load(['shell'], trap);
-  assert.equal(S.version, '0.3.0');
+  assert.equal(S.version, '0.3.1');
   assert.deepEqual(Object.keys(S).sort(), ['ICONS', 'TEXT', 'init', 'shareCurve', 'shareText', 'version'], 'shareGrid and shareLeaks went in 0.2');
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.ICONS) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.TEXT.actions) && Object.isFrozen(S.TEXT.rows.motion));
   assert.equal(calls.random, 0);
@@ -101,7 +101,7 @@ test('static: injected CSS is one @layer pz block and every var(--pz-*) has a fa
   assert.ok(css.startsWith('@layer pz{') && css.endsWith('}'));
   assert.deepEqual(css.match(/var\(--pz-[\w-]+\)/g), null, 'var() without fallback');
   assert.ok(!css.includes('light-dark('));
-  for (const must of ['container:pz/inline-size', '@container pz (min-width:1180px)', '@container pz (min-width:480px)', ':focus-visible', 'forced-colors',
+  for (const must of ['container:pz/inline-size', '@media (min-width:1180px){.pz-shell', '@container pz (min-width:480px)', ':focus-visible', 'forced-colors',
     '@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}', 'animation:pz-in .15s', '[data-pz-motion=reduce] *', '.pz-band .pz-btn{', 'outline-color:', '"l lede r"', 'data-pz-density=min']) assert.ok(css.includes(must), must);
   assert.equal(css.match(/@keyframes/g).length, 1, 'one entry, in one place');
   let open = 0;
@@ -131,9 +131,9 @@ test('shareText: empty tokens drop their separator and their line; hints 0 is le
   assert.equal(S.shareText({ title: 'X', time: -5, moves: NaN }).text, 'X', 'negative or non-finite counts are left out');
   assert.equal(S.shareText({ title: 'X', time: 0 }).text, 'X · 0:00');
 });
-test('shareText: C7: no grid (it throws since 0.2); a link only when the template names {link}', () => {
+test('shareText: C7: no grid (0.2.1: a grid is ignored, never shared); a link only when the template names {link}', () => {
   const { S } = SH();
-  assert.throws(() => S.shareText({ title: 'L', grid: [[1, 0]] }), isErr('TypeError', /^PZ\.shell\.shareText: shares no grid since core 0.2; pass curve \(got grid\)$/));
+  assert.deepEqual(J(S.shareText({ title: 'L', grid: [[1, 0]] })), J(S.shareText({ title: 'L' })), 'the 0.1 grid option shares nothing');
   const r = S.shareText({ title: 'Lattice', number: 7, link: 'https://claude.ai/x#p-K7M2QX' });
   assert.equal(r.text, 'Lattice #7', 'no URL by default, even when a link is passed');
   assert.equal(S.shareText({ title: 'L', link: 'https://claude.ai/x', template: '{title}\n{link}' }).text, 'L\nhttps://claude.ai/x', '{link} opts in');
@@ -471,7 +471,7 @@ test('help: title, body and the input.helpText lines; "?" opens it except in tex
 test('settings: rows bound to prefs both ways (real PZ.state.prefs, storage throwing), no theme switch', async () => {
   const p = page({ mods: ['state', 'input', 'sound', 'shell'], nav: {} });
   const prefs = p.PZ.state.prefs('shelltest');
-  const sh = p.S.init({ title: 'T', prefs, settings: ['sound', 'volume', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', { name: 'motion', label: 'Animation', options: [{ value: 'auto', label: 'Device' }, { value: 'full', label: 'All' }], help: 'Custom row' }] });
+  const sh = p.S.init({ title: 'T', prefs, settings: ['sound', 'motion', 'colors', 'timer', 'checking', 'coords', 'edge', { name: 'motion', label: 'Animation', options: [{ value: 'auto', label: 'Device' }, { value: 'full', label: 'All' }], help: 'Custom row' }] });
   const done = sh.settings();
   const d = p.dlg();
   assert.equal(d.getAttribute('data-pz-dialog'), 'settings');
@@ -486,7 +486,8 @@ test('settings: rows bound to prefs both ways (real PZ.state.prefs, storage thro
   assert.equal(sound.checked, false, 'follows changes made elsewhere');
   timer.checked = false; timer.dispatchEvent(ev('change'));
   assert.equal(prefs.get('timer'), false);
-  assert.equal(d.querySelector('input[type="range"]'), null, "the volume slider went in 0.2: an old 'volume' row is dropped quietly");
+  assert.equal(d.querySelector('input[type="range"]'), null, 'the volume slider went in 0.2');
+  assert.throws(() => p.S.init({ title: 'T', prefs, settings: ['volume'] }), /unknown settings row \(got volume\)/, "0.2.1: the 0.1 'volume' row is no longer dropped quietly");
   const radios = d.querySelectorAll('input[type="radio"]');
   const byVal = (v, i = 0) => radios.filter((r) => r.value === v)[i];
   assert.equal(byVal('auto').checked, true);

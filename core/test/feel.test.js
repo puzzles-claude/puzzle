@@ -149,9 +149,9 @@ test('header has the module name, an API section and the exact ENGINE line; IIFE
 
 test('loads in a bare vm context (only console), exposes a frozen API, and a second copy keeps the first', () => {
   const { ctx, F, calls } = load();
-  assert.equal(F.version, '0.4.0');
+  assert.equal(F.version, '0.4.1');
   assert.ok(Object.isFrozen(F) && Object.isFrozen(F.MOTION) && Object.isFrozen(F.EASE) && Object.isFrozen(F.light));
-  assert.deepEqual(Object.keys(F).sort(), ['EASE', 'MOTION', 'demo', 'formatTime', 'fx', 'haptic', 'idle', 'init', 'light', 'loop', 'play', 'pop',
+  assert.deepEqual(Object.keys(F).sort(), ['EASE', 'MOTION', 'TEXT', 'demo', 'formatTime', 'fx', 'haptic', 'idle', 'init', 'light', 'loop', 'play', 'pop',
     'reduced', 'rippleDelays', 'shake', 'solve', 'still', 'timer', 'version', 'win'].sort());
   assert.deepEqual(Object.keys(F.light), ['ignite', 'expose', 'douse', 'sweep', 'stars']);
   for (const gone of ['sound', 'motion', 'pulse', 'flip', 'ripple', 'burst', 'celebrate']) assert.ok(!(gone in F), gone + ' went in 0.2');
@@ -163,7 +163,7 @@ test('loads in a bare vm context (only console), exposes a frozen API, and a sec
 
 test('MOTION and EASE match API.md §3.6', () => {
   const { F } = load();
-  assert.deepEqual(J(F.MOTION), { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 });
+  assert.deepEqual(J(F.MOTION), { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 1200 });
   assert.deepEqual(J(F.EASE), { out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   const line = API.split('\n').find((l) => l.startsWith('PZ.feel.MOTION ='));
   for (const [k, v] of Object.entries(F.MOTION)) assert.ok(line.includes(k + ': ' + v), 'API.md lists ' + k);
@@ -534,7 +534,7 @@ test('light: fx() lays one aria-hidden <i> per cell over the board and replaces 
   assert.throws(() => F.fx(null, 2, 2), isErr('TypeError', /grid must be a Grid or an element/));
 });
 
-test('solve: a 120 ms held breath, then the events; the promise resolves at cardAt (never after 800 ms)', async () => {
+test('solve: a 120 ms held breath, then the events; the promise resolves at cardAt (never after 1200 ms since 0.2.1)', async () => {
   const d = lightDom(), { F } = load(d.g);
   let at = 0;
   const t0 = Date.now();
@@ -544,7 +544,9 @@ test('solve: a 120 ms held breath, then the events; the promise resolves at card
   assert.ok(at >= 110 && at < 250, 'the held breath: events start at ~120 ms (' + at + ')');
   assert.ok(total >= 740 && total < 900, 'the card at ~760 ms (' + total + ')');
   const t1 = Date.now(); await F.solve(() => {}, { cardAt: 5000 }); const capped = Date.now() - t1;
-  assert.ok(capped >= 780 && capped < 950, 'cardAt is capped at 800 ms (' + capped + ')');
+  assert.ok(capped >= 1180 && capped < 1350, 'cardAt is capped at 1200 ms (' + capped + ')');
+  const t2 = Date.now(); await F.solve(() => {}, { cardAt: 880 }); const asked = Date.now() - t2;
+  assert.ok(asked >= 860 && asked < 1000, 'Crossing\'s 880 ms is kept (' + asked + ')');
   assert.throws(() => F.solve('x'), isErr('TypeError', /compose must be a function/));
 });
 
@@ -633,4 +635,21 @@ test('C18 idle demo: after a quiet spell, shown at most twice; any input cancels
   assert.equal(r.shown, 0);
   r.stop();
   assert.throws(() => F.demo('x'), isErr('TypeError', /play must be a function/));
+});
+
+test('demo hold (0.2.1): the lit picture stays `hold` ms after its last animation, then its cleanup runs; input still ends it at once', async () => {
+  const d = lightDom(), { F } = load(d.g);
+  const cells = [1, 2].map(() => d.mkEl('i'));
+  let undone = 0;
+  const dm = F.demo((L) => { L.ignite(cells, { dur: 40 }); return () => { undone++; }; }, { after: 10, times: 1, hold: 200 });
+  await sleep(120);
+  assert.equal(dm.shown, 1);
+  assert.equal(undone, 0, 'still held at ~110 ms past its 40 ms animation');
+  await sleep(200);
+  assert.equal(undone, 1, 'cleared after the hold');
+  const e = F.demo((L) => { L.ignite(cells, { dur: 40 }); return () => { undone++; }; }, { after: 10, hold: 5000 });
+  await sleep(80);
+  assert.equal(e.shown, 1);
+  d.fireDoc('keydown');
+  assert.equal(undone, 2, 'a key ends the hold in the same frame');
 });

@@ -202,7 +202,7 @@ const NBSP = ' ';
       await page.keyboard.press('?');
       assert.match(await polite(page), /^Arrow keys move one cell/);
       assert.match(await polite(page), /R reads the row/);
-      assert.equal(await page.evaluate(() => document.getElementById('status').textContent.startsWith('Arrow keys')), true, 'mirror line');
+      assert.equal(await page.evaluate(() => typeof PZ.input.mirror), 'undefined', 'mirror went in 0.2.1 (games show their own status)');
       // the same letters do nothing while focus is outside the grid (WCAG 2.1.4)
       await page.focus('#outside');
       await page.evaluate(() => { document.querySelector('[data-pz-live="polite"]').textContent = ''; });
@@ -521,8 +521,7 @@ const NBSP = ' ';
       await sleep(250);
       [bg] = await bgOf(page);
       assert.ok(lum(bg) < 80, 'data-theme=dark wins: ' + bg);
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      assert.equal(await page.evaluate(() => getComputedStyle(window.__fx.grid.cellEl(0, 0)).transitionProperty), 'none');
+      // reduced motion: shell's [data-pz-motion=reduce] rule stops every transition (0.2.1: input's own copy went; demo.browser checks a cell)
       await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'active' });
       await page.evaluate(() => window.__fx.grid.focus());
       await page.keyboard.press('ArrowRight');
@@ -812,6 +811,19 @@ const NBSP = ' ';
         assert.equal(s.gap, s.filled, scheme + ': grid lines are CanvasText');
         await fc.done();
       }
+    });
+
+    await check('0.2.1 forced colours: the cursor ring shows only while the grid has focus, never at rest; a hint ring stays', async () => {
+      const page = await open({ ctx: { forcedColors: 'active' } });
+      const ring = (sel) => page.evaluate((q) => { const s = getComputedStyle(document.querySelector(q)); return [s.outlineStyle, s.outlineWidth]; }, sel);
+      await page.evaluate(() => window.__fx.grid.focus());
+      await page.keyboard.press('ArrowRight');
+      assert.deepEqual(await ring('.pz-cell.is-current'), ['solid', '3px'], 'focused: the ring shows');
+      await page.focus('#outside');
+      assert.equal((await ring('.pz-cell.is-current'))[0], 'none', 'at rest: no cursor ring');
+      await page.evaluate(() => { const g = window.__fx.grid; g.cellEl(2, 2).classList.add('is-hint'); });
+      assert.deepEqual(await ring('.pz-cell.is-hint'), ['solid', '3px'], 'the hint ring at rest');
+      await page.done();
     });
 
     await check('.is-down: set by mouse, touch and Space/Enter presses, cleared on release, cancel, leave and drag; kept through a refresh', async () => {

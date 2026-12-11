@@ -1,5 +1,5 @@
-/*! == SOUND pz-sound 0.2.0 inline sha256:ab6cde0a11b34079 == Shared @puzzle sound code. Do not edit; to upgrade, replace this whole block.
- * @puzzle sound block 0.2.0, built dev. Module: sound 0.1.0. Optional: only pages with sound (off until the player turns it on)
+/*! == SOUND pz-sound 0.2.1 inline sha256:5ca468bce6fbccf7 == Shared @puzzle sound code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle sound block 0.2.1, built 2026-12-11. Module: sound 0.1.1. Optional: only pages with sound (off until the player turns it on)
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.9; the module header lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
@@ -15,12 +15,12 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.sound) { console.warn('PZ.sound loaded twice; keeping the first copy'); return; }
+  if (PZ.sound) { console.warn('PZ.sound loaded twice'); return; }
   const err = (fn, what, got, T = TypeError) => new T('PZ.sound.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
-  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const own = (o, k) => Object.hasOwn(o, k);
   let prefs = null;
-  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch (e) { return d; } };
+  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch { return d; } };
   const pm = (seed) => { let s = (seed >>> 0) % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
 
   const FLOOR = 1e-4;
@@ -61,7 +61,7 @@
         if (active()) pending = Date.now();
         wait = Promise.resolve(ctx.resume()).then(() => { pending = 0; }, () => { pending = 0; });
       }
-    } catch (e) { broken = true; ctx = null; }
+    } catch { broken = true; ctx = null; }
     return ctx;
   }
   function state() {
@@ -147,6 +147,6 @@
     ['pointerdown', 'pointerup', 'keydown', 'click'].forEach((t) => G.addEventListener(t, go, { capture: true, passive: true }));
   }
 
-  PZ.sound = Object.freeze({ version: '0.1.0', init, play, unlock, state, define, names: () => Object.keys(recipes) });
+  PZ.sound = Object.freeze({ version: '0.1.1', init, play, unlock, state, define, names: () => Object.keys(recipes) });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END SOUND == */

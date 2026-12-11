@@ -4,7 +4,7 @@
  *   init({root, title, subtitle, hook, prefs, toolbar, settings, help: {title, body, controls, example, caption}, menu,
  *     colophon, art, on: {undo redo hint check restart new mark reset exportCode importCode}, store, timer, text}) -> {
  *     els, setTitle(t, sub), setHook(t), setMeter(p, text, spoken), setEnabled(action, on), bindHistory(h), bindStore(s),
- *     setStatus(t), announce(t, p), toast(t, {ms, tone}), ask(t, o) -> Promise<bool>, dialog({title, body, actions, sheet}),
+ *     setStatus(t), say(t, p), announce(t, p), toast(t, {ms, tone}), ask(t, o) -> Promise<bool>, dialog({title, body, actions, sheet}),
  *     help(), settings(), menu(items?), win({title, kicker, line, body, stats, share, curve, link, code, next, revealed})
  *     -> Promise<'next'|'close'>, copy(text, {button}), destroy()}
  *   pure: shareText({title, number, time, moves, hints, curve, link, template}) -> {text, alt, curve}; shareCurve(v); ICONS, TEXT
@@ -16,7 +16,7 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.shell) return void console.warn('PZ.shell loaded twice; keeping the first copy');
+  if (PZ.shell) return void console.warn('PZ.shell loaded twice');
   const err = (fn, what, got, E = TypeError) => new E('PZ.shell.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isFn = (f) => typeof f === 'function', noop = () => {}, NBSP = ' ', SVG = 'http://www.w3.org/2000/svg';
   const report = (e) => { console.error('PZ.shell: a game callback threw', e); try { PZ.config.qa().errors.push(String(e && e.message || e)); } catch { /* no config */ } };
@@ -25,7 +25,7 @@
     try { const r = fn(...a); if (r && isFn(r.then)) r.then(null, report); return r; } catch (e) { report(e); }
   }
   const qa = (p) => { try { if (PZ.config) PZ.config.qa(p); } catch { /* QA is optional */ } };
-  const still = () => { try { return PZ.feel.reduced(); } catch (e) { return true; } };
+  const still = () => { try { return PZ.feel.reduced(); } catch { return true; } };
 
   const ROWS_TEXT = { sound: ['Sound'], motion: ['Motion', 'Auto (follow device)', 'Reduce', 'Full'],
     colors: ['Colours', 'Standard', 'High contrast (colour-blind safe)'], timer: ['Show timer'], haptics: ['Haptics'],
@@ -33,8 +33,8 @@
     edge: ['At the board edge', 'Say "edge"', 'Play a sound', 'Nothing'], story: ['Story', 'Full', 'Short', 'Off'],
     transfer: ['Transfer progress'], reset: ['Reset progress'] };
   for (const k in ROWS_TEXT) Object.freeze(ROWS_TEXT[k]);
-  const TEXT = Object.freeze({ // text: {...} in init overrides any key; rows[name] = [row label, option labels...]
-    toolbar: 'Game controls', ok: 'OK', cancel: 'Cancel', close: 'Close', help: 'How to play', controls: 'Controls',
+  const TEXT = Object.freeze({ // CONFIG.text.shell, then init's text, override any key; rows[name] = [row label, option labels...]
+    toolbar: 'Game controls', panel: 'Progress and tools', ok: 'OK', cancel: 'Cancel', close: 'Close', help: 'How to play', controls: 'Controls',
     settings: 'Settings', contents: 'Contents', solved: 'Solved!', revealed: 'Solution shown', code: 'Puzzle code',
     revealedText: 'The answer is on the board. Try another puzzle whenever you like.', copied: 'Copied',
     manual: 'Press Ctrl+C (or long-press) to copy', hapticsNote: 'Works on some Android phones.',
@@ -53,6 +53,7 @@
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1', next: 'M5 12h14m-6-6 6 6-6 6', menu: 'M4 7h16M4 12h16M4 17h10', mark: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
   };
   const ACTIONS = ['undo', 'redo', 'hint', 'check', 'restart', 'new', 'mark', 'settings', 'help'];
+  const words = (o) => (PZ.config ? PZ.config.text('shell', TEXT, o) : { ...TEXT, ...o }); // API.md §2.10
 
   // ---- pure: share text. The shape of the solve (time, moves, hints, a light curve of progress), never its cells
   const clock = (ms, long) => PZ.feel.formatTime(ms, { long });
@@ -67,10 +68,9 @@
   const TOKENS = ['title', 'number', 'time', 'moves', 'hints', 'curve', 'link'];
   function shareText(o = {}) {
     if (!o || typeof o !== 'object') throw err('shareText', 'options must be an object', o);
-    if (o.grid != null) throw err('shareText', 'shares no grid since core 0.2; pass curve', 'grid');
-    const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v)), cv = Array.isArray(o.curve) ? o.curve : null;
+    const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v)), cv = Array.isArray(o.curve) ? o.curve : null, T = words();
     const v = { title: str(o.title), number: o.number == null ? '' : '#' + o.number, time: ok(o.time) ? clock(o.time) : '',
-      moves: ok(o.moves) ? TEXT.moves(o.moves) : '', hints: o.hints > 0 ? TEXT.hints(o.hints) : '', link: str(o.link),
+      moves: ok(o.moves) ? T.moves(o.moves) : '', hints: o.hints > 0 ? T.hints(o.hints) : '', link: str(o.link),
       curve: cv ? shareCurve(cv) : str(o.curve) };
     const tpl = o.template == null ? '{title} {number} · {time} · {moves} · {hints}\n{curve}' : String(o.template); // {link} opts in to a URL
     const text = tpl.split('\n').map((line) => { // empty tokens drop their ' · ' separator, and their line if nothing is left
@@ -79,35 +79,35 @@
       const out = gap ? sub.split(' · ').map((s) => s.trim()).filter(Boolean).join(' · ') : sub;
       return out || !gap ? out : null;
     }).filter((l) => l !== null).join('\n');
-    const bits = [v.time && TEXT.time(clock(o.time, true)), v.moves, v.hints].filter(Boolean);
-    return { text, alt: TEXT.alt((v.title + ' ' + v.number).trim(), bits), curve: cv ? samples(cv, 10) : [] }; // screen readers read every bar aloud
+    const bits = [v.time && T.time(clock(o.time, true)), v.moves, v.hints].filter(Boolean);
+    return { text, alt: T.alt((v.title + ' ' + v.number).trim(), bits), curve: cv ? samples(cv, 10) : [] }; // screen readers read every bar aloud
   }
 
   // ---- CSS through PZ.input.style ($name is var(--pz-name, a system colour)); game CSS is unlayered and always wins
   const W = '.pz-dlg[data-pz-dialog=win]', SH = '.pz-dlg:is([data-pz-dialog=win],.is-sheet)', R = '.pz-root[data-pz-density=';
-  const CSS = ':root{color-scheme:light dark}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
+  const CSS = ':where(:root){color-scheme:light dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' + // PZ.theme's blocks win (and read data-theme); without it, the OS scheme
     '.pz-root{container:pz/inline-size;min-height:100%;--pz-lap:52px;--pz-chrome:370px}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;' +
     'margin:0 auto;display:grid;align-content:start;padding:0 16px 8px;grid-template:"band" "stage" "lede" "meter" "cap" "tools" "ctrl" "side" "foot"/minmax(0,1fr)}' +
-    '.pz-l,.pz-r{display:contents}' +
+    '.pz-l,.pz-r,.pz-play{display:contents}' +
     // the band: full bleed; the board overlaps its foot by --pz-lap; .pz-art holds a world's motif
     '.pz-band{grid-area:band;position:relative;z-index:0;isolation:isolate;margin:0 -16px;padding:6px 16px calc(var(--pz-lap,52px) + 16px);background:$band;' +
     'color:$on-band;text-align:center;box-shadow:0 0 0 100vmax $band;clip-path:inset(0 -100vmax)}.pz-art{position:absolute;inset:0;z-index:-1;overflow:hidden;' +
     'pointer-events:none;color:$art}.pz-mast{display:flex;align-items:center;justify-content:space-between;min-height:44px}.pz-mark{display:flex;gap:7px;' +
     'align-items:center;font-weight:700;font-size:15px}.pz-head{display:flex;flex-direction:column;align-items:center}.pz-head h1{margin:0;max-width:16ch;' +
-    'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub{order:-1;margin:0 0 4px;' +
-    'font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
+    'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub,.pz-kick{margin:0 0 6px;' +
+    'font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.pz-sub{order:-1;margin-bottom:4px;font-weight:600}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
     'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none}' +
     '.pz-stage{grid-area:stage;container-type:inline-size;min-width:0;margin-top:calc(-1 * var(--pz-lap,52px));position:relative;z-index:1}' +
     '.pz-grid{--pz-fit:clamp(44px,calc((100svh - var(--pz-chrome,370px)) / var(--pz-rows,5)),76px)}.pz-lede{grid-area:lede}' +
     // the meter (light, not a score), the caption (status and toasts), tools, controls, the side column
-    '.pz-meter{grid-area:meter;display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,34rem);margin:14px auto 0}' +
+    '.pz-meter,.pz-cap{display:flex;align-items:center;justify-content:center}.pz-meter{grid-area:meter;gap:12px;width:min(100%,34rem);margin:14px auto 0}' +
     '.pz-scale{flex:1;position:relative;height:10px;border-radius:5px;background:$well;overflow:hidden}.pz-scale::after{content:"";position:absolute;inset:0;' +
     'background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 1px),$tick 0 10%)}.pz-scale>i{position:absolute;inset:0;background:$accent;transform-origin:0;' +
     'transform:scaleX(var(--pz-m,0));transition:transform .45s $ease}.pz-meter:not(.is-on) .pz-scale,.pz-root :is(.pz-lede,.pz-side,.pz-tools,.pz-ctrl,.pz-hook,.pz-sub):empty{display:none}' +
     '.pz-read{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.pz-timer{margin-left:10px;color:$ink-muted}' +
-    '.pz-cap{grid-area:cap;display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 0;max-width:34rem;text-align:center;font-size:15px}' +
+    '.pz-cap{grid-area:cap;min-height:48px;margin:6px auto 0;max-width:34rem;text-align:center;font-size:15px}' +
     '.pz-cap [hidden]{display:none}.pz-cap p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.pz-tools{grid-area:tools;display:flex;flex-wrap:wrap;' +
-    'justify-content:center;gap:6px;margin-top:6px}.pz-lbl{display:none}.pz-ctrl{grid-area:ctrl;min-width:0}.pz-side{grid-area:side;margin-top:20px}' +
+    'justify-content:center;gap:6px;margin-top:6px}.pz-tools .pz-btn{padding:0 9px}.pz-lbl{display:none}.pz-ctrl{grid-area:ctrl;min-width:0}.pz-side{grid-area:side;margin-top:20px}' +
     '.pz-foot{grid-area:foot;margin:20px 0 8px;text-align:center;font-size:14px;color:$ink-muted}.pz-foot p{margin:0}@container pz (min-width:480px){.pz-lbl{display:inline}}' +
     // buttons: the keycap travel is .is-down (PZ.input.press), the spring brings it back
     '.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;' +
@@ -119,7 +119,7 @@
     '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
     'background:$surface;color:$ink;box-shadow:0 24px 60px -20px #0008;animation:pz-in .15s $ease}@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}' +
     '.pz-dlg::backdrop{background:#0a080e6b}.pz-ghost{position:fixed;margin:0;animation:none}' +
-    '.pz-dlg h2{margin:0 0 12px;font:800 24px/1.15 $font-display;font-stretch:80%}.pz-dlg :is(p,ul,dl,figure,fieldset){margin:0 0 12px}' +
+    '.pz-dlg h2{margin:0 0 12px;font:700 22px/1.2 $font-display}.pz-dlg h3{margin:16px 0 6px;font-size:1em}.pz-dlg :is(p,ul,dl,figure,fieldset){margin:0 0 12px}' +
     '.pz-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.pz-dlg>.pz-acts{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:10px 22px 22px;background:$surface}' +
     '.pz-stats{display:flex;flex-wrap:wrap;gap:6px 22px}.pz-stats dd{margin:0;font:800 22px/1.1 $font-num;font-variant-numeric:tabular-nums}' +
     '.pz-share{display:none}.pz-dlg fieldset{border:0;padding:0}.pz-dlg legend{padding:0;font-weight:600}.pz-opt{display:flex;align-items:center;gap:12px;min-height:44px}' +
@@ -129,21 +129,22 @@
     '.pz-toc{list-style:none;padding:0}.pz-toc button{display:flex;align-items:baseline;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;' +
     'color:inherit;font:500 17px $font;text-align:left;cursor:pointer}.pz-toc button::after{content:"";order:2;flex:1;border-bottom:2px dotted $line}' +
     '.pz-toc small{order:3;font-size:14px}.pz-toc [aria-disabled],.pz-toc small,.pz-colo,.pz-kick,.pz-note,.pz-stats dt{color:$ink-muted}.pz-colo{padding-top:10px;' +
-    'border-top:1px solid $line;font-size:13px}.pz-kick{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}' +
+    'border-top:1px solid $line;font-size:14px}' +
     '.pz-line{font:italic 17px/1.4 $font-voice}.pz-curve{display:block;width:100%;height:auto;margin:0 0 10px;border-radius:12px}' +
     '.pz-example{display:flex;gap:14px;align-items:center}.pz-example>:first-child{flex:none;width:96px}' +
     // phones: the card is a bottom sheet with no veil, so the solved board stays in view; wide: a side panel
     '@media (max-width:1179px){' + SH + '{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px;max-height:min(46svh,330px)}' +
     SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}' +
     'body:has(' + W + '[open]){padding-bottom:50vh}}' + // room to scroll the band away above the sheet
-    '@container pz (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
-    '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}.pz-r>*{margin:0;justify-content:flex-start;text-align:left}}' +
-    '@media (min-width:1180px){.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
+    // wide (the viewport, as the card in the top layer sees it): three columns, the card a side panel
+    '@media (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
+    '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}:is(.pz-r,.pz-play)>*{margin:0;justify-content:flex-start;text-align:left}' +
+    '.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
     // density (C8), chosen on every resize: compact and min give the board the height
     R + 'compact]{--pz-lap:44px}' + R + 'compact] h1{font-size:clamp(34px,10vw,56px)}' + R + 'min]{--pz-lap:36px;--pz-chrome:330px}' + R + 'min] .pz-band{padding-top:0}' +
     R + 'min] h1{font-size:clamp(28px,8.5vw,40px)}' + R + 'min] :is(.pz-sub,.pz-hook){display:none}' +
     '[data-pz-motion=reduce] *{transition-duration:0s!important;animation:none!important}' +
-    '@media (forced-colors:active){.pz-band{border-bottom:1px solid}.pz-art{display:none}.pz-scale{border:1px solid}.pz-scale>i,.pz-btn[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}}';
+    '@media (forced-colors:active){.pz-band{border-bottom:1px solid}.pz-art{display:none}.pz-scale{border:1px solid}.pz-btn.is-primary{border:2px solid ButtonText}.pz-scale>i,.pz-btn[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}}';
 
   // ---- DOM helpers (called only from init, so loading stays node-safe)
   const D = () => globalThis.document;
@@ -162,11 +163,11 @@
     return s;
   }
   const icon = (name) => svg('0 0 24 24', 'pz-icon', [['path', { d: PATHS[name] || name }]]);
-  function curveSvg(c) { // the light curve on the band colour: the solve's shape, never its cells
+  function curveSvg(c) { // the light curve in a well: the solve's shape, never its cells
     const d = 'M' + [0].concat(c).map((v, k) => k * (300 / Math.max(1, c.length)) + ' ' + (58 - v * 46).toFixed(1)).join('L');
-    return svg('0 0 300 64', 'pz-curve', [['rect', { width: 300, height: 64, style: 'fill:var(--pz-band,CanvasText)' }],
-      ['path', { d: d + 'L300 64L0 64Z', style: 'fill:var(--pz-art,GrayText);opacity:.5' }],
-      ['path', { d, style: 'fill:none;stroke:var(--pz-on-band,Canvas);stroke-width:2.5;stroke-linejoin:round' }]]);
+    return svg('0 0 300 64', 'pz-curve', [['rect', { width: 300, height: 64, style: 'fill:var(--pz-well,Canvas)' }],
+      ['path', { d: d + 'L300 64L0 64Z', style: 'fill:var(--pz-fill,GrayText);opacity:.35' }],
+      ['path', { d, style: 'fill:none;stroke:var(--pz-ink,CanvasText);stroke-width:2.5;stroke-linejoin:round' }]]);
   }
   function btn(label, action, cls, ic) { // icon buttons keep their name in aria-label and title when the label is hidden
     const b = h('button', { type: 'button', class: 'pz-btn' + (cls ? ' ' + cls : ''), 'data-pz-action': action });
@@ -181,6 +182,7 @@
       el.textContent = k < 1 ? (m[3] ? String(v) : Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0')) : t;
       if (k < 1) requestAnimationFrame(f);
     };
+    el.textContent = m[3] ? '0' : '0:00'; // from the first frame: never the final figure, then zero
     requestAnimationFrame(f);
   }
   const stack = []; // open dialogs, newest last. While one is modal the page behind is inert, so speech goes into it.
@@ -194,11 +196,11 @@
     if (!root || !isFn(root.append)) throw err('init', 'root must be an element or a selector that finds one', o.root);
     if (typeof o.title !== 'string' || !o.title) throw err('init', 'title must be a non-empty string', o.title);
     const on = o.on || {}, prefs = o.prefs || null, tx = o.text || {}, timer = o.timer || null;
-    const T = Object.assign({}, TEXT, tx, { actions: Object.assign({}, TEXT.actions, tx.actions), rows: Object.assign({}, TEXT.rows, tx.rows) });
+    const T = words(tx);
     if (prefs && !(isFn(prefs.get) && isFn(prefs.set) && isFn(prefs.subscribe))) throw err('init', 'prefs must come from PZ.state.prefs', prefs);
     if (timer && !isFn(timer.elapsed)) throw err('init', 'timer must come from PZ.feel.timer', timer);
     if (o.help != null && (typeof o.help !== 'object' || Array.isArray(o.help) || o.help.nodeType)) throw err('init', 'help must be { title, body, controls }', o.help);
-    const pref = (k, d) => { try { return prefs ? prefs.get(k) : d; } catch (e) { return d; } };
+    const pref = (k, d) => { try { return prefs ? prefs.get(k) : d; } catch { return d; } };
     const tools = (o.toolbar || ['undo', 'redo', 'restart', 'settings', 'help']).map((t) => {
       if (typeof t === 'string') {
         if (!ACTIONS.includes(t)) throw err('init', 'unknown toolbar action', t, RangeError);
@@ -208,7 +210,7 @@
       if (!t || !/^[a-z][\w-]*$/i.test(t.action) || typeof t.label !== 'string' || !isFn(t.run)) throw err('init', 'a custom toolbar button needs {action, label, run}', t && t.action);
       return t;
     });
-    const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).filter((r) => r !== 'volume'); // the volume row went in 0.2
+    const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).slice();
     const canBuzz = typeof navigator === 'object' && navigator && isFn(navigator.vibrate) && pref('haptics', null) !== null;
     if (canBuzz && !rows.some((r) => (r && r.name || r) === 'haptics')) { // before transfer and reset, else last
       const end = rows.findIndex((r) => r === 'transfer' || r === 'reset');
@@ -216,7 +218,7 @@
     }
     for (const r of rows) {
       const name = typeof r === 'string' ? r : r && r.name;
-      if (typeof r === 'string' ? !Object.keys(ROWS_TEXT).includes(r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
+      if (typeof r === 'string' ? !Object.hasOwn(ROWS_TEXT, r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
       if (r === 'transfer' && !(isFn(on.exportCode) && isFn(on.importCode))) throw err('init', 'the transfer row needs on.exportCode and on.importCode', on.exportCode);
       if (r === 'reset' && !isFn(on.reset)) throw err('init', 'the reset row needs on.reset', on.reset);
       if (prefs && r !== 'transfer' && r !== 'reset') prefs.get(name); // an unknown pref throws its TypeError now, not in a click
@@ -233,11 +235,11 @@
     if (o.art && o.art.nodeType) art.append(o.art);
     const header = P('header', 'header', 'pz-band', { 'aria-label': o.title }), toolbar = P('div', 'toolbar', 'pz-tools', { role: 'group', 'aria-label': T.toolbar });
     header.append(art, h('div', { class: 'pz-mast' }, mark, menuBtn), h('div', { class: 'pz-head' }, sub, title), hook);
-    const stage = P('main', 'stage', 'pz-stage'), lede = P('div', 'lede', 'pz-lede'), controls = P('div', 'controls', 'pz-ctrl'), side = P('div', 'side', 'pz-side');
+    const stage = P('main', 'stage', 'pz-stage'), lede = P('div', 'lede', 'pz-lede'), controls = P('div', 'controls', 'pz-ctrl'), side = P('div', 'side', 'pz-side', { role: 'complementary' });
     const status = P('p', 'status'), cap = P('p', 'toast', 'pz-toast', { hidden: true }), save = P('p', 'save'), bar = h('i'), readT = h('span'), meter = P('div', 'meter', 'pz-meter', { 'aria-label': null });
     meter.append(h('div', { class: 'pz-scale', 'aria-hidden': 'true' }, bar), h('p', { class: 'pz-read' }, readT, timerEl));
-    const shellEl = h('div', { class: 'pz-shell' }, header, stage, lede, h('div', { class: 'pz-l' }, side),
-      h('div', { class: 'pz-r' }, meter, h('div', { class: 'pz-cap' }, status, cap), toolbar, controls, h('footer', { class: 'pz-foot' }, save)));
+    const shellEl = h('div', { class: 'pz-shell' }, header, stage, lede, h('div', { class: 'pz-l' }, side), h('div', { class: 'pz-r' }, // landmarks round all of it
+      h('div', { class: 'pz-play', role: 'region', 'aria-label': T.panel }, meter, h('div', { class: 'pz-cap' }, status, cap), toolbar, controls), h('footer', { class: 'pz-foot' }, save)));
     root.classList.add('pz-root');
     root.replaceChildren(shellEl);
     const pressed = isFn(PZ.input.press) ? PZ.input.press(doc, { selector: '.pz-btn,[data-pz-press]' }) : null; // .is-down while held
@@ -251,8 +253,8 @@
         const a = t.action, H = hist, down = b.getAttribute('aria-pressed') === 'false';
         if (a === 'mark') b.setAttribute('aria-pressed', String(down));
         const fn = t.run || (a === 'settings' ? settings : a === 'help' ? help : a === 'mark' ? () => on.mark(down) : on[a] || (H && isFn(H[a]) ? () => H[a]() : null));
-        const m = call(fn);
-        if (typeof m === 'string' && m) announce(m);
+        const n = wrote, m = call(fn);
+        if (typeof m === 'string' && m) { PZ.input.echo(m); if (n === wrote) setStatus(m); } // the game's own line, if it set one, stays
       });
       toolbar.append(b);
     }
@@ -276,7 +278,7 @@
     doc.addEventListener('pointerdown', wake, true);
     // density (C8): full, compact or min from the room the board has; wide frames are always full
     const fit = () => {
-      const w = root.clientWidth || 0, H = globalThis.innerHeight || 800, d = w >= 1180 || H >= 760 ? 'full' : H >= 640 ? 'compact' : 'min';
+      const H = globalThis.innerHeight || 800, d = globalThis.innerWidth >= 1180 || H >= 760 ? 'full' : H >= 640 ? 'compact' : 'min';
       if (root.getAttribute('data-pz-density') !== d) root.setAttribute('data-pz-density', d);
     };
     if (isFn(globalThis.addEventListener)) globalThis.addEventListener('resize', fit);
@@ -287,7 +289,8 @@
       if (top) top.live.textContent = top.live.textContent === t ? t + NBSP : t; // a repeat must change the DOM to be read again
       else PZ.input.announce(t, p);
     }
-    function setStatus(t) { status.textContent = t == null ? '' : String(t); }
+    let wrote = 0;
+    function setStatus(t) { wrote++; status.textContent = t == null ? '' : String(t); }
     function announce(t, p) { say(t, p); setStatus(t); }
     function setTitle(t, s) { title.textContent = String(t); header.setAttribute('aria-label', String(t)); if (s !== undefined) sub.textContent = s || ''; }
     function setHook(t) { hook.textContent = t == null ? '' : String(t); }
@@ -492,10 +495,12 @@
           x.acts.append(b);
         }
         if (w.next) { first = closeBtn(x, 'next', String(w.next.label || T.actions.next)); first.setAttribute('data-pz-action', 'next'); }
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { // scroll the band away, never over the board (+16: 8 px gap, 8 px rise still to come)
-          try {
-            const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 16, b.top - 4);
-            if (c.left < b.right && c.right > b.left && dy > 0) globalThis.scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' });
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { // a sheet takes the room under the stage (k) when that is 150 px or more,
+          try { // and nothing scrolls; else the room the board leaves (room) and the band scrolls away, only as far as the board needs
+            const b = stage.getBoundingClientRect(), g = (stage.querySelector('[data-pz-board]') || stage).getBoundingClientRect(), k = innerHeight - b.bottom - 8, room = k < 150 ? innerHeight - g.height - 24 : k;
+            if (innerWidth < 1180 && room >= 150) x.d.style.maxHeight = 'min(46svh,330px,' + room + 'px)';
+            const c = x.d.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 16, b.top - 4); // +16: 8 px gap, 8 px rise to come
+            if (c.left < b.right && c.right > b.left && dy > 0) scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' }); // never past the stage's top
           } catch { /* no layout */ }
         });
         return first;
@@ -544,8 +549,8 @@
     if (o.store) bindStore(o.store);
     mounted.set(root, destroy);
     const els = Object.freeze({ root, header, band: header, title, hook, timer: timerEl, stage, lede, meter, toolbar, controls, side, status, save });
-    return Object.freeze({ els, setTitle, setHook, setMeter, setEnabled, bindHistory, bindStore, setStatus, announce, toast, ask, dialog, help, settings, menu, win, copy, destroy });
+    return Object.freeze({ els, setTitle, setHook, setMeter, setEnabled, bindHistory, bindStore, setStatus, say, announce, toast, ask, dialog, help, settings, menu, win, copy, destroy });
   }
 
-  PZ.shell = Object.freeze({ version: '0.3.0', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
+  PZ.shell = Object.freeze({ version: '0.3.1', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
 })(globalThis.PZ = globalThis.PZ || {});

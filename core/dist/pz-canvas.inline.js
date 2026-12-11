@@ -1,5 +1,5 @@
-/*! == CANVAS pz-canvas 0.2.0 inline sha256:207f14dfcc895c07 == Shared @puzzle canvas code. Do not edit; to upgrade, replace this whole block.
- * @puzzle canvas block 0.2.0, built dev. Module: canvas 0.1.0. Optional: only boards drawn on a canvas (PZ.input.grid({render: 'overlay'}))
+/*! == CANVAS pz-canvas 0.2.1 inline sha256:1fcd25ae832142b5 == Shared @puzzle canvas code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle canvas block 0.2.1, built 2026-12-11. Module: canvas 0.1.1. Optional: only boards drawn on a canvas (PZ.input.grid({render: 'overlay'}))
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.12; the module header lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
@@ -16,7 +16,7 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.canvas) { console.warn('PZ.canvas loaded twice; keeping the first copy'); return; }
+  if (PZ.canvas) { console.warn('PZ.canvas loaded twice'); return; }
   const CSS = '.pz-grid.is-overlay{gap:0;padding:0;background:none;box-shadow:none}.pz-grid.is-overlay .pz-row{gap:0}' +
     '.pz-grid.is-overlay .pz-cell{background:none;border-color:transparent;color:transparent}' +
     '.pz-grid>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}';
@@ -45,6 +45,6 @@
     });
   }
 
-  PZ.canvas = Object.freeze({ version: '0.1.0', attach });
+  PZ.canvas = Object.freeze({ version: '0.1.1', attach });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END CANVAS == */

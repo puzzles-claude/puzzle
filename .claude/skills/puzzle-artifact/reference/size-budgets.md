@@ -23,20 +23,20 @@ Hard platform limits: 16 MiB per page; the pages guide asks for any dataset over
 whoever changes the page next usually reads all its HTML" (gap-4 [S1]); one file is our rule, so keep data small instead.
 Very large pages also lose the gallery screenshot (threshold unknown, U19).
 
-## 2. Today's numbers (2026-12-10, core 0.2.0)
+## 2. Today's numbers (2026-12-11, core 0.2.1)
 
 | Page | Raw | Core block | Kits | Game part (kits included) | gzip |
 |---|---|---|---|---|---|
-| `assets/template.html` | 222.8 KiB | 159.9 KiB (inline build) | sound 9.0, codes 11.5 | 62.8 KiB (own code about 42 KiB) | 74.5 KiB |
-| `core/demo/index.html` | 222.8 KiB | 159.9 KiB | sound 9.0, codes 11.5 | 62.8 KiB | 74.5 KiB |
-| `core/demo/story.html` | 248.3 KiB | 159.9 KiB | story 23.2, sound 9.0, codes 11.5 | 88.4 KiB | 83.3 KiB |
+| `assets/template.html` | 221.7 KiB | 159.9 KiB (inline build) | sound 8.9, codes 11.5 | 61.8 KiB (own code about 41 KiB) | 74.5 KiB |
+| `core/demo/index.html` | 222.7 KiB | 159.9 KiB | sound 8.9, codes 11.5 | 62.8 KiB | 74.8 KiB |
+| `core/demo/story.html` | 249.0 KiB | 159.9 KiB | story 23.9, sound 8.9, codes 11.5 | 89.0 KiB | 83.9 KiB |
 
-**Core 0.2.0 passes the gate** (163,772 B; check 58 WARNs because it is over the 150 KiB warning line). `core/build.js`
+**Core 0.2.1 passes the gate** (163,763 B; 0.2.0 was 163,772; check 58 WARNs because it is over the 150 KiB warning line). `core/build.js`
 fails a release over 160 KiB, and its pre-release ratchet is now 160 KiB too (it was 191, then 172). Never strip or
 minify the core block yourself: the sha check fails and remixers lose the anchors they edit by.
 
 Budget the game part against 140 KiB: a 300 KiB page leaves 140 KiB after the core, so the 100 KiB game-part warning is
-the line to watch, and every kit comes out of it (a story page with sound and codes spends 43.7 KiB on kits). Carry only
+the line to watch, and every kit comes out of it (a story page with sound and codes spends 44.3 KiB on kits). Carry only
 the kits you use: no `PZ.codes` without random puzzles or links, no `pz-sound` for a silent page. The research prototypes
 were estimated at 93-97 KiB of game code (Lantern Beds, Crossing Notes); with kits, that is near the warning line.
 

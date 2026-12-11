@@ -46,10 +46,11 @@ test('module loads in a bare vm context (no window, document, navigator) and exp
   const ctx = vm.createContext({ console });
   vm.runInContext(SRC, ctx);
   const C = ctx.PZ.config;
-  for (const k of ['check', 'remix', 'load', 'fail', 'guard', 'empty', 'qa', 'ready', 'near']) assert.equal(typeof C[k], 'function', k);
+  for (const k of ['check', 'load', 'fail', 'guard', 'empty', 'qa', 'ready', 'near', 'text']) assert.equal(typeof C[k], 'function', k);
+  assert.equal(C.remix, undefined, 'remix() went in 0.2.1: no page or the template used it');
   assert.equal(C.near('colour', ['color', 'size']), ' Did you mean "color"?');
   assert.equal(C.near('zzz', ['color']), '');
-  assert.equal(C.version, '0.2.0');
+  assert.equal(C.version, '0.2.1');
   assert.equal(C.STOP.code, 'pz-stop');
   assert.ok(Object.isFrozen(C) && Object.isFrozen(C.STOP) && Object.isFrozen(C.TEXT));
   assert.equal(C.TEXT.heading(), "This puzzle couldn't start");
@@ -285,7 +286,7 @@ test('qa() in node writes an internal object with the documented fields and type
   const q = C.qa();
   assert.deepEqual(JSON.parse(JSON.stringify(q)), {
     ready: false, state: 'loading', puzzleId: null, size: null, moves: 0, caps: {}, errors: [], warnings: [],
-    version: { core: null, game: null, gen: null },
+    version: { core: null, game: null, gen: null }, resizes: [],
   });
   C.qa({ caps: { storage: true } });
   C.qa({ caps: { audio: false }, version: { game: '1.2.0' }, puzzleId: 'p-1', size: { rows: 5, cols: 5 } });
@@ -357,7 +358,7 @@ test('guard(): returns the value, catches sync throws, rejected promises, swallo
   assert.equal(C.qa().errors.at(-1), 'Unknown error', 'unprintable throws do not crash fail()');
 });
 
-test('an early SyntaxError gets the usual cause (remix-architecture F5); other early errors are copied as they are', () => {
+test('an early SyntaxError gets the usual cause (remix-architecture F5); its ReferenceError echo is dropped; other early errors are copied', () => {
   const dataset = {};
   const window = {
     document: { documentElement: { dataset }, body: null, addEventListener() {} },
@@ -370,9 +371,11 @@ test('an early SyntaxError gets the usual cause (remix-architecture F5); other e
     assert.deepEqual(window.__qa.errors, [
       "line 91: Uncaught SyntaxError: Unexpected identifier 'found' This is usually a missing comma, quote or bracket near that line.",
       'line 92: Uncaught SyntaxError: missing ) after argument list. Check the comma.',
-      'ReferenceError: CONFIG is not defined',
-    ]);
+    ], 'after a syntax error, "CONFIG is not defined" is its echo (Marrowby: the syntax box listed two errors)');
   } finally { restore(); }
+  const w2 = { document: { documentElement: { dataset: {} }, body: null, addEventListener() {} }, addEventListener() {}, __pzErrors: ['ReferenceError: x is not defined'] };
+  const again = fresh({ window: w2, document: w2.document });
+  try { again.C.guard(() => {}); assert.deepEqual(w2.__qa.errors, ['ReferenceError: x is not defined'], 'with no syntax error it stays'); } finally { again.restore(); }
 });
 
 test('fake window without body: data-state/data-ready mirror, early-trap copy, window error and rejection routing', () => {
@@ -538,10 +541,26 @@ const F3 = () => ({
   rules: { size: 9 },
   puzzles: [{ id: 'garden', name: 'In the garden', words: ['TULIP', 'CLOVER'] }, { id: 'kitchen', name: 'In the kitchen', words: ['WHISK'] }],
 });
-const F3_SPEC = (C, extra = {}) => C.remix({ text: { title: { type: 'string', required: true, max: 40 }, found: { type: 'string', required: true } },
+// remix() left core in 0.2.1 (no page used it; the template writes this shape in its own SPEC), so the F3 spec is spelled out here
+function remix({ content = 'puzzles', item = {}, min = 1, max = 500, text = {}, rules = {} } = {}) {
+  const C = { type: 'color' }, M = { type: 'object' }, any = {};
+  return {
+    lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "pt-BR"' },
+    text: Object.keys(text).length ? { type: 'object', required: true, props: text } : { type: 'object', required: true, example: { title: 'My puzzle' } },
+    theme: { type: 'object', default: {}, props: { band: C, tile: C, ink: C, fill: C, glow: C, light: M, dark: M, radius: { type: 'int', min: 0, max: 30 },
+      font: { type: 'string', max: 40, pattern: '^[\\w -]*$', hint: 'a font family name such as "Fredoka", or ""' },
+      hue: { type: 'number', min: 0, max: 360 }, ground: { enum: ['tint', 'white', 'field'] } } },
+    rules: { type: 'object', default: {}, props: rules },
+    [content]: { type: 'array', required: true, min, max, unique: 'id', items: { type: 'object', props: { id: { type: 'string', required: true,
+      pattern: '^[a-z0-9-]{1,30}$', hint: 'lowercase letters, digits and dashes, 1 to 30 long', example: 'garden' }, ...item,
+      beats: any, hook: any, short: any, recap: any, next: any } } },
+    story: any,
+  };
+}
+const F3_SPEC = (C, extra = {}) => remix({ text: { title: { type: 'string', required: true, max: 40 }, found: { type: 'string', required: true } },
   rules: { size: { type: 'int', min: 6, max: 14, default: 9 } }, item: { name: { type: 'string', required: true, max: 40 }, words: { type: 'array', required: true, min: 1, items: { type: 'string', pattern: '^[A-Z]{3,9}$', hint: 'capital letters A–Z, 3 to 9 long' } } }, ...extra });
 
-test('C1: remix() checks the REMIX F3 shape; the F3 example passes clean, with lang and theme defaults filled', () => {
+test('C1: check() takes the REMIX F3 shape; the F3 example passes clean, with lang and theme defaults filled', () => {
   const { C } = fresh();
   const r = C.check(F3(), F3_SPEC(C));
   assert.deepEqual([r.ok, r.errors, r.warnings], [true, [], []]);
@@ -552,7 +571,7 @@ test('C1: remix() checks the REMIX F3 shape; the F3 example passes clean, with l
   assert.deepEqual(JSON.parse(JSON.stringify(min.value.theme)), {});
   assert.equal(min.value.rules.size, 9);
   // free-form text when the game passes no text rules
-  assert.equal(C.check({ text: { anything: 'goes' }, levels: [{ id: 'a' }] }, C.remix({ content: 'levels' })).ok, true);
+  assert.equal(C.check({ text: { anything: 'goes' }, levels: [{ id: 'a' }] }, remix({ content: 'levels' })).ok, true);
 });
 
 test('C1: each message starts with the CONFIG path, says the problem and gives the fix', () => {

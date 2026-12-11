@@ -39,7 +39,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-const VERSION = '0.2.0'; // the core release; each module also has its own PZ.<id>.version
+const VERSION = '0.2.1'; // the core release; each module also has its own PZ.<id>.version
 const ROOT = __dirname, SRC = path.join(ROOT, 'src'), DIST = path.join(ROOT, 'dist'), DEMOS = path.join(ROOT, 'demo');
 const ENGINE_LINE = 'ENGINE: games call this API; change CONFIG in the game, not this code';
 const KiB = 1024;

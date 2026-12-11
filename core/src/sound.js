@@ -9,12 +9,12 @@
 /* Sources: research/design/game-feel-and-ux.sfx.js; research/platform/probe-runtime.md #22 (resume only in a gesture) */
 (function (PZ) {
   'use strict';
-  if (PZ.sound) { console.warn('PZ.sound loaded twice; keeping the first copy'); return; }
+  if (PZ.sound) { console.warn('PZ.sound loaded twice'); return; }
   const err = (fn, what, got, T = TypeError) => new T('PZ.sound.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
-  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // so 'toString' is not a sound
+  const own = (o, k) => Object.hasOwn(o, k); // so 'toString' is not a sound
   let prefs = null;
-  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch (e) { return d; } };
+  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch { return d; } };
   // Park-Miller LCG: exact in doubles, so the same seed gives the same numbers everywhere. Never Math.random.
   const pm = (seed) => { let s = (seed >>> 0) % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
 
@@ -57,7 +57,7 @@
         if (active()) pending = Date.now(); // Safari first tap: sounds may be scheduled while this resume is pending
         wait = Promise.resolve(ctx.resume()).then(() => { pending = 0; }, () => { pending = 0; });
       }
-    } catch (e) { broken = true; ctx = null; }
+    } catch { broken = true; ctx = null; }
     return ctx;
   }
   function state() {
@@ -143,5 +143,5 @@
     ['pointerdown', 'pointerup', 'keydown', 'click'].forEach((t) => G.addEventListener(t, go, { capture: true, passive: true }));
   }
 
-  PZ.sound = Object.freeze({ version: '0.1.0', init, play, unlock, state, define, names: () => Object.keys(recipes) });
+  PZ.sound = Object.freeze({ version: '0.1.1', init, play, unlock, state, define, names: () => Object.keys(recipes) });
 })(globalThis.PZ = globalThis.PZ || {});

@@ -82,7 +82,7 @@ async function solve(page) {
       assert.deepEqual(q.size, { rows: 5, cols: 5 });
       assert.equal(q.caps.save, 'device');
       assert.deepEqual([q.errors, q.warnings], [[], []]);
-      assert.match(q.version.core, /^0\.2\.0(-pre)?$/);
+      assert.match(q.version.core, /^0\.2\.1$/);
       const m = await page.evaluate(() => ({
         hs: document.documentElement.scrollWidth > document.documentElement.clientWidth,
         layers: [...document.querySelectorAll('style[data-pz-css]')].map((s) => s.dataset.pzCss + ':' + s.textContent.trim().slice(0, 9)),
@@ -294,6 +294,7 @@ async function solve(page) {
     await check('the platform theme wins: a late data-theme="dark" flips the page; reduced motion sets data-pz-motion="reduce"', async () => {
       const page = await open({ colorScheme: 'light', reducedMotion: 'reduce' });
       assert.equal(await page.evaluate(() => document.documentElement.dataset.pzMotion), 'reduce');
+      assert.deepEqual(await page.evaluate(() => [...new Set(getComputedStyle(document.querySelector('[data-pz-cell]')).transitionDuration.split(', '))]), ['0s'], 'a cell never eases (shell\'s reduce rule)');
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.waitForFunction(() => document.documentElement.dataset.pzMode === 'dark');
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -317,14 +318,13 @@ async function solve(page) {
       }
     });
 
-    await check('a CONFIG syntax error lists the SyntaxError with its line first, then what it caused', async () => {
+    await check('a CONFIG syntax error lists the SyntaxError with its line, and not the ReferenceError it causes (0.2.1)', async () => {
       const html = HTML.replace('    size: 5,   ', '    size: 5    ');
       assert.notEqual(html, HTML);
       const page = await open({ html, expectErrors: true });
       const items = await page.$$eval('[data-pz-fail=overlay] li', (l) => l.map((x) => x.textContent));
-      assert.equal(items.length, 2, items.join(' | '));
+      assert.equal(items.length, 1, items.join(' | '));
       assert.match(items[0], /^line \d+: (Uncaught )?SyntaxError/);
-      assert.match(items[1], /^ReferenceError: CONFIG is not defined/);
       await page.done();
     });
 
@@ -371,7 +371,7 @@ async function solve(page) {
       await page.keyboard.press('Escape');
       await solve(page);
       await page.waitForSelector('dialog[data-pz-dialog=win][open]', { timeout: 5000 });
-      assert.match(await page.$eval('dialog[data-pz-dialog=win] .pz-chap', (d) => d.textContent), /A sail, leaning into the wind/, 'the ending is the result card\'s text');
+      assert.match(await page.$eval('dialog[data-pz-dialog=win] .pz-chap', (d) => { const c = d.cloneNode(true); c.querySelectorAll('[aria-hidden=true]').forEach((e) => e.remove()); return c.textContent.replace(/\s+/g, ' '); }), /^A sail, leaning into the wind/, 'the ending is the result card\'s text (as read: the drop cap is aria-hidden, 0.2.1)');
       assert.equal(await page.locator('.pz-card').count(), 0, 'no card left under the board');
       assert.deepEqual(await page.$eval('dialog[data-pz-dialog=win] .pz-chap p', (p) => { const f = getComputedStyle(p, '::first-letter'); return [f.cssFloat, parseFloat(f.fontSize) > 2 * parseFloat(getComputedStyle(p).fontSize)]; }), ['left', true], 'a chapter end: drop cap');
       const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('pz.shade-count.story')).seen.sailboat);

@@ -80,7 +80,7 @@ const TRIPWIRE = () => { window.__random = 0; window.__realRandom = Math.random;
     await check('before any gesture: play() is false, state is locked; nothing is scheduled', async () => {
       const page = await open();
       const r = await page.evaluate(() => ({ state: PZ.sound.state(), play: PZ.feel.play('tap'), solve: PZ.feel.play('solve'), version: PZ.feel.version }));
-      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.4.0' });
+      assert.deepEqual(r, { state: 'locked', play: false, solve: false, version: '0.4.1' });
       await page.done();
     });
 
