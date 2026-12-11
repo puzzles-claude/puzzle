@@ -191,7 +191,7 @@ function goldenBoard(Eng, R, seed) {
     const named = [
       ['ambiguous garden', (c) => { c.puzzles[1].beds = 'aabb/aabb/ccdd/ccdd'; delete c.puzzles[1].tier; }, 'CONFIG.puzzles[1].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.'],
       ['garden with no solution', (c) => { c.puzzles[1].beds = 'abcc/dccc/cccc/cccc'; }, /^CONFIG\.puzzles\[1\]\.beds has no solution\. /],
-      ['tier that does not match', (c) => { c.puzzles[4].tier = 3; }, /^CONFIG\.puzzles\[4\]\.beds is graded T2, outside T3\. .* Or set tier: 2\.$/],
+      ['tier that does not match', (c) => { c.puzzles[3].tier = 3; }, /^CONFIG\.puzzles\[3\]\.beds is graded T2, outside T3\. .* Or set tier: 2\.$/],
       ['garden repeated turned round', (c) => { c.puzzles.push({ id: 'again', name: 'Again', beds: 'bbaaa/bbbaa/bdbac/bbecc/eeecc' }); }, 'CONFIG.puzzles has the same garden twice, at puzzles[0] and puzzles[5] (turned or mirrored counts too). Fix: change or remove one.'],
       ['tier set but the garden is harder', (c) => { c.puzzles[1].beds = 'aabb/aabb/ccdd/ccdd'; }, 'CONFIG.puzzles[1].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b. It is then graded T3. Then set tier: 3.'],
       ['bed split in two', (c) => { c.puzzles[1].beds = 'abab/abab/ccdd/ccdd'; }, 'CONFIG.puzzles[1].beds splits bed a into 2 pieces. Each bed must be one connected piece.'],
@@ -260,7 +260,7 @@ function goldenBoard(Eng, R, seed) {
     info(`theme: ink on beds light ${inkOn('light').map((x) => x.toFixed(1)).join('/')}, dark ${inkOn('dark').map((x) => x.toFixed(1)).join('/')}; glow ${pal.inputs.glow}; dark fill ${pal.dark.fill}`);
     // E4: every J8 key is in Engine.TEXT.ui, one line each, and the shipped words fill their slots
     const ui = CONFIG.text.ui, keys = Object.keys(E.TEXT.ui);
-    ok(keys.length === 61 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 61 keys (30 from J8, 31 the page added)', keys.length);
+    ok(keys.length === 60 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 60 keys (30 from J8, 30 the page added; statLanterns went in round 4)', keys.length);
     const filled = [E.fill(ui.meter, { lit: 4, n: 7 }), E.fill(ui.kickerDaily, { n: 4, lane: CONFIG.text.lanes.standard }), E.fill(ui.kickerTutorial, { name: 'First light', i: 1, count: 5 }),
       E.fill(ui.morningTally, { tally: CONFIG.notebook.notes[3].tally }), E.fill(ui.logColophon, { done: 4, total: 35 }), E.fill(ui.kickerCode, { size: '9×9' })];
     ok(filled.join('|') === "4 of 7 lanterns|Night 4 · Warm night|First light · 1 of 5|Morning: 24 moths, 11 kinds|Trap: Gran's, since 1974 · Book: ink and pencil · Nights: 4 of 35|A friend's garden · 9×9", 'E4: the UI templates fill as the brief shows them', filled.join(' | '));
@@ -501,7 +501,7 @@ function goldenBoard(Eng, R, seed) {
       info(`${n}x${n} one-slip gardens: one move fixes ${fixed1}/${slips.length} (suggestRepair p50 ${f1(q(times, 0.5))} ms, p95 ${f1(q(times, 0.95))} ms); Auto-fix ${auto}/${autoTried} of the rest (p95 ${f1(q(autoTimes, 0.95))} ms)`);
     }
     const amb = E.parseBeds('aabb/aabb/ccdd/ccdd');
-    const v1 = E.verdict(4, amb.regions, { text }), v2 = E.verdict(6, E.parseBeds(CONFIG.puzzles[4].beds).regions, { text });
+    const v1 = E.verdict(4, amb.regions, { text }), v2 = E.verdict(6, E.parseBeds(CONFIG.puzzles[3].beds).regions, { text });
     ok(v1.line === '2 solutions: move row 1, column 2 to bed B', 'maker verdict names the fix', v1.line);
     ok(v2.ok && v2.line === 'One solution · Still night' && CONFIG.text.lanes.relaxed === 'Still night', 'maker verdict on a good garden names the lane by its CONFIG name', v2.line);
     let threw = false; try { E.autoRepair(4, amb.regions, {}); } catch (e) { threw = e instanceof TypeError; }
@@ -534,8 +534,10 @@ function goldenBoard(Eng, R, seed) {
 
   // ============================================================== tutorials
   await group('tutorials', 'the five wordless tutorials: re-proved, teaching moments present, progression clean', () => {
-    // round 3 (owner ruling 1.4): tutorial 1 is a 5x5 of garden-shaped beds from tools/make-first-light.js, seed 1975
-    const gap2 = ['aaabb/aabbb/cabdb/ccebb/cceee', 'aaaaa/aabbb/acccc/ccccd/ccedd', 'baadcc/badddc/dddddc/eeedff/eeffff/efffff', 'aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd', 'aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff'];
+    // round 3 (owner ruling 1.4): tutorial 1 is a 5x5 of garden-shaped beds from tools/make-first-light.js, seed 1975;
+    // round 4: its givens leave the bed with a colour of its own, and tutorial 5 teaches attack (tools/make-first-garden.js, seed 18140)
+    const gap2 = ['aaabb/aabbb/cabdb/ccebb/cceee', 'aaaaa/aabbb/acccc/ccccd/ccedd', 'baadcc/badddc/dddddc/eeedff/eeffff/efffff', 'aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd', 'abbccd/abbedd/abeedd/aaeedd/aaaddd/faaadd'];
+    const from = ['make-first-light.js seed 1975', 'the gap-2 garden', 'the gap-2 garden', 'the gap-2 garden', 'make-first-garden.js seed 18140'];
     const tut = CONFIG.puzzles.slice(0, 5), text = CONFIG.text;
     const kindOf = (s, u) => (u < s.n ? 'row' : u < 2 * s.n ? 'col' : 'bed');
     const pureDiag = (s) => s.technique === 'single' && s.decidedBy && s.decidedBy.diag > 0 && !s.decidedBy.line && !s.decidedBy.deduction && !s.decidedBy.given;
@@ -544,12 +546,13 @@ function goldenBoard(Eng, R, seed) {
       if (t.steps.some((s) => s.technique === 'single' && kindOf(s, s.unit) === 'bed')) u.push('one-square bed');
       if (t.steps.some((s) => s.technique === 'confine')) u.push('confinement');
       if (t.steps.some((s) => s.decidedBy && s.decidedBy.diag > 0)) u.push('diagonal');
+      if (t.steps.some((s) => s.technique === 'attack')) u.push('attack');
       return u;
     };
-    const ideas = ['One lantern in every row, column and bed.', 'A bed with one free square holds the lantern there.', 'A bed inside one column uses up that column.', 'Lanterns never touch, not even at a corner.', 'Use every rule together.'];
+    const ideas = ['One lantern in every row, column and bed.', 'A bed with one free square holds the lantern there.', 'A bed inside one column uses up that column.', 'Lanterns never touch, not even at a corner.', 'A lantern that would leave a bed no free square is ruled out.'];
     const levels = [];
     tut.forEach((item, i) => {
-      ok(item.beds === gap2[i], `${item.id}: ships the gap-2 garden verbatim`);
+      ok(item.beds === gap2[i], `${item.id}: ships ${from[i]} verbatim`);
       const p = E.board(item), { n, regions } = E.parseBeds(item.beds), givens = E.parseGivens(item.givens, n);
       const bare = bruteSolutions(n, regions).length, withG = bruteSolutions(n, regions, givens).length;
       const g = E.grade(n, regions, { givens });
@@ -562,16 +565,16 @@ function goldenBoard(Eng, R, seed) {
       if (i === 1) moment = kindOf(s0, s0.unit) === 'bed' && s0.decidedBy.line + s0.decidedBy.diag === 0;
       if (i === 2) moment = s0.technique === 'confine' && kindOf(s0, s0.unit) === 'bed' && kindOf(s0, s0.target) === 'col';
       if (i === 3) { const k = t.steps.findIndex(pureDiag); moment = k >= 0 && k <= 2; teach = t.steps[k]; }
-      if (i === 4) moment = E.generate(PZ.rng.create('lantern:g1:practice:19:relaxed'), { lane: 'relaxed' }).beds === p.beds;
-      ok(moment, `${item.id}: its teaching moment is the board's first deduction`);
-      levels.push({ id: item.id, idea: ideas[i], purpose: i < 4 ? 'teach' : 'mastery', uses: usesOf(t) });
+      if (i === 4) { const a = t.steps.filter((s) => s.technique === 'attack'); teach = a[0]; moment = a.length === 1 && !teach.touchOnly && kindOf(teach, teach.unit) === 'bed' && E.hintText(teach, text, p.letters).why.length <= 86; }
+      ok(moment, `${item.id}: its teaching moment is there (${['one single, from the givens', 'the first deduction, a one-square bed', 'the first deduction, a bed in one column', 'the diagonal, in the first three steps', 'one attack step, on a bed; its why fits two caption lines'][i]})`);
+      levels.push({ id: item.id, idea: ideas[i], purpose: 'teach', uses: usesOf(t) });
       info(`${item.id.padEnd(13)} ${n}x${n} T${g.maxTier} [${g.tierCounts.slice(1).join('/')}] uses ${levels[i].uses.join(', ')}; tints ${p.tints.join('')}; rung 2: "${E.hintText(teach, text, p.letters).why}"`);
     });
-    const after = boardsFor('relaxed', 3).map(({ p }, i) => ({ id: 'relaxed-' + (i + 1), idea: 'Relaxed practice', purpose: 'mastery', uses: usesOf(E.traceSolve(p.n, p.regions)) }));
-    const prereq = [['goal', 'one-square bed'], ['one-square bed', 'confinement'], ['goal', 'diagonal']];
+    const after = boardsFor('standard', 3).map(({ p }, i) => ({ id: 'standard-' + (i + 1), idea: 'Standard practice', purpose: 'mastery', uses: usesOf(E.traceSolve(p.n, p.regions)) }));
+    const prereq = [['goal', 'one-square bed'], ['one-square bed', 'confinement'], ['goal', 'diagonal'], ['confinement', 'attack']];
     const lint = lintProgression(levels.concat(after), { prereq });
-    ok(lint.length === 0, 'lintProgression is clean on the five tutorials + the next three Relaxed boards', lint.join(' | '));
-    info('lintProgression (tutorials + 3 Relaxed practice boards): ' + (lint.length ? lint.join(' | ') : 'clean'));
+    ok(lint.length === 0, 'lintProgression is clean on the five tutorials + the next three Standard (T3) boards', lint.join(' | '));
+    info('lintProgression (tutorials + 3 Standard practice boards): ' + (lint.length ? lint.join(' | ') : 'clean'));
   });
 
   // ============================================================== lanes
@@ -896,7 +899,7 @@ function goldenBoard(Eng, R, seed) {
     ok(/^Every bed is lit\. Gran would call that a good night\.$/.test(st.solved), 'the solve line');
     // round 2 (story fix 3): a line per tutorial carries Gran, her trap, her book and my pencil before the first daily
     const tl = st.tutorials || [];
-    ok(tl.length === CONFIG.puzzles.length && new Set(tl).size === tl.length && tl.every((x) => x.length <= 90) && /Gran/.test(tl[0]) && /trap/.test(tl[1]) && /book/.test(tl[2]) && /pencil/.test(tl[3]), 'a different card line for each tutorial: Gran, the trap, the book, the pencil', tl.map((x) => x.length).join('/'));
+    ok(tl.length === CONFIG.puzzles.length && new Set(tl).size === tl.length && tl.every((x) => x.length <= 90) && /Gran/.test(tl[0]) && /trap/.test(tl[1]) && /book/.test(tl[2]) && /pencil/.test(tl[3]) && !tl.some((x) => x.includes(st.solved) || x.includes(st.helped)), 'a different card line for each tutorial: Gran, the trap, the book, the pencil, and none repeats solved or helped', tl.map((x) => x.length).join('/'));
     const lint = path.join(ROOT, '.claude/skills/puzzle-artifact/scripts/name-lint.mjs');
     if (!fs.existsSync(lint)) { info('name-lint.mjs not found: skipped'); return; }
     const run = (txt) => cp.spawnSync(process.execPath, [lint, '--text', txt], { encoding: 'utf8', timeout: 60000 });

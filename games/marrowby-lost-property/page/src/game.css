@@ -73,7 +73,9 @@
 .nx{color:var(--m)}.jn .hd{font:italic 20px/1.3 var(--v)}.jn .yl{margin-top:12px}.k{margin:0 0 6px;padding:6px 10px;border-radius:4px;background:var(--pz-well)}.pz-dlg h2.k,.cd .k{padding:0;background:none;outline:0}
 [data-pz-colors=contrast] .sky{display:none}[data-pz-colors=contrast] .tab[aria-selected=true]{border-color:var(--pz-on-band)}
 [data-pz-colors=contrast] .tab:focus-visible{outline-color:var(--pz-on-band)}
-@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}.cd .k{letter-spacing:.04em}}
+/* at 320 the result actions take two rows, not three, so the figures clear them */
+@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}.cd .k{letter-spacing:.04em}
+ [data-pz-dialog=win] .pz-acts .pz-btn{padding-inline:10px}}
 @media (max-width:345px){:root{--lab:62px}.pz-shell{padding-inline:4px}.pz-band,.top,.pz-tools{margin-inline:-4px;padding-inline:4px}.mb .pz-grid{--pz-gap:2px;padding:1px}
  .cs{gap:2px;padding:0 1px}.lab{gap:2px;padding:1px 0}.lab li{font-stretch:70%}}
 @media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}.pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)!important}

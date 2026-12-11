@@ -35,7 +35,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
  */
 (function (root) {
   'use strict';
-  const APP = 'lantern-beds', GEN = 1, VERSION = '1.1.0';
+  const APP = 'lantern-beds', GEN = 1, VERSION = '1.2.0';
   const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const row = (i, n) => (i / n) | 0;
   const RC = (i, n) => ({ r: row(i, n), c: i % n });
@@ -764,7 +764,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     }
     return p;
   }
-  const FALLBACK = 'aaabbb/aacbdd/aacbee/fccbee/ccccce/ccccee'; // tutorial 5, 6x6 T2: the last resort for impossible lanes
+  const FALLBACK = 'aaabbb/aacbdd/aacbee/fccbee/ccccce/ccccee'; // the old tutorial 5, 6x6 T2: the last resort for impossible lanes
 
   // POOL: 24 Expert boards (8x8, T5, unique, two-sided, distinct under the 8 symmetries), bed ids as digits, made by
   // tools/make-pool.js from seeds lantern-beds:g1:pool:<i>. Leave it alone; selfTest re-proves every board.
@@ -1085,7 +1085,6 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       altTally: 'tally',
       comeIn: '',
       statTime: '',
-      statLanterns: '',
       statHints: '',
       move: 'verb mark cell',
       keys: '',
@@ -1290,7 +1289,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       }
       add(9, `goldens: ${keys.length} seeds rebuild their stored boards with PZ.rng.create`, keys.length >= 8 && same === keys.length, `${same}/${keys.length}`);
       const t5 = generate(R.create('lantern:g1:practice:19:relaxed'), { lane: 'relaxed' });
-      add(9, 'the vendored generator equals the research one (seed lantern:g1:practice:19:relaxed rebuilds tutorial 5)', t5.beds === FALLBACK, t5.beds);
+      add(9, 'the vendored generator equals the research one (seed lantern:g1:practice:19:relaxed rebuilds the fallback board)', t5.beds === FALLBACK, t5.beds);
       const s = practiceSeed(R, 'standard', 7), x = generate(R.create(s), { lane: 'standard' }), y = generate(R.create(s), { lane: 'standard' });
       add(9, 'the same seed gives the same board twice', JSON.stringify(x) === JSON.stringify(y));
       const modes = ['short', 'off'].map((mode) => dailyBoard(R, '2027-01-06', Object.assign({}, rules, { notebook: { mode } })).puzzle.beds);

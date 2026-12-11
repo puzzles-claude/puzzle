@@ -64,4 +64,6 @@ change and `MIGRATION-0.2.1.md` the page edits.
 | platform | Item 20 above | not core |
 | shell | `setStatus()` writes into a status that a `toast()` has hidden, so new words (a hint, a clash sentence) stay unseen until the toast ends. New words should end the toast (Lantern round 3, playtester fix 1: `say()` workaround, +153 B) | found after 0.2.1 |
 | story | A story card opened without a note (Lantern's tutorial cards) has no accessible description, so its opening line is never spoken (Lantern round 3, story editor S16: `aria-describedby` workaround, +107 B) | found after 0.2.1 |
+| shell | 0.2.1's phone result-sheet fit (room under the board, ≥ 150 px) caps Marrowby's sheet at about 300–330 px and hides its Leave a line and figures; the page overrides `max-height` with `!important` (game.css:81). Let a page opt out or set a floor | found in the 0.2.1 migration |
+| input | In forced colours the cursor ring and the hint ring look the same where the focused cell is also the hint cell (Marrowby) | found in the 0.2.1 migration |
 | shell | On short phones the sticky result-card buttons can cut the stat labels; a fade above the action row would help (Lantern round 3, art director fix 6; check against 0.2.1's sheet fit first) | found after 0.2.1 |

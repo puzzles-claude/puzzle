@@ -1,8 +1,9 @@
 // Searches seeds lantern-beds:g1:tutorial:1:<i> for tutorial 1, "First light" (round 3, owner ruling 1.4): a 5x5
 // garden whose beds are visibly garden shapes (an L, a long bed, a small bed held inside another, no square block),
 // unique from its beds alone, every step T1, so it teaches only the goal. Four of its five lanterns become givens,
-// leaving one tap. Run: node tools/make-first-light.js   -> prints the first fits; the chosen one is copied into
-// content.js (CONFIG.puzzles[0]) and test/run.js (gap2[0]).
+// leaving one tap in the bed with a colour of its own (round 4, playtester fix 4).
+// Run: node tools/make-first-light.js -> prints the first fits; seed 1975's line is copied into content.js
+// (CONFIG.puzzles[0]) and test/run.js (gap2[0]).
 'use strict';
 require('../../../core/src/rng.js');
 const PZ = globalThis.PZ, E = require('../engine.js'), n = 5;
@@ -31,8 +32,11 @@ for (let i = 1; i <= 200000 && found.length < 6; i++) {
   if (!g.unique || !g.twoSided) continue;
   found.push(i);
   const p = E.board({ beds: E.formatBeds(n, a.regions) });
-  // givens: every lantern but the first one (reading order) off the board's edge, which is the one tap left
-  const open = p.solution.findIndex((c, r) => r > 0 && r < n - 1 && c > 0 && c < n - 1);
+  // givens: every lantern but one, the one tap left: the lantern of the smallest bed whose tint no other bed shares
+  // (p.tints, as the page draws them), so the one dark bed has a colour of its own; reading order on ties
+  const own = p.regions.map((g) => g).filter((g, i, a) => a.indexOf(g) === i).filter((g) => p.tints.filter((t, h) => t === p.tints[g] && h !== g && p.regions.includes(h)).length === 0);
+  const size = (g) => p.regions.filter((x) => x === g).length, rowOf = (g) => p.solution.findIndex((c, r) => p.regions[r * n + c] === g);
+  const pick = own.sort((x, y) => size(x) - size(y) || rowOf(x) - rowOf(y))[0], open = rowOf(pick);
   const givens = p.solution.map((c, r) => (r === open ? '.'.repeat(n) : '.'.repeat(c) + '*' + '.'.repeat(n - 1 - c))).join('/');
   console.log(seed, p.beds, 'givens', givens, 'solution (column per row)', p.solution.join(''), 'bed sizes', beds.map((c) => c.length).join(','));
 }

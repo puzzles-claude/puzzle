@@ -5,7 +5,7 @@ var CONFIG = {
   text: {
     title: "Lantern Beds",
     subtitle: "One lantern in every row, column and bed",
-    rule: "Light one lantern in every row, every column and every bed. Lanterns never touch, not even at a corner. Tap a square to set a lantern. Hold or drag to mark squares that cannot hold one. Every garden has exactly one answer, and careful reasoning always reaches it.",
+    rule: "Light one lantern in every row, every column and every bed. Lanterns never touch, not even at a corner. Tap a square to set a lantern. Hold or drag to dot the squares where no lantern can go. Every garden has exactly one answer, and careful reasoning always reaches it.",
     lantern: "lantern", // screen-reader words for a square
     dot: "dot",
     empty: "empty",
@@ -29,7 +29,7 @@ var CONFIG = {
       attackTouch: "A lantern at {cell} would touch every free square of {unit}. Dot it.",
       pigeonhole: "{Units} fit only in {targets}, so dot the rest of those {kind}.",
       pigeonholeShort: "{Units} fit only in {targets}, so dot the rest of those {kind}.",
-      trial: "A lantern at {cell} forces moves that leave {unit} no free square. Dot it.",
+      trial: "A lantern at {cell} soon leaves {unit} no free square. Dot it.",
     },
     check: { none: "Every mark so far is right.", one: "One mark is wrong. It is outlined.", many: "{count} marks are wrong. They are outlined." },
     conflict: { // shown while checking is "rules"
@@ -89,7 +89,6 @@ var CONFIG = {
       altTally: "Morning count: {tally}.",
       comeIn: "The moths come in.",
       statTime: "Time",
-      statLanterns: "Lanterns",
       statHints: "Hints",
       move: "{verb}: {mark} at {cell}",
       keys: "Keys: arrows move, Space sets a lantern, X a dot, Backspace clears, Shift+arrows dot a run, Ctrl+Z undoes, H gives a hint, S reads the count.",
@@ -115,17 +114,17 @@ var CONFIG = {
       making: "Setting out the beds…", // while a New moon garden is made
     },
     shell: { revealed: "Every lantern shown", revealedText: "The answer is on the board. Try another garden whenever you like." }, // overrides for PZ.shell.TEXT
-    input: { wrong: "flagged" }, // overrides for PZ.input.TEXT; "flagged" marks a clash for screen readers
+    input: { wrong: "flagged", row: "row", column: "column" }, // core's words in each square's spoken name (wrong: a clash)
     save: {}, // overrides for PZ.state.TEXT
   },
   theme: { // five inputs; core derives the rest, dark mode too
     band: "oklch(.23 .05 48)", // the title band, night umber
-    tile: "oklch(.955 .015 75)", // the squares
+    tile: "oklch(.955 .015 75)", // the page and cards in light mode (the squares wear the bed tints)
     ink: "oklch(.22 .03 50)", // text, walls, dots
     fill: "oklch(.29 .035 290)", // lit marks: the meter, the lit nights, the lantern switch
     glow: "oklch(.88 .09 292)", // the light: halos, meter
     ground: "tint", // "tint", "white" or "field"
-    // bed tints (keys quoted): primrose, rosebay, fern, heather; the board is a night garden in both modes
+    // bed tints (keys quoted): primrose, rosebay, fern, heather (night beds in both modes)
     dark: { "region-1": "#554e25", "region-2": "#5b3546", "region-3": "#394f2d", "region-4": "#413754" },
     radius: 10, // corner roundness in px, 0-30
     font: "", // "" keeps the page's fonts
@@ -152,9 +151,10 @@ var CONFIG = {
     hook: "One lantern to every row, column and bed. The moths will come.",
     solved: "Every bed is lit. Gran would call that a good night.",
     helped: "Every bed is lit, with a little help. Gran would still call it a good night.",
-    // One line per tutorial, in order, shown on its card in place of solved (<= 90 characters; a hint adds helped)
+    // One line per tutorial, in order, on its card in place of solved (<= 90 characters; a hint adds helped);
+    // a tutorial with no line uses solved
     tutorials: [
-      "Every bed is lit. Gran would call that a good night.",
+      "Gran's lanterns. She lit them for the moths.",
       "Her moth trap still sits by the shed, under a sack.",
       "Her moth book is on the shelf: every kind she caught since 1974, ticked in ink.",
       "I find a pencil. My ticks can go in under hers.",
@@ -188,7 +188,7 @@ var CONFIG = {
       { id: "pugs", a: "Gran's hand gets smaller in later pages.", b: "So do her moths. Pugs, she writes, and gives up.", tally: "8 moths, 5 kinds" },
       { id: "silver-y", a: "Warm, and the buddleia still in flower.", b: "A Silver Y, blown in from the south.", tally: "27 moths, 12 kinds" },
       { id: "old-lady", a: "A dry, warm night. The lawn smells of hay.", b: "An Old Lady on the shed door, the same brown.", tally: "30 moths, 13 kinds" },
-      { id: "record", a: "Thunder all evening. The best night yet, I think.", b: "Ninety-four moths: past Gran's best.", tally: "94 moths, 23 kinds" },
+      { id: "record", a: "Thunder all evening. Moths at the window already.", b: "Ninety-four moths: past Gran's best.", tally: "94 moths, 23 kinds" },
       { id: "yellow-underwing", a: "Rain and wind. Only the porch lantern stays dry.", b: "A Large Yellow Underwing sulks under it.", tally: "3 moths, 2 kinds" },
       { id: "ink-and-pencil", a: "The week's ticks go in, under Gran's.", b: "Her ink, my pencil, the same moths, fifty years on.", tally: "25 moths, 12 kinds" },
       { id: "herald", a: "The nights draw in. Lanterns lit by nine.", b: "Five moths and a Herald, asking after summer.", tally: "6 moths, 3 kinds" },
@@ -201,13 +201,13 @@ var CONFIG = {
     ],
   },
   // The five tutorials, played first. beds: a letter per bed (a-j), rows split by "/". givens (optional): "*" lit,
-  // "x" a dot, "." open. tier: 1 or 2. A garden with no answer, two answers or a guess is refused, with a fix.
+  // "x" a dot, "." open. tier: 1 to 3. A garden with no answer, two answers or a guess is refused, with a fix.
   puzzles: /*PUZZLES*/[
-    { id: "first-light", name: "First light", beds: "aaabb/aabbb/cabdb/ccebb/cceee", givens: "....*/...../...*./*..../..*..", tier: 1 },
+    { id: "first-light", name: "First light", beds: "aaabb/aabbb/cabdb/ccebb/cceee", givens: "....*/.*.../...*./*..../.....", tier: 1 },
     { id: "lone-bed", name: "Lone bed", beds: "aaaaa/aabbb/acccc/ccccd/ccedd", tier: 1 },
     { id: "long-bed", name: "Long bed", beds: "baadcc/badddc/dddddc/eeedff/eeffff/efffff", tier: 2 },
     { id: "corner-light", name: "Corner light", beds: "aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd", tier: 2 },
-    { id: "first-garden", name: "First garden", beds: "aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff", tier: 2 },
+    { id: "first-garden", name: "First garden", beds: "abbccd/abbedd/abeedd/aaeedd/aaaddd/faaadd", tier: 3 },
   ]/*PUZZLES*/,
   shareUrl: "", // "" or the https:// address of the published page; shares of tutorial, practice and friend gardens add
   // #play-<code>, which rebuilds the garden (beds and givens), never its answer
