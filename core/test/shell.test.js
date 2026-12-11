@@ -82,7 +82,7 @@ test('static: node-safe load (no window, document or navigator read while loadin
   const trap = {};
   for (const k of ['window', 'document', 'navigator', 'localStorage', 'location']) Object.defineProperty(trap, k, { get() { throw new Error(k + ' read at load'); } });
   const { S, calls } = load(['shell'], trap);
-  assert.equal(S.version, '0.3.1');
+  assert.equal(S.version, '0.3.2');
   assert.deepEqual(Object.keys(S).sort(), ['ICONS', 'TEXT', 'init', 'shareCurve', 'shareText', 'version'], 'shareGrid and shareLeaks went in 0.2');
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.ICONS) && Object.isFrozen(S.TEXT) && Object.isFrozen(S.TEXT.actions) && Object.isFrozen(S.TEXT.rows.motion));
   assert.equal(calls.random, 0);

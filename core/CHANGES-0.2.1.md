@@ -1,6 +1,8 @@
 # Core 0.2.1 (2026-12-11)
 
-A fix release. It fixes the 0.2.0 backlog (`BACKLOG-0.2.1.md`, items 1–19) and the core issues that the Lantern Beds, Crossing Notes and Marrowby Lost Property builds and critics found. Pages built on 0.2.0 run unchanged. Each page's workarounds come out with the edits in `MIGRATION-0.2.1.md`.
+A fix release.
+
+> **Late fix (shell 0.3.2, before any page shipped on 0.2.1).** The theme solved `primary` to 3:1 in dark, but the shell still painted `.pz-btn.is-primary` with `band`/`on-band`, so the dark primary button stayed at 1.42:1 on Marrowby's surface (Marrowby round 4, art director). The shell now paints it with `primary`/`on-primary`. Light is unchanged wherever the band already clears 3:1 on the surface (all three games). The inline core is 163,769 B. A page takes the fix by rebuilding with `build-page.mjs`; there are no page edits. shell.browser.js checks that the button wears `primary`. It fixes the 0.2.0 backlog (`BACKLOG-0.2.1.md`, items 1–19) and the core issues that the Lantern Beds, Crossing Notes and Marrowby Lost Property builds and critics found. Pages built on 0.2.0 run unchanged. Each page's workarounds come out with the edits in `MIGRATION-0.2.1.md`.
 
 ## Sizes (inline, bytes)
 

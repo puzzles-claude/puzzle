@@ -5,12 +5,12 @@ the page byte for byte (checked on the final build). Engine 1.2.2, GAME 1.2.0, c
 
 ## Sizes (bytes)
 
-- **Page:** 303,119 (296.0 KiB; cap 300).
-- **Game part: 139,325 (136.1 KiB).** 1,987 B under the 138 KiB hard cap (141,312), 963 B under the 137 KiB target.
-- **Parts:** CONFIG 20,510; ENGINE (minified, with its comment line) 54,027; GAME 36,915; style 15,168; guide 2,986
+- **Page:** 303,508 (296.4 KiB; cap 300).
+- **Game part: 139,714 (136.4 KiB).** 1,598 B under the 138 KiB hard cap (141,312), 574 B under the 137 KiB target.
+- **Parts:** CONFIG 20,510; ENGINE (minified, with its comment line) 54,027; GAME 37,283; style 15,189; guide 2,986
   chars; `pz-words` 0.2.1 7.4 KiB (0.5 KiB more than 0.2.0, counted in the game part).
 
-## Byte ledger, round 3 (game part 141,143 → 139,325)
+## Byte ledger, round 3 (game part 141,143 → 139,714)
 
 | Step | Δ B | Game part |
 |---|---|---|
@@ -20,8 +20,9 @@ the page byte for byte (checked on the final build). Engine 1.2.2, GAME 1.2.0, c
 | Core 0.2.1 rebuild and migration edits C.2–C.12 | −2,031 | 139,223 |
 | Art director 5: borderless < > (still 44×48) | +44 | 139,267 |
 | Card height over core 0.2.1's room (`!important`, comment) | +58 | 139,325 |
+| CORE-WORKAROUND: finish a part-way win scroll (coordinator's yes); both comments marked | +389 | 139,714 |
 
-Per part, round 2 → now: CONFIG 20,430 → 20,510; ENGINE 54,505 → 54,027; GAME 38,770 → 36,915; style 15,231 → 15,168.
+Per part, round 2 → now: CONFIG 20,430 → 20,510; ENGINE 54,505 → 54,027; GAME 38,770 → 37,283; style 15,231 → 15,189.
 
 ## Round 3 fixes
 
@@ -53,17 +54,21 @@ Per part, round 2 → now: CONFIG 20,430 → 20,510; ENGINE 54,505 → 54,027; G
 ## Core 0.2.1 migration (MIGRATION-0.2.1.md §4)
 
 - C.1 (`theme.hue`): nothing to do; CONFIG has had no `hue` since round 2.
-- C.2–C.12: applied as written; every find matched once, no target had moved. No `CORE-WORKAROUND` is left.
+- C.2–C.12: applied as written; every find matched once, no target had moved. The 0.2.0 workarounds are gone; two new
+  ones for 0.2.1's sheet fit are below.
 - **One round-3 fix had to be re-applied by hand.** 0.2.1 sets the phone card's `max-height` inline to the room under
   the board (161–202 px at 390×551 to 390×592), which hid the line and stats again (card sweep). The page's own rule
-  `max(250px, room)` now carries `!important`. Core's win scroll then runs as on 0.2.0 where the card overlaps the
-  sheet: see "For the coordinator".
-- Compliance 4 (390×592): in the real viewer the owner (390×592) and anon (390×551) win frames show the sheet
-  from the top with the band scrolled fully away; week 1 at 390×592 locally does not scroll at all.
+  `max(250px, room)` now carries `!important`. Core's win scroll then runs where the card overlaps the sheet, and it
+  could stop part-way through the band (19–38 px).
+- **Compliance 4, the win scroll:** a GAME workaround finishes a part-way scroll (on `scrollend`, else at 900 ms;
+  instant with reduced motion): the band is fully in view (no scroll) or fully out, never cut. Verified locally and
+  in the real viewer as owner and anon on 390×551 week 1, 320×568 week 1, 390×592 weeks 1 and 4, 360×640 weeks 4
+  and 6 (viewer: the frame's clock moved in place to reach weeks 4 and 6), plus 390×551/320×568 weeks 4 and 6,
+  390×640 and 390×844 locally.
 
 ## Checks (final build)
 
-- **check-page:** PASS, 0 fail, 3 warn (all #58 sizes). **meta-check:** PASS (1 warn: the #62 key-name false positive;
+- **check-page:** PASS, 0 fail, 3 warn (all #58 sizes), on the final build. **meta-check:** PASS (1 warn: the #62 key-name false positive;
   #63 to review: "Merrin Reach" is invented). **name-lint:** PASS. **engine-test:** PASS (selfTest 41–46 ms).
 - **`test/run.js`:** source 173 passed, 0 failed; minified mirror 172 passed, 1 failed (the expected leak negative
   control, which patches source lines the minified engine does not have).
@@ -75,7 +80,7 @@ Per part, round 2 → now: CONFIG 20,430 → 20,510; ENGINE 54,505 → 54,027; G
 
 - **Tour:** owner and anon × light and dark × 320/360/390/1240: 16 runs, PASS, 0 warnings, 0 errors, no horizontal
   scroll, 0 small targets, ready in 297–678 ms.
-- **Win run:** PASS as owner and as anon. **Slip steps** (`r3/slip-steps.js`): PASS as owner and anon at six widths.
+- **Win run:** PASS as owner and as anon (re-run on the final build). **Slip steps** (`r3/slip-steps.js`): PASS as owner and anon at six widths.
 - **Cold solves, week 1 at 390×844** (the playtester's two solver models, real touch, real waits, web fonts):
   A 2:27 on the clock, 2:36 from open (37 keys); B, the slower stranger, 3:46 / 3:58 (47 keys, 3 typos fixed with
   Delete, LINE for ROPE fixed). Both: 0 errors, scrollY 0, no clue clipped, solved with no help.
@@ -95,10 +100,7 @@ translucent bar of its own width. The mid-solve shots are touch-typed (KETTLE, T
 
 ## For the coordinator
 
-- **The win scroll.** With the card held at 250 px, core 0.2.1 still scrolls the page when the card overlaps the
-  sheet. In the viewer frames it scrolls the band fully away (clean). Locally some frames stop part-way and cut the
-  band: 390×551 week 1 (36 px), 320×568 week 1 (35), 390×592 week 4 (38), 360×640 weeks 4 and 6 (19). Options:
-  accept; or about +80 B of GAME to finish a part-way scroll (not spent: new spend needs your yes); or a core option.
+- **The win scroll:** fixed in GAME as approved (+389 B with its comment, not the ~80 B first estimated).
 - **`shareUrl`:** set it at publish.
 
 ## Band
@@ -114,13 +116,19 @@ cache, the B3LL cascade, the word stagger, the envelope's "{n} words").
 
 ## CORE-WORKAROUNDs
 
-None. The four from 0.2.0 (keys on press, the 800 ms `cardAt` cap, the cluebar's live region, the side landmark)
-and the page's own Copy for Claude went with the 0.2.1 migration.
+1. **Card height (CSS):** core 0.2.1's sheet fit sets the phone card's `max-height` to the room under the board and
+   hides the line and stats; the page's `max(250px, room)` carries `!important`.
+2. **Win scroll (GAME, `showCard`):** core 0.2.1's sheet fit scrolls only until the card clears the sheet, which can
+   stop part-way through the band; the page finishes it.
+
+The four from 0.2.0 (keys on press, the 800 ms `cardAt` cap, the cluebar's live region, the side landmark) and the
+page's own Copy for Claude went with the 0.2.1 migration.
 
 ## Core issues (for 0.2.2)
 
 - **Phone result sheet:** the inline `max-height` (room under the board) overrides a page's own card height, so a
-  page that needs a taller card must use `!important`; the win scroll can then stop part-way through the band.
+  page that needs a taller card must use `!important`; the win scroll can then stop part-way through the band
+  (both are CORE-WORKAROUNDs here; Marrowby needed the same override).
 - **Card title font:** the card's h2 defaults to Archivo 800 condensed, so the page overrides it.
 - **Light-mode curve:** the card's curve is a solid band-coloured slab.
 - **Stat roll-up:** the values show the final number for one frame, then roll up from 0:00 (`shell.win`).

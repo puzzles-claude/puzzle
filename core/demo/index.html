@@ -146,8 +146,8 @@ var CONFIG = {
 </script>
 
 <script id="pz-core">
-/*! == CORE pz-core 0.2.1 inline sha256:727679b6156952b1 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
- * @puzzle core 0.2.1, built 2026-12-11. Modules (load order): config 0.2.1, rng 0.2.1, state 0.2.1, theme 0.4.1, input 0.3.1, feel 0.4.1, shell 0.3.1.
+/*! == CORE pz-core 0.2.1 inline sha256:67430b98412b69cd == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle core 0.2.1, built 2026-12-11. Modules (load order): config 0.2.1, rng 0.2.1, state 0.2.1, theme 0.4.1, input 0.3.1, feel 0.4.1, shell 0.3.2.
  * Contract: core/API.md. Each module starts with a header comment that lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
@@ -2207,7 +2207,7 @@ var CONFIG = {
     '.pz-foot{grid-area:foot;margin:20px 0 8px;text-align:center;font-size:14px;color:$ink-muted}.pz-foot p{margin:0}@container pz (min-width:480px){.pz-lbl{display:inline}}' +
     '.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;' +
     'padding:0 12px;border:1px solid $line;border-radius:12px;background:$surface;color:$ink;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;' +
-    'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$band;color:$on-band}.pz-btn.is-danger{border:2px solid;color:$bad}' +
+    'transition:transform .42s $spring}.pz-btn.is-primary{border:0;background:$primary;color:$on-primary}.pz-btn.is-danger{border:2px solid;color:$bad}' +
     '.pz-btn[aria-pressed=true]{background:$ink;color:$bg}.pz-btn[aria-disabled]{opacity:.45;cursor:default}.pz-ico{padding:0}.pz-icon{width:24px;height:24px;' +
     'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pz-btn:focus-visible,.pz-dlg :focus-visible{outline:3px solid $focus;outline-offset:2px}.pz-band .pz-btn{outline-color:$on-band}' +
     '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
@@ -2632,7 +2632,7 @@ var CONFIG = {
     return Object.freeze({ els, setTitle, setHook, setMeter, setEnabled, bindHistory, bindStore, setStatus, say, announce, toast, ask, dialog, help, settings, menu, win, copy, destroy });
   }
 
-  PZ.shell = Object.freeze({ version: '0.3.1', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
+  PZ.shell = Object.freeze({ version: '0.3.2', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END CORE == */
 </script>
