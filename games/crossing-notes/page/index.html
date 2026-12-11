@@ -3308,8 +3308,7 @@ kb.addEventListener('pointerdown', (e) => { const k = !e.button && e.target.clos
 kb.addEventListener('click', (e) => { if (e.detail && e.target.closest('.pz-key')) e.stopPropagation(); }, true);
 const list = h('div', 'cn-list');
 const howP = h('p');
-X.side.setAttribute('role', 'complementary'); // CORE-WORKAROUND: the side columns are not landmarks (axe region)
-for (const [k, v] of [['role', 'region'], ['aria-label', X.toolbar.getAttribute('aria-label')]]) X.controls.parentNode.setAttribute(k, v);
+X.side.setAttribute('role', 'complementary'); // CORE-WORKAROUND: core's side column is no landmark
 X.side.append(h('section', 'cn-how', h('h2', {}, U.how), howP), list);
 const turnB = btn(U.showAnswers, '', turn), resB = btn(U.result, '', () => showCard()), goB = btn('', '', () => (goB.k ? go(goB.k) : maker()));
 after.append(turnB, resB, goB);
