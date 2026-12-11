@@ -12,18 +12,18 @@ KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 
 | pz-story 0.2.1 | 24,494 | 24,494 | 23.92 |
 | engine (names kept) | 39,507 | 39,507 | 38.58 |
 | CONFIG | 27,488 | 27,569 | 26.92 (79 B under the cap) |
-| game JS (names kept) | 27,594 | 28,493 | 27.83 |
-| game CSS | 11,969 | 12,100 | 11.82 |
-| frame | 5,260 | 5,256 | 5.13 |
-| **Game part** | **136,312** | **137,419** | **134.20** (target 135, hard cap 137) |
-| **Page** | **300,076** | **301,189** | **294.13** (gzip 104.1; cap 300) |
+| game JS (names kept) | 27,594 | 28,573 | 27.90 |
+| game CSS | 11,969 | 12,098 | 11.81 |
+| frame | 5,260 | 5,260 | 5.14 |
+| **Game part** | **136,312** | **137,501** | **134.28** (target 135, hard cap 137) |
+| **Page** | **300,076** | **301,271** | **294.21** (gzip 104.1; cap 300) |
 
-The byte ledger for round 5: +1,107 B in the game part and +6 B in core.
-- game JS, +899 B: must 1's line, must 2's switch to Hooks, must 3's Settings function, must 4's pause, resume and stop, fix 5's shift label, fix 10's Undo and Redo words, and the progress note.
-- game CSS, +131 B: fixes 8 and 9, the card hairline, the teach line and the comment on the 600 px limit.
+The byte ledger for round 5: +1,189 B in the game part and +6 B in core.
+- game JS, +979 B: must 1's line, must 2's switch to Hooks, must 3's Settings function and the end of the skip's caption, must 4's pause, resume and stop, fix 5's shift label, fix 10's Undo and Redo words, and the progress note.
+- game CSS, +129 B: fixes 8 and 9, the card hairline, the teach line and the comment on the 600 px limit.
 - CONFIG, +81 B: fix 6 adds 82 B and fix 7 saves 6 B; the guide's lines 7–8 add the rest.
 - core, +6 B: shell 0.3.2, which fixes the dark primary button.
-- Headroom: the game part is 0.8 KiB under the 135 KiB target, CONFIG 79 B under its cap, and the page 5.9 KiB under its cap.
+- Headroom: the game part is 739 B under the 135 KiB target, CONFIG 79 B under its cap, and the page 5.8 KiB under its cap.
 
 Round 3 on core 0.2.0 was page 301,349 and game part 137,577. With the workarounds still in, the 0.2.1 build was 302,053 B, as MIGRATION-0.2.1 says. Taking them out (M.1–M.16) gave the doc's 299,692; round 4 was 384 B over that, for its additions: the check for 0.2.1's text words (C1), the fifth tag, the result-sheet rules and the SPEC legend's `feel` and `config` keys.
 
@@ -396,6 +396,7 @@ All four lenses were GO in round 4. These are the brief's items (`page/review/ro
 3. **Done: Settings shows the real story state after a skip.**
    - After Skip story, Settings' Story row has no mode checked, plus core's note in CONFIG's words ("skipToast").
    - Choosing any mode ends the skip, and the row then shows that mode with no note. After Full, the next counterfoil comes up as a card.
+   - When the skip ends, by Settings, the journal or Turn back on, the caption "Story skipped…" and the Turn back on chip go too. Before, the caption stayed after the skip had ended.
 4. **Done: the clock pauses while a story card is up and stops at the last mark.**
    - A card's open pauses the timer and its Go on resumes it. The win calls `timer.complete()` at the last mark, so the last pages and the result do not count.
    - A reload while a card is up keeps the time.
@@ -428,10 +429,10 @@ All four lenses were GO in round 4. These are the brief's items (`page/review/ro
 
 ### New tests (test/run.js, "Round 4 polish (musts 1-4)")
 
-18 checks were added, so the suite is 261 checks:
+19 checks were added, so the suite is 262 checks:
 - must 1: the line, no note under it, the sheet height at 390×592, and the figures clear at 390×592 and 390×551;
 - must 2: a line hint stays on the Logbook; a no-line hint (the cake tin) moves to Hooks on rung 1 and stays there for rungs 2–4; rung 3's cell is visible; a Mr Abara hint shows its cell on Hooks;
-- must 3: after Skip, the Story row has none checked and the note; Full ends the skip; Settings then shows Full;
+- must 3: after Skip, the Story row has none checked and the note; Full ends the skip, and the caption and chip go; Settings then shows Full;
 - must 4: the time a card is up is not counted; the saved time is the last mark's; a reload with a card up keeps it;
 - a guard that a mark after Check my marks clears the wrong flags and the hint, and no page errors.
 

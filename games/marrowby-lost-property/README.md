@@ -128,7 +128,7 @@ Constants: `GEN` (generator version 1), `SPEC`, `RUNGS`, `HOOK`, `KEYS`, `VERB`,
 **6. Journal ("Story so far")**
 - Render `tale.journal()` (`log` lines), grouped by shift, with `ep.recap` for finished shifts, the player's lines and the sign log.
 - Store seen ids and the final board per episode id. Re-open endings from the stored board; never store ending plaintext.
-- The story setting (full / short / off) lives next to the journal. After Skip story, neither it nor Settings shows a mode as chosen (Settings says `ui.skipToast`), and choosing any mode ends the skip.
+- The story setting (full / short / off) lives next to the journal. After Skip story, neither it nor Settings shows a mode as chosen (Settings says `ui.skipToast`), and choosing any mode ends the skip, which also clears the skip's caption and chip.
 - The Contents count names the shift ("Shift 2 · 0 of 7"): `journalItem()` counts the current shift's beats.
 
 **Casebook (weekly, story off)**
@@ -205,7 +205,7 @@ H = measured by tests here; M = reasoned and partly tested; L = judgement or not
 
 ## Open issues
 
-1. **Size.** The owner re-based the caps on 2026-12-11: game part ≤ 137 KiB (target 135), page ≤ 300 KiB, CONFIG ≤ 27 KiB, no separate UI cap. The page ships the engine and game.js through terser with names kept (no mangle, no compress), which drops the indentation: on core 0.2.1 (shell 0.3.2) the engine is 38.6 KiB in the page, the game part 134.2 KiB, CONFIG 26.9 KiB and the page 294.1 KiB. `test/run.js` gates on page/index.html (see page/BUILD-NOTES.md).
+1. **Size.** The owner re-based the caps on 2026-12-11: game part ≤ 137 KiB (target 135), page ≤ 300 KiB, CONFIG ≤ 27 KiB, no separate UI cap. The page ships the engine and game.js through terser with names kept (no mangle, no compress), which drops the indentation: on core 0.2.1 (shell 0.3.2) the engine is 38.6 KiB in the page, the game part 134.3 KiB, CONFIG 26.9 KiB and the page 294.2 KiB. `test/run.js` gates on page/index.html (see page/BUILD-NOTES.md).
 2. **Core differences the page must handle.** Core 0.2.1 keeps `sign` in the journal, gives it to the short-mode line, and stops on a `story.after.max` outside 1–90, so the page no longer works around these. The page still opens the sealed ending itself in `finale`, because a replay skips seen beats, and it checks a plain-text `sign`'s keys and log, because core checks only that `sign` is an object. Core 0.2.1's toolbar says nothing for Undo and Redo, so the page says "Undone"/"Redone" itself (a `CORE-WORKAROUND`, for core 0.2.2).
 3. **Pacing (S06, stretch).** The first owner beat usually comes after 1:00. On the winning move, the last owner card comes straight before the ending; the dawn douse sits between them.
 4. **Rarely seen beats.** The `mistake` margin beat fires only when a whole hook is complete and wrong.
