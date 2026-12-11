@@ -2,9 +2,10 @@
 // assemble.mjs: build page/index.html from story.js (CONFIG), engine.js and the UI sources here, then let the skill's
 // build-page.mjs inline the core and the pz-story block.
 //   node assemble.mjs --tools <dir>     <dir>/node_modules holds terser@5 and csso@5 (npm i terser@5 csso@5)
-//   node assemble.mjs --tools <dir> --readable   game.js readable too (stripInline): the game part is then 140.5 KiB,
-// over round 1's 137 KiB cap, so game.js ships minified (terser) and game.css readable (csso, one rule a line). Edit the
-// sources here, never the shipped block. The engine is stripped with core/build.js stripInline, as every page inlines it.
+//   node assemble.mjs --tools <dir> --readable   game.js with its comments too (stripInline): the game part is then
+// over the 137 KiB cap. game.js ships through terser with names kept (no mangle, no compress, lines of at most 160, only
+// /*! comments), game.css readable (csso, one rule a line). Edit the sources here, never the shipped block. The engine
+// is stripped with core/build.js stripInline, as every page inlines it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -21,7 +22,7 @@ const read = (f) => fs.readFileSync(f, 'utf8'), esc = (s) => s.replace(/<\/scrip
 
 const MIN = !process.argv.includes('--readable'), css = read(path.join(here, 'game.css')), card = css.match(/^\/\*[\s\S]*?\*\//)[0];
 const style = card + '\n' + csso.minify(css, { restructure: false }).css.replace(/}(?!})/g, '}\n').trim(); // readable: one rule a line
-const js = MIN ? (await minify(read(path.join(here, 'game.js')), { ecma: 2020, compress: { passes: 3, ecma: 2020, unsafe_arrows: true }, mangle: true, format: { comments: /^!/, ecma: 2020, max_line_len: 8000 } })).code.replace(/\bconst /g, 'let ') // let is the same here (nothing is reassigned) and 2 B shorter
+const js = MIN ? (await minify(read(path.join(here, 'game.js')), { ecma: 2020, compress: false, mangle: false, format: { comments: /^!/, ecma: 2020, max_line_len: 160 } })).code // names kept: a remixer finds finale, result, journal
   : stripInline(read(path.join(here, 'game.js'))).trimEnd();
 const config = read(path.join(game, 'story.js')).trimEnd(), engine = stripInline(read(path.join(game, 'engine.js'))).trimEnd();
 

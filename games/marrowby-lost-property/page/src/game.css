@@ -1,6 +1,9 @@
-/* DIRECTION "Last Lamp" + "Signed For" (JUDGE.md §3). VERB+WORLD deduce at a lost-property window, night shift. MATERIAL ruled logbook
+/* DIRECTION "Last Lamp" + "Signed For". VERB+WORLD deduce at a lost-property window, night shift. MATERIAL ruled logbook
  under a bottle-green canopy. LIGHT morning: lamps go out in the order the owners came, one stays on. SOUND none. MOTION 120 ms breath,
- 110 ms lamp steps, card at 860 ms, still in play. TYPE Newsreader, Archivo, IBM Plex Mono. FORBIDDEN light that tells right from wrong */
+ 110 ms lamp steps, card at 860 ms, still in play. TYPE Newsreader, Archivo, IBM Plex Mono at 12/14/16/20/30 and the title.
+ PALETTE from CONFIG.theme: band (canopy), tile (paper), ink, fill (a ringed hook), glow (morning), dark.well (the open line in dark);
+ art colours here: --cr cream tags, --nk lamp ink, --br brass, --bu/--ha lamp light, and the "home" stamp oklch(.47 .09 165), set apart
+ from fill because the tags stay cream in both modes (re-tint it with fill). FORBIDDEN light that tells right from wrong */
 #pz-app:empty::before{content:"Loading…";display:block;padding:2rem;text-align:center}
 :root{--lab:84px;--cr:oklch(.95 .03 90);--nk:oklch(.22 .03 170);--br:oklch(.7 .08 80);--bu:oklch(.94 .05 90);--ha:oklch(.85 .1 78/.55);--m:var(--pz-ink-muted);--v:var(--pz-font-voice);--o:var(--pz-font-mono);--a:var(--pz-font)}
 .pz-root{--pz-lap:0px}.pz-band{padding-bottom:12px}.pz-hook{font-size:16px;margin-top:6px}
@@ -25,8 +28,8 @@
 .home::before{top:-1px;right:-1px;width:14px;height:14px;border-radius:50%}.home::after{top:2px;right:2px;width:7px;height:4px;border-width:0 0 2px 2px;transform:rotate(-45deg)}
 .rg{position:absolute;inset:-4px;border:2px solid var(--bu);border-radius:6px;box-shadow:0 0 10px var(--ha);opacity:0}.rg.is-on,.gh.is-on{opacity:1}/*! CORE-WORKAROUND: feel adds .is-out only from fx/idle/shake; douse needs it */.is-out{opacity:0}
 .tabs{display:grid;grid-template-columns:1fr 1fr}.tab{min-height:44px;border:0;border-bottom:3px solid #0000;background:none;color:var(--pz-on-band);font:600 16px var(--a);cursor:pointer}
-.tab[aria-selected=true]{border-color:var(--pz-glow)}.pz-cell.is-current.is-filled{outline-style:solid}.tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}.ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
-.pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}.pg{padding:6px 0 16px}
+.tab[aria-selected=true]{border-color:var(--pz-glow)}.mb .pz-cell.is-current{outline-style:solid}.tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}.ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
+.pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}.pg{padding:6px 0 16px}.pg.on{animation:pf .15s ease-out}@keyframes pf{from{opacity:0}}
 /* the logbook: numbered lines; an open one has a well and its rows under it (the first, on a fresh shift, how a tap works) */
 .lb{margin:0;padding:0;list-style:none}.lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}.op{background:var(--pz-well)}.lb .rw{padding:0 0 10px}.tch{margin:-6px 0 0;padding:0 4px 8px;font:italic 14px/1.3 var(--v);color:var(--m);text-align:right}
 .ln{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:9px 4px;border:0;background:none;color:inherit;text-align:left;font:16px/1.4 var(--v);cursor:pointer}
@@ -53,7 +56,9 @@
 .hs{position:absolute;left:0;right:0;bottom:100%;max-height:40svh;overflow:auto;padding:14px 16px 10px;border-radius:16px 16px 0 0;background:var(--pz-surface);box-shadow:0 -14px 24px -18px #000a,0 0 0 1px var(--pz-line)}
 .hs[hidden]{display:none}.ht{margin:0 0 6px;font:16px/1.4 var(--v)}.hs .pc{margin:0 0 8px}.hs .pz-acts{justify-content:flex-start}.hs .pz-btn{font-size:14px}
 /* the story cards (counterfoils signed with the cast name and stamped, the start card), the last page, the result card */
-.pz-dlg p,.cd p{font:16px/1.45 var(--v)}.cd .pz-acts{justify-content:flex-end}.lpg{max-height:min(58svh,430px)}
+.pz-dlg p,.cd p{font:16px/1.45 var(--v)}.lpg{max-height:min(58svh,430px)}.cd{max-height:calc(50svh - 100px)}
+.cd .pz-acts{position:sticky;bottom:-10px;justify-content:flex-end;margin:0 -16px -10px;padding:8px 16px 10px;background:var(--pz-surface)}
+/*! CORE-WORKAROUND: core's kicker (13 px) and How to play h3 (18.72 px) fall outside the type scale */.pz-sub{font-size:12px}.pz-dlg h3{font-size:16px}
 .pz-mark,.pz-toc button{font-size:16px}.pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}.pz-dlg[data-pz-dialog=win] h2{font:600 30px/1.1 var(--v)}
 .k,.pz-dlg>.pz-kick,.seal,.sg small,.stp{font:500 12px/1.4 var(--o);letter-spacing:.12em;text-transform:uppercase;color:var(--m)}
 .cf{position:relative}.sc,.rc{font-style:italic;color:var(--m)}.sc{margin:0}.cf dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}.cf dt{color:var(--m)}.cf dd{margin:0;font-weight:650}
@@ -63,17 +68,22 @@
 .stp{position:absolute;right:4px;top:30px;padding:4px 8px;border:3px double;border-radius:6px;color:var(--pz-ok);font-size:14px;transform:rotate(-9deg)}
 .lpg .pz-chap{padding-left:14px;border-left:3px double var(--pz-rule)}.lpg .pz-chap p{font-size:20px}.lpg .pz-chap p,.jn div p{white-space:pre-line}
 .lr{margin:0 0 12px;padding:10px 6px 8px;border-radius:12px;background:var(--pz-band)}.ml{padding:0}
-.pz-dlg .pz-share{display:block;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pz-well);font:500 14px/1.5 var(--o);white-space:pre-wrap}
+.pz-dlg .pz-share{display:block;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pz-well);font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}.pz-dlg [data-pz-action=copy]{min-width:8.5em}
 .lv{margin:0 0 12px}.lv label{display:block;margin-bottom:4px;font:italic 16px var(--v)}.lv div{display:flex;gap:8px}
 .lv input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--pz-edge);border-radius:10px;background:var(--pz-bg);color:inherit;font:italic 20px var(--v)}
-.nx{color:var(--m)}.jn .hd{font:italic 20px/1.3 var(--v)}.k{margin:0 0 6px;padding:6px 10px;border-radius:4px;background:var(--pz-well)}.pz-dlg h2.k,.cd .k{padding:0;background:none;outline:0}
+.nx{color:var(--m)}.jn .hd{font:italic 20px/1.3 var(--v)}.jn .yl{margin-top:12px}.k{margin:0 0 6px;padding:6px 10px;border-radius:4px;background:var(--pz-well)}.pz-dlg h2.k,.cd .k{padding:0;background:none;outline:0}
 .pz-copy-claude{min-height:44px;margin:.75rem 0;padding:0 1rem;border-radius:var(--pz-radius-sm,8px);font:inherit}.pz-copy-text{white-space:pre-wrap;user-select:all;font-size:.9rem}
-[data-pz-colors=contrast] .sky{display:none}
-@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}}@media (max-width:340px){:root{--lab:62px}}
-@media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}}
+[data-pz-colors=contrast] .sky{display:none}[data-pz-colors=contrast] .tab[aria-selected=true]{border-color:var(--pz-on-band)}
+[data-pz-colors=contrast] .tab:focus-visible{outline-color:var(--pz-on-band)}
+@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}.cd .k{letter-spacing:.04em}
+ .cf dl{grid-template-columns:auto 1fr auto 1fr}}@media (max-width:340px){:root{--lab:62px}}
+@media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}.pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)}}
 /* wide: a 449 px column with 66 px hooks and bigger lamps, so the 1200x630 card crops clean; the side column (caption over
    the buttons, then the story card) stays in view while the board scrolls */
 @container pz (min-width:1180px){.mb{--lab:112px;--cw:66px}.cn,.sky{height:100px}.lmp{width:18px;height:21px}.top{max-width:calc(var(--lab) + var(--n)*var(--cw) + 39px);margin:0 auto;border-radius:0 0 14px 14px}.pz-tools{position:static;margin:0;background:none;box-shadow:none;grid-template-columns:auto auto 1fr auto}.pz-tools .pz-cap{grid-column:1/-1;grid-row:1;min-height:0}.pz-tools>[data-pz-action=hint]{grid-column:4}.hs{position:static;grid-column:1/-1;max-height:none;border-radius:12px}
-  .pz-r{position:sticky;top:0;align-self:start}.stp{position:static;display:inline-block;margin:8px 0 2px}}
+  .pz-r{position:sticky;top:0;align-self:start}.stp{position:static;display:inline-block;margin:8px 0 2px}
+  body:has(dialog[open][data-pz-dialog=win]) .pz-tools{visibility:hidden}}
 @media (forced-colors:active){.sky,.rg{display:none}.lmp,.ml i,.tag,.ml span,.nb{border:1px solid}.mb .is-filled::before{display:none}
- .gh,.mb .is-marked::before{border-color:CanvasText}.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}}
+ .gh,.mb .is-marked::before{border-color:CanvasText}.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}
+ .tab{forced-color-adjust:none;background:Canvas;color:CanvasText;border-bottom-color:Canvas}.tabs .tab[aria-selected=true]{border-bottom-color:Highlight}
+ .tabs .tab:focus-visible{outline-color:Highlight}}

@@ -1,12 +1,15 @@
 /* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and PZ.story.check check every
  * field on load and name the fix. Endings are sealed to the answer: to change one with only this file, replace its
- * sealed: "…" with text: "…" (see the REMIX GUIDE). Words a player reads live here, never in engine.js. */
+ * sealed: "…" with text: "…" (see the REMIX GUIDE); a text ending keeps its sign line if you add sign: { … } to it.
+ * To read a sealed ending (spoilers), in the console: e = CONFIG.episodes[i]; r = Engine.load(e, Engine.band(
+ * CONFIG.episodes, i), CONFIG.text); PZ.story.open(<beat>.sealed, Engine.solutionKey(r.puz, r.puz.solution)).
+ * Words a player reads live here, never in engine.js. */
 var CONFIG = {
   lang: "en",
   text: {
     title: "Marrowby Lost Property",
     subtitle: "A deduction puzzle",
-    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. A solver checks every shift and makes the weekly casebook, so there is one answer and you never need to guess.",
+    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. A computer solver checks every shift and makes the weekly casebook, so there is one answer and you never need to guess.",
     rows: { item: "Item", owner: "Owner", place: "Place" },
     marks: { blank: "empty", no: "ruled out", yes: "chosen" },
     chip: "{value}, hook {hook}, {state}",
@@ -24,20 +27,20 @@ var CONFIG = {
     helpedLine: "Every item is home, with help.",
     sceneAlt: { dawn: "Morning. The lamps go out in the order the owners came.", keep: "One stays on.",
                 window: "{name} comes to the window.", empty: "The window stays empty.", out: "The last lamp goes out." },
-    ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.",
+    ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.", goalTwo: "Find each lost thing's hook and owner.",
       teach: "One tap strikes a hook out. Two taps ring it.", stuck: "Stuck? A hint shows which line to read next.",
-      restarted: "Shift restarted.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
+      restarted: "Shift restarted.", undoRestart: "Undo restart", weekDone: "Casebook done. A new one opens {date}.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
       lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
       receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
       skipToast: "Story skipped. It stays in Story so far.", turnBackOn: "Turn back on",
       lastPageKept: "The last page is in Story so far.", shiftNew: "New", shiftLocked: "Opens after shift {n}",
-      shiftDone: "Done", shiftSigned: "Signed for", openNow: "open now", yourLine: "Your line from last shift",
+      shiftDone: "Done", shiftSigned: "All home", openNow: "open now", yourLine: "Your line from last shift", myLine: "Your line for the next clerk",
       noted: "Noted.", carried: "{yourLine}: {line}. Underneath, in pencil, in Marsh's hand: {noted}",
       lineLeft: "Left on the next shift's first page.", endKicker: "Morning · {label}",
       crossings: "Crossings-out", revealAsk: "Reveal every hook? This ends the shift, with help.",
       reveal: "Reveal", keepGoing: "Keep going", night: "Night shift {n}", counterfoil: "Marrowby Halt · Lost property · No. {n}",
       found: "Found", leave: "Write it in", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
-      credits: "Credits: words and drawings by the @puzzle house. Fonts: Newsreader, Archivo, IBM Plex Mono." },
+      credits: "Credits: words and CSS art by the @puzzle house (MIT). Fonts (SIL OFL): Newsreader, Archivo, IBM Plex Mono." },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
     np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
@@ -99,8 +102,10 @@ var CONFIG = {
       places: ["waiting room", "carriage 1", "carriage 3", "footbridge", "ticket office", "car park", "platform 2", "bike shed", "café",
         "signal box", "level crossing", "luggage rack", "booking hall", "flower bed", "bus stop", "lamp post"]
     },
-    // core's own words, to translate or reword: shell (Undo, Settings, Contents…), input ("row 1, column 1"),
-    // save (the save line under the tools), story (Story so far when empty). Empty keeps core's English.
+    // core's own words, to translate or reword: shell (Undo, Settings, Contents…), input ("row 1, column 1"), save (the
+    // save line under the tools), story (Story so far when empty; struck: what a screen reader says before a crossed-out
+    // word). Keys as in PZ.shell.TEXT, PZ.input.TEXT, PZ.state.TEXT and PZ.story.TEXT (search "const TEXT"); a value
+    // that is a function there must stay a function. A misspelt key is named on load. Empty keeps core's English.
     shell: {}, input: {}, save: {}, story: {}
   },
   theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)", dark: { well: "oklch(.24 .025 165)" } },
@@ -117,7 +122,7 @@ var CONFIG = {
     after: { prompt: "Leave a line for the next clerk", keep: "device", max: 90 }
   },
   /*PUZZLES*/ episodes: [
-    { id: "three-hooks", title: "Three hooks", practice: true,
+    { id: "three-hooks", title: "Three hooks", practice: true, short: "There. You'll be fine on your own.",
       sets: { item: ["flask", "scarf", "kite"], owner: ["Ben", "Luis", "Mrs Osei"] },
       lines: [
         { id: "t1", says: "Hook 1: a scarf.", facts: [["hook", "scarf", 1]] },
@@ -193,7 +198,7 @@ var CONFIG = {
 
     { id: "suitcase", title: "The suitcase", hook: "A packed suitcase hangs at Marrowby Halt. Somebody is going somewhere.",
       sets: { item: ["suitcase", "umbrella", "library book", "bike lamp", "jar of honey"],
-              owner: ["Priya", "Noor", "June", "Ticket E", "Mr Abara"],
+              owner: ["June", "Noor", "Priya", "Ticket E", "Mr Abara"],
               place: ["waiting room", "footbridge", "signal box", "ticket machine", "cottage gate"] },
       lines: [
         { id: "l1", says: "00:20, signal box: a bike lamp, still blinking. First find, so hook 1.", facts: [["same", "bike lamp", "signal box"], ["hook", "signal box", 1]] },

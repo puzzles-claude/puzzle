@@ -607,9 +607,9 @@ var Engine = (function () {
     rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', line: '20 n',
     skipStory: 18, continue: 18, journal: 30, storyMenu: 18, storyModes: { full: 18, short: 18, off: 18 },
     sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120, out: 90 },
-    ui: { logbook: 18, hooks: 18, goal: 45, teach: 90, stuck: 90, restarted: 60, hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
+    ui: { logbook: 18, hooks: 18, goal: 45, goalTwo: 45, teach: 90, stuck: 90, restarted: 60, undoRestart: 18, weekDone: '90 date', hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
       receivedBy: 18, sign: 18, notYet: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
-      shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, noted: 90, carried: '120 yourLine line noted',
+      shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, myLine: 40, noted: 90, carried: '120 yourLine line noted',
       lineLeft: 90, endKicker: '60 label', crossings: 18, revealAsk: 90, reveal: 18, keepGoing: 18, night: '30 n', counterfoil: '60 n',
       found: 18, leave: 18, shifts: 18, stats: 18, restart: 18, time: 18, hints: 18, credits: 120 },
     ordinals: '#6x40', numbers: '#7x12', np: { article: '30 label', owner: '30 label', placeSubject: 40, labels: null },
@@ -662,7 +662,7 @@ var Engine = (function () {
       gen: { type: 'int', default: GEN, min: 1, max: 999 }, hints: { type: 'bool', default: true }, timer: { type: 'string', default: 'hidden', enum: ['hidden', 'shown'] },
       casebook: { type: 'object', default: {}, props: { size: { type: 'int', default: 5, min: 4, max: 6 }, tier: { type: 'int', default: 2, min: 2, max: 3 } } },
     } },
-    story: { type: 'object' }, // PZ.story.check checks it (storyOpts), so a story fault turns the story off, never play
+    story: { type: 'object' }, // PZ.story.check checks it (storyOpts); the page shows a story fault in the fault box
     episodes: { type: 'array', required: true, min: 1, max: 60, unique: 'id', items: { type: 'object', props: {
       id: { type: 'string', required: true, pattern: ID.source, hint: 'lowercase letters, digits and hyphens, 1 to 30 long', example: 'seed-tray' },
       title: { type: 'string', required: true, min: 1, max: 40, example: 'The seed tray' },

@@ -1,7 +1,8 @@
 /*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
- * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug): the toolbar landmark; the sealed ending opened in
- * Short mode; feel.solve's cardAt cap; .is-out, the kicker and How to play h3 sizes in the CSS; story.after.max; the
- * journal's sign line; `sign` on a plain-text ending; the Story so far count (0.2.0 only); Y.chapter takes no words. */
+ * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug), by where they sit: `sign` on a plain-text ending
+ * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode and
+ * feel.solve's cardAt cap; result: story.after.max; journal: the sign line; contents: the Story so far count (0.2.0
+ * only); the styles: .is-out, the kicker and How to play h3 sizes. Also for core: Y.chapter takes no words. */
 PZ.config.guard(function main() {
   'use strict';
   const APP = 'marrowby', D = document, W = window, En = Engine, Y = PZ.story, F = PZ.feel, P = PZ.config, C = PZ.shell.TEXT;
@@ -19,7 +20,7 @@ PZ.config.guard(function main() {
   const keys = (n) => [...Array(n).keys()], today = () => PZ.rng.daily.key(), week = () => En.weekKey(today());
   const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, hints: true }), store = PZ.state.store({ app: APP, text: T.save }), timer = F.timer();
   D.documentElement.lang = cfg.lang;
-  P.qa({ version: { game: '1.1.0', gen: R.gen } });
+  P.qa({ version: { game: '1.2.0', gen: R.gen } });
   PZ.theme.init({ prefs, seed: APP, theme: cfg.theme });
   F.init({ prefs });
   const se = Y ? Y.check(cfg, En.storyOpts).errors : [];
@@ -151,7 +152,7 @@ PZ.config.guard(function main() {
     return ep.practice ? back || epOf((o || L.find((s) => s.n) || {}).id) : o ? epOf(o.id) : c && !isDone(c) ? c : null;
   }
   const nextName = (e) => (ep.practice ? U.backToShift : isCase(e) ? e.title : fmt(U.night, { n: no(e) }));
-  const monday = () => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + (8 - d.getUTCDay()) % 7 || 7); return d.toISOString().slice(0, 10); };
+  const monday = () => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return d.toISOString().slice(0, 10); };
   const nextLine = (e) => { // the next shift's date, or for a finished casebook the Monday a new one opens
     const n = no(e), dt = e.next && ST && ST.serial && n && En.serialDate(ST.serial, n);
     return dt ? fmt(e.next, { date: today() >= dt ? U.openNow : En.formatDate(dt, T) }) : isCase(e) ? fmt(U.weekDone, { date: En.formatDate(monday(), T) }) : '';
@@ -393,7 +394,7 @@ PZ.config.guard(function main() {
           body.append(w);
         }
       }
-      S.ln[e.id] && body.append(h('p', 'hd yl', h('span', 'pz-sr', U.yourLine + ': '), S.ln[e.id])); // the player's own line
+      S.ln[e.id] && body.append(h('p', 'hd yl', h('span', 'pz-sr', U.myLine + ': '), S.ln[e.id])); // the player's own line
     }
     body.firstChild || body.append(h('p', 'pz-note', T.story.empty || Y.TEXT.empty));
     const fs = h('fieldset', '', h('legend', '', T.storyMenu));
@@ -408,7 +409,7 @@ PZ.config.guard(function main() {
     // CORE-WORKAROUND (pz-story 0.2.0 only): core counts the Reveal ending among the cards to see; a solver never sees it
     const note = j && (Y.version == '0.2.0' ? j.note.replace(/\d+$/, (n) => n - (ep.beats || []).some((b) => b.on == 'revealed')) : j.note);
     return [{ label: X.help, run: shell.help }, { label: T.journal, note, run: journal }, U.shifts,
-      ...sh().map((s) => ({ label: s.n ? night(epOf(s.id)) : EPS.some((e) => e.next && isDone(e)) ? pr.title : U.practise, note: s.note, off: s.state == 'waiting', run: () => go(epOf(s.id)) })),
+      ...sh().map((s) => ({ label: s.n ? night(epOf(s.id)) : EPS.some((e) => !e.practice && isDone(e)) ? pr.title : U.practise, note: s.note, off: s.state == 'waiting', run: () => go(epOf(s.id)) })),
       c && { label: c.title, note: isDone(c) ? U.shiftDone : '', run: () => go(c) },
       { label: U.stats, run: () => dialog({ title: U.stats, body: L.length ? L : T.story.empty || Y.TEXT.empty }) },
       { label: X.settings, run: shell.settings },

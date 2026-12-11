@@ -1,34 +1,37 @@
 <!--
-REMIX GUIDE: "Marrowby Lost Property", an @puzzle story game, version 1.1.0 (core 0.2, "Last Lamp").
-Skip the core when reading ("== CORE pz-core" to "== END CORE ==", and the "== STORY pz-story" block); never edit it.
-  When you edit, use a whole CONFIG line as old_text: bare keys such as title: or text: also occur in the core.
+REMIX GUIDE: "Marrowby Lost Property", an @puzzle story game, version 1.2.0 (core 0.2).
+Skip the "== CORE pz-core" and "== STORY pz-story" blocks when reading; never edit them.
+  Edit with a whole CONFIG line as old_text: bare keys such as title: also occur in the core.
 A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.text     every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
-    text.ui: the page's buttons and labels; text.hints: the hint rungs; text.shell / input / save / story: core's
-    own words (Undo, Settings, the save line, "row 1, column 1").
-  CONFIG.theme    band (the canopy, stays dark), tile (logbook paper), ink, fill (a ringed hook), glow (morning).
+    text.ui: page buttons; text.hints: hint rungs; text.shell / input / save / story: core's own words (Undo,
+    Settings, the save line, "row 1, column 1"; keys as in the core's TEXT objects; a function stays a function).
+  CONFIG.theme    band (the canopy, stays dark), tile (paper), ink, fill (a ringed hook), glow (morning);
+    dark.well (the open line in dark): re-tint it with band.
   CONFIG.rules    hints: false removes the Hint button; timer: "shown" shows a clock.
-  CONFIG.story    the cast (each name is signed as written on its counterfoil), serial dates, the "Leave a line" prompt.
+  CONFIG.story    the cast (names are signed as written), serial dates, the "Leave a line" prompt.
   CONFIG.episodes the shifts, between the /*PUZZLES*/ markers: lines (says + facts), sets (item, owner, place), beats.
-    The engine checks on load that every line is true and the answer unique, and names the fix.
-  Endings are sealed to the answer. To change or translate one with only this file, replace its sealed: "…" with
-    text: "…" (pages split on a blank line). Keep every label in sets as written, or sealed endings stop opening.
+    On load the engine checks every line is true and the answer unique, and names any fix.
+  Endings are sealed to the answer (to read one: the comment atop CONFIG). To change one, replace
+    sealed: "…" with text: "…" (a blank line splits pages), plus its sign: { … } if it had one, or the sign line
+    goes. Keep every label in sets as written, or sealed endings stop opening.
 Recipes:
   New shift: copy an episode, change its sets and lines, keep one unit beat per hook. A unit beat with no "who"
-    is the lamp that stays lit at morning. List each set in any order except hook order (or its reverse).
-  Translate: every text value, lang, cast names, <title> and claude:search. Ids stay ASCII. Labels in sets: see Endings.
-  Quieter: story.mode "short" or "off". The puzzle plays the same; the weekly casebook has no story.
-New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date). "== GAME ==" is the page: with only this
-  file, change it through CONFIG; with the source folder, edit page/src and run assemble.mjs.
+    is the lamp that stays lit at morning. Never list a set in hook order or its reverse.
+  Translate: every text value, lang, cast names, <title>, claude:search; articles go in text.np.labels.
+    Ids stay ASCII. Sets labels: see Endings.
+  Quieter: story.mode "short" or "off". The puzzle plays the same.
+New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date). "== GAME ==" is the page,
+  names kept: find a function by name (finale, result, journal); keep its CONFIG reads.
 Keep: the core and pz-story blocks, the "marrowby" save id (pz.marrowby.*), window.__qa, the error trap,
   PZ.config.guard, the /*PUZZLES*/ markers and Engine.selfTest.
-Platform: no alert/confirm/prompt; copying starts from a click; no outside scripts (Google Fonts is the exception).
+Platform: no alert/confirm/prompt; copying starts from a click; no outside scripts (Google Fonts aside).
 Before you finish:
   1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
   2. <title> (2-4 words), text.title and claude:search (2-4 sentences, under 600 characters) describe it.
   3. No other game's name anywhere, and no "like X".
   4. This guide is still true.
-  5. If you can run the page: window.__qa.errors and window.__qa.warnings are both empty.
+  5. If you can run it: window.__qa.errors and window.__qa.warnings are both empty.
 If CONFIG has a problem, the page shows a box that names each field and its fix, with Copy for Claude.
 Progress stays in this browser; a copy starts with none. A line left for the next clerk is never shared.
 -->
