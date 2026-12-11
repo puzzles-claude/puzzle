@@ -37,7 +37,7 @@
 2. **[3 · C07] Text under 12 px, and the instruction line under 14 px.**
    - **Evidence:**
      - Line 72 `.cn-pm text{…font:500 11px…}`: the "WK 1" postmark, on every frame.
-     - Line 116 `.cn-dock .pz-cap{…font-size:13px…}`: the tip and hint caption ("Tap a square twice to switch across and down.", 22-desktop-play.png).
+     - Line 116 `.cn-dock .pz-cap{…font-size:13px…}`: the tip and hint caption ("Tap a square twice to switch across and down.", page/shots/22-desktop-play.png).
    - **Fix:**
      - Line 72: `11px` → `12px`.
      - Line 116: `font-size:13px` → `font-size:14px`.
@@ -49,7 +49,7 @@
    - **Evidence:**
      - art-director-card-1200x630.png and art-director-crop1x1-before.png: the crop (x 285–915) cuts "on" on the left and "Prog" plus the button edges on the right.
      - The hook is capped at `max-width:26ch` (line 70), so it wraps at every width.
-     - At 390×844, 56 words are in view (brief: ≤25), because "How it works" sits above the fold (matrix-owner-light-390.png).
+     - At 390×844, 56 words are in view (brief: ≤25), because "How it works" sits above the fold (evidence/shots/matrix-owner-light-390.png).
    - **Answer to "which words go":** the band's duplicate "Open a gift" (3 words; the right column already has one), and 12 of the 23 `howItWorks` words.
    - **Fix:**
      - Add after line 70: `.pz-hook{text-wrap:balance}@media (min-width:600px){.pz-hook{max-width:44ch}}`
@@ -103,8 +103,8 @@
 7. **[6 · C28, brief §3.10] The result card collides with the page.**
    - **Evidence:**
      - At 390, "Solved. Hold it to the light." is sliced by the card's top edge (art-director-back-card-390.png, y≈392).
-     - At 1400, the card sits 8 px left of the right column, so the column's "s" and a button edge peek out (shots/23-desktop-card.png).
-     - At 390×640, the Time and Help values scroll under the sticky action row (shots/12-result-card-390.png).
+     - At 1400, the card sits 8 px left of the right column, so the column's "s" and a button edge peek out (page/shots/23-desktop-card.png).
+     - At 390×640, the Time and Help values scroll under the sticky action row (page/shots/12-result-card-390.png).
    - **Fix:**
      - After line 117: `body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}`. The live region has already spoken.
      - In the ≥1180 block, line 154: `.pz-dlg[data-pz-dialog=win]{width:300px;margin-right:max(8px,50vw - 612px)}`.
@@ -149,7 +149,7 @@
 
 11. **[6 · brief §3.4] The desktop chrome departs from the brief.**
     - **Evidence:**
-      - At ≥1180 the on-screen QWERTY shows on a fine pointer; the brief says none (shots/22-desktop-play.png).
+      - At ≥1180 the on-screen QWERTY shows on a fine pointer; the brief says none (page/shots/22-desktop-play.png).
       - The band runs full-bleed, but its chevron strip stops 80 px short of each edge at 1400 (same shot).
     - **Fix:**
       - Add `@media (min-width:1180px) and (pointer:fine){.cn-kb .pz-keys{display:none}}`.
@@ -196,7 +196,7 @@ At 390 a stranger sees a calm, well-made poster: a warm charcoal band, a mono-ca
 | C06 | must | PASS | One overlay at a time; chrome is band charcoal (C .008) and paper neutrals |
 | C07 | must | FAIL | Postmark text 11 px (line 72); instruction caption 13 px (line 116) |
 | C08 | must | FAIL | Wash vs paper: grey 4.6, CVD 5.9–9.1 (light); grey 6.3, CVD 9.2–10.5 (dark); no shape cue |
-| C09 | must | PASS | Probes drove typing, clue switching and Check by keyboard; 3 px dark ring on Share against glow and white (23-desktop-card.png) |
+| C09 | must | PASS | Probes typed every letter by physical keyboard through to the solve; 3 px dark ring on Share against glow and white (page/shots/23-desktop-card.png); full keyboard walk is the playtester's |
 | C10 | must | PASS | Under reduce: no transform travel, end state painted, same information |
 | C12 | must | PASS | Page durations 140/160/200/260/380 plus core tokens; nothing frequent >400 ms (direction card's MOTION line is stale) |
 | C20 | must | N/A | No audio (brief: no sound) |
@@ -217,9 +217,9 @@ At 390 a stranger sees a calm, well-made poster: a warm charcoal band, a mono-ca
 ## Further nits
 
 - Direction card lines 46–47 are stale. MOTION says 80/140/300 ms; the code uses 140–380. PALETTE says glow C .11; core clamps it to .071 (`#a8e1ff`), pale enough to brush the "pale blue + timid blue" default.
-- Dark poster: the "Make a gift" button fill is 1.21:1 against the ground, so only its label shows (matrix-owner-dark-390.png).
+- Dark poster: the "Make a gift" button fill is 1.21:1 against the ground, so only its label shows (evidence/shots/matrix-owner-dark-390.png).
 - The crossing-clue line `.cn-x2` (line 107) never appears at 390×844, even with 165 px spare below the sheet.
-- The desktop card kicker orphans "BACK" (23-desktop-card.png). Balance it or drop "· The back".
+- The desktop card kicker orphans "BACK" (page/shots/23-desktop-card.png). Balance it or drop "· The back".
 - Desktop back: the note fills only the top third of the sheet. Clue 8 stays highlighted in the list after the solve (art-director-desktop-card-fixed.png).
 - Forced colours: the cursor is a Highlight outline, not a fill (core 1931). The poster shows the cursor outline before the first tap, a known gap in BUILD-NOTES.
 - The airmail red (h 27.3) has the same hue as `bad` (h 27.0). This is acceptable while the stripe never touches a cell.
