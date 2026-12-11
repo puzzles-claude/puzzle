@@ -16,7 +16,7 @@ const path = require('path');
 const os = require('os');
 
 const ROOT = path.resolve(__dirname, '..');
-const ORDER = ['build', 'config', 'rng', 'state', 'theme', 'input', 'feel', 'shell', 'story', 'words', 'sound', 'codes', 'canvas', 'contrast', 'demo']; // dependency order (core, then the optional blocks), demo last
+const ORDER = ['build', 'config', 'rng', 'state', 'theme', 'input', 'feel', 'shell', 'story', 'words', 'sound', 'codes', 'canvas', 'contrast', 'text', 'demo']; // dependency order (core, then the optional blocks), demo last
 const NODE_MS = 120e3, BROWSER_MS = 360e3, BUILD_MS = 120e3;
 
 function args(argv) {

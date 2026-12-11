@@ -10,7 +10,7 @@
 /* Sources: research/engineering/html5-puzzle-engineering.code.js + .dom.js; research/platform/probe-runtime.md §5-6 */
 (function (PZ) {
   'use strict';
-  if (PZ.rng) return void console.warn('PZ.rng loaded twice; keeping the first copy');
+  if (PZ.rng) return void console.warn('PZ.rng loaded twice');
   const err = (fn, what, got, T = RangeError) => new T('PZ.rng.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isInt = Number.isInteger;
   const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { /* no config */ } };
@@ -165,7 +165,7 @@
       });
       cancel = () => end('cancelled');
       timer = setTimeout(end, Math.min(o.timeoutMs || 8000, 2 ** 31 - 1), 'timeout');
-      try { if (useW) w = new Worker(url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); } catch (x) { stop(); }
+      try { if (useW) w = new Worker(url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); } catch { stop(); }
       if (!w) return fallback();
       w.onmessage = (e) => on(e.data);
       w.onerror = (e) => {
@@ -180,5 +180,5 @@
   }
 
   const restore = (saved) => build(saved.seed, ...saved.state), hash = (str) => xmur3(String(str))();
-  PZ.rng = Object.freeze({ version: '0.2.0', create, restore, hash, seed, daily, offThread });
+  PZ.rng = Object.freeze({ version: '0.2.1', create, restore, hash, seed, daily, offThread });
 })(globalThis.PZ = globalThis.PZ || {});

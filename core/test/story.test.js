@@ -64,7 +64,7 @@ test('static: node-safe load (no window or document read), frozen exports, versi
   const trap = {};
   for (const k of ['window', 'document', 'navigator', 'localStorage', 'location']) Object.defineProperty(trap, k, { get() { throw new Error(k + ' read at load'); } });
   const { S, PZ, ctx, calls } = load(['story'], trap);
-  assert.equal(S.version, '0.2.0');
+  assert.equal(S.version, '0.2.1');
   assert.deepEqual(Object.keys(S).sort(), ['CAPS', 'TEXT', 'TRIGGERS', 'beats', 'chapter', 'check', 'journal', 'logbook', 'markup', 'mode', 'norm', 'open', 'prose', 'roman', 'run', 'seal', 'style', 'version']);
   assert.ok(Object.isFrozen(S) && Object.isFrozen(S.TRIGGERS) && Object.isFrozen(S.CAPS) && Object.isFrozen(S.TEXT));
   assert.deepEqual(J(S.TRIGGERS), { start: 'card', unit: 'card', node: 'card', progress: 'inline', mistake: 'inline', hint: 'inline', idle: 'inline', return: 'inline', solved: 'ending', revealed: 'ending' });
@@ -125,6 +125,8 @@ test('check: shape, ids, cast, serial, after, triggers the engine declares, keys
   assert.deepEqual(e((c) => { c.story.serial = { id: 'marrowby', start: '2027-01-27', every: 14 }; c.story.after = { prompt: 'Leave a line', keep: 'device' }; }), []);
   assert.deepEqual(e((c) => { c.story.after = { prompt: '' }; }), ['CONFIG.story.after.prompt must be text of 1 to 90 characters.']);
   assert.deepEqual(e((c) => { c.story.after = { prompt: 'Leave a line', keep: 'cloud' }; }), ['CONFIG.story.after.keep is "cloud". Fix: use "device"; lines stay on the player\'s device.']);
+  assert.deepEqual(e((c) => { c.story.after = { prompt: 'Leave a line', keep: 'device', max: 90 }; }), [], '0.2.1: after.max, 1 to 90');
+  assert.deepEqual(e((c) => { c.story.after = { prompt: 'Leave a line', max: 91 }; }), ['CONFIG.story.after.max must be a whole number from 1 to 90.']);
   assert.deepEqual(e((c) => { c.episodes[0].beats[1].id = 'open'; c.episodes[0].beats[2].id = 'Slip'; }), ['CONFIG.episodes[0].beats[1].id repeats "open". Fix: give each beat its own id.', 'CONFIG.episodes[0].beats[2].id must be lowercase letters, digits and hyphens, 1 to 30 long. Fix: use an id such as "dawn".']);
   assert.deepEqual(e((c) => {}, { ...OPTS, triggers: ['start', 'unit', 'progress', 'solved', 'revealed'] }), ['CONFIG.episodes[0].beats[2].on is "mistake", which this game never fires. Fix: use one of start, unit, progress, solved, revealed.']);
   assert.deepEqual(e((c) => { c.episodes[0].beats[3].key = 0.4; }), ['CONFIG.episodes[0].beats[3].key 0.4 is not a progress mark. Fix: use "0.25", "0.5" or "0.75".']);
@@ -168,7 +170,7 @@ test('check: hostile input never throws', () => {
 });
 test('check rides on PZ.config.check and load(): story errors go to __qa.errors and the page still plays', () => {
   const { PZ, calls } = load(['config', 'story'], { window: {} });
-  const C = PZ.config, spec = C.remix({ content: 'episodes', item: { hook: { type: 'string' } } });
+  const C = PZ.config, spec = { type: 'object' }; // config.remix() went in 0.2.1; any object spec will do
   const c = Object.assign(CFG(), { text: { title: 'Lost property' } }); c.story.mode = 'on';
   const r = C.check(c, spec, { story: OPTS });
   assert.equal(r.ok, true, 'the puzzle config is fine');
@@ -300,6 +302,32 @@ test('run: the Story pref lowers the mode live; ok:false (check errors) plays of
   const none = p.S.run({ story: null, item: cfg.episodes[0], app: 'tray4', show: () => got.push('x') });
   assert.equal(none.mode(), 'off', 'no story: off');
 });
+test('0.2.1: in short and off mode a solve still puts the ending in Story so far, and the count matches the journal', async () => {
+  for (const m of ['short', 'off']) {
+    const p = page(m), got = [];
+    const cfg = CFG(); cfg.episodes[0].beats[4].sign = { player: true, log: 'Signed at dawn' };
+    const R = p.S.run({ story: cfg.story, item: cfg.episodes[0], app: 'count-' + m, prefs: p.prefs, show: (b) => got.push(b) });
+    assert.equal(R.journalItem().note, '0 of 3', m);
+    await R.fire('start'); await R.fire('unit', 'hook-1'); await R.fire('solved');
+    const j = J(R.journal());
+    assert.deepEqual(j.map((x) => x.id), ['dawn'], m + ': the ending joins the journal');
+    assert.equal(R.journalItem().note, j.length + ' of 3', m + ': the count is the journal\'s');
+    if (m === 'short') assert.deepEqual(J(got.map((b) => [b.id, b.sign])), [['short-hook', null], ['short-end', { player: true, log: 'Signed at dawn' }]], 'the short ending carries the sign');
+    else assert.deepEqual(got, [], 'off: nothing is shown');
+    await R.fire('revealed');
+    assert.equal(R.journalItem().note, '1 of 3', m + ': solved and revealed are one ending');
+  }
+  // a sealed ending opens in short mode too (its text is the journal's), and a plain-text ending may carry a sign
+  const p = page('short'), cfg = CFG(), key = p.S.norm('hook-1 umbrella');
+  cfg.episodes[0].beats[4] = { id: 'dawn', on: 'solved', sealed: await p.S.seal({ text: 'Dawn comes.', sign: { name: 'Clerk' } }, key) };
+  const R = p.S.run({ story: cfg.story, item: cfg.episodes[0], app: 'short-sealed', prefs: p.prefs, show: () => {} });
+  const shown = J(await R.fire('solved', null, { unlock: key }));
+  assert.deepEqual(shown.map((b) => [b.id, b.sign]), [['short-end', { name: 'Clerk' }]]);
+  assert.deepEqual(J(R.journal()), [{ id: 'dawn', text: 'Dawn comes.', log: 'Dawn comes.', sign: { name: 'Clerk' } }]);
+  const plain = CFG(); plain.episodes[0].beats[4].sign = { player: true };
+  assert.deepEqual(J(p.S.check(plain, OPTS).errors), [], 'sign on a plain-text ending is fine');
+});
+
 test('run: a sealed ending opens with unlock and joins the journal; a wrong unlock or a throwing show() is a QA error, play goes on', async () => {
   const p = page();
   const cfg = CFG(), key = p.S.norm('hook-1 umbrella');
@@ -362,7 +390,7 @@ test('run: the default look: a card is an inline card under the board (no modal)
   assert.match(calls[2][1], /Story so far/, 'a toast says where the story went');
   assert.deepEqual(J(R.seen()), ['slip', 'open', 'abara']);
   const it = R.journalItem();
-  assert.deepEqual([it.label, it.note], ['Story so far', '2 of 4'], 'the Contents line counts cards and endings, not notes');
+  assert.deepEqual([it.label, it.note], ['Story so far', '2 of 3'], 'the Contents line counts cards and the ending (solved or revealed: one), not notes');
   await R.showJournal();
   const j = calls[calls.length - 1][1];
   assert.equal(j.title, 'Story so far');

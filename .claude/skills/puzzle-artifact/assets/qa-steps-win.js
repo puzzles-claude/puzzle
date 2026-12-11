@@ -30,7 +30,8 @@
         focus: document.activeElement ? (document.activeElement.textContent || "").trim().slice(0, 40) : null };
     }, as: "winPanel", expect: (v) => v.state === "solved" && v.dialog && v.buttons.length > 0 },
   { js: async ({ artifact }) => {
-      const b = artifact.getByRole("button", { name: /copy/i });
+      let b = artifact.locator("[data-pz-action=copy]"); // core's Copy result button, whatever its words
+      if (!(await b.count())) b = artifact.getByRole("button", { name: /copy|share/i });
       if (!(await b.count())) return "no copy button";
       await b.first().click({ timeout: 5000 });
       await new Promise((r) => setTimeout(r, 500));

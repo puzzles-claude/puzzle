@@ -1,10 +1,10 @@
-/*! == CORE pz-core 0.2.0 inline sha256:eb149a169ad1e64a == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
- * @puzzle core 0.2.0, built dev. Modules (load order): config 0.2.0, rng 0.2.0, state 0.2.0, theme 0.4.0, input 0.3.0, feel 0.4.0, shell 0.3.0.
+/*! == CORE pz-core 0.2.1 inline sha256:727679b6156952b1 == Shared @puzzle code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle core 0.2.1, built 2026-12-11. Modules (load order): config 0.2.1, rng 0.2.1, state 0.2.1, theme 0.4.1, input 0.3.1, feel 0.4.1, shell 0.3.1.
  * Contract: core/API.md. Each module starts with a header comment that lists its API. In-body comments are stripped; core/src has them.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
  */
-(globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '0.2.0';
+(globalThis.PZ = globalThis.PZ || {}).coreVersion = globalThis.PZ.coreVersion || '0.2.1';
 /* ---- core/src/config.js ---- */
 /* PZ.config: checks CONFIG with readable messages, shows an error overlay instead of a blank page, and owns the QA
  * contract (window.__qa, html[data-ready], html[data-state]). Contract: core/API.md §3.1.
@@ -12,19 +12,17 @@
  *   check(value, spec, {name='CONFIG', strict}) -> {ok, value (frozen, defaults filled), errors, warnings}
  *     spec = {field: rule} or one rule. Rule: type (string|number|int|bool|array|object|color|any), required, default, min,
  *     max, enum, pattern, hint, items, props, unique (true|'key'), label, example, check(v, root) -> 'must ...'|undefined
- *   remix({content='puzzles', item, min=1, max=500, text, rules, more}) -> spec for {lang, text, theme: {band, tile, ink,
- *     fill, glow, hue, ground, light, dark, radius, font}, rules, <content>: [{id, ...item}], story}
  *   load(value, spec, {name, strict, title, app, story}) -> frozen value; on errors fail() and throw STOP
- *     (with PZ.story and a story, story errors go to __qa.errors and play goes on)
- *   fail(errors, {title, app, details}): overlay before ready(), banner after; guard(fn) -> fn(), errors go to fail()
+ *     (with PZ.story and a story, story errors go to __qa.errors and play goes on); value.text is the text map
+ *   fail(errors, {title, app, details}): overlay (with Copy for Claude) before ready(), banner after; guard(fn) -> fn()
  *   empty(el, {title, text, action}) -> HTMLElement; qa(patch) -> window.__qa; ready(state = 'playing')
- *   near(word, list) -> ' Did you mean "x"?' or ''; STOP, TEXT, version
+ *   text(section, base, own) -> base, then CONFIG.text[section], then own (API.md §2.10); near(word, list); STOP, TEXT
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 (function (PZ) {
   'use strict';
-  if (PZ.config) return void console.warn('PZ.config loaded twice; keeping the first copy');
-  const version = '0.2.0';
+  if (PZ.config) return void console.warn('PZ.config loaded twice');
+  const version = '0.2.1';
   const TEXT = Object.freeze({
     heading: (title) => (title || 'This puzzle') + " couldn't start",
     lead: 'Something in its settings or code needs a fix. If you made this copy, the list below says what to change.',
@@ -32,6 +30,8 @@
     banner: 'Something went wrong. Reloading may fix it.', reload: 'Reload', dismiss: 'Dismiss',
     empty: 'Nothing to play yet', emptyText: 'Add puzzles to CONTENT at the top of the file.',
     syntax: 'This is usually a missing comma, quote or bracket near that line.',
+    claude: 'Copy for Claude', copied: 'Copied', select: 'Select the text below and copy it',
+    ask: 'Please fix these problems in my puzzle page (they are in CONFIG at the top of the file):',
   });
   const STOP = Object.freeze(Object.assign(new Error('PZ.config stopped; the overlay says why'), { code: 'pz-stop' }));
   const isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v);
@@ -44,7 +44,7 @@
     array: [Array.isArray, 'a list'], object: [isObj, 'an object'], any: [() => true, 'any value'],
     color: [(v) => typeof v == 'string' && /^(#([\da-f]{3}){1,2}|oklch\(\s*[\d.]+%?\s+[\d.]+\s+[\d.]+(deg)?\s*\))$/i.test(v), 'a colour like "#3a7bd5"'],
   };
-  const msg = (e) => { try { return e && e.message ? (e.name ? e.name + ': ' : '') + e.message : String(e); } catch (_) { return 'Unknown error'; } };
+  const msg = (e) => { try { return e && e.message ? (e.name ? e.name + ': ' : '') + e.message : String(e); } catch { return 'Unknown error'; } };
   const many = (n, unit) => n + (unit ? ' ' + unit + (n == 1 ? '' : 's') : '');
   const show = (v) => (typeof v == 'string' ? JSON.stringify(v.length > 40 ? v.slice(0, 40) + '…' : v)
     : Array.isArray(v) ? 'a list of ' + many(v.length, 'item') : typeof v == 'object' && v ? 'an object' : typeof v == 'function' ? 'a function' : String(v));
@@ -71,6 +71,21 @@
     return best ? ` Did you mean ${JSON.stringify(best)}?` : '';
   }
 
+  let said = {};
+  function join(a, b) {
+    if (!isObj(b)) return a;
+    const o = { ...a };
+    for (const k in b) {
+      const v = b[k], d = a[k];
+      if (v !== undefined) o[k] = isObj(d) && isObj(v) ? join(d, v) : typeof d == 'function' && typeof v == 'string' ? (...x) => v.replace(/\{(\d)\}/g, (m, i) => x[i]) : v;
+    }
+    return o;
+  }
+  function text(id, base, own) {
+    if (isObj(id)) return void (said = id);
+    return join(join(base || {}, said[id]), own);
+  }
+
   function check(value, spec, opts = {}) {
     const errors = [], warnings = [], later = [], seen = new Set(), name = opts.name ?? 'CONFIG';
     let n = 0, out;
@@ -79,7 +94,7 @@
     const get = (v, k, p) => { try { return v[k]; } catch (e) { err(`${p} could not be read (${msg(e)}).`); } };
     function walk(v, r, p) {
       const at = (p || 'The value') + (r.label ? ` (${r.label})` : ''), type = r.type || 'any';
-      const t = Object.prototype.hasOwnProperty.call(TYPES, type) && TYPES[type];
+      const t = Object.hasOwn(TYPES, type) && TYPES[type];
       if (!t) throw new TypeError(`unknown type for ${p} (got ${r.type})`);
       if (v === undefined) {
         if (r.default !== undefined) return r.default === null ? null : walk(r.default, r, p);
@@ -135,38 +150,21 @@
     return r;
   }
 
-  function remix({ content = 'puzzles', item = {}, min = 1, max = 500, text = {}, rules = {}, more = {} } = {}) {
-    const C = { type: 'color' }, M = { type: 'object' }, any = {};
-    return {
-      lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "pt-BR"' },
-      text: Object.keys(text).length ? { type: 'object', required: true, props: text } : { type: 'object', required: true, example: { title: 'My puzzle' } },
-      theme: { type: 'object', default: {}, props: { band: C, tile: C, ink: C, fill: C, glow: C, light: M, dark: M, radius: { type: 'int', min: 0, max: 30 },
-        font: { type: 'string', max: 40, pattern: '^[\\w -]*$', hint: 'a font family name such as "Fredoka", or ""' },
-        hue: { type: 'number', min: 0, max: 360 }, ground: { enum: ['tint', 'white', 'field'] } } },
-      rules: { type: 'object', default: {}, props: rules },
-      [content]: { type: 'array', required: true, min, max, unique: 'id', items: { type: 'object', props: { id: { type: 'string', required: true,
-        pattern: '^[a-z0-9-]{1,30}$', hint: 'lowercase letters, digits and dashes, 1 to 30 long', example: 'garden' }, ...item,
-        beats: any, hook: any, short: any, recap: any, next: any } } },
-      story: any,
-      ...more,
-    };
-  }
-
   let memo = null, live = false, failed = false, overlay = null, last = null, hooked = false, app = null, early = [];
   const logged = new Set();
   function news(list) {
     const out = [];
-    for (const m of list) if (!logged.has(m) && logged.size < 100) { logged.add(m); out.push(m); }
+    for (const m of list) if (!logged.has(m) && logged.size < 100 && !(/^ReferenceError/.test(m) && /SyntaxError/.test([...logged]))) { logged.add(m); out.push(m); }
     return out;
   }
   const win = () => (typeof window == 'object' && typeof document == 'object' && window ? window : null);
   function qa(patch) {
     const w = win(), base = { ready: false, state: 'loading', puzzleId: null, size: null, moves: 0, caps: {}, errors: [], warnings: [],
-      version: { core: PZ.coreVersion || null, game: null, gen: null } };
+      version: { core: PZ.coreVersion || null, game: null, gen: null }, resizes: [] };
     let q = w ? w.__qa : memo;
     if (!q || typeof q != 'object') { q = {}; if (w) w.__qa = q; else memo = q; }
     for (const k in base) if (!(k in q)) q[k] = base[k];
-    for (const k in patch) q[k] = isObj(q[k]) && isObj(patch[k]) ? Object.assign({}, q[k], patch[k]) : patch[k];
+    for (const k in patch) q[k] = isObj(q[k]) && isObj(patch[k]) ? { ...q[k], ...patch[k] } : patch[k];
     if (w) { const d = w.document.documentElement.dataset; d.state = q.state; if (q.ready) d.ready = '1'; else delete d.ready; }
     return q;
   }
@@ -175,11 +173,12 @@
     failed = false; live = true; qa({ ready: true, state });
   }
   function load(value, spec, opts = {}) {
+    if (isObj(value) && isObj(value.text)) said = value.text;
     const r = check(value, spec, opts), s = r.story;
     app = opts.app || app;
-    if (r.warnings.length) { console.warn(r.warnings.join('\n')); qa().warnings.push(...r.warnings); }
-    if (s && s.errors.length) { console.error(s.errors.join('\n')); qa().errors.push(...s.errors); }
-    if (s && s.warnings.length) { console.warn(s.warnings.join('\n')); qa().warnings.push(...s.warnings); }
+    const log = (k, l) => { if (l.length) { console[k == 'errors' ? 'error' : 'warn'](l.join('\n')); qa()[k].push(...l); } };
+    log('warnings', r.warnings);
+    if (s) { log('errors', s.errors); log('warnings', s.warnings); }
     if (!r.ok) { fail(r.errors, opts); throw STOP; }
     return r.value;
   }
@@ -188,11 +187,12 @@
     last = fn;
     if (w && !hooked) {
       hooked = true;
-      const hint = (m) => (/SyntaxError/.test(m) && !/comma/i.test(m) ? m + ' ' + TEXT.syntax : m);
+      const hint = (m) => (/SyntaxError/.test(m) && !/comma/i.test(m) ? m + ' ' + text('config', TEXT).syntax : m);
       qa().errors.push(...(early = news([].concat(w.__pzErrors || []).map(String).map(hint))));
       const route = (e, x) => { if (x === STOP) e.preventDefault(); else fail(x); };
       w.addEventListener('error', (e) => /ResizeObserver loop/.test(e.message) || route(e, e.error || e.message));
       w.addEventListener('unhandledrejection', (e) => route(e, e.reason));
+      w.addEventListener('resize', () => { const r = qa().resizes; if (r.length < 20) r.push([Math.round(performance.now()), w.innerWidth, w.innerHeight]); });
     }
     try {
       const r = fn();
@@ -245,12 +245,13 @@
   function draw(list, all, opts) {
     try {
       styles();
+      const T = text('config', TEXT);
       const r = root(), ul = r.querySelector('[data-pz-fail=overlay] ul');
       if (live) {
         if (r.querySelector('[data-pz-fail=banner]')) return;
         const back = document.activeElement;
-        const b = el('div', null, { role: 'alert', 'data-pz-fail': 'banner', class: 'pz-note' }, el('p', TEXT.banner), btn(TEXT.reload, reload));
-        b.append(btn(TEXT.dismiss, () => {
+        const b = el('div', null, { role: 'alert', 'data-pz-fail': 'banner', class: 'pz-note' }, el('p', T.banner), btn(T.reload, reload));
+        b.append(btn(T.dismiss, () => {
           const inside = b.contains(document.activeElement);
           b.remove();
           if (inside && back && back.isConnected && back !== document.body) back.focus();
@@ -260,11 +261,16 @@
       const items = early.concat(list).map((m) => el('li', m));
       early = [];
       if (ul) return void ul.append(...items);
-      const h = el('h2', TEXT.heading(opts.title), { tabindex: '-1' });
+      const h = el('h2', T.heading(opts.title), { tabindex: '-1' });
       const tech = all.map((x) => x && x.stack).concat(opts.details, `PZ.config ${version}; ${navigator.userAgent}`).filter(Boolean).join('\n\n');
-      const s = el('section', null, { role: 'alert', 'data-pz-fail': 'overlay', class: 'pz-note' }, h, el('p', TEXT.lead),
-        el('ul', null, null, ...items), el('details', null, null, el('summary', TEXT.details), el('pre', tech)), btn(TEXT.retry, reload));
-      if (app) s.append(btn(TEXT.fresh, fresh));
+      const pre = el('pre', null, { hidden: '' }), c = btn(T.claude, () => {
+        const t = pre.textContent = T.ask + '\n' + [...s.querySelectorAll('li')].map((li) => '- ' + li.textContent).join('\n'), say = (k) => { c.textContent = T[k]; pre.hidden = k == 'copied'; };
+        Promise.resolve().then(() => navigator.clipboard.writeText(t)).then(() => say('copied'), () => say('select'));
+      });
+      c.className = 'pz-copy-claude';
+      const s = el('section', null, { role: 'alert', 'data-pz-fail': 'overlay', class: 'pz-note' }, h, el('p', T.lead),
+        el('ul', null, null, ...items), c, pre, el('details', null, null, el('summary', T.details), el('pre', tech)), btn(T.retry, reload));
+      if (app) s.append(btn(T.fresh, fresh));
       r.replaceChildren(overlay = s);
       const policy = document.permissionsPolicy || document.featurePolicy;
       if (!policy || policy.allowsFeature('focus-without-user-activation') || navigator.userActivation?.isActive) h.focus();
@@ -272,13 +278,13 @@
   }
   function empty(target, opts = {}) {
     styles();
-    const box = el('section', null, { class: 'pz-note pz-empty' }, el('h2', opts.title || TEXT.empty), el('p', opts.text || TEXT.emptyText));
+    const T = text('config', TEXT), box = el('section', null, { class: 'pz-note pz-empty' }, el('h2', opts.title || T.empty), el('p', opts.text || T.emptyText));
     if (opts.action) box.append(btn(opts.action.label, opts.action.run));
     target.replaceChildren(box);
     return box;
   }
 
-  PZ.config = Object.freeze({ version, check, remix, load, fail, guard, empty, qa, ready, near, STOP, TEXT });
+  PZ.config = Object.freeze({ version, check, load, fail, guard, empty, qa, ready, near, text, STOP, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/rng.js ---- */
 /* PZ.rng: seeded randomness with the same output in every browser, node and time zone; daily seeds and off-thread
@@ -292,7 +298,7 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.rng) return void console.warn('PZ.rng loaded twice; keeping the first copy');
+  if (PZ.rng) return void console.warn('PZ.rng loaded twice');
   const err = (fn, what, got, T = RangeError) => new T('PZ.rng.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isInt = Number.isInteger;
   const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { } };
@@ -441,7 +447,7 @@
       });
       cancel = () => end('cancelled');
       timer = setTimeout(end, Math.min(o.timeoutMs || 8000, 2 ** 31 - 1), 'timeout');
-      try { if (useW) w = new Worker(url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); } catch (x) { stop(); }
+      try { if (useW) w = new Worker(url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); } catch { stop(); }
       if (!w) return fallback();
       w.onmessage = (e) => on(e.data);
       w.onerror = (e) => {
@@ -456,7 +462,7 @@
   }
 
   const restore = (saved) => build(saved.seed, ...saved.state), hash = (str) => xmur3(String(str))();
-  PZ.rng = Object.freeze({ version: '0.2.0', create, restore, hash, seed, daily, offThread });
+  PZ.rng = Object.freeze({ version: '0.2.1', create, restore, hash, seed, daily, offThread });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/state.js ---- */
 /* PZ.state: everything that remembers: undo/redo with strokes, saves that never throw (account, device, memory),
@@ -473,18 +479,18 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.state) return void console.warn('PZ.state loaded twice; keeping the first copy');
-  const G = globalThis, isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v), plain = (v) => JSON.parse(JSON.stringify(v));
+  if (PZ.state) return void console.warn('PZ.state loaded twice');
+  const G = globalThis, isFn = (f) => typeof f == 'function', isObj = (v) => !!v && typeof v == 'object' && !Array.isArray(v), plain = (v) => JSON.parse(JSON.stringify(v));
   const err = (fn, what, got, T = TypeError) => new T('PZ.state.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { } };
-  const on = (t, ev, fn) => { if (t && typeof t.addEventListener == 'function') t.addEventListener(ev, fn); };
+  const on = (t, ev, fn) => { if (t && isFn(t.addEventListener)) t.addEventListener(ev, fn); };
   const checkApp = (fn, app) => { if (typeof app != 'string' || !/^[a-z0-9-]{2,32}$/.test(app)) throw err(fn, 'app must match /^[a-z0-9-]{2,32}$/', app); };
   function hub() {
     const fns = new Set(), queue = [];
     let busy = false;
     return {
       sub(fn) {
-        if (typeof fn != 'function') throw err('subscribe', 'fn must be a function', fn);
+        if (!isFn(fn)) throw err('subscribe', 'fn must be a function', fn);
         const f = (...a) => fn(...a); fns.add(f); return () => { fns.delete(f); };
       },
       emit(...a) {
@@ -510,7 +516,7 @@
 
   const RESTART = Object.freeze({ type: 'restart' });
   function history(apply, initial, { limit = 1000, freeze: fz = false } = {}) {
-    if (typeof apply != 'function') throw err('history', 'apply must be a function', apply);
+    if (!isFn(apply)) throw err('history', 'apply must be a function', apply);
     if (!(limit >= 1)) throw err('history', 'limit must be 1 or more', limit, RangeError);
     const keep = fz ? (s) => freeze(s) : (s) => s, h = hub();
     let start = keep(initial), now = start, past = [], future = [], trimmed = [], stroke = null, last = null;
@@ -591,7 +597,7 @@
       v = String(v); const s = ls(); if (s) try { s.setItem(k, v); mem.delete(k); return true; } catch { }
       mem.set(k, v); return false;
     },
-    remove(k) { mem.delete(k); const s = ls(); if (s) try { s.removeItem(k); } catch (e) { return false; } return true; },
+    remove(k) { mem.delete(k); const s = ls(); if (s) try { s.removeItem(k); } catch { return false; } return true; },
     keys(prefix = '') {
       const out = new Set(mem.keys()), s = ls();
       if (s) try { for (let i = 0; i < s.length; i++) out.add(s.key(i)); } catch { }
@@ -609,7 +615,7 @@
     let data = env.data, v = env.v;
     for (; v < version; v++) {
       if (typeof migrations[v] != 'function') return no('gap@' + v, env.v);
-      try { data = migrations[v](v === env.v ? plain(data) : data); if (data === undefined) throw 0; } catch (e) { return no('threw@' + v, env.v); }
+      try { data = migrations[v](v === env.v ? plain(data) : data); if (data === undefined) throw 0; } catch { return no('threw@' + v, env.v); }
     }
     return { status: env.v === version ? 'ok' : 'migrated', data, from: env.v };
   }
@@ -629,14 +635,14 @@
     const t = setTimeout(() => no(Object.assign(new Error('no answer in ' + ms + ' ms'), { code: 'timeout' })), ms);
     Promise.resolve(p).then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); no(e); });
   });
-  const rid = () => { try { return G.crypto.getRandomValues(new Uint32Array(1))[0].toString(36); } catch (e) { return Date.now().toString(36); } };
+  const rid = () => { try { return G.crypto.getRandomValues(new Uint32Array(1))[0].toString(36); } catch { return Date.now().toString(36); } };
   const bytes = (s) => (typeof TextEncoder == 'function' ? new TextEncoder().encode(s).length : s.length * 3);
 
   function store({ app, slot = 'save', version = 1, migrations = {}, account = false, delayMs = 600, text } = {}) {
     checkApp('store', app);
     if (!/^[a-z0-9-]{1,32}$/.test(slot)) throw err('store', 'slot must match /^[a-z0-9-]{1,32}$/', slot);
     if (!Number.isInteger(version) || version < 1) throw err('store', 'version must be a whole number, 1 or more', version, RangeError);
-    const key = 'pz.' + app + '.' + slot, spec = { app, version, migrations }, T = { ...TEXT, ...text }, h = hub(), sid = rid();
+    const key = 'pz.' + app + '.' + slot, spec = { app, version, migrations }, T = PZ.config ? PZ.config.text('save', TEXT, text) : { ...TEXT, ...text }, h = hub(), sid = rid();
     const local = () => (storage.ok ? 'device' : 'memory');
     const info = { mode: local(), reason: storage.ok ? '' : 'storage-blocked', canSubmit: false, uid: null };
     let seen = 0, lastAt = 0, lastData = null, last = null, n = 0, newer = false, dirty = false, cloud = null, unwatch = null;
@@ -650,7 +656,7 @@
     }
     const drop = () => { cloud = null; try { if (unwatch) unwatch(); } catch { } unwatch = null; };
     function consider(env, source) {
-      try { env = plain(env); } catch (e) { return false; }
+      try { env = plain(env); } catch { return false; }
       const t = isObj(env) ? +env.savedAt : NaN, r = t > seen && !String(env.gen).startsWith(sid + '.') && migrate(env, spec);
       if (!r || !isLoaded(r.status)) return false;
       seen = t; h.emit('remote', Object.freeze({ data: r.data, savedAt: t, source })); return true;
@@ -684,7 +690,7 @@
     function load() {
       const raw = storage.get(key);
       let env = null;
-      try { env = raw == null ? null : JSON.parse(raw); } catch (e) { env = 'corrupt'; }
+      try { env = raw == null ? null : JSON.parse(raw); } catch { env = 'corrupt'; }
       const r = migrate(env, spec), ok = isLoaded(r.status);
       if (/^(corrupt|foreign|gap|threw)/.test(r.status)) storage.set(key + '.bad', raw);
       if (r.status === 'newer') { newer = true; drop(); note('memory', 'newer-save'); }
@@ -702,12 +708,12 @@
     }
     async function reach() {
       const c = G.claude;
-      if (!c || typeof c.use != 'function') return { reason: 'no-db' };
+      if (!c || !isFn(c.use)) return { reason: 'no-db' };
       const [user, db] = await Promise.all([c.use('user'), c.use('db')]);
       if (!db) return { reason: 'no-db' };
-      const uid = user && typeof user.id == 'function' ? await user.id() : null;
+      const uid = user && isFn(user.id) ? await user.id() : null;
       if (!uid) return { reason: 'no-user' };
-      const can = typeof user.can == 'function' ? await user.can('data.write') : null;
+      const can = isFn(user.can) ? await user.can('data.write') : null;
       if (can === false) return { reason: 'read-only-viewer', uid };
       const ref = db.doc('data/users/' + uid + '/' + slot), snap = await ref.get();
       return { ref, uid, env: snap && snap.exists ? snap.data() : null };
@@ -757,7 +763,7 @@
   function boot({ store, start, snapshot, isPristine = () => true, connect = false } = {}) {
     const s = inside.get(store);
     if (!s) throw err('boot', 'store must come from PZ.state.store', store);
-    if (typeof start != 'function') throw err('boot', 'start must be a function', start);
+    if (!isFn(start)) throw err('boot', 'start must be a function', start);
     const r = store.load();
     let source = isLoaded(r.status) ? 'save' : 'fresh';
     if (source === 'save') try { start(r.data, source); } catch (e) { report(e); s.bad(); source = 'fresh'; }
@@ -767,10 +773,10 @@
     if (s.unboot) s.unboot();
     s.unboot = store.subscribe((ev, p) => { if (ev === 'remote' && pristine()) try { start(p.data, p.source); s.clean(); } catch (e) { report(e); } });
     const hot = G.claude && G.claude.hot;
-    if (hot && typeof snapshot == 'function' && typeof hot.snapshot == 'function') {
+    if (hot && isFn(snapshot) && isFn(hot.snapshot)) {
       try { hot.snapshot(() => { try { return s.wrap(snapshot()); } catch (e) { report(e); return {}; } }); } catch (e) { report(e); }
     }
-    if (hot) try { if (typeof hot.ready == 'function') hot.ready((d) => s.offer(d, 'hot')); else s.offer(hot.data, 'hot'); } catch (e) { report(e); }
+    if (hot) try { if (isFn(hot.ready)) hot.ready((d) => s.offer(d, 'hot')); else s.offer(hot.data, 'hot'); } catch (e) { report(e); }
     if (connect) store.connect();
     return { source, status: r.status };
   }
@@ -795,7 +801,7 @@
       return out;
     };
     let vals = read();
-    const known = (fn, k) => { if (!Object.prototype.hasOwnProperty.call(def, k)) throw err('prefs.' + fn, 'unknown setting', k); };
+    const known = (fn, k) => { if (!Object.hasOwn(def, k)) throw err('prefs.' + fn, 'unknown setting', k); };
     const change = (next) => { const old = vals; vals = next; for (const k in def) if (old[k] !== next[k]) h.emit(k, next[k], { ...next }); };
     on(G, 'storage', (e) => { if (e.key === key) change(read()); });
     return Object.freeze({
@@ -811,7 +817,7 @@
     });
   }
 
-  PZ.state = Object.freeze({ version: '0.2.0', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
+  PZ.state = Object.freeze({ version: '0.2.1', TEXT, PREFS, ENUM, history, store, boot, prefs, storage, migrate, freeze });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/theme.js ---- */
 /* PZ.theme: the house colours, "Light as material". Five world inputs (band, tile, ink, fill, glow), or a hue, give
@@ -820,7 +826,8 @@
  * API
  *   init({prefs, seed, hue, ground, pieces, regions, theme}) -> {palette, mode, notes}
  *     theme = CONFIG.theme {band, tile, ink, fill, glow, hue, ground, light, dark, radius: 0-30, font}; a colour is
- *     '#rrggbb', 'oklch(L C h)' or [L, C, h]; light/dark: {input or TOKENS name: colour} for that mode
+ *     '#rrggbb', 'oklch(L C h)' or [L, C, h]; light/dark: {input or TOKENS name: colour} for that mode (focus
+ *     sets sel-ring too); hue is read only for a missing band, ink or fill
  *   palette({seed, hue, ground, pieces, regions, inputs, world}) -> {seed, hue, inputs, light, dark, contrast, weak, audit, notes}
  *   css(palette); mode(); color(name, mode?) -> hex; tokens(mode?); reducedMotion(); highContrast(); subscribe(fn) -> off
  *   pure: contrast(a, b), oklch(L, C, h), deltaE(a, b), onColor(fill, {hue, target}), audit(tokens, hc); TOKENS, INPUTS
@@ -828,7 +835,7 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.theme) return void console.warn('PZ.theme loaded twice; keeping the first copy');
+  if (PZ.theme) return void console.warn('PZ.theme loaded twice');
   const err = (fn, what, got, T = TypeError) => new T('PZ.theme.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   const note = (list, x) => { console[list === 'errors' ? 'error' : 'warn'](x); try { PZ.config.qa()[list].push(String(x)); } catch { } };
@@ -880,7 +887,7 @@
 
   const STATES = 'cell cell-alt sel peer same';
   const RULES = ['ink 7 bg surface mark ' + STATES + ' region-*', 'ink-muted 4.5 bg surface ' + STATES, 'edge 3 bg surface',
-    'on-band 4.5 band', 'on-band-2 4.5 band', 'on-primary 4.5 primary', 'accent 3 bg surface', 'on-accent 4.5 accent', 'accent-text 4.5 bg surface',
+    'on-band 4.5 band', 'on-band-2 4.5 band', 'primary 3 surface', 'on-primary 4.5 primary', 'accent 3 bg surface', 'on-accent 4.5 accent', 'accent-text 4.5 bg surface',
     'focus 3 bg surface cell', 'grid 3 cell cell-alt', 'grid-strong 3 cell', 'entry 4.5 ' + STATES, 'fill-edge 3 cell', 'on-fill 4.5 fill',
     'sel-ring 3 sel cell', 'ok 4.5 bg surface cell', 'warn 4.5 bg surface cell', 'bad 4.5 bg surface ' + STATES, 'piece-edge 3 cell',
     'on-piece-* 4.5 piece-*'].map((r) => r.split(' '));
@@ -898,6 +905,7 @@
         for (const b of bgs(bg, t, per && f.slice(fg.length - 1))) fail(f + '/' + b, t[f] && t[b] ? contrast(t[f], t[b]) : 0, lift(fg, need, hc));
       }
     }
+    if (hc) for (const b of ['band', 'cell']) fail('glow/' + b, contrast(t.glow, t[b]), 3);
     const ps = many(t, 'piece-').map((k) => t[k]);
     fail('pieces', minDE(ps), Q.pieces); fail('pieces protan', minDE(ps, CVD.protan), Q.cvd); fail('pieces deutan', minDE(ps, CVD.deutan), Q.cvd);
     const rs = many(t, 'region-').sort((a, b) => a.slice(7) - b.slice(7));
@@ -930,7 +938,7 @@
       if (Array.isArray(v)) return v.length === 3 ? oklch(...v) : null;
       const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(deg)?\s*\)$/i.exec(v);
       return m ? oklch(m[1] / (m[2] ? 100 : 1), +m[3], +m[4]) : norm(v);
-    } catch (e) { return null; }
+    } catch { return null; }
   }
   function build(D, I, hc, ground, pieces, regions, st, own = {}) {
     const A = {}, t = {}, dir = D ? 1 : -1, X = (k, v) => { t[k] = Array.isArray(v) ? oklch(...v) : v; };
@@ -954,12 +962,13 @@
     X('grid', [c + dir * 0.2, tile[1], th]); X('grid-strong', [D ? 0.78 : 0.42, 0.03, h]); X('line', sh(0.15, 0.015)); X('rule', sh(0.095, 0.015));
     X('well', sh(0.068, pC + 0.01)); X('tick', sh(0.2, 0.01)); X('art', [bL + (D ? 0.1 : 0.12), bC, h]);
     for (const k of ['glow', 'accent', 'accent-text']) X(k, hc ? hf : I.glow);
-    X('focus', D ? t.glow : t.band); X('sel-ring', t.focus); X('entry', [D ? 0.8 : 0.42, Math.min(0.12, bC), h]); X('fill', hc ? hf : I.fill);
+    if (hc && !D) X('glow', [0.62, Math.min(0.12, g[1]), g[2]]);
+    X('focus', D ? t.glow : t.band); X('sel-ring', own.focus || t.focus); X('entry', [D ? 0.8 : 0.42, Math.min(0.12, bC), h]); X('fill', hc ? hf : I.fill);
     X('ok', [D ? 0.78 : 0.5, 0.14, st[0]]); X('warn', [D ? 0.82 : 0.55, 0.14, st[1]]); X('bad', [D ? 0.72 : 0.5, 0.19, st[2]]);
     const fL = D ? 0.36 : 0.62; X('frame', [fL, 0.06, h]); X('frame-hi', [fL + 0.08, 0.05, h]); X('frame-lo', [fL - 0.08, 0.06, h]);
     pieces.forEach((p, k) => { t['piece-' + (k + 1)] = p; }); X('piece-edge', [D ? 0.9 : 0.25, 0.02, h]);
     for (const k in own) if (!GROUNDS.includes(k)) t[k] = own[k];
-    t.primary = t.band;
+    t.primary = own.primary || (hc && D ? t.glow : t.band);
     const weak = contrast(t.fill, t.cell) < 3;
     if (!own['fill-edge']) t['fill-edge'] = weak ? t.ink : t.fill;
     for (const [fg, need, ...bg] of RULES) {
@@ -1005,6 +1014,7 @@
     const notes = [], say = (m) => notes.push(m), q = JSON.stringify, n = PZ.rng ? PZ.rng.hash(String(seed)) : 0, ins = {};
     const read = (v, at) => { const x = parse(v); if (!x) say(`${at} is ${q(v)}. Fix: write a colour like "#3a7bd5" or "oklch(0.6 0.15 250)".`); return x; };
     for (const k of Object.keys(In || {})) if (In[k] != null) { const x = read(In[k], 'CONFIG.theme.' + k); if (x) ins[k] = x; }
+    if (hue != null && ins.band && ins.ink && ins.fill) say('CONFIG.theme.hue is not read: band, ink and fill are set. Fix: delete it.');
     const h = hue != null ? ((hue % 360) + 360) % 360 : ins.band ? Math.round(lch(ins.band)[2]) : n % 360, base = DEF(h), I = {};
     for (const k of INPUTS) I[k] = ins[k] || base[k];
     const arr = (v) => (Array.isArray(v) ? v : lch(v)), ok = ps.map((x) => norm(x, 'palette', 'each piece')), out = {}, con = {}, weak = {};
@@ -1030,12 +1040,10 @@
     for (const k of INPUTS) hexIn[k] = Array.isArray(I[k]) ? oklch(...I[k]) : I[k];
     return finish({ seed: String(seed), hue: h, inputs: Object.freeze(hexIn), weak: Object.freeze(weak), notes }, out.light, out.dark, con);
   }
-  const FIXED = '--pz-radius:14px;--pz-radius-sm:10px;--pz-stroke:2px;--pz-focus-w:3px;' +
-    '--pz-font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--pz-font-num:var(--pz-font,system-ui);' +
+  const FIXED = '--pz-radius:14px;--pz-radius-sm:10px;--pz-focus-w:3px;--pz-font:"Archivo",system-ui,sans-serif;--pz-font-num:var(--pz-font,system-ui);' +
     '--pz-font-display:var(--pz-font,system-ui);--pz-font-voice:"Newsreader","Iowan Old Style",Charter,Georgia,serif;' +
     '--pz-font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--pz-dur:180ms;--pz-dur-fast:100ms;--pz-ease:cubic-bezier(.16,1,.3,1);' +
-    '--pz-ease-back:cubic-bezier(.34,1.56,.64,1);--pz-target:44px;--pz-target-min:24px;--pz-gutter:16px;--pz-spring:linear(0,.135,.395,.66,.869,' +
-    '1.003,1.069,1.087,1.077,1.055,1.031,1.013,1,.994,.992,.993,.995,.997,.999,1)';
+    '--pz-target:44px;--pz-spring:linear(0,.135,.395,.66,.869,1.003,1.069,1.087,1.077,1.055,1.031,1.013,1,.994,.992,.993,.995,.997,.999,1)';
   function css(p) {
     const d = (t) => Object.entries(flat(t)).map(([k, v]) => '--pz-' + k + ':' + v).join(';'), c = p.contrast || {};
     const M = '[data-pz-mode=dark]', K = '[data-pz-colors=contrast]';
@@ -1046,12 +1054,12 @@
 
   const root = () => (typeof document === 'object' && document ? document.documentElement : null);
   const MQ = {};
-  const mq = (q) => { if (!(q in MQ)) try { MQ[q] = matchMedia(q); } catch (e) { MQ[q] = null; } return MQ[q]; };
+  const mq = (q) => { if (!(q in MQ)) try { MQ[q] = matchMedia(q); } catch { MQ[q] = null; } return MQ[q]; };
   const QS = ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)', '(prefers-contrast: more)'];
   let P = null, prefs = null, unPrefs = null, last = '', watching = false;
   const subs = new Set();
-  const pref = (k, d) => { if (!prefs) return d; try { return prefs.get(k) || d; } catch (e) { return d; } };
-  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const pref = (k, d) => { if (!prefs) return d; try { return prefs.get(k) || d; } catch { return d; } };
+  const own = (o, k) => Object.hasOwn(o, k);
   const on = (q) => { const m = mq(q); return !!(m && m.matches); };
   function mode() {
     const el = root(), t = el && el.getAttribute('data-theme');
@@ -1080,7 +1088,6 @@
     o = o || {};
     const th = o.theme || {}, ins = {};
     for (const k of INPUTS) if (th[k] != null) ins[k] = th[k];
-    if (o.tokens) throw err('init', 'tokens went in core 0.2; use theme.light and theme.dark', 'tokens');
     const p = palette({ ...o, hue: o.hue ?? th.hue, ground: o.ground ?? th.ground, inputs: ins, world: o.world || (o.theme ? { light: th.light, dark: th.dark } : null) });
     let shape = '';
     const r = th.radius, f = typeof th.font == 'string' ? th.font.trim() : th.font;
@@ -1121,7 +1128,7 @@
   const TOKENS = Object.freeze(('bg surface ink ink-muted edge primary on-primary accent on-accent accent-text focus board cell cell-alt grid grid-strong ' +
     'entry fill on-fill sel sel-ring peer same ok warn bad frame frame-hi frame-lo band on-band on-band-2 glow mark well tick line rule art fill-edge').split(' ')
     .concat(upTo('piece-', 6), upTo('on-piece-', 6), 'piece-edge', upTo('region-', 8)));
-  PZ.theme = Object.freeze({ version: '0.4.0', init, palette, css, mode, color, tokens, reducedMotion, highContrast, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS, INPUTS });
+  PZ.theme = Object.freeze({ version: '0.4.1', init, palette, css, mode, color, tokens, reducedMotion, highContrast, subscribe, contrast, oklch, deltaE, onColor, audit, TOKENS, INPUTS });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/input.js ---- */
 /* PZ.input: the accessible board (APG grid) for mouse, touch, keys and screen readers, a pointer binder, keycap
@@ -1133,7 +1140,7 @@
  *     longPressMs, slopPx, touchAction, rightClick}) -> {destroy}
  *   press(root, {selector}) -> {clear, destroy}: .is-down while held (pointer or Space/Enter), kept through a refresh
  *   style(id, css, doc?): '@layer pz{css}' once per id; $name in css is var(--pz-name, a system colour)
- *   announce(text, priority = 'polite'); mirror(el | null)
+ *   announce(text, priority = 'polite'); echo(text): announce unless this task already did
  *   pure: keyIntent(ev, {values, keys}), moveCursor(at, to, {rows, cols}), coordText(r, c), cellLabel(view, r, c, o),
  *     lineSummary(views, o), cellsOnLine(r0, c0, r1, c1, four), extendPath(path, cell, o), helpText(o) -> string[]
  *   TEXT, DEFAULT_KEYS
@@ -1141,16 +1148,16 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.input) return void console.warn('PZ.input loaded twice; keeping the first copy');
+  if (PZ.input) return void console.warn('PZ.input loaded twice');
   const err = (fn, what, got, E = TypeError) => new E('PZ.input.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const qa = (list, m) => {
     try { (PZ.config ? PZ.config.qa() : globalThis.__qa)[list].push(String(m)); } catch { }
   };
   function call(fn, ...a) {
-    if (typeof fn !== 'function') return undefined;
+    if (!isFn(fn)) return undefined;
     try { return fn(...a); } catch (e) { console.error('PZ.input: a game callback threw', e); qa('errors', e && e.message || e); }
   }
-  const isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const isFn = (f) => typeof f === 'function', isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
   const lc = (s) => String(s).toLowerCase();
   const same = (p, q) => !!(p && q && p.r === q.r && p.c === q.c);
 
@@ -1167,9 +1174,10 @@
       path: 'Drag, or hold Shift and press the arrow keys, to draw a path; step back to undo a step; Escape cancels.',
       undo: 'Control+Z undoes and Control+Y redoes.', keys: 'On the board: ', row: 'reads the row', col: 'reads the column',
       region: 'reads the region', status: 'reads the status', help: 'reads this help',
-      next: (k) => 'goes to the next empty cell (Shift+' + k + ' the previous one)',
+      next: (k) => 'goes to the next empty cell (Shift+' + k + ' the previous one)', alt: 'Alt+', range: (a, b) => a + ' to ' + b,
     }),
   });
+  const words = (o) => (PZ.config ? PZ.config.text('input', TEXT, o) : { ...TEXT, ...o });
   const DEFAULT_KEYS = Object.freeze({ readRow: 'r', readCol: 'c', readRegion: 'g', status: 's', nextEmpty: 'n', help: '?' });
   const READ = { readRow: 'row', readCol: 'col', readRegion: 'region', status: 'status', nextEmpty: 'next', help: 'help' };
 
@@ -1187,7 +1195,7 @@
     if (alt && (k === 'Enter' || k === ' ' || k === 'Delete' || k === 'Backspace')) return null;
     if (k === 'Enter' || k === ' ') return { type: 'act', name: sh ? 'secondary' : 'primary' };
     if (k === 'Delete' || k === 'Backspace') return { type: 'act', name: 'clear' };
-    const values = (o.values || []).map(String), keys = Object.assign({}, DEFAULT_KEYS, o.keys);
+    const values = (o.values || []).map(String), keys = { ...DEFAULT_KEYS, ...o.keys };
     let ch = k;
     if (alt) { const m = /^(?:Key|Digit)(.)$/.exec(e.code || ''); if (m) ch = m[1]; }
     if (ch.length !== 1) return null;
@@ -1213,20 +1221,20 @@
     r = cl(r, d.rows); c = cl(c, d.cols);
     return { r, c, edge: r === pos.r && c === pos.c };
   }
-  const coordText = (r, c, T) => { if (Object(T) !== T) T = TEXT; return T.row + ' ' + (r + 1) + ', ' + T.column + ' ' + (c + 1); };
+  const coordText = (r, c, T) => { if (Object(T) !== T) T = words(); return T.row + ' ' + (r + 1) + ', ' + T.column + ' ' + (c + 1); };
   const hasText = (v) => v.text != null && v.text !== '';
   const isEmpty = (v) => (v.empty != null ? !!v.empty : !(hasText(v) || v.filled || v.marked));
   const spoken = (v, T) => (v.spoken != null && v.spoken !== '' ? String(v.spoken)
     : hasText(v) ? String(v.text) : v.filled ? T.filled : v.marked ? T.marked : T.blank);
   function cellLabel(view, r, c, o = {}) {
-    const v = view || {}, T = o.text ? Object.assign({}, TEXT, o.text) : TEXT, parts = [spoken(v, T)];
-    if (v.given) parts.push(T.given);
+    const v = view || {}, T = words(o.text), parts = [spoken(v, T)];
+    if (v.given && !parts[0].split(', ').includes(T.given)) parts.push(T.given);
     if (v.bad) parts.push(T.wrong);
     if (o.coords !== 'none') { const p = coordText(r, c, T); if (o.coords === 'before') parts.unshift(p); else parts.push(p); }
     return parts.join(', ');
   }
   function lineSummary(views, o = {}) {
-    const T = o.text ? Object.assign({}, TEXT, o.text) : TEXT, vs = views.map((v) => v || {});
+    const T = words(o.text), vs = views.map((v) => v || {});
     const w = vs.map((v) => (v.short != null ? String(v.short) : spoken(v, T))), parts = [];
     for (let i = 0; i < w.length;) {
       let j = i; while (j < w.length && w[j] === w[i]) j++;
@@ -1253,29 +1261,30 @@
     return path.concat([me]);
   }
   function helpText(o = {}) {
-    const H = Object.assign({}, TEXT.help, o.text && o.text.help), vals = (o.values || []).map(String), cmd = o.commands || {};
-    const keys = Object.assign({}, DEFAULT_KEYS, o.keys), out = [H.move];
+    const H = { ...TEXT.help, ...words(o.text).help }, vals = (o.values || []).map(String), cmd = o.commands || {};
+    const keys = { ...DEFAULT_KEYS, ...o.keys }, out = [H.move];
     if (o.tap !== 'select') out.push(H.act);
     if (o.rightClick !== false || o.longPress !== false) out.push(H.mark);
-    if (vals.length) out.push(H.values(vals.length > 4 ? vals[0] + ' to ' + vals[vals.length - 1] : vals.join(', ')));
+    if (vals.length) out.push(H.values(vals.length > 4 ? H.range(vals[0], vals[vals.length - 1]) : vals.join(', ')));
     if (o.drag) out.push(o.drag === 'path' ? H.path : H.paint);
     if (cmd.undo) out.push(H.undo);
     const bits = [];
     for (const name in READ) {
       const key = keys[name], w = READ[name];
       if (!key || (w === 'region' && !cmd.region) || (w === 'status' && !cmd.status)) continue;
-      const shown = (vals.some((v) => lc(v) === lc(key)) ? 'Alt+' : '') + String(key).toUpperCase();
+      const shown = (vals.some((v) => lc(v) === lc(key)) ? H.alt : '') + String(key).toUpperCase();
       bits.push(shown + ' ' + (w === 'next' ? H.next(shown) : H[w]));
     }
     if (bits.length) out.push(H.keys + bits.join(', ') + '.');
     return out;
   }
 
-  let mirrorEl = null, clearTimer = 0;
+  let clearTimer = 0, spoke = false;
   function announce(text, priority = 'polite') {
     if (priority !== 'polite' && priority !== 'assertive') throw err('announce', "priority must be 'polite' or 'assertive'", priority, RangeError);
     const doc = globalThis.document;
     if (text == null || text === '' || !doc || !doc.body) return;
+    if (!spoke) { spoke = true; Promise.resolve().then(() => { spoke = false; }); }
     text = String(text);
     let el = doc.querySelector('[data-pz-live="' + priority + '"]');
     if (!el) {
@@ -1284,13 +1293,12 @@
       doc.body.append(el);
     }
     el.textContent = el.textContent === text ? text + ' ' : text;
-    if (mirrorEl) mirrorEl.textContent = text;
     if (priority === 'polite') {
       const t = el.textContent; clearTimeout(clearTimer);
       clearTimer = setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 5000);
     }
   }
-  function mirror(el) { mirrorEl = el || null; if (mirrorEl) mirrorEl.setAttribute('aria-hidden', 'true'); }
+  const echo = (text) => { if (!spoke) announce(text); };
 
   const GROUND = /^(bg|surface|cell|cell-alt|well|on-band|on-primary|on-fill|on-accent)$/;
   const expand = (t) => t.replace(/\$([a-z][\w-]*)/g, (m, n) => 'var(--pz-' + n + ',' + (n === 'font-voice' ? 'serif' : /^font/.test(n) ? 'system-ui'
@@ -1303,7 +1311,7 @@
   const NOT = '.pz-grid:not(.is-overlay)';
   const CSS = '.pz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
     '.pz-grid{position:relative;isolation:isolate;container-type:inline-size;display:grid;gap:var(--pz-gap,3px);padding:var(--pz-gap,3px);box-sizing:border-box;' +
-    'width:min(100%,calc(var(--pz-cols,9) * var(--pz-cell-max,var(--pz-fit,64px))));margin-inline:auto;direction:ltr;background:$board;' +
+    'width:min(100%,calc(var(--pz-cols,9) * (var(--pz-cell-max,var(--pz-fit,64px)) + var(--pz-gap,3px)) + var(--pz-gap,3px)));margin-inline:auto;direction:ltr;background:$board;' +
     'background:color-mix(in oklab,$board,$glow calc(var(--pz-p,0) * 42%));border-radius:var(--pz-radius-sm,10px);box-shadow:0 18px 36px -18px rgb(0 0 0/.45);' +
     'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
     '.pz-row{display:grid;grid-template-columns:repeat(var(--pz-cols,9),minmax(0,1fr));gap:var(--pz-gap,3px)}' +
@@ -1313,14 +1321,13 @@
     '.pz-cell>span{position:relative;z-index:1}.pz-cell.is-given{color:$ink;font-weight:800;background:$cell-alt}.pz-cell.is-marked{color:$ink-muted}' +
     '.pz-cell.is-filled{background:$fill;color:$on-fill;border-color:$fill-edge;box-shadow:inset 0 0 0 2px $fill-edge}' +
     '.pz-cell.is-bad{color:$bad;border:2px dashed $bad}.pz-cell.is-bad>span{text-decoration:underline 2px;text-underline-offset:3px}' +
-    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;bottom:2px;width:25%;height:25%;background:$bad;clip-path:polygon(100% 0,100% 100%,0 100%)}' +
+    '.pz-cell.is-bad::after{content:"";position:absolute;right:2px;top:2px;width:25%;height:25%;background:$bad;clip-path:polygon(0 0,100% 0,100% 100%)}' +
     '.pz-cell.is-filled.is-bad{color:$on-fill;outline:3px dashed $bad;outline-offset:-1px;z-index:1}.pz-cell.is-filled.is-bad::after{background:$on-fill}' +
-    '.pz-cell.is-current{outline:2px dashed $sel-ring;outline-offset:-4px}.pz-grid:not(:focus-within) .pz-cell.is-current:not(.is-hint){outline:none}' +
+    '.pz-cell.is-current{outline:2px solid $sel-ring;outline-offset:-4px}.pz-grid:not(:focus-within) .pz-cell.is-current:not(.is-hint){outline:none}' +
     '.pz-cell:focus-visible{z-index:3;outline:var(--pz-focus-w,3px) solid $focus;outline-offset:-3px}' +
     '.pz-cell.is-hint,.pz-cell.is-hint:focus-visible{z-index:3;outline:4px solid $focus;outline-offset:-4px}.pz-cell.is-hint-from{outline:2px dashed $focus;outline-offset:-4px}' +
     '.is-down{transform:translateY(2px);transition-duration:.05s!important;transition-timing-function:ease-out!important}.pz-cell.is-down{transform:translateY(1.5px) scale(.965)}' +
     '@media (hover:hover){.pz-cell:hover{border-color:$ink-muted}}' +
-    '@media (prefers-reduced-motion:reduce){.pz-cell{transition:none}}' +
     '[data-pz-colors=contrast] ' + NOT + ' .pz-cell{border:2px solid $ink}' +
     '@media (forced-colors:active){' + NOT + ',' + NOT + ' .pz-cell,' + NOT + ' .pz-cell>*{' +
     'forced-color-adjust:none!important;opacity:1!important;visibility:visible!important;filter:none!important;transition:none!important}' +
@@ -1329,16 +1336,16 @@
     NOT + ' .pz-cell.is-filled{background:CanvasText!important;color:Canvas!important}' +
     NOT + ' .pz-cell.is-bad{border:3px dashed CanvasText!important}' + NOT + ' .pz-cell.is-filled.is-bad{border-color:Canvas!important}' +
     '.pz-cell.is-bad::after{background:CanvasText!important}.pz-cell.is-filled.is-bad::after{background:Canvas!important}' +
-    '.pz-cell:focus-visible,.pz-cell.is-current,.pz-cell.is-hint{outline:3px solid Highlight!important;outline-offset:-3px!important}}';
+    '.pz-cell:focus-visible,.pz-grid:focus-within .pz-cell.is-current,.pz-cell.is-hint{outline:3px solid Highlight!important;outline-offset:-3px!important}}';
   const css = (doc) => style('input', CSS, doc);
 
   function press(root, { selector = 'button,[role=button],[data-pz-press]' } = {}) {
-    if (!root || typeof root.addEventListener !== 'function') throw err('press', 'root must be an element or document', root);
+    if (!root || !isFn(root.addEventListener)) throw err('press', 'root must be an element or document', root);
     let down = null;
     const set = (el) => { if (down && down !== el) down.classList.remove('is-down'); down = el; if (el) el.classList.add('is-down'); };
     const pick = (t) => (t && t.closest ? t.closest(selector) : null);
     const up = () => set(null), key = (ev) => ev.key === ' ' || ev.key === 'Enter';
-    const inside = (ev) => { try { const b = down.getBoundingClientRect(); return b.width > 0 && ev.clientX >= b.left && ev.clientX < b.right && ev.clientY >= b.top && ev.clientY < b.bottom; } catch (e) { return false; } };
+    const inside = (ev) => { try { const b = down.getBoundingClientRect(); return b.width > 0 && ev.clientX >= b.left && ev.clientX < b.right && ev.clientY >= b.top && ev.clientY < b.bottom; } catch { return false; } };
     const on = {
       pointerdown: (ev) => { if (ev.isPrimary !== false && !(ev.pointerType === 'mouse' && ev.button)) set(pick(ev.target)); },
       pointerup: up, pointercancel: up, lostpointercapture: up,
@@ -1352,7 +1359,7 @@
   }
 
   function pointer(el, o = {}) {
-    if (!el || typeof el.addEventListener !== 'function') throw err('pointer', 'el must be an element', el);
+    if (!el || !isFn(el.addEventListener)) throw err('pointer', 'el must be an element', el);
     if (!o.cellAt && !(isInt(o.rows, 1, 1e4) && isInt(o.cols, 1, 1e4))) throw err('pointer', 'give cellAt(x, y) or integer rows and cols', [o.rows, o.cols]);
     let a = null, rect = null, lastType = '';
     const fire = (n, ...x) => call(o[n], ...x);
@@ -1417,17 +1424,17 @@
     return Object.freeze({ destroy() { if (a) clearTimeout(a.timer); a = null; for (const t in on) el.removeEventListener(t, on[t]); } });
   }
 
-  const OPTS = /^(coords|edge|tap|drag|values|label)$/, DRAG = [undefined, false, 'paint', 'path'];
+  const OPTS = /^(coords|edge|tap|drag|values|label)$/, DRAG = [undefined, false, 'paint', 'path'], BAD = ["drag must be false, 'paint' or 'path'", 'rows and cols must be integers 1-60'];
   function grid(host, opts) {
     if (!host || !host.ownerDocument) throw err('grid', 'host must be an element', host);
-    const o = Object.assign({}, opts), doc = host.ownerDocument, win = doc.defaultView || globalThis;
-    const T = Object.assign({}, TEXT, o.text);
-    if (typeof o.cell !== 'function') throw err('grid', 'cell(r, c) must be a function', o.cell);
+    const o = { ...opts }, doc = host.ownerDocument, win = doc.defaultView || globalThis;
+    const T = words(o.text);
+    if (!isFn(o.cell)) throw err('grid', 'cell(r, c) must be a function', o.cell);
     if (!o.label) throw err('grid', 'label is required', o.label);
-    if (!isInt(o.rows, 1, 60) || !isInt(o.cols, 1, 60)) throw err('grid', 'rows and cols must be integers 1-60', [o.rows, o.cols], RangeError);
+    if (!isInt(o.rows, 1, 60) || !isInt(o.cols, 1, 60)) throw err('grid', BAD[1], [o.rows, o.cols], RangeError);
     if (![undefined, 'dom', 'overlay'].includes(o.render)) throw err('grid', "render must be 'dom' or 'overlay'", o.render, RangeError);
     if (o.render === 'overlay' && !PZ.canvas) throw err('grid', "render 'overlay' needs the pz-canvas block (PZ.canvas)", o.render);
-    if (!DRAG.includes(o.drag)) throw err('grid', "drag must be false, 'paint' or 'path'", o.drag, RangeError);
+    if (!DRAG.includes(o.drag)) throw err('grid', BAD[0], o.drag, RangeError);
     css(doc);
     let R = o.rows, C = o.cols, cur = { r: 0, c: 0 }, cells = [], cache = [], stroke = null, geo = null, lastPtr = 0, warned = false, ro = null;
     let pending = false;
@@ -1440,7 +1447,7 @@
     const view = (r, c) => call(o.cell, r, c) || {};
     const lopts = () => ({ coords: pref('coords', 'after'), text: T });
     const label = (r, c) => cellLabel(view(r, c), r, c, lopts());
-    const say = (m) => { if (typeof m === 'string' && m) announce(m); };
+    const say = (m, e) => { if (typeof m === 'string' && m) (e ? echo : announce)(m); };
     const paintKeys = () => (o.shiftPaint != null ? !!o.shiftPaint : !!o.drag);
     const setTouch = () => { board.style.touchAction = o.drag ? 'pinch-zoom' : 'manipulation'; board.classList.toggle('is-drag', !!o.drag); };
 
@@ -1519,9 +1526,9 @@
       if (!name || name === 'select') return;
       const m = call(o.onAction, cur.r, cur.c, name, value);
       refresh();
-      say(typeof m === 'string' && m ? m : label(cur.r, cur.c));
+      say(typeof m === 'string' && m ? m : label(cur.r, cur.c), 1);
     }
-    const tapName = (r, c, ev) => { const t = o.tap || 'primary'; return typeof t === 'function' ? call(t, r, c, ev) : t; };
+    const tapName = (r, c, ev) => { const t = o.tap || 'primary'; return isFn(t) ? call(t, r, c, ev) : t; };
     function cue(name, words) {
       const e = pref('edge', 'speech');
       if (e === 'speech') say(words);
@@ -1545,7 +1552,7 @@
     }
     function finish() {
       const s = stroke; if (!s) return null;
-      stroke = null; say(call(o.onStrokeEnd, o.drag === 'path' ? s.path : s.cells)); refresh();
+      stroke = null; say(call(o.onStrokeEnd, o.drag === 'path' ? s.path : s.cells), 1); refresh();
       return s.last;
     }
     function cancel() { if (!stroke) return; stroke = null; call(o.onStrokeCancel); refresh(); say(T.cancelled); }
@@ -1564,12 +1571,13 @@
           if (isEmpty(view(Math.floor(i / C), i % C))) return go(Math.floor(i / C), i % C, true);
         }
         m = T.noEmpty;
-      } else if (name === 'help') m = cmd.help ? call(cmd.help) : helpText(Object.assign({}, o, { text: T })).join(' ');
+      } else if (name === 'help') m = cmd.help ? call(cmd.help) : helpText({ ...o, text: T }).join(' ');
       else if (name === 'region') m = cmd.region ? call(cmd.region, cur.r, cur.c) : T.none;
       else if (name === 'status') m = cmd.status ? call(cmd.status) : T.none;
-      else if (Object.prototype.hasOwnProperty.call(cmd, name)) {
+      else if (Object.hasOwn(cmd, name)) {
         m = call(cmd[name]); refresh();
         if (typeof m !== 'string') m = m !== false && (name === 'undo' || name === 'redo') ? T[name] : null;
+        return say(m, 1);
       }
       else if (!/^(undo|redo|check|hint)$/.test(name)) throw err('command', 'unknown command', name, RangeError);
       say(m);
@@ -1585,7 +1593,7 @@
       if (it.type === 'move') {
         const m = moveCursor(cur, it.to, { rows: R, cols: C });
         if (m.edge) {
-          if (!ev.repeat && (STEP[it.to] || /^page/.test(it.to))) cue('edge', T.edge);
+          if (!ev.repeat && STEP[it.to]) cue('edge', T.edge);
           return;
         }
         if (paint && (stroke || startStroke(cur, true)) && !visit(m)) {
@@ -1654,14 +1662,14 @@
       act: (name, value) => doAct(name, value),
       setOption(name, v) {
         if (!OPTS.test(name)) throw err('setOption', 'unknown option', name, RangeError);
-        if (name === 'drag' && !DRAG.includes(v)) throw err('setOption', "drag must be false, 'paint' or 'path'", v, RangeError);
+        if (name === 'drag' && !DRAG.includes(v)) throw err('setOption', BAD[0], v, RangeError);
         o[name] = v;
         if (name === 'label') board.setAttribute('aria-label', v);
         if (name === 'drag') { cancel(); setTouch(); }
         invalidate();
       },
       resize(rows, cols) {
-        if (!isInt(rows, 1, 60) || !isInt(cols, 1, 60)) throw err('resize', 'rows and cols must be integers 1-60', [rows, cols], RangeError);
+        if (!isInt(rows, 1, 60) || !isInt(cols, 1, 60)) throw err('resize', BAD[1], [rows, cols], RangeError);
         cancel(); const had = board.contains(doc.activeElement);
         R = rows; C = cols; warned = false; build(); layout();
         if (had) cells[cur.r][cur.c].focus({ preventScroll: true });
@@ -1669,12 +1677,12 @@
       destroy() {
         if (stroke) { stroke = null; call(o.onStrokeCancel); }
         ptr.destroy(); prs.destroy(); if (ro) ro.disconnect(); win.removeEventListener('resize', layout); if (ov) ov.destroy();
-        doc.removeEventListener('keydown', onGlobalKey); if (typeof unsub === 'function') unsub(); board.remove();
+        doc.removeEventListener('keydown', onGlobalKey); if (isFn(unsub)) unsub(); board.remove();
       },
     });
   }
 
-  PZ.input = Object.freeze({ version: '0.3.0', grid, pointer, press, style, announce, mirror, keyIntent, moveCursor, coordText, cellLabel,
+  PZ.input = Object.freeze({ version: '0.3.1', grid, pointer, press, style, announce, echo, keyIntent, moveCursor, coordText, cellLabel,
     lineSummary, cellsOnLine, extendPath, helpText, TEXT, DEFAULT_KEYS });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/feel.js ---- */
@@ -1688,19 +1696,20 @@
  *   fx(grid, rows, cols) -> {layer, cells, clear}; still(compose(light)): end states, no motion
  *   solve(compose, {cardAt = 760, hold, breath = 120}) -> Promise<skipped>: a held breath, then the events; a tap or key
  *     skips to the end and is swallowed; reduced motion holds still
- *   win({cellEl, rows, cols, from, cardMs, compose}) -> Promise<skipped>; demo(play, {after, again, times = 2}) -> {stop, shown}
- *   idle({after, onChange}) -> {idle, poke, off}; loop(step) -> {stop}; timer({now, idleMs}); formatTime(ms, {long})
+ *   win({cellEl, rows, cols, from, cardMs, compose}) -> Promise<skipped>; demo(play, {after, again, times = 2, hold = 50}) -> {stop, shown}
+ *   idle({after, onChange}) -> {idle, poke, off}; loop(step) -> {stop}; timer({now, idleMs}); formatTime(ms, {long}); TEXT
  * ENGINE: games call this API; change CONFIG in the game, not this code
  */
 (function (PZ) {
   'use strict';
-  if (PZ.feel) return void console.warn('PZ.feel loaded twice; keeping the first copy');
+  if (PZ.feel) return void console.warn('PZ.feel loaded twice');
   const err = (fn, what, got, T = TypeError) => new T('PZ.feel.' + fn + ': ' + what + ' (got ' + String(got) + ')');
-  const G = globalThis, doc = () => (typeof document === 'object' ? document : null);
-  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 });
+  const G = globalThis, doc = () => (typeof document === 'object' ? document : null), isFn = (f) => typeof f === 'function';
+  const MOTION = Object.freeze({ press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 1200 });
+  const TEXT = Object.freeze({ unit: (n, i) => n + ' ' + ['hour', 'minute', 'second'][i] + (n === 1 ? '' : 's') });
   const EASE = Object.freeze({ out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' });
   let prefs = null;
-  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch (e) { return d; } };
+  const pref = (k, d) => { try { const v = prefs.get(k); return v === undefined ? d : v; } catch { return d; } };
 
   const hidden = () => { const d = doc(); return !!d && d.visibilityState === 'hidden'; };
   const play = (name, o) => (PZ.sound ? PZ.sound.play(name, o) : false);
@@ -1711,17 +1720,17 @@
   }
   function haptic(pattern = 10) {
     const n = typeof navigator === 'object' ? navigator : null;
-    if (!pref('haptics', false) || !n || typeof n.vibrate !== 'function') return false;
-    try { return n.vibrate(pattern) !== false; } catch (e) { return false; }
+    if (!pref('haptics', false) || !n || !isFn(n.vibrate)) return false;
+    try { return n.vibrate(pattern) !== false; } catch { return false; }
   }
 
   function reduced() {
     const m = pref('motion', 'auto');
     if (m === 'reduce' || m === 'full') return m === 'reduce';
     try { if (PZ.theme && PZ.theme.reducedMotion) return !!PZ.theme.reducedMotion(); } catch { }
-    try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
   }
-  const anim = (el, frames, o) => { try { return el && typeof el.animate === 'function' ? el.animate(frames, o) : null; } catch (e) { return null; } };
+  const anim = (el, frames, o) => { try { return el && isFn(el.animate) ? el.animate(frames, o) : null; } catch { return null; } };
   const POP = [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }];
   const pop = (el) => (reduced() ? null : anim(el, POP, { duration: MOTION.place, easing: EASE.back }));
   const flashes = new WeakMap();
@@ -1773,6 +1782,7 @@
     expose: (els, o) => light.ignite(els, Object.assign({ from: 'none', dur: 380, step: 70 }, o)),
     douse(els, { step = 120, dur = 420, delay = 0 } = {}) {
       const e = list(els);
+      style();
       e.forEach((x, k) => { x.classList.add('is-out'); run(x, [{ opacity: 1 }, { opacity: 0 }], { duration: dur, delay: delay + k * step, easing: 'ease-in' }); });
       return e.length ? delay + (e.length - 1) * step + dur : 0;
     },
@@ -1798,7 +1808,7 @@
   });
   function fx(grid, rows, cols) {
     const g = grid && grid.el ? grid.el : grid, d = doc();
-    if (!g || !d || typeof g.append !== 'function') throw err('fx', 'grid must be a Grid or an element', grid);
+    if (!g || !d || !isFn(g.append)) throw err('fx', 'grid must be a Grid or an element', grid);
     style();
     const old = g.querySelector(':scope>.pz-fx'), layer = d.createElement('div'), cells = [];
     if (old) old.remove();
@@ -1809,14 +1819,14 @@
   }
   function still(compose) { quiet++; try { return compose(light); } finally { quiet--; } }
   function solve(compose, { cardAt = MOTION.winPanel, hold = MOTION.winHold, breath = MOTION.winSettle } = {}) {
-    if (typeof compose !== 'function') throw err('solve', 'compose must be a function(light)', compose);
-    const red = reduced(), W = typeof G.removeEventListener === 'function' ? G : null;
+    if (!isFn(compose)) throw err('solve', 'compose must be a function(light)', compose);
+    const red = reduced(), W = isFn(G.removeEventListener) ? G : null;
     let done, over = false, lit = false, swallowUntil = 0;
     const go = () => { if (!lit) { lit = true; try { (red ? still : (f) => f(light))(compose); } catch (e) { console.error(e); } } };
     const t1 = setTimeout(go, red ? 0 : breath);
     const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
     const click = (e) => { if (Date.now() < swallowUntil) eat(e); W.removeEventListener('click', click, true); };
-    const skip = (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; eat(e); swallowUntil = Date.now() + 800; finish(true); };
+    const skip = (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; eat(e); if (!e.key) swallowUntil = Date.now() + 800; finish(true); };
     const finish = (skipped) => {
       if (over) return;
       over = true; clearTimeout(t1); clearTimeout(t2);
@@ -1833,7 +1843,7 @@
     return new Promise((ok) => { done = ok; });
   }
   function win({ cellEl, rows, cols, from, cardMs = MOTION.winPanel, compose } = {}) {
-    if (cellEl && typeof cellEl !== 'function') throw err('win', 'cellEl must be a function(r, c)', cellEl);
+    if (cellEl && !isFn(cellEl)) throw err('win', 'cellEl must be a function(r, c)', cellEl);
     const f = cellEl ? from || mid(rows, cols) : null, d = f ? rippleDelays(rows, cols, f) : null;
     play('solve', { delay: MOTION.winSettle });
     return solve((L) => {
@@ -1844,19 +1854,19 @@
       if (g) fx(g, rows, cols).cells.forEach((e, i) => L.ignite(e, { delay: d[Math.floor(i / cols)][i % cols] }));
     }, { cardAt: cardMs });
   }
-  function demo(play, { after = 4500, again = 15000, times = 2 } = {}) {
-    if (typeof play !== 'function') throw err('demo', 'play must be a function(light) -> cleanup?', play);
+  function demo(play, { after = 4500, again = 15000, times = 2, hold = 50 } = {}) {
+    if (!isFn(play)) throw err('demo', 'play must be a function(light) -> cleanup?', play);
     const d = doc();
     let n = 0, t = 0, mine = [], undo = null, off = false;
-    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (typeof undo === 'function') try { undo(); } catch { } undo = null; };
+    const stop = () => { clearTimeout(t); mine.forEach((a) => a.cancel()); mine = []; if (isFn(undo)) try { undo(); } catch { } undo = null; };
     const end = () => { off = true; stop(); if (d) for (const k of EV) d.removeEventListener(k, end, true); };
     const show = () => {
       if (off || reduced() || (d && d.hidden)) return;
       const before = A.length;
       try { undo = play(light); } catch (e) { console.error(e); }
       mine = A.splice(before); n++;
-      const last = Math.max(0, ...mine.map((a) => { try { const x = a.effect.getComputedTiming(); return x.endTime; } catch (e) { return 0; } }));
-      t = setTimeout(() => { stop(); if (n < times) t = setTimeout(show, again); }, last + 50);
+      const last = Math.max(0, ...mine.map((a) => { try { const x = a.effect.getComputedTiming(); return x.endTime; } catch { return 0; } }));
+      t = setTimeout(() => { stop(); if (n < times) t = setTimeout(show, again); }, last + hold);
     };
     const EV = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
     if (d) for (const k of EV) d.addEventListener(k, end, { capture: true, passive: true });
@@ -1883,7 +1893,7 @@
   function idle({ after, onChange } = {}) {
     const d = doc();
     if (after != null) { if (!(after >= 0)) throw err('idle', 'after must be ms >= 0', after, RangeError); idleMs = after; }
-    if (typeof onChange === 'function') idleFns.add(onChange);
+    if (isFn(onChange)) idleFns.add(onChange);
     if (d && !idleUp) {
       idleUp = true; style();
       for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel']) d.addEventListener(t, poke, { capture: true, passive: true });
@@ -1893,7 +1903,7 @@
     return Object.freeze({ get idle() { return idleOn; }, poke, off() { idleFns.delete(onChange); } });
   }
   function loop(step) {
-    if (typeof step !== 'function') throw err('loop', 'step must be a function(dt)', step);
+    if (!isFn(step)) throw err('loop', 'step must be a function(dt)', step);
     if (typeof requestAnimationFrame !== 'function') return Object.freeze({ stop() {} });
     let id = 0, last = 0, on = true;
     const tick = (t) => { id = 0; if (!on || idleOn) return; const dt = last ? t - last : 0; last = t; if (step(dt) === false) return h.stop(); id = requestAnimationFrame(tick); };
@@ -1904,7 +1914,7 @@
   }
 
   function timer({ now = () => performance.now(), idleMs = 60000 } = {}) {
-    if (typeof now !== 'function') throw err('timer', 'now must be a function that returns ms', now);
+    if (!isFn(now)) throw err('timer', 'now must be a function that returns ms', now);
     if (typeof idleMs !== 'number' || !(idleMs > 0)) throw err('timer', 'idleMs must be a positive number', idleMs);
     let acc = 0, since = null, seen = 0, done = false, away = false;
     const upto = (t) => Math.max(0, Math.min(t, seen + idleMs) - since);
@@ -1933,15 +1943,15 @@
   function formatTime(ms, { long = false } = {}) {
     const s = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0, h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
     if (long) {
-      const parts = [[h, 'hour'], [m, 'minute'], [x, 'second']].filter(([n], i) => n || (i === 2 && !h && !m));
-      return parts.map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ');
+      const T = PZ.config ? PZ.config.text('feel', TEXT) : TEXT;
+      return [h, m, x].map((n, i) => (n || (i === 2 && !h && !m) ? T.unit(n, i) : '')).filter(Boolean).join(' ');
     }
     const two = (n) => String(n).padStart(2, '0');
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
 
-  PZ.feel = Object.freeze({ version: '0.4.0', init, play,
-    haptic, MOTION, EASE, reduced, pop, shake, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime });
+  PZ.feel = Object.freeze({ version: '0.4.1', init, play,
+    haptic, MOTION, EASE, reduced, pop, shake, rippleDelays, light, fx, still, solve, win, demo, idle, loop, timer, formatTime, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* ---- core/src/shell.js ---- */
 /* PZ.shell: the house frame: a band (mark, Contents, title, hook) the board overlaps, the light meter, caption,
@@ -1950,7 +1960,7 @@
  *   init({root, title, subtitle, hook, prefs, toolbar, settings, help: {title, body, controls, example, caption}, menu,
  *     colophon, art, on: {undo redo hint check restart new mark reset exportCode importCode}, store, timer, text}) -> {
  *     els, setTitle(t, sub), setHook(t), setMeter(p, text, spoken), setEnabled(action, on), bindHistory(h), bindStore(s),
- *     setStatus(t), announce(t, p), toast(t, {ms, tone}), ask(t, o) -> Promise<bool>, dialog({title, body, actions, sheet}),
+ *     setStatus(t), say(t, p), announce(t, p), toast(t, {ms, tone}), ask(t, o) -> Promise<bool>, dialog({title, body, actions, sheet}),
  *     help(), settings(), menu(items?), win({title, kicker, line, body, stats, share, curve, link, code, next, revealed})
  *     -> Promise<'next'|'close'>, copy(text, {button}), destroy()}
  *   pure: shareText({title, number, time, moves, hints, curve, link, template}) -> {text, alt, curve}; shareCurve(v); ICONS, TEXT
@@ -1958,7 +1968,7 @@
  */
 (function (PZ) {
   'use strict';
-  if (PZ.shell) return void console.warn('PZ.shell loaded twice; keeping the first copy');
+  if (PZ.shell) return void console.warn('PZ.shell loaded twice');
   const err = (fn, what, got, E = TypeError) => new E('PZ.shell.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isFn = (f) => typeof f === 'function', noop = () => {}, NBSP = ' ', SVG = 'http://www.w3.org/2000/svg';
   const report = (e) => { console.error('PZ.shell: a game callback threw', e); try { PZ.config.qa().errors.push(String(e && e.message || e)); } catch { } };
@@ -1967,7 +1977,7 @@
     try { const r = fn(...a); if (r && isFn(r.then)) r.then(null, report); return r; } catch (e) { report(e); }
   }
   const qa = (p) => { try { if (PZ.config) PZ.config.qa(p); } catch { } };
-  const still = () => { try { return PZ.feel.reduced(); } catch (e) { return true; } };
+  const still = () => { try { return PZ.feel.reduced(); } catch { return true; } };
 
   const ROWS_TEXT = { sound: ['Sound'], motion: ['Motion', 'Auto (follow device)', 'Reduce', 'Full'],
     colors: ['Colours', 'Standard', 'High contrast (colour-blind safe)'], timer: ['Show timer'], haptics: ['Haptics'],
@@ -1976,7 +1986,7 @@
     transfer: ['Transfer progress'], reset: ['Reset progress'] };
   for (const k in ROWS_TEXT) Object.freeze(ROWS_TEXT[k]);
   const TEXT = Object.freeze({
-    toolbar: 'Game controls', ok: 'OK', cancel: 'Cancel', close: 'Close', help: 'How to play', controls: 'Controls',
+    toolbar: 'Game controls', panel: 'Progress and tools', ok: 'OK', cancel: 'Cancel', close: 'Close', help: 'How to play', controls: 'Controls',
     settings: 'Settings', contents: 'Contents', solved: 'Solved!', revealed: 'Solution shown', code: 'Puzzle code',
     revealedText: 'The answer is on the board. Try another puzzle whenever you like.', copied: 'Copied',
     manual: 'Press Ctrl+C (or long-press) to copy', hapticsNote: 'Works on some Android phones.',
@@ -1995,6 +2005,7 @@
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1', next: 'M5 12h14m-6-6 6 6-6 6', menu: 'M4 7h16M4 12h16M4 17h10', mark: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
   };
   const ACTIONS = ['undo', 'redo', 'hint', 'check', 'restart', 'new', 'mark', 'settings', 'help'];
+  const words = (o) => (PZ.config ? PZ.config.text('shell', TEXT, o) : { ...TEXT, ...o });
 
   const clock = (ms, long) => PZ.feel.formatTime(ms, { long });
   const BARS = '▁▂▃▄▅▆▇█';
@@ -2008,10 +2019,9 @@
   const TOKENS = ['title', 'number', 'time', 'moves', 'hints', 'curve', 'link'];
   function shareText(o = {}) {
     if (!o || typeof o !== 'object') throw err('shareText', 'options must be an object', o);
-    if (o.grid != null) throw err('shareText', 'shares no grid since core 0.2; pass curve', 'grid');
-    const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v)), cv = Array.isArray(o.curve) ? o.curve : null;
+    const ok = (n) => Number.isFinite(n) && n >= 0, str = (v) => (v == null ? '' : String(v)), cv = Array.isArray(o.curve) ? o.curve : null, T = words();
     const v = { title: str(o.title), number: o.number == null ? '' : '#' + o.number, time: ok(o.time) ? clock(o.time) : '',
-      moves: ok(o.moves) ? TEXT.moves(o.moves) : '', hints: o.hints > 0 ? TEXT.hints(o.hints) : '', link: str(o.link),
+      moves: ok(o.moves) ? T.moves(o.moves) : '', hints: o.hints > 0 ? T.hints(o.hints) : '', link: str(o.link),
       curve: cv ? shareCurve(cv) : str(o.curve) };
     const tpl = o.template == null ? '{title} {number} · {time} · {moves} · {hints}\n{curve}' : String(o.template);
     const text = tpl.split('\n').map((line) => {
@@ -2020,32 +2030,32 @@
       const out = gap ? sub.split(' · ').map((s) => s.trim()).filter(Boolean).join(' · ') : sub;
       return out || !gap ? out : null;
     }).filter((l) => l !== null).join('\n');
-    const bits = [v.time && TEXT.time(clock(o.time, true)), v.moves, v.hints].filter(Boolean);
-    return { text, alt: TEXT.alt((v.title + ' ' + v.number).trim(), bits), curve: cv ? samples(cv, 10) : [] };
+    const bits = [v.time && T.time(clock(o.time, true)), v.moves, v.hints].filter(Boolean);
+    return { text, alt: T.alt((v.title + ' ' + v.number).trim(), bits), curve: cv ? samples(cv, 10) : [] };
   }
 
   const W = '.pz-dlg[data-pz-dialog=win]', SH = '.pz-dlg:is([data-pz-dialog=win],.is-sheet)', R = '.pz-root[data-pz-density=';
-  const CSS = ':root{color-scheme:light dark}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
+  const CSS = ':where(:root){color-scheme:light dark}html,body{background:$bg;color:$ink}body{margin:0;font:16px/1.45 $font}' +
     '.pz-root{container:pz/inline-size;min-height:100%;--pz-lap:52px;--pz-chrome:370px}.pz-shell{box-sizing:border-box;min-height:100%;max-width:1240px;' +
     'margin:0 auto;display:grid;align-content:start;padding:0 16px 8px;grid-template:"band" "stage" "lede" "meter" "cap" "tools" "ctrl" "side" "foot"/minmax(0,1fr)}' +
-    '.pz-l,.pz-r{display:contents}' +
+    '.pz-l,.pz-r,.pz-play{display:contents}' +
     '.pz-band{grid-area:band;position:relative;z-index:0;isolation:isolate;margin:0 -16px;padding:6px 16px calc(var(--pz-lap,52px) + 16px);background:$band;' +
     'color:$on-band;text-align:center;box-shadow:0 0 0 100vmax $band;clip-path:inset(0 -100vmax)}.pz-art{position:absolute;inset:0;z-index:-1;overflow:hidden;' +
     'pointer-events:none;color:$art}.pz-mast{display:flex;align-items:center;justify-content:space-between;min-height:44px}.pz-mark{display:flex;gap:7px;' +
     'align-items:center;font-weight:700;font-size:15px}.pz-head{display:flex;flex-direction:column;align-items:center}.pz-head h1{margin:0;max-width:16ch;' +
-    'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub{order:-1;margin:0 0 4px;' +
-    'font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
+    'font:800 clamp(40px,11.5vw,84px)/.92 $font-display;font-stretch:72%;text-transform:uppercase;text-wrap:balance}.pz-sub,.pz-kick{margin:0 0 6px;' +
+    'font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.pz-sub{order:-1;margin-bottom:4px;font-weight:600}.pz-sub,.pz-hook{color:$on-band-2}.pz-hook{margin:8px auto 0;max-width:30ch;' +
     'font:italic 17px/1.35 $font-voice}.pz-band .pz-btn{color:inherit;border-color:transparent;background:none}' +
     '.pz-stage{grid-area:stage;container-type:inline-size;min-width:0;margin-top:calc(-1 * var(--pz-lap,52px));position:relative;z-index:1}' +
     '.pz-grid{--pz-fit:clamp(44px,calc((100svh - var(--pz-chrome,370px)) / var(--pz-rows,5)),76px)}.pz-lede{grid-area:lede}' +
-    '.pz-meter{grid-area:meter;display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,34rem);margin:14px auto 0}' +
+    '.pz-meter,.pz-cap{display:flex;align-items:center;justify-content:center}.pz-meter{grid-area:meter;gap:12px;width:min(100%,34rem);margin:14px auto 0}' +
     '.pz-scale{flex:1;position:relative;height:10px;border-radius:5px;background:$well;overflow:hidden}.pz-scale::after{content:"";position:absolute;inset:0;' +
     'background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 1px),$tick 0 10%)}.pz-scale>i{position:absolute;inset:0;background:$accent;transform-origin:0;' +
     'transform:scaleX(var(--pz-m,0));transition:transform .45s $ease}.pz-meter:not(.is-on) .pz-scale,.pz-root :is(.pz-lede,.pz-side,.pz-tools,.pz-ctrl,.pz-hook,.pz-sub):empty{display:none}' +
     '.pz-read{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.pz-timer{margin-left:10px;color:$ink-muted}' +
-    '.pz-cap{grid-area:cap;display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 0;max-width:34rem;text-align:center;font-size:15px}' +
+    '.pz-cap{grid-area:cap;min-height:48px;margin:6px auto 0;max-width:34rem;text-align:center;font-size:15px}' +
     '.pz-cap [hidden]{display:none}.pz-cap p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.pz-tools{grid-area:tools;display:flex;flex-wrap:wrap;' +
-    'justify-content:center;gap:6px;margin-top:6px}.pz-lbl{display:none}.pz-ctrl{grid-area:ctrl;min-width:0}.pz-side{grid-area:side;margin-top:20px}' +
+    'justify-content:center;gap:6px;margin-top:6px}.pz-tools .pz-btn{padding:0 9px}.pz-lbl{display:none}.pz-ctrl{grid-area:ctrl;min-width:0}.pz-side{grid-area:side;margin-top:20px}' +
     '.pz-foot{grid-area:foot;margin:20px 0 8px;text-align:center;font-size:14px;color:$ink-muted}.pz-foot p{margin:0}@container pz (min-width:480px){.pz-lbl{display:inline}}' +
     '.pz-btn{box-sizing:border-box;min-width:var(--pz-target,44px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;' +
     'padding:0 12px;border:1px solid $line;border-radius:12px;background:$surface;color:$ink;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;' +
@@ -2055,7 +2065,7 @@
     '.pz-dlg{box-sizing:border-box;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:18px;' +
     'background:$surface;color:$ink;box-shadow:0 24px 60px -20px #0008;animation:pz-in .15s $ease}@keyframes pz-in{from{opacity:0;transform:translateY(8px)}}' +
     '.pz-dlg::backdrop{background:#0a080e6b}.pz-ghost{position:fixed;margin:0;animation:none}' +
-    '.pz-dlg h2{margin:0 0 12px;font:800 24px/1.15 $font-display;font-stretch:80%}.pz-dlg :is(p,ul,dl,figure,fieldset){margin:0 0 12px}' +
+    '.pz-dlg h2{margin:0 0 12px;font:700 22px/1.2 $font-display}.pz-dlg h3{margin:16px 0 6px;font-size:1em}.pz-dlg :is(p,ul,dl,figure,fieldset){margin:0 0 12px}' +
     '.pz-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.pz-dlg>.pz-acts{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:10px 22px 22px;background:$surface}' +
     '.pz-stats{display:flex;flex-wrap:wrap;gap:6px 22px}.pz-stats dd{margin:0;font:800 22px/1.1 $font-num;font-variant-numeric:tabular-nums}' +
     '.pz-share{display:none}.pz-dlg fieldset{border:0;padding:0}.pz-dlg legend{padding:0;font-weight:600}.pz-opt{display:flex;align-items:center;gap:12px;min-height:44px}' +
@@ -2064,19 +2074,19 @@
     '.pz-toc{list-style:none;padding:0}.pz-toc button{display:flex;align-items:baseline;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;' +
     'color:inherit;font:500 17px $font;text-align:left;cursor:pointer}.pz-toc button::after{content:"";order:2;flex:1;border-bottom:2px dotted $line}' +
     '.pz-toc small{order:3;font-size:14px}.pz-toc [aria-disabled],.pz-toc small,.pz-colo,.pz-kick,.pz-note,.pz-stats dt{color:$ink-muted}.pz-colo{padding-top:10px;' +
-    'border-top:1px solid $line;font-size:13px}.pz-kick{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}' +
+    'border-top:1px solid $line;font-size:14px}' +
     '.pz-line{font:italic 17px/1.4 $font-voice}.pz-curve{display:block;width:100%;height:auto;margin:0 0 10px;border-radius:12px}' +
     '.pz-example{display:flex;gap:14px;align-items:center}.pz-example>:first-child{flex:none;width:96px}' +
     '@media (max-width:1179px){' + SH + '{width:100%;max-width:34rem;margin:auto auto 0;border-radius:20px 20px 0 0;padding:16px 18px;max-height:min(46svh,330px)}' +
     SH + '::backdrop{background:none}' + SH + '>.pz-acts{margin:10px -18px -16px;padding:8px 18px 14px;bottom:-16px}' + W + ' .pz-curve{max-height:56px}' +
     'body:has(' + W + '[open]){padding-bottom:50vh}}' +
-    '@container pz (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
-    '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}.pz-r>*{margin:0;justify-content:flex-start;text-align:left}}' +
-    '@media (min-width:1180px){.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
+    '@media (min-width:1180px){.pz-shell{column-gap:40px;grid-template:"band band band" "l stage r" "l lede r" 1fr/minmax(0,1fr) minmax(20rem,38rem) minmax(0,1fr)}' +
+    '.pz-l,.pz-r{display:flex;flex-direction:column;gap:12px;padding-top:18px;min-width:0}.pz-l{grid-area:l}.pz-r{grid-area:r}:is(.pz-r,.pz-play)>*{margin:0;justify-content:flex-start;text-align:left}' +
+    '.pz-grid{--pz-fit:clamp(56px,calc((100svh - 250px) / var(--pz-rows,5)),88px)}' + W + '{margin:auto max(16px,50vw - 604px) auto auto;width:370px}' + W + '::backdrop{background:#0a080e1f}}' +
     R + 'compact]{--pz-lap:44px}' + R + 'compact] h1{font-size:clamp(34px,10vw,56px)}' + R + 'min]{--pz-lap:36px;--pz-chrome:330px}' + R + 'min] .pz-band{padding-top:0}' +
     R + 'min] h1{font-size:clamp(28px,8.5vw,40px)}' + R + 'min] :is(.pz-sub,.pz-hook){display:none}' +
     '[data-pz-motion=reduce] *{transition-duration:0s!important;animation:none!important}' +
-    '@media (forced-colors:active){.pz-band{border-bottom:1px solid}.pz-art{display:none}.pz-scale{border:1px solid}.pz-scale>i,.pz-btn[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}}';
+    '@media (forced-colors:active){.pz-band{border-bottom:1px solid}.pz-art{display:none}.pz-scale{border:1px solid}.pz-btn.is-primary{border:2px solid ButtonText}.pz-scale>i,.pz-btn[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}}';
 
   const D = () => globalThis.document;
   let seq = 0;
@@ -2096,9 +2106,9 @@
   const icon = (name) => svg('0 0 24 24', 'pz-icon', [['path', { d: PATHS[name] || name }]]);
   function curveSvg(c) {
     const d = 'M' + [0].concat(c).map((v, k) => k * (300 / Math.max(1, c.length)) + ' ' + (58 - v * 46).toFixed(1)).join('L');
-    return svg('0 0 300 64', 'pz-curve', [['rect', { width: 300, height: 64, style: 'fill:var(--pz-band,CanvasText)' }],
-      ['path', { d: d + 'L300 64L0 64Z', style: 'fill:var(--pz-art,GrayText);opacity:.5' }],
-      ['path', { d, style: 'fill:none;stroke:var(--pz-on-band,Canvas);stroke-width:2.5;stroke-linejoin:round' }]]);
+    return svg('0 0 300 64', 'pz-curve', [['rect', { width: 300, height: 64, style: 'fill:var(--pz-well,Canvas)' }],
+      ['path', { d: d + 'L300 64L0 64Z', style: 'fill:var(--pz-fill,GrayText);opacity:.35' }],
+      ['path', { d, style: 'fill:none;stroke:var(--pz-ink,CanvasText);stroke-width:2.5;stroke-linejoin:round' }]]);
   }
   function btn(label, action, cls, ic) {
     const b = h('button', { type: 'button', class: 'pz-btn' + (cls ? ' ' + cls : ''), 'data-pz-action': action });
@@ -2113,6 +2123,7 @@
       el.textContent = k < 1 ? (m[3] ? String(v) : Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0')) : t;
       if (k < 1) requestAnimationFrame(f);
     };
+    el.textContent = m[3] ? '0' : '0:00';
     requestAnimationFrame(f);
   }
   const stack = [];
@@ -2126,11 +2137,11 @@
     if (!root || !isFn(root.append)) throw err('init', 'root must be an element or a selector that finds one', o.root);
     if (typeof o.title !== 'string' || !o.title) throw err('init', 'title must be a non-empty string', o.title);
     const on = o.on || {}, prefs = o.prefs || null, tx = o.text || {}, timer = o.timer || null;
-    const T = Object.assign({}, TEXT, tx, { actions: Object.assign({}, TEXT.actions, tx.actions), rows: Object.assign({}, TEXT.rows, tx.rows) });
+    const T = words(tx);
     if (prefs && !(isFn(prefs.get) && isFn(prefs.set) && isFn(prefs.subscribe))) throw err('init', 'prefs must come from PZ.state.prefs', prefs);
     if (timer && !isFn(timer.elapsed)) throw err('init', 'timer must come from PZ.feel.timer', timer);
     if (o.help != null && (typeof o.help !== 'object' || Array.isArray(o.help) || o.help.nodeType)) throw err('init', 'help must be { title, body, controls }', o.help);
-    const pref = (k, d) => { try { return prefs ? prefs.get(k) : d; } catch (e) { return d; } };
+    const pref = (k, d) => { try { return prefs ? prefs.get(k) : d; } catch { return d; } };
     const tools = (o.toolbar || ['undo', 'redo', 'restart', 'settings', 'help']).map((t) => {
       if (typeof t === 'string') {
         if (!ACTIONS.includes(t)) throw err('init', 'unknown toolbar action', t, RangeError);
@@ -2140,7 +2151,7 @@
       if (!t || !/^[a-z][\w-]*$/i.test(t.action) || typeof t.label !== 'string' || !isFn(t.run)) throw err('init', 'a custom toolbar button needs {action, label, run}', t && t.action);
       return t;
     });
-    const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).filter((r) => r !== 'volume');
+    const rows = (o.settings || ['sound', 'motion', 'colors', 'timer']).slice();
     const canBuzz = typeof navigator === 'object' && navigator && isFn(navigator.vibrate) && pref('haptics', null) !== null;
     if (canBuzz && !rows.some((r) => (r && r.name || r) === 'haptics')) {
       const end = rows.findIndex((r) => r === 'transfer' || r === 'reset');
@@ -2148,7 +2159,7 @@
     }
     for (const r of rows) {
       const name = typeof r === 'string' ? r : r && r.name;
-      if (typeof r === 'string' ? !Object.keys(ROWS_TEXT).includes(r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
+      if (typeof r === 'string' ? !Object.hasOwn(ROWS_TEXT, r) : !(r && typeof r.name === 'string' && typeof r.label === 'string')) throw err('init', 'unknown settings row', name, RangeError);
       if (r === 'transfer' && !(isFn(on.exportCode) && isFn(on.importCode))) throw err('init', 'the transfer row needs on.exportCode and on.importCode', on.exportCode);
       if (r === 'reset' && !isFn(on.reset)) throw err('init', 'the reset row needs on.reset', on.reset);
       if (prefs && r !== 'transfer' && r !== 'reset') prefs.get(name);
@@ -2164,11 +2175,11 @@
     if (o.art && o.art.nodeType) art.append(o.art);
     const header = P('header', 'header', 'pz-band', { 'aria-label': o.title }), toolbar = P('div', 'toolbar', 'pz-tools', { role: 'group', 'aria-label': T.toolbar });
     header.append(art, h('div', { class: 'pz-mast' }, mark, menuBtn), h('div', { class: 'pz-head' }, sub, title), hook);
-    const stage = P('main', 'stage', 'pz-stage'), lede = P('div', 'lede', 'pz-lede'), controls = P('div', 'controls', 'pz-ctrl'), side = P('div', 'side', 'pz-side');
+    const stage = P('main', 'stage', 'pz-stage'), lede = P('div', 'lede', 'pz-lede'), controls = P('div', 'controls', 'pz-ctrl'), side = P('div', 'side', 'pz-side', { role: 'complementary' });
     const status = P('p', 'status'), cap = P('p', 'toast', 'pz-toast', { hidden: true }), save = P('p', 'save'), bar = h('i'), readT = h('span'), meter = P('div', 'meter', 'pz-meter', { 'aria-label': null });
     meter.append(h('div', { class: 'pz-scale', 'aria-hidden': 'true' }, bar), h('p', { class: 'pz-read' }, readT, timerEl));
-    const shellEl = h('div', { class: 'pz-shell' }, header, stage, lede, h('div', { class: 'pz-l' }, side),
-      h('div', { class: 'pz-r' }, meter, h('div', { class: 'pz-cap' }, status, cap), toolbar, controls, h('footer', { class: 'pz-foot' }, save)));
+    const shellEl = h('div', { class: 'pz-shell' }, header, stage, lede, h('div', { class: 'pz-l' }, side), h('div', { class: 'pz-r' },
+      h('div', { class: 'pz-play', role: 'region', 'aria-label': T.panel }, meter, h('div', { class: 'pz-cap' }, status, cap), toolbar, controls), h('footer', { class: 'pz-foot' }, save)));
     root.classList.add('pz-root');
     root.replaceChildren(shellEl);
     const pressed = isFn(PZ.input.press) ? PZ.input.press(doc, { selector: '.pz-btn,[data-pz-press]' }) : null;
@@ -2182,8 +2193,8 @@
         const a = t.action, H = hist, down = b.getAttribute('aria-pressed') === 'false';
         if (a === 'mark') b.setAttribute('aria-pressed', String(down));
         const fn = t.run || (a === 'settings' ? settings : a === 'help' ? help : a === 'mark' ? () => on.mark(down) : on[a] || (H && isFn(H[a]) ? () => H[a]() : null));
-        const m = call(fn);
-        if (typeof m === 'string' && m) announce(m);
+        const n = wrote, m = call(fn);
+        if (typeof m === 'string' && m) { PZ.input.echo(m); if (n === wrote) setStatus(m); }
       });
       toolbar.append(b);
     }
@@ -2205,7 +2216,7 @@
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('pointerdown', wake, true);
     const fit = () => {
-      const w = root.clientWidth || 0, H = globalThis.innerHeight || 800, d = w >= 1180 || H >= 760 ? 'full' : H >= 640 ? 'compact' : 'min';
+      const H = globalThis.innerHeight || 800, d = globalThis.innerWidth >= 1180 || H >= 760 ? 'full' : H >= 640 ? 'compact' : 'min';
       if (root.getAttribute('data-pz-density') !== d) root.setAttribute('data-pz-density', d);
     };
     if (isFn(globalThis.addEventListener)) globalThis.addEventListener('resize', fit);
@@ -2215,7 +2226,8 @@
       if (top) top.live.textContent = top.live.textContent === t ? t + NBSP : t;
       else PZ.input.announce(t, p);
     }
-    function setStatus(t) { status.textContent = t == null ? '' : String(t); }
+    let wrote = 0;
+    function setStatus(t) { wrote++; status.textContent = t == null ? '' : String(t); }
     function announce(t, p) { say(t, p); setStatus(t); }
     function setTitle(t, s) { title.textContent = String(t); header.setAttribute('aria-label', String(t)); if (s !== undefined) sub.textContent = s || ''; }
     function setHook(t) { hook.textContent = t == null ? '' : String(t); }
@@ -2417,8 +2429,10 @@
         if (w.next) { first = closeBtn(x, 'next', String(w.next.label || T.actions.next)); first.setAttribute('data-pz-action', 'next'); }
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
           try {
-            const c = x.d.getBoundingClientRect(), b = stage.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 16, b.top - 4);
-            if (c.left < b.right && c.right > b.left && dy > 0) globalThis.scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' });
+            const b = stage.getBoundingClientRect(), g = (stage.querySelector('[data-pz-board]') || stage).getBoundingClientRect(), k = innerHeight - b.bottom - 8, room = k < 150 ? innerHeight - g.height - 24 : k;
+            if (innerWidth < 1180 && room >= 150) x.d.style.maxHeight = 'min(46svh,330px,' + room + 'px)';
+            const c = x.d.getBoundingClientRect(), dy = Math.min(b.bottom - c.top + 16, b.top - 4);
+            if (c.left < b.right && c.right > b.left && dy > 0) scrollBy({ top: dy, behavior: still() ? 'instant' : 'smooth' });
           } catch { }
         });
         return first;
@@ -2467,9 +2481,9 @@
     if (o.store) bindStore(o.store);
     mounted.set(root, destroy);
     const els = Object.freeze({ root, header, band: header, title, hook, timer: timerEl, stage, lede, meter, toolbar, controls, side, status, save });
-    return Object.freeze({ els, setTitle, setHook, setMeter, setEnabled, bindHistory, bindStore, setStatus, announce, toast, ask, dialog, help, settings, menu, win, copy, destroy });
+    return Object.freeze({ els, setTitle, setHook, setMeter, setEnabled, bindHistory, bindStore, setStatus, say, announce, toast, ask, dialog, help, settings, menu, win, copy, destroy });
   }
 
-  PZ.shell = Object.freeze({ version: '0.3.0', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
+  PZ.shell = Object.freeze({ version: '0.3.1', init, shareText, shareCurve, ICONS: Object.freeze(Object.keys(PATHS)), TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END CORE == */

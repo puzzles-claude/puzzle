@@ -24,7 +24,7 @@ function load(ids = ['input', 'words'], doc = fakeDocument()) {
 test('module shape: header, node-safe load, frozen API, loading twice keeps the first copy; no Math.random', () => {
   assert.match(WORDS.slice(0, 1500), /^\/\* PZ\.words:[\s\S]*\n \* API\n[\s\S]*ENGINE: games call this API; change CONFIG in the game, not this code/);
   const { W, ctx, calls } = load(['words'], undefined);
-  assert.equal(W.version, '0.1.0');
+  assert.equal(W.version, '0.1.1');
   assert.deepEqual(Object.keys(W).sort(), ['TEXT', 'cluebar', 'keyboard', 'version']);
   assert.ok(Object.isFrozen(W) && Object.isFrozen(W.TEXT));
   vm.runInContext(WORDS, ctx);
@@ -96,6 +96,45 @@ test('cluebar: previous, clue (turns direction), next; set() writes number and c
   prev.click(); t.click(); next.click();
   assert.deepEqual(got, ['prev', 'turn', 'next']);
   cb.destroy(); assert.equal(cb.el.parentNode, null);
+});
+
+test('keyboard down (0.2.1): a key types on pointerdown, its click is not a second letter, a keyboard click still types', () => {
+  const { W, doc } = load();
+  const host = doc.createElement('div'); doc.body.append(host);
+  const got = [];
+  const kb = W.keyboard(host, { onKey: (k) => got.push(k), onDelete: () => got.push('DEL'), down: true });
+  const [q] = kb.el.querySelectorAll('.pz-key');
+  const press = (button) => { const e = ev('pointerdown', { isPrimary: true, pointerType: 'touch', button }); e.target = q; q.dispatchEvent(e); };
+  press(0);
+  assert.deepEqual(got, ['q'], 'typed on press');
+  const tap = ev('click', { detail: 1 }); tap.target = q; q.dispatchEvent(tap);
+  assert.deepEqual(got, ['q'], "the press's own click types nothing");
+  press(2); assert.deepEqual(got, ['q'], 'a secondary button types nothing');
+  q.click(); assert.deepEqual(got, ['q', 'q'], 'Enter or Space on a focused key (click with detail 0) types');
+  const plain = W.keyboard(host, { onKey: (k) => got.push('plain-' + k) });
+  const p = plain.el.querySelectorAll('.pz-key')[0], e = ev('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0 }); e.target = p; p.dispatchEvent(e);
+  assert.equal(got.length, 2, 'without down, a press waits for the click (0.2.0 behaviour)');
+});
+
+test('cluebar live (0.2.1): the clue a task ends on is announced once; repeats and a hidden bar say nothing', async () => {
+  const { W, PZ, doc } = load();
+  const said = [];
+  PZ.input = { ...PZ.input, announce: (t) => said.push(t) };
+  const host = doc.createElement('div');
+  const cb = W.cluebar(host, { live: true });
+  let shown = true;
+  cb.el.getClientRects = () => (shown ? [{}] : []);
+  cb.set('1 Across', 'Lamp oil'); cb.set('2 Across', 'Wick');
+  await Promise.resolve(); await Promise.resolve();
+  assert.deepEqual(said, ['2 Across: Wick'], 'only the clue the task ended on');
+  cb.set('2 Across', 'Wick'); await Promise.resolve();
+  assert.deepEqual(said, ['2 Across: Wick'], 'the same clue is not repeated');
+  shown = false; cb.set('3 Down', 'Moth'); await Promise.resolve();
+  assert.equal(said.length, 1, 'a hidden bar (the poster, the solved page) says nothing');
+  shown = true; cb.set('3 Down', 'Moth'); await Promise.resolve();
+  assert.deepEqual(said, ['2 Across: Wick', '3 Down: Moth'], 'shown again: the clue is read');
+  const quiet = W.cluebar(host, {}); quiet.set('4 Down', 'Oil'); await Promise.resolve();
+  assert.equal(said.length, 2, 'without live, nothing is announced');
 });
 
 test('CSS: keys at least 44 px tall (48 by default), at least 24 px wide with 4 px gaps (WCAG 2.5.8), hidden with a fine pointer; mark-coloured current word; forced colours', () => {

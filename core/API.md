@@ -1,6 +1,6 @@
 # @puzzle core: API contract
 
-Status: **core 0.2.0 (2026-12-10).** v0.1 implemented this contract for seven modules. 0.2.0 is the first release of the 0.2 line: the style-independent SYNTHESIS §4.3 items (C1–C12), then the house style the second jury chose, **C2 "Light as material"** (research/design-system/jury-2/VERDICT.md): one theme derivation from five inputs, the band-and-board shell, the light events, the story look and the word kit. Five optional blocks ("kits") ride after the core block on the pages that need them: `pz-story` (§3.8), `pz-sound` (§3.9), `pz-words` (§3.10), `pz-codes` (§3.11) and `pz-canvas` (§3.12). The core block passes the 160 KiB gate (§4). What changed, with sizes, is in `core/CHANGES-0.2.md`. This file is the contract that `core/src/*.js` must implement. Games and the puzzle-artifact skill code against it. If code and this file disagree, fix one of them in the same change. Where an older note below (marked v0.1, 0.2.0-pre or a review) disagrees with a "core 0.2.0" block, the 0.2.0 block wins.
+Status: **core 0.2.1 (2026-12-11), a fix release of 0.2.0** (CHANGES-0.2.1.md; pages move with MIGRATION-0.2.1.md). v0.1 implemented this contract for seven modules. 0.2.0 is the first release of the 0.2 line: the style-independent SYNTHESIS §4.3 items (C1–C12), then the house style the second jury chose, **C2 "Light as material"** (research/design-system/jury-2/VERDICT.md): one theme derivation from five inputs, the band-and-board shell, the light events, the story look and the word kit. Five optional blocks ("kits") ride after the core block on the pages that need them: `pz-story` (§3.8), `pz-sound` (§3.9), `pz-words` (§3.10), `pz-codes` (§3.11) and `pz-canvas` (§3.12). The core block passes the 160 KiB gate (§4). What changed, with sizes, is in `core/CHANGES-0.2.md`. This file is the contract that `core/src/*.js` must implement. Games and the puzzle-artifact skill code against it. If code and this file disagree, fix one of them in the same change. Where an older note below (marked v0.1, 0.2.0-pre or a review) disagrees with a "core 0.2.0" block, the 0.2.0 block wins.
 
 Reading order: §0 for the map, §2 for the rules every module shares, §3 for one module, §5 for tests.
 
@@ -8,16 +8,16 @@ Reading order: §0 for the map, §2 for the rules every module shares, §3 for o
 
 ## 0. Summary
 
-| id | file | what it owns | inline bytes, 0.2.0 (§4) | browser test | emulator ports |
+| id | file | what it owns | inline bytes, 0.2.1 (§4) | browser test | emulator ports |
 |---|---|---|---|---|---|
-| config | `core/src/config.js` | CONFIG/CONTENT validation with readable messages, the error overlay (never a blank page), empty states, the QA page contract (`window.__qa`, `data-ready`, `data-state`) | 16,795 | yes | 5871, 5872 |
-| rng | `core/src/rng.js` | seeded PRNG, seed strings, daily keys and numbers, off-thread generation (codes and routes moved to `pz-codes`) | 9,211 | yes | 5811, 5812 |
-| state | `core/src/state.js` | undo/redo history with strokes, save store (account, device, memory), never-throwing storage, migrations, boot order, prefs (settings bus) (transfer codes, streaks and cell encodings moved to `pz-codes`) | 20,853 | yes | 5821, 5822 |
-| theme | `core/src/theme.js` | five world inputs (band, tile, ink, fill, glow) to every `--pz-*` token in light, dark and high contrast; the contrast audit; light/dark from the platform; contrast and motion modes; resolved colours for canvas | 22,655 | yes | 5841, 5842 |
-| input | `core/src/input.js` | the accessible board (APG grid) with pointer, touch, keyboard and screen-reader support; keycap travel (`press`); a lower-level pointer binder; the live-region announcer; pure key and geometry helpers (the canvas overlay moved to `pz-canvas`) | 35,248 | yes | 5831, 5832 |
-| feel | `core/src/feel.js` | motion tokens, micro-animations, the light events, the light moment of a solve, the idle demo, haptics, the play timer (sound moved to `pz-sound`) | 17,591 | yes | 5851, 5852 |
-| shell | `core/src/shell.js` | the house frame: band, board overlap, light meter, caption, tools, side column, dialogs, Contents, settings, help, result card, share text | 40,800 | yes | 5861, 5862 |
-| | | **total, core block** (config … shell, with banner and separators) | **163,772 (159.9 KiB): passes the 160 KiB gate (68 B to spare); ratchet 160 KiB, see §4** | | |
+| config | `core/src/config.js` | CONFIG/CONTENT validation with readable messages, the error overlay (never a blank page), empty states, the QA page contract (`window.__qa`, `data-ready`, `data-state`) | 16,656 | yes | 5871, 5872 |
+| rng | `core/src/rng.js` | seeded PRNG, seed strings, daily keys and numbers, off-thread generation (codes and routes moved to `pz-codes`) | 9,183 | yes | 5811, 5812 |
+| state | `core/src/state.js` | undo/redo history with strokes, save store (account, device, memory), never-throwing storage, migrations, boot order, prefs (settings bus) (transfer codes, streaks and cell encodings moved to `pz-codes`) | 20,727 | yes | 5821, 5822 |
+| theme | `core/src/theme.js` | five world inputs (band, tile, ink, fill, glow) to every `--pz-*` token in light, dark and high contrast; the contrast audit; light/dark from the platform; contrast and motion modes; resolved colours for canvas | 22,790 | yes | 5841, 5842 |
+| input | `core/src/input.js` | the accessible board (APG grid) with pointer, touch, keyboard and screen-reader support; keycap travel (`press`); a lower-level pointer binder; the live-region announcer; pure key and geometry helpers (the canvas overlay moved to `pz-canvas`) | 35,161 | yes | 5831, 5832 |
+| feel | `core/src/feel.js` | motion tokens, micro-animations, the light events, the light moment of a solve, the idle demo, haptics, the play timer (sound moved to `pz-sound`) | 17,542 | yes | 5851, 5852 |
+| shell | `core/src/shell.js` | the house frame: band, board overlap, light meter, caption, tools, side column, dialogs, Contents, settings, help, result card, share text | 41,079 | yes | 5861, 5862 |
+| | | **total, core block** (config … shell, with banner and separators) | **163,763 dated dist block (159.9 KiB; 0.2.0: 163,771): passes the 160 KiB gate (77 B to spare); ratchet 160 KiB, see §4** | | |
 | story | `core/src/story.js` | optional story beats: `CONFIG.story` checks, full/short/off modes, seen beats and the journal on the device, sealed endings (deterrence, not security), the story look (inline cards, the chapter end as the result card's text, logbook). Block `pz-story`, story pages only | 23,782 (23.2 KiB; warn 20, fail 24) | yes | 5891, 5892 |
 | sound | `core/src/sound.js` | synthesized sounds, off until the player turns Sound on (C20). Block `pz-sound` | 9,179 (9.0 KiB; warn 10, fail 12) | feel's | — |
 | words | `core/src/words.js` | the word kit: on-screen letter keys and the clue bar. Block `pz-words` | 7,046 (6.9 KiB; warn 12, fail 16) | node | — |
@@ -280,7 +280,7 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 | `ink` | main text, given digits | 7:1 on bg, surface, mark, cell, cell-alt, sel, peer, same, region-1..8 |
 | `ink-muted` | secondary text, pencil marks | 4.5:1 on bg, surface, cell, cell-alt, sel, peer, same |
 | `edge` | control borders | 3:1 on bg, surface |
-| `primary` / `on-primary` | primary button fill (the band) / its text | on-primary 4.5:1 on primary |
+| `primary` / `on-primary` | primary button fill (the band) / its text | on-primary 4.5:1 on primary; primary 3:1 on surface (0.2.1: the dark button was 1.01:1) |
 | `glow` | the light: meter fill, sweep, star reveal (decorative) | — |
 | `accent` / `on-accent` / `accent-text` | the light where it must read / text on it / accent text and links | accent 3:1 on bg, surface; on-accent 4.5:1 on accent; accent-text 4.5:1 on bg, surface |
 | `mark` | highlighter behind a word or a fresh logbook line (dark: the band's hue, never olive) | ink 7:1 on it |
@@ -305,15 +305,16 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 | token | default |
 |---|---|
 | `--pz-radius` / `--pz-radius-sm` | `14px` / `10px` (`CONFIG.theme.radius` sets both) |
-| `--pz-stroke` / `--pz-focus-w` | `2px` / `3px` |
+| `--pz-focus-w` | `3px` (0.2.1: `--pz-stroke` went; nothing read it) |
 | `--pz-font` | `"Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` (core loads no fonts; `CONFIG.theme.font` names one) |
 | `--pz-font-num` / `--pz-font-display` | `var(--pz-font)`; numbers use `font-variant-numeric: tabular-nums` |
 | `--pz-font-voice` | `"Newsreader", "Iowan Old Style", Charter, Georgia, serif`: the story voice, the hook, drop caps |
 | `--pz-font-mono` | `"IBM Plex Mono", ui-monospace, Menlo, monospace`: logbook numerals, codes |
 | `--pz-dur` / `--pz-dur-fast` | `180ms` / `100ms`; both `0ms` when `data-pz-motion="reduce"` |
-| `--pz-ease` / `--pz-ease-back` / `--pz-spring` | `cubic-bezier(.16,1,.3,1)` / `cubic-bezier(.34,1.56,.64,1)` / a `linear()` spring (keycap return) |
-| `--pz-target` / `--pz-target-min` | `44px` / `24px` |
-| `--pz-gutter` | `16px` |
+| `--pz-ease` / `--pz-spring` | `cubic-bezier(.16,1,.3,1)` / a `linear()` spring (keycap return) |
+| `--pz-target` | `44px` |
+
+0.2.1 removed `--pz-ease-back`, `--pz-target-min` and `--pz-gutter` with `--pz-stroke`: no core or game CSS read them.
 
 **Board tokens** (input sets these on the board element): `--pz-cols` and `--pz-rows` (integers), and `--pz-cell-size`, the current cell size in px, kept up to date by a `ResizeObserver`. (It was named `--pz-cell` in v0.1 of this file, which clashed with the `cell` colour token: inside the board the size would have replaced the cell fill.) Games may also set `--pz-gap` (default `2px`; always `0px` in overlay mode) and `--pz-cell-max` (default `64px`, the largest cell), on `:root`, the host or the board: input only reads them.
 
@@ -338,7 +339,7 @@ There is no theme (light/dark) pref. The platform owns the theme, and its rule i
 
 Cell classes, set by input from the game's `cell()` view:
 - always: `pz-cell`
-- states: `is-given`, `is-filled`, `is-marked`, `is-bad`, `is-empty`, `is-current` (the keyboard cursor, shown even when the grid lacks focus)
+- states: `is-given`, `is-filled`, `is-marked`, `is-bad`, `is-empty`, `is-current` (the keyboard cursor; since 0.2.1 shown only while the grid has focus)
 - indexed: `pz-region-N`, `pz-piece-N` (1-based)
 - anything in `cls`
 
@@ -359,6 +360,21 @@ The app id must match `/^[a-z0-9-]{2,32}$/`; anything else throws a TypeError. S
 
 - Each module has a frozen `TEXT` object of English defaults. Each constructor or `init` takes `text: { ... }` overrides, so games can reword or localise.
 - Counts use functions: `blanks: (n) => n === 1 ? '1 blank' : n + ' blanks'`.
+- **The text map (0.2.1).** Every word core shows can be changed from one place, `CONFIG.text`, by section:
+
+  | `CONFIG.text.<section>` | module's defaults | what it holds |
+  |---|---|---|
+  | `shell` | `PZ.shell.TEXT` | buttons (`actions.undo` …), dialogs, settings rows (`rows.motion: ['Motion', 'Auto (follow device)', …]`), the result card, share alt text, landmark names (`toolbar`, `panel`) |
+  | `input` | `PZ.input.TEXT` | cell words (`blank`, `given`, `row`, `column` …), readouts, `undo`/`redo`, `help.*` (How to play's control lines, `alt: 'Alt+'`, `range`) |
+  | `save` | `PZ.state.TEXT` | the save line (`device`, `memory`, `account` …) |
+  | `feel` | `PZ.feel.TEXT` | `unit(n, i)`: "1 hour", "2 minutes", "3 seconds" in the spoken time |
+  | `config` | `PZ.config.TEXT` | the error overlay and banner, Copy for Claude, the empty state |
+  | `story` | `PZ.story.TEXT` | Skip story, Continue, Story so far, `of(n, total)`, plates |
+  | `words` | `PZ.words.TEXT` | the letter keys' and clue bar's labels |
+  | `codes` | `PZ.codes.TEXT` | the Transfer row |
+
+  `PZ.config.load(CONFIG, …)` registers `CONFIG.text` as the map (before it checks anything, so even the error overlay is in the page's language); `PZ.config.text(map)` sets it by hand. Each module reads its words as `PZ.config.text(section, TEXT, own)`: its `TEXT`, then the map's section, then the call's own `text` option, merged key by key (nested objects too). A word that is a function in `TEXT` may be given as a string with `{0}`, `{1}` for its arguments: `CONFIG.text.shell.moves = "{0} jugadas"`. Strings the game passes (titles, labels, help bodies, cell `spoken`) are the game's own. `core/test/text.browser.js` pseudo-localises the whole map and fails if any English from core still shows, in the DOM, in an accessible name or in a live region.
+- Modules still run without `PZ.config` (the call's `text` over `TEXT`, one level deep), as before.
 - Text goes into the DOM with `textContent` only. Core never assigns `innerHTML`; build.js checks this. SVG icons are built with `createElementNS`.
 - Wording rules: plain verbs, sentence case, no blame ("That number is already in this row", not "Invalid move"). Save texts are exactly the probe-tested strings (§3.3 `store.text`).
 
@@ -422,7 +438,7 @@ The app id must match `/^[a-z0-9-]{2,32}$/`; anything else throws a TypeError. S
 
 Each module section lists: purpose, sources (research files and the functions taken from them), the public API, events, degradation, and the first items to cut if the file goes over budget.
 
-### 3.1 `PZ.config` (17.0 KiB inline; v0.1 goal 4 KB). Validation, failure overlay, QA contract
+### 3.1 `PZ.config` (16.3 KiB inline in 0.2.1; v0.1 goal 4 KB). Validation, failure overlay, QA contract
 
 **Purpose.** Remixers edit only CONFIG and CONTENT. A mistake there must produce a clear list of what to change, never a blank page. config also owns the page contract that QA waits on.
 
@@ -533,7 +549,7 @@ window.__qa = {
 - The viewer frame's permissions policy refuses `focus()` before a click ("focus-without-user-activation is not allowed", a console error). The overlay therefore moves focus to its heading only when `permissionsPolicy`/`featurePolicy` allows it or the user has just clicked. Otherwise `role="alert"` alone announces it, and the console stays clean.
 
 **0.2.0-pre (SYNTHESIS C1, C12).**
-- `PZ.config.remix({content = 'puzzles', item, min = 1, max = 500, text, rules, more})` returns a spec for the REMIX F3 shape: `{lang, text, theme: {light, dark, radius, font, hue, ground}, rules, <content>: [{id, ...item}], story}`. The game passes its own rules for one content entry (`item`), for `text` and `rules`, and any other top-level keys in `more`. `theme.light` and `theme.dark` are worlds (§2.7, §3.4). Content ids match `^[a-z0-9-]{1,30}$` and are unique. Each entry may carry `beats`, `hook`, `short`, `recap` and `next` for the story.
+- (Removed in 0.2.1: no page called it; the template builds its own SPEC.) `PZ.config.remix({content = 'puzzles', item, min = 1, max = 500, text, rules, more})` returned a spec for the REMIX F3 shape: `{lang, text, theme: {light, dark, radius, font, hue, ground}, rules, <content>: [{id, ...item}], story}`. The game passes its own rules for one content entry (`item`), for `text` and `rules`, and any other top-level keys in `more`. `theme.light` and `theme.dark` are worlds (§2.7, §3.4). Content ids match `^[a-z0-9-]{1,30}$` and are unique. Each entry may carry `beats`, `hook`, `short`, `recap` and `next` for the story.
 - `story` is an optional top-level key. `check` leaves its inside to `PZ.story.check`: with `PZ.story` loaded, a clean check adds `story: {errors, warnings, mode}` (`opts.story` is passed on as its options; `false` skips it). `load` puts story errors in `__qa.errors` and story warnings in `__qa.warnings`, and **plays on**: a story fault turns the story off, never the puzzle.
 - `PZ.config.near(word, list)` is exported (`' Did you mean "x"?'` or `''`); `PZ.story` uses it for its own did-you-mean.
 - Message style. Every message starts with the CONFIG path, then the problem, then the fix: `CONFIG.puzzles[0].n must be a whole number from 3 to 9. It is 12.`, `CONFIG.colour is not a setting this game reads. Fix: delete it, or check its spelling.` Custom rules return the phrase and core adds the path (SYNTHESIS §10 row 11). The path is followed by a space, not a colon, as in v0.1: the games' own tests match these messages (`/^CONFIG\.rules\.firstWeek must be a Monday/`), and story.md and Marrowby use the same form.
@@ -542,7 +558,7 @@ window.__qa = {
 
 ---
 
-### 3.2 `PZ.rng` (12.9 KiB inline; v0.1 goal 6 KB). Seeds, days, codes, routes, off-thread work
+### 3.2 `PZ.rng` (9.0 KiB inline in 0.2.1; v0.1 goal 6 KB). Seeds, days, codes, routes, off-thread work
 
 **Purpose.** Everything that turns a seed into the same output everywhere. Also the small URL and identity helpers games use to share a specific puzzle.
 
@@ -670,7 +686,7 @@ PZ.rng.offThread(fn, input, { scripts = [], timeoutMs = 8000, onProgress, worker
 
 ---
 
-### 3.3 `PZ.state` (24.3 KiB inline; v0.1 goal 12 KB). History, saves, prefs, boot
+### 3.3 `PZ.state` (20.2 KiB inline in 0.2.1; v0.1 goal 12 KB). History, saves, prefs, boot
 
 **Purpose.** Everything that remembers. That covers moves (undo and redo), progress across reloads, devices and viewer tiers, settings, and streaks. It never throws on environment problems.
 
@@ -838,10 +854,10 @@ Transfer codes move progress between devices and between viewer tiers, because s
 
 ---
 
-### 3.4 `PZ.theme` (22.1 KiB inline, v0.4.0). Five inputs to every token; light/dark, high contrast and motion modes
+### 3.4 `PZ.theme` (22.3 KiB inline, v0.4.1). Five inputs to every token; light/dark, high contrast and motion modes
 
 **Core 0.2.0: theme 0.4.0, the C2 derivation (supersedes the World of 0.3.0-pre below).**
-- **Inputs.** `init({prefs, seed, hue, ground, pieces, regions, theme})`, where `theme` is `CONFIG.theme`: `{band, tile, ink, fill, glow, hue, ground, radius: 0–30, font, light: {}, dark: {}}`. The five inputs (`PZ.theme.INPUTS`) are the title band (stays dark in both modes), the light-mode tile, the ink, a shaded tile, and the glow of the light events. A colour is `#rrggbb`, `oklch(L C h)` or `[L, C, h]`. Missing inputs come from the seed's hue (or `hue`, or the band's hue). Dark mode derives from the light inputs; `light`/`dark` override an input or any `PZ.theme.TOKENS` name for that mode only. `init({tokens})` throws ("tokens went in core 0.2; use theme.light and theme.dark").
+- **Inputs.** `init({prefs, seed, hue, ground, pieces, regions, theme})`, where `theme` is `CONFIG.theme`: `{band, tile, ink, fill, glow, hue, ground, radius: 0–30, font, light: {}, dark: {}}`. The five inputs (`PZ.theme.INPUTS`) are the title band (stays dark in both modes), the light-mode tile, the ink, a shaded tile, and the glow of the light events. A colour is `#rrggbb`, `oklch(L C h)` or `[L, C, h]`. Missing inputs come from the seed's hue (or `hue`, or the band's hue). `hue` is read only for a missing `band`, `ink` or `fill`; with all three set it is a note (0.2.1: "CONFIG.theme.hue is not read: band, ink and fill are set. Fix: delete it."), so emu-qa (#54) flags it. Dark mode derives from the light inputs; `light`/`dark` override an input or any `PZ.theme.TOKENS` name for that mode only. **Focus apart from the glow (0.2.1):** dark `focus` is the glow; `theme.dark.focus` (or `theme.light.focus`) sets it, and an own `focus` also sets `sel-ring` (the cursor ring); both are still walked to 3:1 on cell, sel and surface with a note; high contrast keeps its own. `init({tokens})` is ignored (0.2.1; it threw in 0.2.0).
 - **One derivation, one audit.** Every other token (61 in `TOKENS`: bg, surface, board, cell, sel, mark, band, on-band, on-band-2, glow, well, tick, art, rule, fill-edge, …) derives from the inputs, and each §2.7 pair is solved by moving OKLCH lightness only, against the final hex. Text pairs are 7:1 on the ground and cell states (`ink`), 4.5:1 for the rest; 3:1 for edges, focus and grid lines.
 - **High contrast (C2 §11).** `palette().contrast.light/dark` is a full layer, not a few state colours: the band darkens (L ≤ 0.30), and every 4.5:1 text pair is solved to **7:1** (`audit(tokens, hc)` with `hc` true lifts them; on-piece labels keep 4.5). The Okabe–Ito pieces and states replace Tol's.
 - **The audit warns, moves and reports.** A failing owner colour moves in lightness and gives a note in the "CONFIG.theme.x … Fix: …" form; notes and residual failures go to `console.warn` and `__qa.warnings`, never to the page. The pink `#FF4F9A` and lemon `#FFF27A` fills keep their colour and get readable digits (`contrast.test.js`, the CI gate of graft 7, sweeps 64 seeds, 72 hues and hostile inputs).
@@ -960,7 +976,7 @@ Before `init` runs, `color-scheme: light dark` and the system-colour fallbacks k
 
 ---
 
-### 3.5 `PZ.input` (35.3 KiB inline; v0.1 goal 14 KB). The accessible board, pointer binder, announcer
+### 3.5 `PZ.input` (34.3 KiB inline in 0.2.1, v0.3.1; v0.1 goal 14 KB). The accessible board, pointer binder, announcer
 
 **Purpose.** One component that every grid game uses for input, so mouse, touch, keyboard and screen readers all work the same way and pass the same tests. For boards that are not grids (hex, free placement), the lower-level `pointer()` gives the same drag behaviour.
 
@@ -1075,8 +1091,9 @@ PZ.input.pointer(el, opts) -> { destroy() }
 PZ.input.announce(text, priority = 'polite') -> void    uses the [data-pz-live] regions (creates them if missing);
                                                          a repeat gets a trailing NBSP; a polite message clears after 5 s;
                                                          priority other than 'polite'|'assertive' throws RangeError
-PZ.input.mirror(el | null) -> void                       also writes every announcement into el (a visible status line);
-                                                         sets aria-hidden="true" on el so it is not read twice
+PZ.input.echo(text) -> void                             announce(text) only if nothing was announced in this task
+                                                         (0.2.1: Undo/Redo use it, so the game's line from the same tick
+                                                         stays). mirror() went in 0.2.1: games show their own status line.
 
 PZ.input.keyIntent(ev: {key, ctrlKey, metaKey, shiftKey, altKey}, { values, keys }) ->
     { type: 'move', to: 'up'|'down'|'left'|'right'|'home'|'end'|'first'|'last', paint: bool }
@@ -1095,8 +1112,8 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 **Injected CSS** (`@layer pz`):
 - `.pz-sr` (visually hidden)
 - `.pz-grid`: CSS grid of `repeat(var(--pz-cols), 1fr)` with `aspect-ratio: var(--pz-cols) / var(--pz-rows)`
-- cell states, as in §2.12. `is-bad` is not colour alone: dashed border, underline and a corner mark. `is-marked` falls back to `CanvasText`.
-- the focus ring (`:focus-visible`, solid) and the cursor (`is-current`, dashed)
+- cell states, as in §2.12. `is-bad` is not colour alone: dashed border, underline and a corner mark (top-right since 0.2.1). `is-marked` falls back to `CanvasText`.
+- the focus ring (`:focus-visible`, solid) and the cursor (`is-current`, solid since 0.2.1, shown only while the grid has focus; in forced colours `Highlight`, again only with focus, never at rest)
 - sizing tokens from §2.7: `--pz-cell-size` (set by layout), `--pz-gap`, `--pz-cell-max`; every `var(--pz-*)` has a system-colour fallback. Core only reads `--pz-gap` and `--pz-cell-max`, never sets them, so a game can set them on `:root`, the host or the board
 - overlay mode: transparent cells and gap 0 (whatever `--pz-gap` says), so cell (r, c) is at (c × cell, r × cell) on the canvas; the outline stays visible. The canvas also follows `devicePixelRatio` changes that leave the board's CSS size alone (browser zoom, a move to another screen), through a `(resolution: Ndppx)` media query
 - `direction: ltr` on the board, so columns run left to right on a `dir="rtl"` page too (hit-testing and "column 1" rely on it); `-webkit-tap-highlight-color: transparent`, so mobile browsers don't flash the whole board on each tap
@@ -1120,7 +1137,7 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 
 ---
 
-### 3.6 `PZ.feel` (17.2 KiB inline, v0.4.0). Motion, the light events, the solve, the idle demo, haptics, timer
+### 3.6 `PZ.feel` (17.1 KiB inline, v0.4.1). Motion, the light events, the solve, the idle demo, haptics, timer
 
 **Purpose.** Make actions feel responsive within the sandbox's audio rules and the reduced-motion pref. Run the standard win sequence and keep a fair play timer.
 
@@ -1146,7 +1163,7 @@ PZ.input.TEXT, PZ.input.DEFAULT_KEYS
 PZ.feel.init({ prefs, sounds }?) -> void       connects prefs (motion, haptics); with pz-sound on the page, PZ.sound.init({prefs, sounds})
 PZ.feel.play(name, opts?) -> bool              PZ.sound.play(name, opts) when the block is there; false (silent) without it
 PZ.feel.haptic(pattern = 10) -> bool           only when prefs.haptics and navigator.vibrate exist; try/catch; the result is not proof
-PZ.feel.MOTION = { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 800 }
+PZ.feel.MOTION = { press: 80, select: 100, place: 140, error: 300, line: 350, rippleStep: 45, rippleMax: 560, winSettle: 120, winHold: 300, winPanel: 760, cardMax: 1200 }
 PZ.feel.EASE   = { out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)', inOut: 'cubic-bezier(.65,0,.35,1)' }
 PZ.feel.reduced() -> bool                      prefs.motion 'reduce'/'full' wins; 'auto' follows PZ.theme.reducedMotion(), else matchMedia
 PZ.feel.pop(el) -> Animation|null              place: scale 1 -> 1.08 -> 1, back ease
@@ -1169,14 +1186,16 @@ PZ.feel.fx(grid, rows, cols) -> { layer, cells, clear() }
     board's own grid; a new layer replaces the old; forced colours hide it
 PZ.feel.still(compose(light)) -> any           runs compose with every event at its end state and no motion (a restored solve)
 PZ.feel.solve(compose(light), { cardAt = 760, hold = 300, breath = 120 }?) -> Promise<skipped>
-    a light moment: a held breath (120 ms) of stillness, then compose(light); resolves at cardAt (clamped to 120–800 ms).
-    Any tap or key finishes every event at once, resolves true and is swallowed (it never lands on Undo or the board).
+    a light moment: a held breath (120 ms) of stillness, then compose(light); resolves at cardAt (clamped to 120–1200 ms; 800 before 0.2.1).
+    Any tap or key finishes every event at once, resolves true and is swallowed (it never lands on Undo or the board);
+    a tap's own click is swallowed for 800 ms after it, a key's never (0.2.1: Enter on the card's button is not eaten).
     Reduced motion: compose runs still, the board holds for `hold` ms, then it resolves.
 PZ.feel.win({ cellEl, rows, cols, from, cardMs = 760, compose }?) -> Promise<skipped>
     the standard solve: the 'solve' sound and a buzz after the breath, then compose(light), or by default the board's
     cells ignite in rings from `from` (the last move); open shell.win() when it resolves (by about 800 ms).
-PZ.feel.demo(play(light) -> cleanup?, { after = 4500, again = 15000, times = 2 }?) -> { stop(), shown }
-    the idle demo (C18): play after `after` ms with no input, again `again` ms later, at most `times` times. Any
+PZ.feel.demo(play(light) -> cleanup?, { after = 4500, again = 15000, times = 2, hold = 50 }?) -> { stop(), shown }
+    the idle demo (C18): play after `after` ms with no input, again `again` ms later, at most `times` times; the lit
+    picture stays `hold` ms after its last animation, then cleanup() runs (0.2.1; Lantern uses hold: 1200). Any
     pointerdown, keydown, wheel or touchstart cancels it within the same frame (its animations are cancelled and
     cleanup() runs) and it never comes back; it never runs under reduced motion or on a hidden page.
 ```
@@ -1232,7 +1251,7 @@ PZ.feel.formatTime(ms, { long = false }?) -> '4:07' | '1:02:05' | '4 minutes 7 s
 
 ---
 
-### 3.7 `PZ.shell` (39.8 KiB inline, v0.3.0). The house frame: band, board, meter, tools, dialogs, Contents, result card
+### 3.7 `PZ.shell` (40.1 KiB inline, v0.3.1). The house frame: band, board, meter, tools, dialogs, Contents, result card
 
 **Purpose.** The frame around the board, so every game has the same responsive, accessible chrome: title, toolbar, stage, controls, status and save lines, settings, help, toasts and the win panel. It also owns copy and share text.
 
@@ -1260,14 +1279,14 @@ PZ.shell.init(opts) -> Shell
 - **The band and the first frame (graft 1).** A full-bleed band (`$band`, text `$on-band`) holds the mark (`@puzzle`), the Contents button (`data-pz-action="menu"`, first tab stop), the kicker (`subtitle`: "Daily No. 344", "Plate I of III · Sailboat"), the title (`h1`, the display face, uppercase) and the `hook` (one serif line, 12 words at most). The board overlaps the band's foot by `--pz-lap` (52 px). The first frame is quiet: title, hook, board. The meter appears with `setMeter` (the template calls it after the first move); the status line is empty until the game sets it. `els.lede` sits under the board for inline story cards; `art` puts a world's motif behind the band (`.pz-art`, decorative).
 - **Options added:** `hook`; `menu` (Contents items `{label, note, run, off}`, a string heading, or a function returning them; default How to play + Settings); `colophon` (credits under the Contents); `help.example` (a Node or a function returning one: the worked-example tile, graft 4) and `help.caption`; `art`. Toolbar actions add `'mark'` (C6): a toggle with `aria-pressed` that calls `on.mark(down)`; the game sets its tap to the secondary action while it is down.
 - **Members added:** `setHook(text)`, `setMeter(p 0–1, text, spoken)` (fills the meter bar and warms the board toward the glow through `--pz-p`; `spoken` goes to the status line), `menu(items?)`.
-- **Layout.** One column (band, stage, lede, meter, caption, tools, controls, side, footer) up to 1179 px; from **1180 px** a side column on each side of the stage (C2 §12). The stage is `container-type: inline-size`; the board's cell size comes from `--pz-fit` (the height the frame leaves it). **Density (C8):** `data-pz-density` on the root is `full`, `compact` (frame under 760 px tall) or `min` (under 640 px), chosen on every resize; compact and min shrink the band and the title, and min hides the kicker and the hook. No horizontal scroll at 320 px.
+- **Layout.** One column (band, stage, lede, meter, caption, tools, controls, side, footer) up to 1179 px; from **1180 px** a side column on each side of the stage (C2 §12). 0.2.1: the columns, the sheet-or-panel card and `fit()` all switch on `@media (min-width:1180px)` (the viewport), so they never disagree; the meter, caption, toolbar and controls sit in `.pz-play` (`role=region`, `display:contents`, named by `text.shell.panel`, "Progress and tools"), the footer outside it, and `.pz-side` is `role=complementary`. The stage is `container-type: inline-size`; the board's cell size comes from `--pz-fit` (the height the frame leaves it). **Density (C8):** `data-pz-density` on the root is `full`, `compact` (frame under 760 px tall) or `min` (under 640 px), chosen on every resize; compact and min shrink the band and the title, and min hides the kicker and the hook. No horizontal scroll at 320 px.
 - **Keycap travel (graft 3).** Buttons get `.is-down` from pointer and key events (`PZ.input.press`): 2 px of travel, then the spring brings them back. The focus ring is `$focus` on the page and `$on-band` in the band, visible in light mode too.
 - **Dialogs.** One 150 ms entry (opacity and an 8 px rise, the `pz-in` keyframes, defined once); a dialog that closes fades as a still copy while the next fades in (a 120 ms crossfade, graft 5); reduced motion holds still. **Focus without user activation:** a dialog opened before the player's first action moves no focus and adds a `__qa` warning ("opened before any player action. Fix: show it inline, or after a tap"); the house rule is that modals open only after a player action, and the opening story beat is inline. Without `showModal` the dialog is shown (not modal).
 - **The Contents** (`menu()`, graft 2): a table of contents with dotted leaders and right-hand notes (page numbers: "344", "I", "II"), headings, the story's "Story so far" item, Settings, then the colophon.
-- **The result card** (`win`, C2 §9). `win({title, kicker, line, body, stats, share, curve, link, code, next, revealed})`: a kicker, the title, the story's `line` (serif), the light curve (an SVG of `curve`, or of `share.curve`), figures that count up from zero in 420 ms (graft 6; times as m:ss; still under reduced motion), Copy result, Next first. On phones (under 1180 px) it is a bottom sheet with no veil, at most `min(46svh, 330px)` tall, and the band scrolls away (the page gets room for it) so it never covers the board; on wide frames it is a side panel beside the board. It appears when the game calls it: after `PZ.feel.win` resolves, by about 800 ms; a tap skips the light moment to it.
+- **The result card** (`win`, C2 §9). `win({title, kicker, line, body, stats, share, curve, link, code, next, revealed})`: a kicker, the title, the story's `line` (serif), the light curve (an SVG of `curve`, or of `share.curve`), figures that count up from zero in 420 ms (graft 6; times as m:ss; still under reduced motion), Copy result, Next first. On phones (under 1180 px) it is a bottom sheet with no veil, at most `min(46svh, 330px)` tall. 0.2.1: when the room under the stage is 150 px or more the sheet takes just that room and nothing scrolls (the band's top line stays); otherwise it takes the room the board leaves and the band scrolls away only as far as the stage needs, never past the stage's top, so it never covers the board; on wide frames it is a side panel beside the board. It appears when the game calls it: after `PZ.feel.win` resolves, by about 800 ms; a tap skips the light moment to it.
 - **Toasts** live in the caption line (`[data-pz-part=toast]`, shown in place of the status for `ms`, then the status comes back), announced politely, never focused.
-- **Settings.** Sound is off by default (C20) and its row shows only with `pz-sound`; there is no volume row (`'volume'` in an old CONFIG is ignored). Story shows only with `pz-story`, Transfer only with `pz-codes` (`PZ.codes.exportCode`/`importCode` build the codes).
-- **Share.** `shareText({title, number, time, moves, hints, curve, link, template})` -> `{text, alt, curve}`: the shape of the solve, never its cells. `grid`, `shareGrid` and `shareLeaks` are gone (a `grid` is a TypeError; check-page FAILs #66).
+- **Settings.** Sound is off by default (C20) and its row shows only with `pz-sound`; there is no volume row (0.2.1: `'volume'` throws "unknown settings row"; 0.2.0 dropped it silently). Story shows only with `pz-story`, Transfer only with `pz-codes` (`PZ.codes.exportCode`/`importCode` build the codes).
+- **Share.** `shareText({title, number, time, moves, hints, curve, link, template})` -> `{text, alt, curve}`: the shape of the solve, never its cells. `grid`, `shareGrid` and `shareLeaks` are gone (0.2.1: a `grid` is ignored, it was a TypeError in 0.2.0; check-page still FAILs #66 on one).
 - **Designed-card discipline (graft 8):** the start position is a poster. At 1200 × 630, its 1:1 centre crop (630 × 630) holds the whole title, the hook and the whole board, and no text is cut at a crop edge: measured on the template and the story demo, light and dark (title 74 px and 17 px from the crop's sides, board 125 px from the sides and 49 px and 26 px from the bottom; `core/demo/shots/26-27`). A long title is the risk: check a new one with the crop.
 
 | option | default | meaning |
@@ -1287,12 +1306,13 @@ PZ.shell.init(opts) -> Shell
 
 - `init` replaces `root`'s children with the shell and adds the class `pz-root` (the `pz` container). `destroy` removes both. A second `init` on a root that already holds a shell destroys that shell first (its timer, `?` key listener and prefs, history and store subscriptions), so calling `init` again never leaks.
 - The stage is `container-type: size` with `min-height: 18rem`; a `[data-pz-board]` child gets `width: min(100%, cols × --pz-cell-max, 100cqb × cols / rows)`, so a board fits both axes. On a short frame the page scrolls vertically instead of shrinking the board.
-- Shell CSS also sets `html, body { height: 100% }`, the body's margin, background, colour and font, and, only while theme is absent (`:root:not([data-pz-mode])`), `color-scheme` from `data-theme`, else `light dark`. It carries its own `.pz-sr` rule as well.
+- Shell CSS also sets `html, body { height: 100% }`, the body's margin, background, colour and font, and, at zero specificity (`:where(:root)`, so PZ.theme's blocks win), `color-scheme: light dark`; 0.2.1 dropped the `data-theme` rules, which fought PZ.theme's own, else `light dark`. It carries its own `.pz-sr` rule as well.
 
 ```html
 <div class="pz-shell">
   <header data-pz-part="header"><h1 data-pz-part="title">…</h1><p>subtitle</p><span data-pz-part="timer" role="timer">…</span></header>
-  <div data-pz-part="toolbar" role="group" aria-label="Game controls"><button type="button" data-pz-action="undo" aria-label="Undo">svg</button>…</div>
+  <div class="pz-play" role="region" aria-label="Progress and tools"><!-- 0.2.1: meter, caption, toolbar, controls -->
+    <div data-pz-part="toolbar" role="group" aria-label="Game controls"><button type="button" data-pz-action="undo" aria-label="Undo">svg</button>…</div></div>
   <main data-pz-part="stage" class="pz-stage"><!-- the game's board --></main>
   <div data-pz-part="controls"><!-- game controls: number pad, piece tray --></div>
   <footer><p data-pz-part="status"></p><p data-pz-part="save"></p></footer>
@@ -1398,9 +1418,11 @@ PZ.shell.TEXT
 A run in the real viewer after the fixes (ports 5861/5862; owner and anon; light, dark and unset at 360, 720 and 1240 px; 18 runs plus a step script) gave zero page errors, no horizontal scroll and no target under 44 px. It confirmed that the frame's feature policy does not allow `focus-without-user-activation` (only `clipboard-write` of the focus and clipboard features), that a win panel opened 6 s after the last gesture starts on Next, that Escape 6 s after opening help returns focus to the Help button, and that Copy save code reaches the clipboard. The node test's fake elements now print compactly, because one failing `assert.equal` on two elements inspected the whole fake DOM and ran out of memory.
 
 
-### 3.8 `PZ.story` (the optional `pz-story` block, 23.2 KiB; warn 20, fail 24). Story beats, the story look, journal, sealed endings
+### 3.8 `PZ.story` (the optional `pz-story` block, 23.9 KiB in 0.2.1; warn 20, fail 24). Story beats, the story look, journal, sealed endings
 
 **The block.** `PZ.story` is not in the core block. It ships as its own block, `core/dist/pz-story.inline.js` (`dist/pz-story.js` with full comments, `dist/pz-story.inline.html` ready to paste), with the banner `/*! == STORY pz-story <version> [inline ]sha256:<16 hex> == …` and the end mark `/* == END STORY == */`; the hash covers the body, as for the core. Only pages whose CONFIG has a story carry it, as `<script id="pz-story">` right after `<script id="pz-core">` (§2.3). Its bytes count in the page's game part, with a line of their own in check 58: warn above 20 KiB, fail above 24 KiB (§4). It keeps the full validator (`check`, warnings included): in-page warnings protect owners who remix story text, and a story page can afford them. Without the block the core runs as before: `PZ.story` is undefined, `PZ.config.check` leaves `CONFIG.story` alone (no `story` result, no warning, no error), and the shell hides its Story row. The missing block is caught where the page is assembled: check-page.mjs FAILs it (#52) and build-page.mjs adds the block when CONFIG has a story. `core/demo/story.html` is the demo with a story: the same core, engine and game as `index.html`, plus `CONFIG.story` and the block.
+
+**Core 0.2.1.** Short mode opens the sealed ending with the solve's key: `fire('solved', …, {unlock})` returns the `short-end` beat carrying the ending's `sign`, and the ending goes into Story so far in short and off mode too. `journal()` items carry `sign`; any beat may have a `sign` (an object the game reads), plain-text endings included. The Story so far count matches the journal (a solved and a revealed ending count once). `chapter(text, words)` takes the text (a one-letter first word is read once, not as "Atap"). `after.max` must be 1–90. An ending is said; the status line keeps the game's own line.
 
 **Core 0.2.0: the story look (C2 §10).** The block now draws the story in the house's editorial voice (the serif `--pz-font-voice`), and it is 23.2 KiB (23,782 B): over its 20 KiB warning line, under the 24 KiB fail line.
 - **Cards are inline, never modal.** A card is a `section.pz-card` in the shell's `els.lede`, under the board (never over the grid), labelled by the cast member (`aria-label`, an `h2` with the name) or "Story", with an optional kicker (`run({kicker(beat)})`, e.g. "Plate I of III"), the text in serif paragraphs, and Skip story and Continue. It is drawn at once (`fire` resolves when it is shown, not when it is read), one card at a time (a new card replaces the one on show, which is already in the journal), and it takes no focus. So the opening beat sits in the first frame, inline, and no dialog opens before the player acts. Continue removes it and gives focus back to the board if the card had it; Skip story also lowers the Story setting to short and toasts "Story cards are off. They stay in Story so far; Settings turns them back on."
@@ -1411,7 +1433,7 @@ A run in the real viewer after the fixes (ports 5861/5862; owner and anon; light
     .then((end) => shell.win({ …, line: end ? '' : T.winLine, body: end }));
   ```
 - **"Story so far"** is the journal, a dialog opened from the Contents: `run()` returns `journalItem()` -> `{label: 'Story so far', note: 'n of m' (cards seen of this puzzle's cards), run}` for `shell.init({menu})`, and `showJournal()` opens it (kicker and text of every card seen, in order).
-- **Look helpers** for games: `prose(text)` -> `<div>` of `<p>` with `~~struck~~` handled; `chapter(text)` -> `div.pz-chap`; `logbook(lines, {fresh})` -> `ol.pz-log`, a ruled logbook with lower-roman numerals in mono and the fresh line highlighted in `$mark`; `roman(n)`; `style(doc)` injects the CSS once (`@layer pz`).
+- **Look helpers** for games: `prose(text)` -> `<div>` of `<p>` with `~~struck~~` handled; `chapter(text, words)` -> `div.pz-chap` (0.2.1: a one-letter first word is an `aria-hidden` cap plus the letter in `.pz-sr`, so Chrome does not read "Atap"; `textContent` holds the letter twice); `logbook(lines, {fresh})` -> `ol.pz-log`, a ruled logbook with lower-roman numerals in mono and the fresh line highlighted in `$mark`; `roman(n)`; `style(doc)` injects the CSS once (`@layer pz`).
 - Short mode and inline notes are unchanged: an inline note goes to `shell.announce` (status line and polite region).
 
 **Purpose.** Optional story around a puzzle (narrative-puzzles §4–§5, story.md): a hook, cards at the start and between units, short inline notes during play, an ending, a journal of what was read. The puzzle never reads the story. A story fault turns the story off and never blocks play.
@@ -1459,7 +1481,7 @@ puzzles: [{ id: "night-1", hook: "…", short: "…", recap: "…", next: "…",
 
 **Tests.** `story.test.js` (17 tests: static shape, every check rule and message, hostile input, the hook into `PZ.config.load`, mode, beats, journal, seal/open with the Marrowby fixture, run with persistence, the pref, the return day, sealed unlock and the default shell look). `story.browser.js` (ports 5891/5892, 5 checks in core 0.2.0: an inline card under the board named after the cast member, never over the grid, no focus moved, `<s>` with a spoken prefix; an inline note reaches the polite region; Skip story keeps beats in the journal and lowers the setting; seen survives a reload; a node-sealed ending opens in Chromium, is announced, takes the card on show away, and `chapter()` makes it the result card's text with a drop cap, before the figures; Story so far from the Contents; axe in light and dark with a card and with the journal open).
 
-### 3.9 `PZ.sound` (the optional `pz-sound` block, 9.0 KiB; warn 10, fail 12). Synthesized sounds, off by default
+### 3.9 `PZ.sound` (the optional `pz-sound` block, 8.9 KiB; warn 10, fail 12). Synthesized sounds, off by default
 
 **The block.** `core/dist/pz-sound.inline.js`, banner `/*! == SOUND pz-sound <core version> [inline ]sha256:… ==`, end mark `/* == END SOUND == */`, after the core (and after `pz-story`/`pz-words` when present). `build-page.mjs` adds it when the game calls `PZ.feel.play(` or `PZ.sound`. Without it `PZ.feel.play()` returns false and the Sound settings row is hidden.
 
@@ -1473,18 +1495,19 @@ PZ.sound.define(name, recipe(a, opts)); PZ.sound.names()      a = { t, tone(freq
 
 **C20: sound is off by default.** `PZ.state.PREFS.sound` is `false`; the player turns it on in Settings, and that click creates and resumes the `AudioContext`. The unlock, the 35 ms same-sound gap, the 12 voices, the compressor master, the 1e-4 ramp floor and the LCG detune are v0.1's. There is no volume: the master gain is fixed (the slider went in core 0.2.0).
 
-### 3.10 `PZ.words` (the optional `pz-words` block, 6.9 KiB; warn 12, fail 16). The word kit: letter keys and the clue bar
+### 3.10 `PZ.words` (the optional `pz-words` block, 7.4 KiB in 0.2.1; warn 12, fail 16). The word kit: letter keys and the clue bar
 
 **The block.** `core/dist/pz-words.inline.js`, banner `/*! == WORDS pz-words … ==`, end mark `/* == END WORDS == */`. `build-page.mjs` adds it when the game calls `PZ.words`; it counts against the game part.
 
 ```
-PZ.words.keyboard(host, { onKey(letter), onDelete(), rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm⌫'], text }) -> { el, hide(on), reveal(board), destroy() }
-PZ.words.cluebar(host, { onPrev(), onNext(), onTurn(), text }) -> { el, set(label, clue), hide(on), destroy() }
+PZ.words.keyboard(host, { onKey(letter), onDelete(), rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm⌫'], text, down = false }) -> { el, hide(on), reveal(board), destroy() }
+PZ.words.cluebar(host, { onPrev(), onNext(), onTurn(), text, live = false }) -> { el, set(label, clue), hide(on), destroy() }
 PZ.words.TEXT, version
 ```
 
 - **Keys.** A `role="group"` of buttons in the house look; keycap travel from pointer events (`PZ.input.press`); `pointerdown` is prevented, so a key press never moves focus off the board. **Phone keys are 48 px tall (44 px at the `min` density).** On a narrow phone a key may be narrower than 44 px: never narrower than 24 px, with 4 px between keys, which meets **WCAG 2.5.8 Target Size (Minimum)** through its spacing exception (a 24 px circle centred on each key touches no other key's circle). That is the one documented exception to the 44 px rule. The keys hide on wide screens with a fine pointer and hover (a real keyboard is there); forced colours keep their borders.
-- **Clue bar.** Previous, the clue (its label and text, `aria-live="polite"`), Next, and a turn button for the direction.
+- **Clue bar.** Previous, the clue (its label and text, `aria-live="polite"`), Next, and a turn button for the direction. 0.2.1: `live: true` also says each new clue through `PZ.input.announce` ("1 Across: …"), once per change and never while the bar is hidden.
+- **Down (0.2.1).** `keyboard({down: true})` types on `pointerdown` and drops the click that follows, so rolled or overlapping thumbs keep every letter; keys ease over .12 s.
 - **The current word.** Board cells the game gives `cls: 'is-word'` wear `$mark` (a warm highlight solved for 7:1 ink in both modes, which replaces the muddy olive of the old dark-mode highlight).
 
 ### 3.11 `PZ.codes` (the optional `pz-codes` block, 11.5 KiB; warn 12, fail 14). Codes, routes, links, transfer, streaks
@@ -1552,6 +1575,8 @@ Gzip is recorded, not gated. The v0.1 budgets (the 60 KB target and 66 KB hard l
 | sound (`pz-sound`) | — | in feel | in feel | 10,533 | **9,179 (9.0 KiB)** | moved out of feel; no volume |
 | codes (`pz-codes`) | — | in rng, state | in rng, state | 13,891 | **11,815 (11.5 KiB)** | moved out of rng and state |
 | canvas (`pz-canvas`) | — | in input | in input | 3,483 | **3,081 (3.0 KiB)** | moved out of input |
+
+**0.2.1 (2026-12-11), inline:** config 16,656 (−139), rng 9,183 (−28), state 20,727 (−126), theme 22,790 (+135), input 35,161 (−87), feel 17,542 (−49), shell 41,079 (+279); **core block 163,757 in the dev build (0.2.0: 163,772, −15); the dated dist block is 163,763 (0.2.0: 163,771, −8)**; story 24,487 (+705), words 7,545 (+499), sound 9,124 (−55), codes 11,815, canvas 3,057 (−24). Removed dead and duplicated code (remix, mirror, four unread tokens, the 0.1 shims, repeated strings) paid for the fixes; see CHANGES-0.2.1.md.
 
 (v0.1 inline is v0.1's source through today's inline transform; v0.1 shipped only the full build, 181,563 B. The core block's total includes the banner, the `coreVersion` line and the separators, 619 B.)
 

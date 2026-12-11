@@ -137,7 +137,7 @@ test('module shape: header, node-safe load, frozen API, version, loading twice k
   const ctx = vm.createContext({ console: { warn: (m) => ctx.warned = m, error() {}, log() {} } });
   vm.runInContext(SRC, ctx);
   const S = ctx.PZ.sound;
-  assert.equal(S.version, '0.1.0');
+  assert.equal(S.version, '0.1.1');
   assert.deepEqual(Object.keys(S).sort(), ['define', 'init', 'names', 'play', 'state', 'unlock', 'version']);
   assert.ok(Object.isFrozen(S));
   vm.runInContext(SRC, ctx);

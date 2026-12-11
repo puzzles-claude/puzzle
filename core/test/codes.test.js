@@ -35,7 +35,7 @@ test('module shape: header, node-safe load, frozen API, version, loading twice k
   assert.match(SRC.slice(0, 2000), /^\/\* PZ\.codes:[\s\S]*\n \* API\n[\s\S]*ENGINE: games call this API; change CONFIG in the game, not this code/);
   const { PZ, calls, ctx } = load();
   const K = PZ.codes;
-  assert.equal(K.version, '0.1.0');
+  assert.equal(K.version, '0.1.1');
   assert.deepEqual(Object.keys(K).sort(), ['TEXT', 'cells', 'exportCode', 'format', 'fromInt', 'importCode', 'link', 'make', 'parse', 'route', 'row', 'streak', 'toInt', 'version']);
   assert.ok(Object.isFrozen(K) && Object.isFrozen(K.route) && Object.isFrozen(K.route.RESERVED) && Object.isFrozen(K.cells) && Object.isFrozen(K.TEXT));
   for (let i = 0; i < 50; i++) assert.ok(K.parse(K.make()).ok); // the clock LCG path (no crypto here)

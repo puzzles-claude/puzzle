@@ -56,6 +56,8 @@ var CONFIG = {
   `levels`, `clues`, `episodes`) between two `/*PUZZLES*/` markers (markers allow safe self-rewrites by the maker).
 - Ids match `^[a-z0-9-]{1,30}$` and are unique (deep links `#p-garden` and save keys depend on them).
 - **Every** player-facing and aria string lives in `CONFIG.text` (check 53). A translation that touches only CONFIG must be complete.
+  Core's own words are sections of the same map (core 0.2.1, API.md §2.10): `text.shell`, `.input`, `.save`, `.feel`, `.config`,
+  `.story`, `.words`, `.codes`; translate their values from each module's `TEXT` (a function word may be a `{0}` string).
 - Theme (core 0.2.0, house style C2 "Light as material"; `design-language.md` §2): five world inputs,
   `theme: { band, tile, ink, fill, glow, ground: "tint"|"white"|"field", radius: 0-30, font: "", light: {}, dark: {} }`.
   `band` is the title band and primary buttons (dark in both modes), `tile` the board's tiles in light mode, `ink` the
@@ -91,8 +93,9 @@ on errors draws the overlay and throws `PZ.config.STOP`, which `PZ.config.guard`
 - The early trap in `<head>` records syntax errors with line numbers; with CONFIG before the core, line numbers stay exact
   (GF4 E6). `PZ.config.guard` shows the overlay: heading "<title> couldn't start", the list, technical details, Try again,
   Start fresh. It sets `data-ready="1"` and `data-state="error"`, never a blank page.
-- Add **Copy for Claude** (core does not draw it yet): the template appends a button that copies
-  "Please fix these problems in my puzzle page …" plus the list, with an on-screen fallback when the clipboard is refused.
+- **Copy for Claude** is core's (0.2.1): the box has a button that copies "Please fix these problems in my puzzle page …"
+  plus the list, with an on-screen fallback when the clipboard is refused. Its words are `CONFIG.text.config` (`claude`,
+  `copied`, `select`, `ask`). A 0.2.0 page's own copy of the button stands down; delete it (core/MIGRATION-0.2.1.md).
 - Errors stop the game; warnings only inform, and only editors should see warning boxes (gate on
   `(await claude.use("user"))?.canEdit?.()`); warnings always go to `__qa.warnings`.
 - Test with ≥8 fault fixtures (engine-test runs 9 generic ones; add your kit's own named errors in `selfTest`).

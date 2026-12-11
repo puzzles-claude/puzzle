@@ -1,5 +1,5 @@
-/*! == CODES pz-codes 0.2.0 sha256:4ec2b2b748b72c5f == Shared @puzzle codes code. Do not edit; to upgrade, replace this whole block.
- * @puzzle codes block 0.2.0, built dev. Module: codes 0.1.0. Optional: only pages with puzzle codes, #routes, share links, save codes or a days-played count (PZ.codes)
+/*! == CODES pz-codes 0.2.1 sha256:b8c14f488d730356 == Shared @puzzle codes code. Do not edit; to upgrade, replace this whole block.
+ * @puzzle codes block 0.2.1, built 2026-12-11. Module: codes 0.1.1. Optional: only pages with puzzle codes, #routes, share links, save codes or a days-played count (PZ.codes)
  * carry it, after <script id="pz-core">. Contract: core/API.md §3.11; the module header lists its API.
  * ENGINE: games call this API; change CONFIG in the game, not this code
  * MIT, @puzzle
@@ -22,7 +22,7 @@
  * core/CHANGES-0.2.md §9 (moved out of PZ.rng, PZ.state and PZ.shell for the 160 KiB gate) */
 (function (PZ) {
   'use strict';
-  if (PZ.codes) { console.warn('PZ.codes loaded twice; keeping the first copy'); return; }
+  if (PZ.codes) { console.warn('PZ.codes loaded twice'); return; }
   const err = (fn, what, got, T = RangeError) => new T('PZ.codes.' + fn + ': ' + what + ' (got ' + String(got) + ')');
   const isInt = Number.isInteger;
   const report = (x) => { console.error(x); try { PZ.config.qa().errors.push(String(x)); } catch { /* no config */ } };
@@ -36,7 +36,7 @@
   const check = (body) => A[[...body].reduce((s, ch, i) => s + A.indexOf(ch) * (2 * i + 1), 0) % 32];
   let lcg = 0;
   function rand5() { // unseeded: crypto, else an LCG seeded from the clock; never Math.random
-    try { return crypto.getRandomValues(new Uint32Array(1))[0] >>> 27; } catch (e) {
+    try { return crypto.getRandomValues(new Uint32Array(1))[0] >>> 27; } catch {
       return (lcg = Math.imul(lcg || (globalThis.performance || Date).now() * 1e3 | 1, 1664525) + 1013904223 >>> 0) >>> 27;
     }
   }
@@ -93,7 +93,7 @@
     if (i >= 0) return void echoes.splice(i, 1);
     subs.forEach((fn) => { try { fn(parse(h)); } catch (x) { report(x); } });
   }
-  function go(h) { try { listen(); echoes.push(h); location.hash = h; return true; } catch (e) { echoes.pop(); return false; } }
+  function go(h) { try { listen(); echoes.push(h); location.hash = h; return true; } catch { echoes.pop(); return false; } }
   const route = Object.freeze({
     RESERVED, MAX, parse, format,
     get: () => loc() ? parse(location.hash) : null,
@@ -107,7 +107,7 @@
   });
   function link(base, r) { // base is CONFIG.shareUrl: the frame cannot know its public URL
     const p = typeof r === 'string' ? parse(r) : r ? parse(format(r.name, r.arg)) : null;
-    try { const u = new URL(base); u.hash = ''; return p && u.protocol === 'https:' ? u.href + '#' + p.raw : null; } catch (e) { return null; }
+    try { const u = new URL(base); u.hash = ''; return p && u.protocol === 'https:' ? u.href + '#' + p.raw : null; } catch { return null; }
   }
 
   // ---- transfer codes: storage is partitioned per site and view-tier viewers can't write an account
@@ -130,7 +130,7 @@
     try {
       const bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/'));
       env = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    } catch (e) { return fail('corrupt'); }
+    } catch { return fail('corrupt'); }
     if (!PZ.state || typeof PZ.state.migrate != 'function') throw err('importCode', 'needs PZ.state (load the core first)', PZ.state, TypeError);
     const r = PZ.state.migrate(env, { app, version, migrations });
     return r.status === 'ok' || r.status === 'migrated' ? { ok: true, data: r.data, reason: '' } : fail(r.status === 'empty' ? 'corrupt' : r.status);
@@ -180,7 +180,7 @@
   // ---- the Transfer progress row. PZ.shell's settings() calls it with its own helpers (k), so the row and its paste
   // dialog look and behave like every other shell dialog: {h, btn, uid, modal, closeBtn, copy, toast, say, on, T, label}
   function row(k) {
-    const T = Object.assign({}, TEXT, k.T), c = k.btn(T.copyCode, 'copy-code', ''), p = k.btn(T.pasteCode, 'paste-code', '');
+    const T = PZ.config ? PZ.config.text('codes', TEXT, k.T) : { ...TEXT, ...k.T }, c = k.btn(T.copyCode, 'copy-code', ''), p = k.btn(T.pasteCode, 'paste-code', '');
     c.addEventListener('click', () => { const code = k.call(k.on.exportCode); if (typeof code === 'string') k.copy(code, { button: c }); });
     p.addEventListener('click', () => k.modal('custom', T.pasteCode, (x) => {
       const id = k.uid(), bad = k.h('p', { class: 'pz-err', id: k.uid() }); // the error message describes the textarea
@@ -198,6 +198,6 @@
     return k.h('fieldset', {}, k.h('legend', {}, k.label), k.h('div', { class: 'pz-acts' }, c, p));
   }
 
-  PZ.codes = Object.freeze({ version: '0.1.0', ...code, route, link, exportCode, importCode, streak, cells, row, TEXT });
+  PZ.codes = Object.freeze({ version: '0.1.1', ...code, route, link, exportCode, importCode, streak, cells, row, TEXT });
 })(globalThis.PZ = globalThis.PZ || {});
 /* == END CODES == */

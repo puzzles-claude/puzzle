@@ -87,11 +87,11 @@ async function main() {
       const items = await page.$$eval('[data-pz-fail] ul li', (l) => l.map((x) => x.textContent));
       ok(JSON.stringify(items) === JSON.stringify(BAD_ERRORS), 'list shows each readable message', items);
       const det = await page.$eval('[data-pz-fail] details', (d) => ({ open: d.open, summary: d.querySelector('summary').textContent, pre: d.querySelector('pre').textContent }));
-      ok(!det.open && det.summary === 'Technical details' && det.pre.includes('PZ.config 0.2.0'), 'closed <details> with technical details', det);
+      ok(!det.open && det.summary === 'Technical details' && det.pre.includes('PZ.config 0.2.1'), 'closed <details> with technical details', det);
       const sh = await page.$eval('[data-pz-fail] summary', (x) => x.getBoundingClientRect().height);
       ok(sh >= 44, 'summary target is at least 44 px tall', sh);
       const btns = await page.$$eval('[data-pz-fail] button', (b) => b.map((x) => ({ t: x.textContent, h: x.getBoundingClientRect().height, w: x.getBoundingClientRect().width, type: x.type })));
-      ok(btns.map((b) => b.t).join('|') === 'Try again|Start fresh', 'buttons: Try again, Start fresh', btns);
+      ok(btns.map((b) => b.t).join('|') === 'Copy for Claude|Try again|Start fresh', 'buttons: Copy for Claude (0.2.1, under the list), Try again, Start fresh', btns);
       ok(btns.every((b) => b.h >= 44 && b.w >= 44 && b.type === 'button'), 'buttons are at least 44x44 px', btns);
       ok(await noOverflow(page), 'no horizontal scroll at 360 px');
       const q = await page.evaluate(() => window.__qa);
@@ -100,14 +100,16 @@ async function main() {
       ok(q.warnings.includes('CONFIG.theem is not a setting this game reads. Did you mean "theme"?'), '__qa.warnings holds the unknown key hint', q.warnings);
       const c = await colors(page, '[data-pz-fail]');
       ok(lum(rgb(c.bg)) > lum(rgb(c.fg)) && contrast(rgb(c.bg), rgb(c.fg)) >= 4.5, 'light: dark text on light panel, contrast >= 4.5', c);
-      // keyboard: Tab from the heading reaches summary, Try again, Start fresh; the focus ring is visible and >= 3:1
+      // keyboard: Tab from the heading reaches Copy for Claude, summary, Try again, Start fresh; the focus ring is visible and >= 3:1
       await page.keyboard.press('Tab');
-      ok(await page.evaluate(() => document.activeElement.tagName) === 'SUMMARY', 'Tab 1 -> summary');
+      ok(await page.evaluate(() => document.activeElement.textContent) === 'Copy for Claude', 'Tab 1 -> Copy for Claude');
+      await page.keyboard.press('Tab');
+      ok(await page.evaluate(() => document.activeElement.tagName) === 'SUMMARY', 'Tab 2 -> summary');
       await page.keyboard.press('Enter');
       ok(await page.$eval('[data-pz-fail] details', (d) => d.open), 'Enter opens the details');
       await page.keyboard.press('Tab');
       const ring = await page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { t: a.textContent, fv: a.matches(':focus-visible'), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), color: cs.outlineColor, bg: getComputedStyle(a.closest('[data-pz-fail]')).backgroundColor }; });
-      ok(ring.t === 'Try again' && ring.fv && ring.style === 'solid' && ring.width >= 2, 'Tab 2 -> Try again with a solid focus-visible ring', ring);
+      ok(ring.t === 'Try again' && ring.fv && ring.style === 'solid' && ring.width >= 2, 'Tab 3 -> Try again with a solid focus-visible ring', ring);
       ok(contrast(rgb(ring.color), rgb(ring.bg)) >= 3, 'focus ring contrast >= 3:1 on the panel (light)', ring);
       ok(await noOverflow(page), 'open details still fit at 360 px');
       const a = await axe(page);
@@ -121,7 +123,7 @@ async function main() {
         window.__marker = 1;
       });
       await page.keyboard.press('Tab');
-      ok(await page.evaluate(() => document.activeElement.textContent) === 'Start fresh', 'Tab 3 -> Start fresh');
+      ok(await page.evaluate(() => document.activeElement.textContent) === 'Start fresh', 'Tab 4 -> Start fresh');
       await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
       await page.waitForSelector('html[data-ready="1"]');
       const keys = await page.evaluate(() => ({ keys: Object.keys(localStorage).sort(), marker: window.__marker }));
@@ -164,7 +166,7 @@ async function main() {
       const { context, page } = await open(browser, 'bad', { scheme: 'dark' });
       let c = await colors(page, '[data-pz-fail]');
       ok(lum(rgb(c.bg)) < lum(rgb(c.fg)) && contrast(rgb(c.bg), rgb(c.fg)) >= 4.5, 'prefers-color-scheme dark: light text on dark panel, contrast >= 4.5', c);
-      await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+      for (let i = 0; i < 3; i++) await page.keyboard.press('Tab'); // Copy for Claude, summary, Try again
       const ring = await page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { t: a.textContent, color: cs.outlineColor, bg: getComputedStyle(a.closest('[data-pz-fail]')).backgroundColor }; });
       ok(ring.t === 'Try again' && contrast(rgb(ring.color), rgb(ring.bg)) >= 3, 'focus ring contrast >= 3:1 on the panel (dark)', ring);
       const a = await axe(page);
@@ -190,9 +192,9 @@ async function main() {
       const { context, page, log } = await open(browser, 'throw', { width: 1240, height: 800 });
       const items = await page.$$eval('[data-pz-fail=overlay] li', (l) => l.map((x) => x.textContent));
       ok(items.length === 1 && /^TypeError: Cannot read properties of null/.test(items[0]), 'sync TypeError in main -> overlay with the message', items);
-      const pre = await page.$eval('[data-pz-fail] pre', (p) => p.textContent);
+      const pre = await page.$eval('[data-pz-fail] details pre', (p) => p.textContent);
       ok(/at main/.test(pre), 'details hold the stack trace', pre.slice(0, 200));
-      ok(await page.$$eval('[data-pz-fail] button', (b) => b.map((x) => x.textContent).join('|')) === 'Try again|Start fresh', 'Start fresh offered: app remembered from load()');
+      ok(await page.$$eval('[data-pz-fail] button', (b) => b.map((x) => x.textContent).join('|')) === 'Copy for Claude|Try again|Start fresh', 'Start fresh offered: app remembered from load()');
       ok(await page.evaluate(() => document.documentElement.dataset.state) === 'error', 'data-state=error');
       ok(log.pageErrors.length === 0, 'guard caught it (no uncaught page error)', log.pageErrors);
       await context.close();
@@ -292,7 +294,7 @@ async function main() {
     {
       const { context, page } = await open(browser, 'syntax');
       const items = await page.$$eval('[data-pz-fail=overlay] li', (l) => l.map((x) => x.textContent));
-      ok(items.length === 2 && /SyntaxError/.test(items[0]) && /^ReferenceError: BROKEN is not defined/.test(items[1]), 'the early SyntaxError is listed first, then the error it caused', items);
+      ok(items.length === 1 && /SyntaxError/.test(items[0]), 'the early SyntaxError is listed, without the ReferenceError it caused (0.2.1)', items);
       await context.close();
     }
     console.log('regression: an animation frame that throws on every frame before ready');

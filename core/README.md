@@ -1,6 +1,6 @@
 # @puzzle core
 
-Status: **0.2.0, released 2026-12-10: built, tested, and inside its size gate.** It carries the house style the second jury chose, **C2 "Light as material"**. [`API.md`](API.md) is the contract, and [`CHANGES-0.2.md`](CHANGES-0.2.md) says what changed since v0.1.0. `src/` holds the seven core modules and five optional kits, `test/` their node and Chromium tests, `build.js` the bundler, `dist/` the built core and kit blocks, and `demo/` a complete game made with it ("Shade count", `index.html`), the same game with a story (`story.html`), and the screenshots of the 0.2.0 emulator tour (`demo/shots/`, with `contact-sheet.png`).
+Status: **0.2.1, released 2026-12-11: a fix release, built, tested, and inside its size gate** ([`CHANGES-0.2.1.md`](CHANGES-0.2.1.md); pages move with [`MIGRATION-0.2.1.md`](MIGRATION-0.2.1.md); [`BACKLOG-0.2.1.md`](BACKLOG-0.2.1.md) has the status of each item). It carries the house style the second jury chose, **C2 "Light as material"**. [`API.md`](API.md) is the contract, and [`CHANGES-0.2.md`](CHANGES-0.2.md) says what changed since v0.1.0. `src/` holds the seven core modules and five optional kits, `test/` their node and Chromium tests, `build.js` the bundler, `dist/` the built core and kit blocks, and `demo/` a complete game made with it ("Shade count", `index.html`), the same game with a story (`story.html`), and the screenshots of the 0.2.0 emulator tour (`demo/shots/`, with `contact-sheet.png`).
 
 ## What core is
 
@@ -32,7 +32,7 @@ Pages carry the **inline build**: module headers kept, in-body comments stripped
 - the game part (the page minus the core block, every kit included) warns above 100 KiB and fails above 140 KiB;
 - each kit has its own line: story 20/24 KiB, words 12/16, sound 10/12, codes 12/14, canvas 4/5 (warn/fail).
 
-0.2.0's core block is **163,772 B (159.9 KiB)**: it passes the 160 KiB gate with 68 B to spare (0.2.0-pre was 175,191 B). The kits: story 23,782 B (23.2 KiB, over its warning line), words 7,046, sound 9,179, codes 11,815, canvas 3,081. The pre-release ratchet in `build.js` (`GATE.preCeiling`) is now 160 KiB too (it was 191, then 172), so any core change must pay for its own bytes. The per-module table, before and after, is in API.md §4 and CHANGES-0.2.md.
+0.2.1's core block is **163,763 B (159.9 KiB)** as shipped (the dated dist block; 163,757 in the dev build): it passes the 160 KiB gate with 77 B to spare (0.2.0: 163,771 shipped, 163,772 dev; 0.2.0-pre 175,191). The kits: story 24,487 B (23.9 KiB, over its warning line, under its 24 KiB gate), words 7,545, sound 9,124, codes 11,815, canvas 3,057. Every word core shows comes from one text map, `CONFIG.text.<section>` (API.md §2.10), and `test/text.browser.js` fails on any English that bypasses it. The pre-release ratchet in `build.js` (`GATE.preCeiling`) is now 160 KiB too (it was 191, then 172), so any core change must pay for its own bytes. The per-module table, before and after, is in API.md §4 and CHANGES-0.2.md.
 
 ## How a game includes it
 
@@ -72,13 +72,13 @@ Do not edit core inside a game. Every module says so in its header: `ENGINE: gam
 node core/build.js --check                 # gates, header line, forbidden APIs, node-safe load, same exports, demo in sync
 node core/test/run-all.js                  # build check + every node test + every Chromium (Playwright) test, with timeouts
 node core/test/run-all.js --inline         # the same steps on a copy of core/ whose src/ is the inline build
-node core/test/run-all.js --only story     # one module (ids: build, config, rng, state, theme, input, feel, shell, story, words, sound, codes, canvas, contrast, demo)
+node core/test/run-all.js --only story     # one module (ids: build, config, rng, state, theme, input, feel, shell, story, words, sound, codes, canvas, contrast, text, demo)
 node core/test/run-all.js --node           # node tests only (no browser)
 node --test core/test/story.test.js        # one file directly
 node core/test/demo.browser.js             # one browser file directly
 ```
 
-`run-all.js` runs each file in its own process, one at a time, prints a summary table, and exits non-zero if any step failed or timed out. 0.2.0: 25 steps and 570 checks, all passing on `src/` and on the inline build (0.2.0-pre: 20 steps, 550 checks; v0.1: 18 steps, 504 checks). `contrast.test.js` is the contrast CI gate (graft 7): it sweeps the theme derivation over 64 seeds, every 5° of hue, the C2 proof fills (pink `#FF4F9A`, lemon `#FFF27A`) and hostile owner inputs, and fails if any role pair in light, dark or high contrast misses its need (API.md §2.7).
+`run-all.js` runs each file in its own process, one at a time, prints a summary table, and exits non-zero if any step failed or timed out. 0.2.1: 26 steps and 586 checks, all passing on `src/` and on the inline build (0.2.0: 25 steps, 570 checks; 0.2.0-pre: 20 steps, 550 checks; v0.1: 18 steps, 504 checks). `contrast.test.js` is the contrast CI gate (graft 7): it sweeps the theme derivation over 64 seeds, every 5° of hue, the C2 proof fills (pink `#FF4F9A`, lemon `#FFF27A`) and hostile owner inputs, and fails if any role pair in light, dark or high contrast misses its need (API.md §2.7).
 
 The emulator check of the demo (viewer tiers, widths, light and dark) uses the puzzle-artifact skill's `scripts/emu-qa.mjs` (it follows `research/platform/emulator-qa.md`). It is not part of `run-all.js`; the 0.2.0 tour and its results are in CHANGES-0.2.md, the screenshots in `demo/shots/`.
 
