@@ -336,7 +336,7 @@ t('C2, C3: the week-1 hook and the far-lamp arc are the judge\'s text; the week-
   assert.match(P[2].note, /The real one is on the shelf in the hut, sealed and stamped/, 'the week-3 plant is unchanged');
   assert.ok(words(beat(5, 'step')) <= 37, words(beat(5, 'step')) + ' words');
   assert.deepEqual([words(P[1].note), words(beat(3, 'in')), words(beat(5, 'step'))], [42, 30, 37]);
-  assert.deepEqual([[1, 'open'], [3, 'in'], [5, 'step'], [5, 'helped']].map(([i, id]) => words(beat(i, id)) + words(P[i].note)), [57, 74, 76, 70], 'endings (note + beat) under the 80-word cap');
+  assert.deepEqual([[1, 'open'], [3, 'in'], [5, 'step'], [5, 'helped']].map(([i, id]) => words(beat(i, id)) + words(P[i].note)), [57, 73, 76, 70], 'endings (note + beat) under the 80-word cap'); // 73: "OWL is the shortest word on this sheet" (round 3)
 });
 t('story never feeds the layout: puzzles with beats, note and hook removed build the same grid', () => {
   for (const p of CONFIG.puzzles) {

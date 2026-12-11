@@ -62,3 +62,6 @@ change and `MIGRATION-0.2.1.md` the page edits.
 | config / QA (C34) | `__qa` has no seek, shots or metrics hooks | about 250–400 B; declined for the budget |
 | shell | Without `PZ.theme` (a test-only module set) the page follows the OS scheme but not the platform's `data-theme` | 0.2.0's rule fought PZ.theme's own `color-scheme`; no page ships without theme |
 | platform | Item 20 above | not core |
+| shell | `setStatus()` writes into a status that a `toast()` has hidden, so new words (a hint, a clash sentence) stay unseen until the toast ends. New words should end the toast (Lantern round 3, playtester fix 1: `say()` workaround, +153 B) | found after 0.2.1 |
+| story | A story card opened without a note (Lantern's tutorial cards) has no accessible description, so its opening line is never spoken (Lantern round 3, story editor S16: `aria-describedby` workaround, +107 B) | found after 0.2.1 |
+| shell | On short phones the sticky result-card buttons can cut the stat labels; a fade above the action row would help (Lantern round 3, art director fix 6; check against 0.2.1's sheet fit first) | found after 0.2.1 |

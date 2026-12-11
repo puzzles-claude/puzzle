@@ -6,7 +6,7 @@
 <title>Crossing Notes</title>
 <meta name="claude:search" content="Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper. Make one from your own words as a gift code to paste into any message. Plays by touch, keyboard or screen reader.">
 <!--
-REMIX GUIDE: "Crossing Notes", an @puzzle page, 1.2.0 (core 0.2, world: Onion Skin). For Claude, or anyone, changing it.
+REMIX GUIDE: "Crossing Notes", an @puzzle page, 1.2.0 (core 0.2, world: Onion Skin).
 Skip and never edit the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words").
   "== ENGINE ==" is the rules, minified to fit: leave it but for a SPEC line (New behaviour). Edit with a whole CONFIG
   line as old_text: bare keys such as title: also occur in the core.
@@ -34,7 +34,7 @@ Platform: no alert/confirm/prompt; copy starts from a click; gifts are pasted co
 If CONFIG has a problem, the page shows a box that names each field and its fix, with Copy for Claude.
 Before you finish:
   1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
-  2. <title> (2-4 words), text.title and the claude:search meta (2-4 sentences, under 600 characters) describe it.
+  2. <title> (2-4 words), claude:search (2-4 sentences, under 600 characters), text.title, text.ui.wrap, shareGift and shareHouse all name it.
   3. No other game's name anywhere, and no "like X".
   4. This guide is still true.
   5. If you can run the page: window.__qa.errors and window.__qa.warnings are both empty.

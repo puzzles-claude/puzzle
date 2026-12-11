@@ -190,7 +190,7 @@ const r = Engine.input(m, s, view, intent, { skipFilled: true, jumpOnComplete: t
 - **Typing.** Typing fills the cell and moves on. It skips filled cells, and wraps to an empty cell earlier in the word.
 - **Finishing a word.** Completing a word jumps to the first empty cell of the next unfinished word.
 - **Correcting a full word.** Typing into a word that was already full moves one cell at a time, with no jump.
-- **Backspace.** It clears the current letter. On an empty cell it steps back and clears that one. At the start of a word it moves to the last cell of the previous word. Locked cells are never cleared.
+- **Backspace.** It clears the current letter. On an empty cell it steps back and clears that one. At the start of a word it moves to the last cell of the previous word. Locked cells are never cleared. Straight after a letter, Backspace clears that letter (the view a letter returns carries `back`), even when typing skipped filled cells or jumped to the next word; so a typo fixed with Delete and the right letter never lands on a crossing word (1.2.2).
 - **Changing direction.** Tapping the selected cell, or pressing Space, toggles across/down. Tapping a new cell keeps the direction if that cell has a word in it.
 - **Arrows.** An arrow across the current direction first turns, then moves. Along the direction it moves and jumps over blocks.
 - **Word navigation.** Enter and Shift+Enter (or `next`/`prev`) go to the next or previous unfinished word.
@@ -584,7 +584,7 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 
 ### 7.4 1.2.2 (round 3): test-only exports out
 
-The engine drops what only the tests used: `render` (now `test/render.js`), `textIntents` and `TRIGGERS`, and the theme SPEC drops `hue` (a stray `theme.hue` now warns as unknown). The story SPEC gains one check: with the story on, an empty `cast` fails as `CONFIG.story needs at least one person in cast (cast[0] signs the notes)`. No layout, code or seed changes; the goldens are unchanged.
+The engine drops what only the tests used: `render` (now `test/render.js`), `textIntents` and `TRIGGERS`, and the theme SPEC drops `hue` (a stray `theme.hue` now warns as unknown). The story SPEC gains one check: with the story on, an empty `cast` fails as `CONFIG.story needs at least one person in cast (cast[0] signs the notes)`. `input()` fixes the Delete trap: a letter's view keeps `back` (the square just typed, unless it is locked), and the next Backspace clears that square. Before, a typo that filled a word jumped the cursor to the next word, and one Delete stepped back onto a crossing letter. Tests: the trap on the hand-made grid (jump, last empty square, plain step, locked square); three cursor asserts compare `{cur, dir}` only. `text.ui` gains `std`, `gentle`, `noHint` (the Help row). No layout or seed changes; the goldens are unchanged.
 
 **Adding a SPEC line.** A new CONFIG text key needs its name in the matching `textGroup('…')` list in `engine.js`, or the page names it as unknown on open. Write it as `name`, or `name:a:b` when the text must keep `{a}` and `{b}`. A new rule is one entry beside a sibling, such as `clueBar: { type: 'int', …}`. Add the value to `content.js`, then run `test/run.js --quick`. On the page the ENGINE block is minified: find the sibling by its text and add the entry beside it, as the REMIX GUIDE says.
 ---

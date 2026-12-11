@@ -11,7 +11,7 @@ const T = cfg.text, U = T.ui, P = T.page, say = E.say, L = PZ.feel.light, RU = c
 const BL = RU.blocklist.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)).split(' '); // ROT13
 D.documentElement.lang = cfg.lang;
 PZ.config.qa({ version: { game: '1.2.0', gen: RU.gen } });
-const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false });
+const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false, lane: '' });
 PZ.theme.init({ prefs, seed: APP, theme: cfg.theme });
 PZ.feel.init({ prefs });
 const store = PZ.state.store({ app: APP, version: 1, text: T.save }), timer = PZ.feel.timer();
@@ -25,13 +25,13 @@ const storyOn = () => cfg.story.mode !== 'off' && prefs.get('story') !== 'off';
 const tag = (e) => say(T.clueTag, { num: e.num, dir: T[e.dir] }), kick = (e) => say(U.clueKick, { num: e.num, dir: T[e.dir], len: e.len });
 
 let mode = 'poster', key = '', puz = null, hist = null, view = null, done = false, help = null, curve = [], grid = null, all = {}, won = [];
-let moved = -1, hintAt = -1, offT = 0, offN = 0, capHint = false, syncing = false, words = new Set(), lastK = -1, back = null, thru = null, fitW = 0, card = null;
+let moved = -1, hintAt = -1, offT = 0, offN = 0, capHint = false, syncing = false, words = new Set(), back = null, thru = null, fitW = 0, card = null;
 
 // ---- the shell
 const shell = PZ.shell.init({
  title: T.title, hook: '', prefs, store, timer, text: T.shell,
  toolbar: ['undo', 'redo', 'hint', 'check'],
- settings: ['motion', 'colors', { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] }, 'timer'],
+ settings: ['motion', 'colors', { name: 'lane', label: U.help, options: [{ value: '', label: U.std }, { value: 'relaxed', label: U.gentle }, { value: 'expert', label: U.noHint }] }, { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] }, 'timer'],
  help: { body: T.help.concat(U.keys), controls: false }, menu: contents,
  on: { undo: () => step({ type: 'undo' }), redo: () => step({ type: 'redo' }), hint: giveHint, check: askCheck },
 });
@@ -49,14 +49,10 @@ X.stage.append(wrap, cross, mk);
 const pen = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' }));
 const kb = h('div', { class: 'cn-kb', 'data-pz-dense': true }), after = h('div', 'cn-after'), dock = h('div', { class: 'cn-dock', role: 'region', 'aria-label': U.keysText.letters }, cap, kb, after);
 X.controls.append(h('div', 'cn-pb', btn([pen, P.make], 'is-primary', () => maker())), dock);
-const clue = PZ.words.cluebar(kb, { onPrev: () => step({ type: 'prev' }), onNext: () => step({ type: 'next' }), onTurn: () => step({ type: 'toggle' }), text: U.keysText });
-PZ.words.keyboard(kb, { onKey: (c) => step(E.softKey(c)), onDelete: () => step({ type: 'backspace' }), text: U.keysText });
-// CORE-WORKAROUND: pz-words commits keys on click, so rolls lose letters. Commit on press; drop the pointer's click.
-kb.addEventListener('pointerdown', (e) => { const k = !e.button && e.target.closest('.pz-key'), l = k && k.getAttribute('aria-label'); if (l) step(l === U.keysText.del ? { type: 'backspace' } : E.softKey(l)); }, true);
-kb.addEventListener('click', (e) => { if (e.detail && e.target.closest('.pz-key')) e.stopPropagation(); }, true);
+const clue = PZ.words.cluebar(kb, { onPrev: () => step({ type: 'prev' }), onNext: () => step({ type: 'next' }), onTurn: () => step({ type: 'toggle' }), text: U.keysText, live: true });
+PZ.words.keyboard(kb, { onKey: (c) => step(E.softKey(c)), onDelete: () => step({ type: 'backspace' }), text: U.keysText, down: true });
 const list = h('div', 'cn-list');
 const howP = h('p');
-X.side.setAttribute('role', 'complementary'); // CORE-WORKAROUND: core's side column is no landmark
 X.side.append(h('section', 'cn-how', h('h2', {}, U.how), howP), list);
 const turnB = btn(U.showAnswers, '', turn), resB = btn(U.result, '', () => showCard()), goB = btn('', '', () => (goB.k ? go(goB.k) : maker()));
 after.append(turnB, resB, goB);
@@ -96,9 +92,9 @@ function puzzle(k) {
 function open(k) {
  const p = puzzle(k);
  if (!p) { if (k === houseKey()) throw new Error('This week’s crossing could not be laid out.'); return open(houseKey()); }
- puz = p; key = k; moved = hintAt = lastK = -1; offN = 0; clearTimeout(offT); dock.querySelector('.cn-chip')?.remove();
+ puz = p; key = k; moved = hintAt = -1; offN = 0; clearTimeout(offT); dock.querySelector('.cn-chip')?.remove();
  const m = p.m, sv0 = all[k];
- hist = PZ.state.history(E.apply, E.start(m, { assist: RU.assist }));
+ hist = PZ.state.history(E.apply, E.start(m, { assist: (sv0 ? sv0.a : prefs.get('lane')) || RU.assist }));
  if (sv0) hist.replay(sv0.m || [], sv0.r || []);
  done = hist.state.done; help = { c: 0, h: 0, r: 0, ...(sv0 && sv0.h) }; curve = (sv0 && sv0.c) || [];
  timer.restore(sv0 ? sv0.t : null);
@@ -149,8 +145,8 @@ function fit(force) {
  if (!puz || (!force && done && fitW === innerWidth)) return;
  fitW = innerWidth;
  const m = puz.m, wide = innerWidth >= 1180, H = innerHeight, pad = wide ? 18 : innerWidth < 360 ? 8 : 13;
- const t = clue.el.querySelector('.pz-clue-t'), lg = m.entries.reduce((a, x) => (x.clue.length > a.clue.length ? x : a));
- if (mode === 'play' && !done) { t.style.height = ''; clue.el.classList.toggle('cn-long', [...lg.clue].length > 64); clue.set('0', lg.clue); t.style.height = t.offsetHeight + 'px'; }
+ const t = clue.el.querySelector('.pz-clue-t'); // the slip fits the tallest clue
+ if (mode === 'play' && !done) { t.style.height = ''; t.style.height = Math.max(...m.entries.map((x) => (clue.el.classList.toggle('cn-long', [...x.clue].length > 64), clue.set('0', x.clue), t.offsetHeight))) + 'px'; }
  let cs = (Math.min(X.stage.clientWidth, wide ? 560 : 1e4) - 2 * pad) / m.cols;
  const st = (n) => (n - 2 * pad) / m.rows;
  if (mode === 'play' && !wide && !done) { const dh = dock.offsetHeight; root.style.setProperty('--cn-dh', dh + 'px'); cs = Math.min(cs, st(H - X.header.offsetHeight - dh - 24)); }
@@ -165,7 +161,7 @@ function fit(force) {
  cross.hidden = !(mode === 'poster' && !done || mode === 'play' && !done && (wide || H - wrap.getBoundingClientRect().bottom - dock.offsetHeight >= 40));
 }
 addEventListener('resize', () => { place(); fit(); });
-if (D.fonts) D.fonts.ready.then(() => fit(true));
+if (D.fonts) D.fonts.onloadingdone = () => fit(true); // measure again in the web fonts
 function hookLine() { shell.setHook(puz.vis ? U.visitor : puz.house && storyOn() ? puz.hook : ''); }
 prefs.subscribe((k) => { if (k === 'story' && puz) { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } } });
 
@@ -179,9 +175,9 @@ function play() {
  timer.start();
  meter(); offer();
 }
-function offer() { // once after 120 s with no progress, 3 times a puzzle at most, never when Hint is hidden
+function offer() { // once after 90 s with no progress, 3 times a puzzle at most, never when Hint is hidden
  clearTimeout(offT);
- if (offN < 3) offT = setTimeout(() => { if (mode === 'play' && !done && !X.toolbar.querySelector('[data-pz-action=hint]').hidden) { offN++; shell.setStatus(U.offer); capHint = true; } }, 12e4);
+ if (offN < 3) offT = setTimeout(() => { if (mode === 'play' && !done && !X.toolbar.querySelector('[data-pz-action=hint]').hidden) { offN++; shell.setStatus(U.offer); capHint = true; } }, 9e4);
 }
 function step(it) {
  if (!it || !hist || done) return;
@@ -224,7 +220,7 @@ function changed(s, why) {
  if (!curve.length || curve[curve.length - 1][1] !== f) { curve.push([timer.elapsed(), f]); if (curve.length > 300) curve = curve.filter((y, j) => j % 2); }
  draw(); save();
  if (s.done && !done) return win();
- if (x.filled === x.total) shell.setStatus(P.full);
+ if (x.filled === x.total) shell.setStatus(P.full), clearTimeout(offT);
 }
 function draw() {
  if (!puz) return;
@@ -261,7 +257,6 @@ function clueUi() {
  cross.setAttribute('aria-hidden', mode !== 'poster');
  cross.textContent = mode === 'poster' ? howP.textContent : o >= 0 ? kick(m.entries[o]) + ' · ' + m.entries[o].clue : '';
  for (const b of list.querySelectorAll('button')) if (+b.dataset.k === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
- if (k !== lastK && mode === 'play' && !done) { lastK = k; PZ.input.announce(kick(e) + ': ' + e.clue); } // CORE-WORKAROUND: PZ.words.cluebar has no live region
 }
 function labels() {
  const a = hist.log().slice(-1)[0], b = X.toolbar.querySelector('[data-pz-action=undo]'), m = puz.m;
@@ -312,7 +307,7 @@ function restart() {
  delete all[key]; open(k); play(); save();
  const b = btn(U.undo, 'cn-chip', () => { b.remove(); all[k] = old; open(k); play(); save(); });
  dock.append(b); fit(true); setTimeout(() => { if (b.isConnected) { b.remove(); fit(true); } }, 1e4);
- shell.setStatus(puz.kicker.includes(T.repeat) ? puz.kicker : U.restarted);
+ shell.setStatus(puz.kicker.includes(T.repeat) && innerWidth < 1180 ? puz.kicker : U.restarted);
 }
 
 // ---- the light moment: the note shows through, the sheet turns over
@@ -327,7 +322,7 @@ function backEl() {
 function win() {
  done = true;
  if (puz.house && !won.includes(puz.p.id)) won.push(puz.p.id);
- const ms = timer.complete(), red = PZ.feel.reduced(), t0 = performance.now(), helped = help.r > 0 || hist.state.reveals > 0;
+ const ms = timer.complete(), helped = help.r > 0 || hist.state.reveals > 0;
  shell.bindHistory(null); PZ.config.qa({ moves: hist.moves });
  save();
  back = backEl(); sheet.append(back); front.inert = true;
@@ -335,7 +330,7 @@ function win() {
   thru = h('div', { class: 'cn-thru', 'aria-hidden': 'true' }, puz.note);
   front.insertBefore(thru, grid.el);
  }
- words = new Set(); grid.refresh();
+ words = new Set(); grid.refresh(); cross.hidden = true;
  X.stage.style.overflow = 'visible';
  PZ.input.announce(puz.house && !storyOn() ? T.solved : say(U.live, { name: puz.from }));
  PZ.feel.solve((l) => {
@@ -344,16 +339,7 @@ function win() {
   if (thru) l.expose(thru, { dur: 260, delay: 180 });
   l.douse(front, { dur: 160, delay: 480 }); l.douse(kb, { dur: 140, delay: 500 }); kb.inert = true;
   l.ignite(back, { from: 'perspective(1400px) rotateY(-90deg)', dur: 260, delay: 520 });
- }, { breath: 120, cardAt: 880, hold: 420 }).then((skipped) => {
-  if (skipped) return showCard(ms);
-  // CORE-WORKAROUND: PZ.feel.solve caps cardAt at 800 ms; wait to 880 (540 reduced). A tap or key skips.
-  const end = (e) => {
-   clearTimeout(t); removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true);
-   if (e) { e.preventDefault(); e.stopPropagation(); D.getAnimations().forEach((a) => a.finish()); }
-   showCard(ms);
-  }, t = setTimeout(end, Math.max(0, (red ? 540 : 880) - (performance.now() - t0)));
-  addEventListener('pointerdown', end, true); addEventListener('keydown', end, true);
- });
+ }, { breath: 120, cardAt: 880, hold: 540 }).then(() => showCard(ms));
 }
 function helpText() {
  if (help.r || hist.state.reveals) return U.withHelp;
@@ -369,12 +355,12 @@ function showCard(ms0) {
  const bars = PZ.shell.shareCurve(v), text = say(g ? U.shareGift : U.shareHouse, { time, help: hp, curve: bars, n: p.week });
  const beat = p.house && storyOn() && (p.p.beats || []).find((b) => b.on === (rev ? 'revealed' : 'solved'));
  D.documentElement.style.setProperty('--cn-room', Math.round(innerHeight - sheet.offsetHeight - 20) + 'px');
- shell.win({ kicker: g ? say(U.cardGift, { name: p.from }) : say(U.cardHouse, { n: p.week }), title: g ? p.title : !storyOn() ? (rev ? T.solvedHelp : T.solved) : p.p.title,
+ shell.win({ kicker: g ? say(U.cardGift, { name: p.from }) : say(U.cardHouse, { n: p.week, date: R.daily.fromNumber(7 * p.week - 7, RU.firstWeek) }), title: g ? p.title : !storyOn() ? (rev ? T.solvedHelp : T.solved) : p.p.title,
   line: beat ? beat.text : p.vis ? U.visitor : '', share: { text, alt: text.split('\n').filter((l, i) => i !== 1).join(' '), curve: v },
   stats: [g && { label: U.words, value: String(p.m.entries.length) }, { label: U.time, value: time }, { label: U.help, value: hp }].filter(Boolean),
   next: g ? { label: U.writeBack, run: () => maker(p.from) } : goB.k ? { label: goB.textContent, run: () => go(goB.k) } : { label: P.make, run: () => maker() } });
  const d = card = D.querySelector('.pz-dlg[data-pz-dialog=win]'), cp = d.querySelector('[data-pz-action=copy]'), nx = d.querySelector('[data-pz-action=next]'), ln = d.querySelector('.pz-line');
- if (ln) ln.id = 'cn-ln';
+ if (ln) ln.id = 'cn-ln', g && d.querySelector('h2').before(ln);
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });
@@ -399,7 +385,7 @@ function journal() {
  const box = h('div', {}), on = storyOn(), bs = backs(), f = (p, o) => on && ((p.beats || []).find((x) => x.on === o) || {}).text;
  for (const { week, p } of bs) {
   box.append(...[h('p', 'pz-kick', say(U.kicker, { n: week })), h('h3', {}, p.title), on && p.hook && h('p', 'cn-hook', p.hook), on && h('p', 'cn-note', p.note),
-   on && h('p', 'cn-sig', (cfg.story.cast[0] || {}).name), f(p, 'unit') && h('p', 'cn-also', say(U.also, { text: f(p, 'unit') })), f(p, 'solved') && h('p', {}, f(p, 'solved'))].filter(Boolean));
+   on && h('p', 'cn-sig', (cfg.story.cast[0] || {}).name), f(p, 'unit') && h('p', 'cn-also', say(U.also, { text: f(p, 'unit') })), f(p, 'solved') && h('p', 'cn-note', f(p, 'solved'))].filter(Boolean));
  }
  shell.dialog({ title: P.journal, body: bs.length ? box : U.journalEmpty });
 }
@@ -547,7 +533,7 @@ function send() { // copy inside the click; if refused, the text waits selected
 }
 
 // ---- saves: every puzzle played and the weeks solved
-const snap = () => ({ m: hist.log(), r: hist.redoLog(), t: timer.toJSON(), h: help, c: curve, d: done || undefined });
+const snap = () => ({ m: hist.log(), r: hist.redoLog(), t: timer.toJSON(), h: help, c: curve, d: done || undefined, a: hist.state.assist });
 function save() { if (hist) { all[key] = snap(); store.save({ cur: key, all, won }); } }
 PZ.state.boot({ store, snapshot: () => ({ cur: key, all: hist ? { ...all, [key]: snap() } : all, won }), start(data) {
  all = (data && data.all) || {};
@@ -558,14 +544,3 @@ PZ.state.boot({ store, snapshot: () => ({ cur: key, all: hist ? { ...all, [key]:
 } });
 PZ.config.ready(done ? 'solved' : 'playing');
 });
-// Copy for Claude on core's error box
-(function copyForClaude() {
-const box = document.querySelector('[data-pz-fail="overlay"]'), mk = (t) => document.createElement(t);
-if (!box || box.querySelector('.pz-copy-claude')) return;
-const text = 'Please fix these problems in my puzzle page (they are in CONFIG at the top of the file):\n' + [...box.querySelectorAll('li')].map((li) => '- ' + li.textContent.trim()).join('\n');
-const btn = mk('button'), note = mk('pre'), shown = () => { note.hidden = false; btn.textContent = 'Select the text below and copy it'; };
-btn.type = 'button'; btn.className = 'pz-copy-claude'; btn.textContent = 'Copy for Claude';
-note.className = 'pz-copy-text'; note.hidden = true; note.textContent = text;
-btn.addEventListener('click', () => { try { navigator.clipboard.writeText(text).then(() => { btn.textContent = 'Copied'; }, shown); } catch (e) { shown(); } });
-(box.querySelector('ul') || box).after(btn, note);
-})();
