@@ -98,7 +98,7 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .pz-region-4{--lb-bg:var(--pz-region-4);background-image:conic-gradient(from 0deg at 5px 1.3px,transparent 75%,var(--lb-pc) 0),conic-gradient(from 0deg at 5px 1.3px,transparent 75%,var(--lb-pc) 0);background-size:10px 7px;background-position:1px 2px,6px 5.5px}
 .pz-grid .pz-cell>span{position:absolute;inset:40.5%;z-index:2;border-radius:50%}
 .m-d>span{background:var(--pz-ink)}
-.pz-grid .pz-cell.is-current:not(.is-bad):not(:focus-visible){outline-color:transparent} /* core's tap ring: keyboard only */
+.pz-grid .pz-cell.is-current:not(.is-bad):not(:focus-visible){outline-color:transparent} /* CORE-WORKAROUND: core's dashed tap ring, keyboard only */
 .pz-grid .pz-cell.is-current:focus-visible:not(.is-bad){outline-style:solid}
 .lb-p{display:none;position:absolute;inset:16%;z-index:2;place-items:center;border-radius:50%;background:var(--pz-fill);color:var(--pz-on-fill);box-shadow:0 0 0 2px var(--pz-board)}
 .m-l>.lb-p{display:grid}
@@ -178,7 +178,7 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .pz-example>:first-child{width:112px}
 .pz-side h2{margin:0 0 8px;font:600 16px/1.2 var(--pz-font)}
 .pz-side p{margin:8px 0 0;font:italic 16px/1.4 var(--pz-font-voice)}
-@container pz (max-width:1179px){.pz-side{display:none}}
+@container pz (max-width:1179px){.pz-side{display:none}} /* CORE-WORKAROUND: core shows .pz-side by media query, lays out by container query */
 
 /* Gran's list; the card */
 .lb-dek{font:italic 16px/1.4 var(--pz-font-voice);color:var(--pz-ink-muted)}
@@ -4293,7 +4293,7 @@ function view(r, c) {
   const v = E.view(S(), r, c, T), chk = !!(mark && mark.chk && mark.chk.has(r * n + c)), z = n - 1;
   return {
     text: '', given: v.given, marked: v.mark === 'dot', empty: v.mark === 'empty', region: v.region, bad: chk || (v.bad && chkOn()),
-    spoken: v.given ? v.spoken.replace(', ' + T.given, '') : v.spoken, // core adds "given" once, after the value
+    spoken: v.given ? v.spoken.replace(', ' + T.given, '') : v.spoken, // CORE-WORKAROUND: core's cellLabel adds "given" too
     cls: (v.mark === 'lantern' ? 'm-l' : v.mark === 'dot' ? 'm-d' : '') + (v.revealed ? ' is-rev' : '') + (chk ? ' is-chk' : '') + (r % z || c % z ? '' : ' k' + (1 + (r ? 2 : 0) + (c ? 1 : 0))),
   };
 }
@@ -4431,7 +4431,7 @@ function nudge() {
   if (done || !pf('offers') || offers >= 3 || Date.now() - offerAt < 120000) return;
   offers++;
   offerAt = Date.now();
-  setTimeout(() => { // after the move's own status words (an Undo writes its label)
+  setTimeout(() => { // CORE-WORKAROUND: core's Undo writes its label to the status after us in the same tick
     const k = chkOn() && E.conflicts(S())[0];
     if (!done) { say((k ? E.conflictText(k, S(), T) + ' ' : '') + U.stuck); PZ.input.announce(U.stuck); }
   }, 60);
@@ -4497,7 +4497,7 @@ function win() {
   retire(); // a solved night needs no offer
   lock(true); meter(); save(); strip();
   say(meta.kind === 'd' && meta.date === today() && rules.daily ? tomorrow() : U.lit);
-  setTimeout(() => PZ.input.announce(on && pf('moths') ? U.lit + ' ' + U.comeIn : U.lit, 'assertive'), 150); // after the cell's own label
+  setTimeout(() => PZ.input.announce(on && pf('moths') ? U.lit + ' ' + U.comeIn : U.lit, 'assertive'), 150); // CORE-WORKAROUND: the grid's cell label overwrites a polite line in the same task
   F.haptic([15, 60, 15, 60, 30]);
   F.solve(compose, { cardAt: 800 }).then(() => {
     band();
@@ -4521,7 +4521,7 @@ function win() {
     });
     const d = D.querySelector('.pz-dlg[data-pz-dialog=win]'), st = d && d.querySelector('.pz-stats'), cv = d && d.querySelector('.pz-curve');
     if (!st) return;
-    if (innerWidth < 1180) { // phones: the sheet takes only the room under the board, so it never covers it (core lifts the board)
+    if (innerWidth < 1180) { // CORE-WORKAROUND: core's sheet height ignores the board; take only the room under it (core lifts the board)
       const room = Math.floor(innerHeight - grid.el.getBoundingClientRect().height - 24);
       if (room >= 150) d.style.maxHeight = 'min(46svh, 330px, ' + room + 'px)';
     }
@@ -4684,7 +4684,7 @@ function idleDemo() { // tutorials 1-2: the givens' light shows where a lantern 
       if (puz.fixed[j] === '.' && !on.includes(j) && (!dr || !dc || (dr < 2 && dc < 2))) on.push(j);
     }
     L.expose(on.map((j) => f.cells[j]), { step: 70, max: 900, cls: 'lb-lit' });
-    const h = el('i', 'lb-hold'); // holds the finished picture about 1.2 s before the demo clears (out of the cell grid)
+    const h = el('i', 'lb-hold'); // CORE-WORKAROUND: demo() clears 50 ms after the last animation; this holds the picture ~1.2 s
     f.layer.append(h);
     L.ignite(h, { from: 'none', dur: 1300, delay: 900 });
     return () => f.layer.remove();
