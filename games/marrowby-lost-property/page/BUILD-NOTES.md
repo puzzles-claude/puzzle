@@ -2,7 +2,7 @@
 
 This is d1 "Last Lamp" plus D3 "Signed For", on core 0.2.0 and pz-story, version 1.2.0. The source is in `page/src`. `assemble.mjs` builds the page and needs terser@5 and csso@5.
 
-## Sizes (round 2)
+## Sizes (round 3)
 
 KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 KiB (target 135), CONFIG ≤ 27 KiB.
 
@@ -10,42 +10,31 @@ KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 
 |---|---|---|
 | core | 163,772 | 159.93 |
 | pz-story | 23,782 | 23.22 |
-| engine (names kept) | 39,173 | 38.25 |
-| CONFIG | 27,215 | 26.58 (cap 27) |
-| game JS (names kept) | 27,120 | 26.48 |
-| game CSS | 11,901 | 11.62 |
+| engine (names kept) | 39,485 | 38.56 |
+| CONFIG | 27,483 | 26.84 (cap 27) |
+| game JS (names kept) | 29,188 | 28.50 |
+| game CSS | 12,379 | 12.09 |
 | frame | 5,260 | 5.14 |
-| **Game part** | **134,451** | **131.30** (target 135, hard cap 137) |
-| **Page** | **298,223** | **291.23** (gzip 102.3; cap 300) |
+| **Game part** | **137,577** | **134.35** (target 135, hard cap 137) |
+| **Page** | **301,349** | **294.29** (gzip 103.8; cap 300) |
 
 game.js ships through terser with names kept, per the owner's ruling: no mangle, no compress, the `/*!` banner kept, lines wrapped at 160. Long strings cannot be wrapped, so 9 lines run longer. A remixer can find `finale`, `result` or `journal` by name.
 
-With the round-2 code, the names-kept UI alone put the game part at 141.4 KiB and the page at 301.3 KiB, both over the caps. So the engine goes through the same names-kept pass. It was 48.4 KiB through stripInline and is now 38.3 KiB, with every name and the `/*! == ENGINE ==` banner kept; only the indentation is gone. `assemble.mjs --readable` still builds both with their indentation. The CSS ships readable, one rule per line.
+Round 3 added 3,126 B: the remix-safety checks, the reload and card-model fixes, the 345 px rule and the SPEC legend. With the round-2 code, the names-kept UI alone put the game part at 141.4 KiB and the page at 301.3 KiB, both over the caps. So the engine goes through the same names-kept pass. It was 48.4 KiB through stripInline and is now 38.3 KiB, with every name and the `/*! == ENGINE ==` banner kept; only the indentation is gone. `assemble.mjs --readable` still builds both with their indentation. The CSS ships readable, one rule per line.
 
-## Checks on the final build (round 2)
+## Checks on the final build (round 3)
 
 All on ports 6121/6122.
-- check-page: 0 FAIL, 4 WARN. The warnings are size bands only. The guide is 2,996 characters over 35 lines.
-- meta-check, name-lint, engine-test: 0/0. Engine-test ran 9/9 fault fixtures and every selfTest row.
-- Full `test/run.js` with Chromium: **234/234**. The goldens match byte for byte, the shift-3 owner order included. The re-based size gates pass: game part 131.30 KiB, CONFIG block 27,215 B, page 298,223 B.
-- `seal.js --check`: 6 ok, 0 problems.
-- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 309–555 ms.
-- `assets/qa-steps-win.js` as owner and anon: **PASS**, with 0 page errors. `__qa.answer()` still taps Skip story on the start card.
-- Tours A–K: `__qa.errors` and `warnings` are empty on every tour. Tours that reload log the harness's "(frame gone)".
-  - A–I are round 1's.
-  - J is the card model at 360×640.
-  - K covers sheets, padding, tabs, type, the practice, 1240 and the casebook.
-  - The last two builds changed only CSS: Copy's min-width, then the counterfoil's Item and Found rows staying stacked at 360. The rows stack so the Returned stamp clears "platform bench". Static checks, the suite, the matrix and the win run were run again on the final build. Tours A and K were run on the min-width build, and J on the final one.
-- axe-core 4 (tours F and K): 0 violations on 13 surfaces, the Check sheet included.
-- Remix copies over file:// (`r2/remix/probe.js`):
-  - typo: 5 warnings with "did you mean";
-  - `tachado:` in the logbook and on a plain-text last page;
-  - `after.max` 120: 1 warning;
-  - short mode: none;
-  - 3 casebook items: names `items` and 5;
-  - parasol: 2 sealed warnings at ready;
-  - plain-text dawn-1: Sign for it, no warnings.
-- Fault copies: a story fault and a syntax fault each show Copy for Claude. The story fault is listed once.
+- check-page: 0 FAIL, 4 WARN. The warnings are size bands only. The guide is still 2,996 characters over 35 lines.
+- meta-check, name-lint, engine-test: 0/0.
+- Full `test/run.js` with Chromium: **241/241**. The goldens match byte for byte. The new "Remix-safety fixtures" section (7 checks) loads the built page with each compliance slip; see Round 3, Compliance.
+- `seal.js --check`: 6 ok, 0 problems. The 5-word leak test passes.
+- Emulator matrix (owner and anon, light and dark, 320/360/390/1240): **PASS**. In all 16 runs the board is in view, there are 0 errors, no horizontal scroll and small targets 0/24; ready time is 270–582 ms.
+- `assets/qa-steps-win.js`: **PASS** as owner and anon, with 0 page errors.
+- Tours A–K again, plus four new ones: L (a reload at four points after the last mark, four runs), M (the art director's fixes), N (playtester 2–5 and Leave a line), O (Escape before the last page on shifts 1–3), P (the result sheet at six phone sizes), Q (axe on a card mid-fade and after it). `__qa.errors` and `warnings` are empty on every tour. Tours that reload log the harness's "(frame gone)".
+- axe-core 4 (tours F and K): 0 violations on 13 surfaces once the card has faded in. Run mid-fade (opacity 0.18), axe flags the counterfoil's text for contrast; tour Q shows 0 violations 400 ms later.
+- Remix copies over file:// (`r3/remix/probe.js`): the same results as round 2 (typo 5 warnings with "did you mean"; `tachado:`; `after.max` 1 warning; short mode none; 3 casebook items; parasol 2 sealed warnings; plain-text dawn-1 signs with no warnings). The shipped page has none.
+- Fault copies: a story fault and a syntax fault each show Copy for Claude.
 - Offline after load: 0 requests through shift 1 and the casebook.
 
 ## Round 1 fixes
@@ -246,6 +235,53 @@ P = playtester, A = art director, S = story editor, C = compliance. Measurements
   - Declined: the syntax box's second ReferenceError (core guard).
 - **Also fixed:** monday() no longer uses `toISOString` (check-page #20); it counts days with `Engine.serialDate`.
 
+## Round 3 fixes
+
+P = playtester, A = art director, S = story editor, C = compliance. Measurements are from tours L–O, the fixtures in `test/run.js` and the remix copies (scratch `r3/`).
+
+### Art director
+
+- **A1, done (the gate).** The cursor ring shows only while the grid has focus, and never on a hint cell: `.mb .pz-grid:focus-within .pz-cell.is-current:not(.is-hint){outline:3px solid var(--pz-focus);outline-offset:1px}`. Tour M found no ring at load, in the first frame after a reload, or in the 1200×630 card. At rung 3 the only ring on the board is the hint's (4 px, inset). Tab into the grid brings the cursor ring back, 3 px, outside the cell. Tab out removes it. A tap still rings the tapped cell, because a tap focuses it.
+- **A2, done.** The 340 px rule is now the art director's 345 px rule, plus `.lab{gap:2px;padding:1px 0}` so the labels keep step with the 2 px gap. At 320 (a 305 px client in the harness) there is no sideways scroll, no word is split on Logbook or Hooks, and cells are 44.2 px. At 345 they are 49.2 px. The matrix runs at 320 show small 0/24.
+- **A3, done.** At `data-ready` the Logbook page is opaque (1) and no animation runs. `start()` finishes the tab fade at first paint.
+- **A4, done.** In forced colours the primary button has a 2 px ButtonText edge: black in forced light, white in forced dark. It is a `/*! CORE-WORKAROUND (remove on core 0.2.1) */` in the styles and is listed in the GAME banner.
+- **A5, done.** Story cards fade in over 150 ms with the tabs' `pf` animation. Nothing runs 300 ms later. Under reduced motion no animation runs.
+- **A6, done.** Contents dates stay on one line (`white-space:nowrap`). At 360 all five sit on one line inside the dialog.
+
+### Playtester
+
+- **P1, done.** A solved board whose morning never came now runs `finale` on load. Tour L reloaded at four points:
+  - The final card up: the last page opens 0.86 s after the reload. The lamps are out except lamp 5, and the result shows the saved time. A second reload lands on "Next shift…" with the casebook chip.
+  - Page 1, page 2 or the result: the reload lands on the finished shift ("Next shift…" and the chip). Undo and Hint are off. The last page is in Story so far. If the player had not signed, Sign for it waits there.
+  - With every timer of a minute or more cut to 1.5 s, no "Stuck?" offer came in any of the four.
+- **P2, done.** The bottom padding shrinks only off screen. Focus also goes back to the cell without a scroll (`preventScroll`), because a refocus at the page's end scrolled 18 px. Closing a card at the page's end now moves the board 0 px: Go on and Escape at 360×640, and a tap on the next answer cell at 390×844.
+- **P3, done.** Hint before any mark tells the opening first: the start card shows and the sheet stays shut. Go on then opens the hint ("Read line 1 again.").
+- **P4, done.** A full but wrong board says "Not quite. Every hook is full, but not every item is home." (`ui.notQuite`). The Check my marks chip stays. Both are still there 12 s later. Check then says "15 of your marks disagree with the logbook."
+- **P5, done.** After the final mark from the keyboard, focus is on Go on in the final card.
+- **Nits:** the hint sheet's primary button stays in DOM order, so focus order and visual order agree. Declined: moving it with CSS `order` would break that.
+
+### Story editor
+
+- **S1, done.** Shift 3's sealed first line reads "Two taps on the glass: Marsh, in the sun hat." `seal.js` resealed it. `--check` gives 6 ok, 0 problems, and the 5-word leak test passes.
+- **S2, done.** Leave a line sits right under the lamp row, so the order is lamps, Leave a line, figures, actions. On a phone under 580 px tall (the signed-out viewer is 551), the result sheet may now rise to the canopy's edge (`max-height: calc(100svh - 88px)`), so the figures clear the actions too. With the sheet at scroll 0, tour P measured:
+  - 360×640: Leave a line 354–422, figures 434–479, actions from 514.
+  - 390×844: 518–586, figures 598–643, actions from 718.
+  - 390×592 (owner viewer): 342–410, figures 422–467, actions from 466.
+  - 390×551 (signed-out viewer): 282–350, figures 362–407, actions from 425.
+  - 320×568: Leave a line is in view, but the actions take three rows, so the figures' values sit under them until the sheet scrolls (see Known gaps).
+- **S3, done.** `finale` passes `cut` to `result`. Escape before the last page of shift 2 (no sign) and of shift 3 (signed by Marsh) shows "The last page is in Story so far."
+- **S4, done.** The credits read "words and CSS drawings".
+- **S5, done.** The shift-1 recap ends "…and a seed tray left on the sill for you." The leak test passes.
+
+### Compliance
+
+Each fix has a fault fixture in `test/run.js` ("Remix-safety fixtures"). Each fixture is the built page with one slip, loaded in Chromium. Every fixture passes with no TypeError, and the shipped page has 0 errors and 0 warnings.
+- **C1, done.** A core word that is a function in core must stay one. `story: { of: "{n} de {m}" }` stops the page: "CONFIG.text.story.of must stay a function, as in core: (n, m) => n + ' of ' + m. Fix: write it as one, keeping its arguments."
+- **C2, done.** A plain-text ending's `sign` is checked. Each key must be `player`, `name` or `log`, and `log` must be text of at most 90 characters. The fixture warns on `.plyer`, on `.lg` and on a 140-character log. Play goes on.
+- **C3, done.** The `sign` lift skips anything that is not a list, so `beats: { x: 1 }` gets core's "CONFIG.episodes[0].beats must be a list. It is an object." in the fault box.
+- **C4, done.** The engine carries a `/*! SPEC: CONFIG.text … */` legend that survives the build (once in the page). The CONFIG header says to search for "SPEC: CONFIG.text".
+- **C5, done.** An `np.labels` key that matches no label in any shift's sets is a warning with a Fix.
+
 ## Core workarounds
 
 Each one is marked `CORE-WORKAROUND` in page/src, and the GAME banner lists them by the function they sit in, for filing against core:
@@ -259,8 +295,14 @@ Each one is marked `CORE-WORKAROUND` in page/src, and the GAME banner lists them
 8. `sign` is allowed only inside a sealed ending. The page lifts it from a plain-text ending before load.
 9. Core's kicker is 13 px and the How to play h3 is 18.72 px, outside the type scale. The styles set 12 and 16.
 10. `Y.chapter` takes no words, so a struck word on a last page would read core's "crossed out:". The page fills the chapter with `Y.prose` in CONFIG's words.
+11. Core 0.2.0's `.pz-btn.is-primary` has `border:0`, so forced colours draw the primary button with no edge. The styles give it a 2 px ButtonText border in forced colours. Remove it on core 0.2.1.
+
+Also for core (not worked around): in forced colours core's `!important` rule draws the cursor ring and the hint ring the same, and it keeps `.is-current` outside `:focus-within`. Core's length message has no "Fix:".
 
 ## Known gaps
 
 - At 1240 the result sheet overlaps the canopy's right 30 px. It does not cover cells or lamps. The tools beside it hide while it is open.
-- At 320 px the cells are 41 px. That width is not required.
+- At 320 px the cells are 44.2 px in the harness (a 305 px client, as with a classic scrollbar). Just above the 345 px rule, a 346 px frame with a classic scrollbar gives 41.8 px cells; with overlay scrollbars, as on phones, they are 44.8 px.
+- A reload during the last pages or on the result lands on the finished shift. The page is not shown again; it is in Story so far, with Sign for it if the player had not signed. Owner's call whether to re-open it.
+- At 320×568 the result's figures sit under the three rows of actions until the sheet scrolls; Leave a line is in view.
+- In forced colours core draws the cursor ring on an unfocused grid, the same as the hint ring (core's layered `!important`; the page cannot override it). For core 0.2.1.

@@ -80,6 +80,8 @@
  .cs{gap:2px;padding:0 1px}.lab{gap:2px;padding:1px 0}.lab li{font-stretch:70%}}
 @media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}.pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)}
  .hs:not(.cd) .pz-acts{display:grid;grid-template-columns:1fr 1fr}}
+/* a short phone (the signed-out viewer, 551 px): the result sheet may rise to the canopy, so Leave a line and the figures both clear the actions */
+@media (max-width:1179px) and (max-height:580px){.pz-dlg[data-pz-dialog=win]{max-height:calc(100svh - 88px)}}
 /* wide: a 449 px column with 66 px hooks and bigger lamps, so the 1200x630 card crops clean; the side column (caption over
    the buttons, then the story card) stays in view while the board scrolls */
 @container pz (min-width:1180px){.mb{--lab:112px;--cw:66px}.cn,.sky{height:100px}.lmp{width:18px;height:21px}.top{max-width:calc(var(--lab) + var(--n)*var(--cw) + 39px);margin:0 auto;border-radius:0 0 14px 14px}.pz-tools{position:static;margin:0;background:none;box-shadow:none;grid-template-columns:auto auto 1fr auto}.pz-tools .pz-cap{grid-column:1/-1;grid-row:1;min-height:0}.pz-tools>[data-pz-action=hint]{grid-column:4}.hs{position:static;grid-column:1/-1;max-height:none;border-radius:12px}
