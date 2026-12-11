@@ -671,9 +671,13 @@ async function polish() {
         return { checked: [...fs.querySelectorAll('input')].filter((x) => x.checked).map((x) => x.value), note: (fs.querySelector('.pz-note') || {}).textContent || '' }; }); };
     let s1 = await settings();
     ok(!s1.checked.length && s1.note === RAW_CONFIG.text.ui.skipToast, 'must 3: after Skip story, Settings shows no Story mode chosen, and says the story is skipped', JSON.stringify(s1));
+    const capSkip = await page.evaluate(() => document.querySelector('[data-pz-part=status]').textContent), tbo = RAW_CONFIG.text.ui.turnBackOn;
+    const chipSkip = await page.evaluate((t) => [...document.querySelectorAll('.chip')].some((c) => c.textContent.includes(t)), tbo);
     await page.click('dialog[data-pz-dialog=settings][open] fieldset:has([value=short]) [value=full]'); await wait(200);
     const sk = (await save(page)).sk;
     await page.keyboard.press('Escape'); await wait(300);
+    const capFull = await page.evaluate(() => ({ cap: document.querySelector('[data-pz-part=status]').textContent, chip: [...document.querySelectorAll('.chip')].map((c) => c.textContent) }));
+    ok(capSkip === RAW_CONFIG.text.ui.skipToast && chipSkip && capFull.cap !== capSkip && !capFull.chip.some((t) => t.includes(tbo)), 'must 3: once the skip ends, the caption no longer says it is skipped and the Turn back on chip is gone', JSON.stringify({ capSkip, chipSkip, ...capFull }));
     let card = null;
     for (const st of (await plan(page)).slice(1)) { await tap(page, st); await wait(250); card = await page.evaluate(() => { const c = document.querySelector('.cd'); return c && c.getAttribute('aria-label'); }); if (card) break; }
     ok(!sk && card, 'must 3: choosing Full in Settings ends the skip: the next counterfoil comes up as a card', card);

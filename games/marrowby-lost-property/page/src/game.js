@@ -44,7 +44,7 @@ PZ.config.guard(function main() {
   for (const k in T.np.labels || {}) [...EPS.flatMap((e) => Object.values(e.sets)), ...Object.values(T.casebook)].some((l) => Array.isArray(l) && l.includes(k)) ||
     P.qa().warnings.push('CONFIG.text.np.labels["' + k + '"] matches no label in any shift\'s sets, so it changes nothing. Fix: write the key as the label is written in sets.');
   const storyOk = !!Y, pr = EPS.find((x) => x.practice);
-  let S, B, ep, back, puz, N, M, hist, prev, unsub, tale, kept, done, rvl, grids = [], hint, rung, begun, st, armed, demo, cb, cardCur, stall, pf, stuck, won, last, nt, ud = [];
+  let S, B, ep, back, puz, N, M, hist, prev, unsub, tale, kept, done, rvl, grids = [], hint, rung, begun, st, armed, demo, cb, cardCur, stall, pf, stuck, won, last, nt, skc, ud = [];
   const hc = new Set(), bad = new Set(), cols = [], opened = new Map(); // opened: line index -> its grid
 
   // CORE-WORKAROUND: core 0.2.1's toolbar says a handler's result only when it is text, so its Undo and Redo were silent;
@@ -296,7 +296,7 @@ PZ.config.guard(function main() {
     const p = dialog({ title, body, sheet: 1, actions: acts.map(([label, value, primary]) => ({ label, value, primary })) }), d = D.body.lastElementChild, t = d.querySelector('h2');
     d.classList.add(c); t.className = 'k'; t.tabIndex = -1; t.focus(); f && f(d); return p;
   }
-  function skip(on) { S.sk = on; save(); on && chip(U.skipToast, U.turnBackOn, () => skip(0)); }
+  function skip(on) { S.sk = on; save(); on ? (skc = chip(U.skipToast, U.turnBackOn, () => skip(0))) : (skc && skc.remove(), E.status.textContent == U.skipToast && shell.setStatus('')); } // its line and chip go when it ends
   D.addEventListener('keydown', (e) => { if (e.key == 'Escape' && cardCur && !D.querySelector('dialog[open]')) { e.preventDefault(); cardCur.end('g'); } }, true);
 
   // -- hints: a non-modal sheet on the footer; Where pins the line, Which outlines cells, Do it applies the move

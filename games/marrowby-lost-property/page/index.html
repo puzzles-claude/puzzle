@@ -3566,7 +3566,7 @@ const w="CONFIG.text."+p+x,bad=typeof o[x]=="string"&&o[x].match(/\{(?!\d\})[^}]
 title:T.title})
 ;for(const k in T.np.labels||{})[...EPS.flatMap(e=>Object.values(e.sets)),...Object.values(T.casebook)].some(l=>Array.isArray(l)&&l.includes(k))||P.qa().warnings.push('CONFIG.text.np.labels["'+k+"\"] matches no label in any shift's sets, so it changes nothing. Fix: write the key as the label is written in sets.")
 ;const storyOk=!!Y,pr=EPS.find(x=>x.practice)
-;let S,B,ep,back,puz,N,M,hist,prev,unsub,tale,kept,done,rvl,grids=[],hint,rung,begun,st,armed,demo,cb,cardCur,stall,pf,stuck,won,last,nt,ud=[]
+;let S,B,ep,back,puz,N,M,hist,prev,unsub,tale,kept,done,rvl,grids=[],hint,rung,begun,st,armed,demo,cb,cardCur,stall,pf,stuck,won,last,nt,skc,ud=[]
 ;const hc=new Set,bad=new Set,cols=[],opened=new Map;const IW=P.text("input",PZ.input.TEXT,T.input),ur=(f,w)=>()=>{done||won||f()&&PZ.input.echo(w)}
 ;const shell=PZ.shell.init({title:T.title,prefs,store,text:T.shell,timer:R.timer=="shown"?timer:null,toolbar:R.hints?["undo","redo","hint"]:["undo","redo"],
 settings:[...R.timer=="shown"?["timer"]:[],"motion","colors","story",...R.hints?[{name:"hints",label:U.hintButton}]:[]],menu:contents,colophon:U.credits,help:{
@@ -3669,11 +3669,11 @@ return new Promise(res=>{hs.hidden=true;const d=att(h("section","hs cd"),{"aria-
 ;d.append(h("h2","k",title),body,h("div","pz-acts",btn(T.skipStory,"",()=>d.end("s")),btn(T.continue,"is-primary",()=>d.end("g"))));timer.pause();cardCur=d
 ;E.toolbar.append(d);ro.observe(d);PZ.input.announce(spoken)}).then(v=>v=="s"&&skip(1))}function sheet(title,body,acts,c,f){const p=dialog({title,body,sheet:1,
 actions:acts.map(([label,value,primary])=>({label,value,primary}))}),d=D.body.lastElementChild,t=d.querySelector("h2");d.classList.add(c);t.className="k"
-;t.tabIndex=-1;t.focus();f&&f(d);return p}function skip(on){S.sk=on;save();on&&chip(U.skipToast,U.turnBackOn,()=>skip(0))}D.addEventListener("keydown",e=>{
-if(e.key=="Escape"&&cardCur&&!D.querySelector("dialog[open]")){e.preventDefault();cardCur.end("g")}},true);const RUNG=["where","why","which","what"]
-;function hintStep(){if(done||won||!hintsOn())return;if(!begun){clearTimeout(st);armed=0;begun=1;return void tell("start").then(()=>hintStep())}
-cardCur&&cardCur.end("g");if(hs.hidden&&hint)return void(hs.hidden=false);hs.hidden=false;if(!hint||rung>3){hint=En.hint(puz,hist.state,T);rung=0
-;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}
+;t.tabIndex=-1;t.focus();f&&f(d);return p}function skip(on){S.sk=on;save();on?skc=chip(U.skipToast,U.turnBackOn,()=>skip(0)):(skc&&skc.remove(),
+E.status.textContent==U.skipToast&&shell.setStatus(""))}D.addEventListener("keydown",e=>{if(e.key=="Escape"&&cardCur&&!D.querySelector("dialog[open]")){
+e.preventDefault();cardCur.end("g")}},true);const RUNG=["where","why","which","what"];function hintStep(){if(done||won||!hintsOn())return;if(!begun){
+clearTimeout(st);armed=0;begun=1;return void tell("start").then(()=>hintStep())}cardCur&&cardCur.end("g");if(hs.hidden&&hint)return void(hs.hidden=false)
+;hs.hidden=false;if(!hint||rung>3){hint=En.hint(puz,hist.state,T);rung=0;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}
 const r=RUNG[rung++],q=hint,cs=q.which&&q.which.cells||[],seen=c=>[...opened.keys()].some(i=>En.lineValues(puz,i).includes(c.a*N+c.v));if(r=="where"&&q.line){
 tab(0);openLine(q.line-1,1);lb.children[q.line-1].scrollIntoView({block:"nearest"})}else if(pl.classList.contains("on")&&cs.length&&!cs.some(seen)){tab(1)
 ;ph.querySelector("#g"+cs[0].a).scrollIntoView({block:"nearest"})}if(r=="which"){q.which.cells.forEach(c=>hc.add(cid(c)));refresh()}
