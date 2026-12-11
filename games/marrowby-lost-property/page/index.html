@@ -197,7 +197,8 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 @media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}
 .pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)!important}
 .hs:not(.cd) .pz-acts{display:grid;grid-template-columns:1fr 1fr}}
-@media (max-width:1179px) and (max-height:600px){.pz-dlg[data-pz-dialog=win]{max-height:calc(100svh - 88px)!important}}
+@media (max-width:1179px) and (max-height:600px){.pz-dlg[data-pz-dialog=win]{max-height:calc(100svh - 88px)!important}
+.pz-dlg[data-pz-dialog=win] :is(.pz-line,.lr,.lv){margin-bottom:6px}}
 @container pz (min-width:1180px){.mb{--lab:112px;--cw:66px}
 .cn,.sky{height:100px}
 .lmp{width:18px;height:21px}
@@ -3644,11 +3645,11 @@ puzzleId:e.id,size:{rows:M*N,cols:N},moves:hist.moves},P.qa().ready?{state:done?
 ;shell.setEnabled("hint",!f);f&&["undo","redo"].forEach(a=>shell.setEnabled(a,false))};const snapshot=()=>{hist&&Object.assign(B,{m:hist.log(),r:hist.redoLog(),
 t:timer.toJSON()});return S};const save=()=>store.save(snapshot()),go=e=>{if(e){openEp(e);save();W.scrollTo(0,0)}};function onChange(s,why){const was=prev
 ;prev=s;hc.clear();(bad.size||stuck||nt)&&shell.setStatus("");stuck&&unchip();stuck=nt=0;bad.clear();hint=null;draw();rest();if(why=="undo"){const t=Date.now()
-;ud=ud.filter(x=>t-x<3e4).concat(t);if(ud.length>5&&t-offered>12e4){ud=[];offer()}}if(why=="do"||why=="redo"){timer.input();pf&&(pf.remove(),pf=null)
-;s.marks.forEach((m,k)=>{if(was.marks[k]>1&&m<2)B.x=(B.x|0)+1});const ps=[],rv=rvl,evs=En.events(puz,was,s),un=evs.filter(e=>e.on=="unit")
-;if(cardCur&&(un.length||Date.now()-cardCur.at>1500))cardCur.end("g");if(un.length)last=un[un.length-1].key;if(evs.length&&!begun&&!rv){clearTimeout(st);armed=0
-;begun=1;ps.push(tell("start"))}for(const ev of evs){if(ev.on=="unit"){const k=ev.key.slice(5)-1;B.o.includes(k)||B.o.push(k);if(rv)continue}
-if(ev.on=="mistake")hintsOn()?chip(T.windowEmpty,T.rungs.check,()=>{hs.hidden=false;checkMarks()}):say(T.windowEmpty)
+;ud=ud.filter(x=>t-x<3e4).concat(t);if(ud.length>5&&t-offered>12e4){ud=[];offer()}}if(why=="do"||why=="redo"){pf&&(pf.remove(),pf=null);s.marks.forEach((m,k)=>{
+if(was.marks[k]>1&&m<2)B.x=(B.x|0)+1});const ps=[],rv=rvl,evs=En.events(puz,was,s),un=evs.filter(e=>e.on=="unit")
+;if(cardCur&&(un.length||Date.now()-cardCur.at>1500))cardCur.end("g");cardCur||timer.input();if(un.length)last=un[un.length-1].key;if(evs.length&&!begun&&!rv){
+clearTimeout(st);armed=0;begun=1;ps.push(tell("start"))}for(const ev of evs){if(ev.on=="unit"){const k=ev.key.slice(5)-1;B.o.includes(k)||B.o.push(k)
+;if(rv)continue}if(ev.on=="mistake")hintsOn()?chip(T.windowEmpty,T.rungs.check,()=>{hs.hidden=false;checkMarks()}):say(T.windowEmpty)
 ;if(ev.on!="solved")ps.push(tell(ev.on,ev.key))}begun||arm();if(!En.isSolved(puz,s)&&keys(N).every(k=>En.hookState(puz,s,k)!="open"))Promise.all(ps).then(()=>{
 if(prev!=s||won)return;stuck=1;shell.setStatus(U.notQuite);hintsOn()&&chip(null,T.rungs.check,()=>{hs.hidden=false;checkMarks()},1)});if(En.isSolved(puz,s)){
 won=1;timer.complete();hs.hidden=true;clearTimeout(stall);shell.bindHistory(null);lock();Promise.all(ps).then(()=>finale(rv));requestAnimationFrame(()=>{
@@ -3675,13 +3676,14 @@ e.preventDefault();cardCur.end("g")}},true);const RUNG=["where","why","which","w
 clearTimeout(st);armed=0;begun=1;return void tell("start").then(()=>hintStep())}cardCur&&cardCur.end("g");if(hs.hidden&&hint)return void(hs.hidden=false)
 ;hs.hidden=false;if(!hint||rung>3){hint=En.hint(puz,hist.state,T);rung=0;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}
 const r=RUNG[rung++],q=hint,cs=q.which&&q.which.cells||[],seen=c=>[...opened.keys()].some(i=>En.lineValues(puz,i).includes(c.a*N+c.v));if(r=="where"&&q.line){
-tab(0);openLine(q.line-1,1);lb.children[q.line-1].scrollIntoView({block:"nearest"})}else if(pl.classList.contains("on")&&cs.length&&!cs.some(seen)){tab(1)
-;ph.querySelector("#g"+cs[0].a).scrollIntoView({block:"nearest"})}if(r=="which"){q.which.cells.forEach(c=>hc.add(cid(c)));refresh()}
-ht.textContent=q[r].text||q[r];if(r=="what"){B.hp=1;hist.dispatch({type:"batch",actions:q.what.actions});hint=q}nx.textContent=T.rungs[RUNG[rung]||"where"]
-;PZ.input.announce(ht.textContent);save()}function checkMarks(){const r=En.check(puz,hist.state,T);r.cells.forEach(c=>bad.add(cid(c)));refresh()
-;hint||(nx.textContent=T.rungs.where);PZ.input.announce(ht.textContent=r.text)}function askReveal(){shell.ask(U.revealAsk,{ok:U.reveal,cancel:U.keepGoing
-}).then(y=>{if(!y||done||won)return;B.rv=1;hs.hidden=true;rvl=1;hist.dispatch({type:"batch",actions:En.reveal(puz,hist.state)});rvl=0})}function morning(L,m){
-L.expose([sky],{dur:700});L.douse(B.o.concat(keys(N)).filter((k,i,a)=>a.indexOf(k)==i&&(m=="off"||k!=kept)).map(k=>cols[k].hl),{step:110,dur:300,delay:60})
+tab(0);openLine(q.line-1,1);lb.children[q.line-1].firstChild.scrollIntoView({block:"center"})}else if(pl.classList.contains("on")&&cs.length&&!cs.some(seen)){
+tab(1);ph.querySelector("#g"+cs[0].a).scrollIntoView({block:"nearest"})}if(r=="which"){q.which.cells.forEach(c=>hc.add(cid(c)));refresh()
+;D.querySelector(".pg.on .is-hint")?.scrollIntoView({block:"center"})}ht.textContent=q[r].text||q[r];if(r=="what"){B.hp=1;hist.dispatch({type:"batch",
+actions:q.what.actions});hint=q}nx.textContent=T.rungs[RUNG[rung]||"where"];PZ.input.announce(ht.textContent);save()}function checkMarks(){
+const r=En.check(puz,hist.state,T);r.cells.forEach(c=>bad.add(cid(c)));refresh();hint||(nx.textContent=T.rungs.where);PZ.input.announce(ht.textContent=r.text)}
+function askReveal(){shell.ask(U.revealAsk,{ok:U.reveal,cancel:U.keepGoing}).then(y=>{if(!y||done||won)return;B.rv=1;hs.hidden=true;rvl=1;hist.dispatch({
+type:"batch",actions:En.reveal(puz,hist.state)});rvl=0})}function morning(L,m){L.expose([sky],{dur:700})
+;L.douse(B.o.concat(keys(N)).filter((k,i,a)=>a.indexOf(k)==i&&(m=="off"||k!=kept)).map(k=>cols[k].hl),{step:110,dur:300,delay:60})
 ;if(kept>=0&&m!="off")L.ignite([cols[kept].rg],{from:"scale(.9)",dur:260,delay:400});L.douse([seal],{dur:240,delay:440});L.ignite([ll],{from:"none",dur:200,
 delay:480})}function after(live){const l=kept>=0&&B.sn&&cols[kept].hl;if(l&&!l.classList.contains("is-out")){if(live){F.light.douse([l],{dur:300})
 ;say(T.sceneAlt.out)}else l.classList.add("is-out")}draw()}async function finale(rev){if(done||!En.isSolved(puz,hist.state))return;done=1;hs.hidden=true
@@ -3722,14 +3724,14 @@ const w=q.sg?h("p","hd",sg.log):h("p","sg bl",h("small","",U.receivedBy),h("span
 ;e==ep&&draw()}));body.append(w)}}S.ln[e.id]&&body.append(h("p","hd yl",h("span","pz-sr",U.myLine+": "),S.ln[e.id]))}
 body.firstChild||body.append(h("p","pz-note",T.story.empty||Y.TEXT.empty));const fs=h("fieldset","",h("legend","",T.storyMenu))
 ;["full","short","off"].forEach(v=>{const r=att(h("input"),{type:"radio",name:"sm"});r.checked=!S.sk&&prefs.get("story")==v;r.onchange=()=>{prefs.set("story",v)
-;S.sk&&skip(0)};fs.append(h("label","pz-opt",r,T.storyModes[v]))});body.append(fs,S.sk?btn(U.turnBackOn,"",e=>{skip(0);e.target.remove()}):"");return dialog({
-title:T.journal,body})}function contents(){const j=tale&&tale.journalItem(),c=caseEp(),L=[...EPS,c].filter(e=>e&&isDone(e)).map(e=>{
-const q=S.b[e.id],n=e.sets.item.length;return En.shareLine(T,{label:label(e),ms:q.ms,hints:q.h|0,revealed:!!q.rv,home:n,total:n})})
-;const note=j&&label()+" · "+j.note;return[{label:X.help,run:shell.help},{label:T.journal,note,run:journal},U.shifts,...sh().map(s=>({
-label:s.n?night(epOf(s.id)):EPS.some(e=>!e.practice&&isDone(e))?pr.title:U.practise,note:s.note,off:s.state=="waiting",run:()=>go(epOf(s.id))})),c&&{
-label:c.title,note:isDone(c)?U.shiftDone:"",run:()=>go(c)},{label:U.stats,run:()=>dialog({title:U.stats,body:L.length?L:T.story.empty||Y.TEXT.empty})},{
-label:X.settings,run:settings},{label:U.restart,off:done||won||!hist.moves,run:()=>{hist.restart();chip(U.restarted,U.undoRestart,()=>hist.undo())}}]}
-function settings(){
+;S.sk&&(skip(0),fs.nextSibling?.remove())};fs.append(h("label","pz-opt",r,T.storyModes[v]))});body.append(fs,S.sk?btn(U.turnBackOn,"",e=>{skip(0)
+;e.target.remove()}):"");return dialog({title:T.journal,body})}function contents(){
+const j=tale&&tale.journalItem(),c=caseEp(),L=[...EPS,c].filter(e=>e&&isDone(e)).map(e=>{const q=S.b[e.id],n=e.sets.item.length;return En.shareLine(T,{
+label:label(e),ms:q.ms,hints:q.h|0,revealed:!!q.rv,home:n,total:n})});const note=j&&label()+" · "+j.note;return[{label:X.help,run:shell.help},{label:T.journal,
+note,run:journal},U.shifts,...sh().map(s=>({label:s.n?night(epOf(s.id)):EPS.some(e=>!e.practice&&isDone(e))?pr.title:U.practise,note:s.note,
+off:s.state=="waiting",run:()=>go(epOf(s.id))})),c&&{label:c.title,note:isDone(c)?U.shiftDone:"",run:()=>go(c)},{label:U.stats,run:()=>dialog({title:U.stats,
+body:L.length?L:T.story.empty||Y.TEXT.empty})},{label:X.settings,run:settings},{label:U.restart,off:done||won||!hist.moves,run:()=>{hist.restart()
+;chip(U.restarted,U.undoRestart,()=>hist.undo())}}]}function settings(){
 const p=shell.settings(),f=D.querySelector("[data-pz-dialog=settings] [value=short]"),fs=f&&f.closest("fieldset"),n=h("p","pz-note",U.skipToast);if(fs&&S.sk){
 fs.querySelectorAll("input").forEach(r=>r.checked=false);fs.append(n);fs.addEventListener("click",e=>e.target.type=="radio"&&S.sk&&(skip(0),n.remove()))}
 return p}P.qa({answer:()=>{if(!puz||done||won)return[];const st={...hist.state,marks:hist.state.marks.slice()},out=[["#t1",1]]

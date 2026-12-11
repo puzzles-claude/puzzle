@@ -231,10 +231,11 @@ PZ.config.guard(function main() {
     const was = prev; prev = s; hc.clear(); (bad.size || stuck || nt) && shell.setStatus(''); stuck && unchip(); stuck = nt = 0; bad.clear(); hint = null; draw(); rest(); // a progress note (nt) goes with the next mark
     if (why == 'undo') { const t = Date.now(); ud = ud.filter((x) => t - x < 3e4).concat(t); if (ud.length > 5 && t - offered > 12e4) { ud = []; offer(); } } // 6 undos in 30 s
     if (why == 'do' || why == 'redo') {
-      timer.input(); pf && (pf.remove(), (pf = null));
+      pf && (pf.remove(), (pf = null));
       s.marks.forEach((m, k) => { if (was.marks[k] > 1 && m < 2) B.x = (B.x | 0) + 1; });
       const ps = [], rv = rvl, evs = En.events(puz, was, s), un = evs.filter((e) => e.on == 'unit');
       if (cardCur && (un.length || Date.now() - cardCur.at > 1500)) cardCur.end('g');
+      cardCur || timer.input(); // a mark under a card that stays up does not restart the clock
       if (un.length) last = un[un.length - 1].key; // an older counterfoil still waiting in the story's queue is not shown
       if (evs.length && !begun && !rv) { clearTimeout(st); armed = 0; begun = 1; ps.push(tell('start')); }
       for (const ev of evs) {
@@ -309,9 +310,9 @@ PZ.config.guard(function main() {
     hs.hidden = false;
     if (!hint || rung > 3) { hint = En.hint(puz, hist.state, T); rung = 0; hp.textContent = ''; if (hint.kind == 'solved') return; B.h = (B.h | 0) + 1; tell('hint'); }
     const r = RUNG[rung++], q = hint, cs = (q.which && q.which.cells) || [], seen = (c) => [...opened.keys()].some((i) => En.lineValues(puz, i).includes(c.a * N + c.v));
-    if (r == 'where' && q.line) { tab(0); openLine(q.line - 1, 1); lb.children[q.line - 1].scrollIntoView({ block: 'nearest' }); }
+    if (r == 'where' && q.line) { tab(0); openLine(q.line - 1, 1); lb.children[q.line - 1].firstChild.scrollIntoView({ block: 'center' }); }
     else if (pl.classList.contains('on') && cs.length && !cs.some(seen)) { tab(1); ph.querySelector('#g' + cs[0].a).scrollIntoView({ block: 'nearest' }); } // its cells are on no open line: the Hooks page
-    if (r == 'which') { q.which.cells.forEach((c) => hc.add(cid(c))); refresh(); }
+    if (r == 'which') { q.which.cells.forEach((c) => hc.add(cid(c))); refresh(); D.querySelector('.pg.on .is-hint')?.scrollIntoView({ block: 'center' }); } // the ring clears the hint sheet
     ht.textContent = q[r].text || q[r];
     if (r == 'what') { B.hp = 1; hist.dispatch({ type: 'batch', actions: q.what.actions }); hint = q; }
     nx.textContent = T.rungs[RUNG[rung] || 'where'];
@@ -428,7 +429,7 @@ PZ.config.guard(function main() {
     }
     body.firstChild || body.append(h('p', 'pz-note', T.story.empty || Y.TEXT.empty));
     const fs = h('fieldset', '', h('legend', '', T.storyMenu));
-    ['full', 'short', 'off'].forEach((v) => { const r = att(h('input'), { type: 'radio', name: 'sm' }); r.checked = !S.sk && prefs.get('story') == v; r.onchange = () => { prefs.set('story', v); S.sk && skip(0); }; fs.append(h('label', 'pz-opt', r, T.storyModes[v])); });
+    ['full', 'short', 'off'].forEach((v) => { const r = att(h('input'), { type: 'radio', name: 'sm' }); r.checked = !S.sk && prefs.get('story') == v; r.onchange = () => { prefs.set('story', v); S.sk && (skip(0), fs.nextSibling?.remove()); }; fs.append(h('label', 'pz-opt', r, T.storyModes[v])); });
     body.append(fs, S.sk ? btn(U.turnBackOn, '', (e) => { skip(0); e.target.remove(); }) : '');
     return dialog({ title: T.journal, body });
   }

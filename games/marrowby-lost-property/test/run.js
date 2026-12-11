@@ -709,6 +709,17 @@ async function polish() {
     const c = (await save(page)).b['seed-tray'].t.ms;
     ok(c >= a && c - a < 1000, 'must 4: a reload while a card is up keeps the time and does not count the card', a + ' ms before, ' + c + ' ms after');
     await page.context().close();
+
+    // must 4, the spot check's leak: a mark in a card's first 1.5 s leaves the card up, and must not restart the clock under it
+    page = await fresh(390, 844); P = await plan(page);
+    await page.click('#t1'); await tap(page, P[0]); await page.waitForSelector('.cd', { timeout: 4000 });
+    const a4 = (await save(page)).b['seed-tray'].t.ms;
+    await page.click(P[1][0].replace(/nth-child\((\d)\)$/, (m, d) => 'nth-child(' + (d % 5 + 1) + ')')); await wait(3000);
+    const up = !!(await page.$('.cd'));
+    await page.click('.cd .is-primary'); await wait(80); await tap(page, P[1]); await wait(150);
+    const c4 = (await save(page)).b['seed-tray'].t.ms;
+    ok(up && c4 - a4 < 2000, 'must 4: a mark made in a card\'s first 1.5 s keeps the card up and the clock paused under it (3 s held)', (up ? 'card up' : 'card gone') + ', ' + (c4 - a4) + ' ms counted between the two saves');
+    await page.context().close();
   } catch (e) { ok(false, 'round 4 polish run', String(e && e.message || e).slice(0, 300)); } finally { await b.close(); }
   ok(!errs.length, 'round 4 polish: no page errors', errs.join(' | ') || 'none');
 }
