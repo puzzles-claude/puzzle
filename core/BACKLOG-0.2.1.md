@@ -23,6 +23,10 @@ Fix these in one core pass after the games' round-2 fixes land, then rebuild all
 | 14 | QA (template, emu harness) | `__qa.resizes` is not recorded. | Marrowby art director | — |
 | 15 | shell | The story-end status line shows the ending text instead of "Solved in m:ss". | core 0.2.0 tests | — |
 | 16 | theme | Template cells are 40.4 px at 320×568. | core 0.2.0 tests | — |
+| 17 | input / shell | The current-cell ring is dashed, the same shape as "wrong after Check" and conflict marks. Make it solid (or a distinct shape). | Lantern and Marrowby art directors | yes (both) |
+| 18 | theme | In High contrast (light) the glow colour equals the band colour, so glow-coloured rings on the band vanish (1:1). | Marrowby art director r2 | to do |
+| 19 | shell | The kicker is 13 px, which adds a size to every page's type scale; How to play's "Controls" h3 is 18.72 px (UA default). Fold both into the scale. | Marrowby art director r2 | to do |
+| 20 | platform | At a 1200×630 window inside the viewer chrome, the frame is 582 px tall. If the gallery captures the thumbnail inside the chrome, the poster must be designed for 1200×582. Find out how the gallery captures. | Marrowby art director r2 | — |
 
 ## Already fixed in the QA harness (skill scripts, not core)
 
