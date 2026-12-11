@@ -169,7 +169,7 @@ The fix ids are P (playtester), A (art director), S (story editor) and C (compli
 
 ## Screenshots
 
-`page/shots/`: 38 PNGs plus `contact.png` (1.3 MB).
-- 01–28 are round 0's set, refreshed.
-- 29–34 are new: the visitor gift, all six solved, from the archive, the fresh maker and desktop mid-solve.
+`page/shots/`: 39 PNGs plus `contact.png` (1.3 MB).
+- 01–26 are round 0's set, refreshed.
+- 27–34 are new: the card at 360×640 and 390×551, the visitor gift (poster and back), all six solved, from the archive, the fresh maker and desktop mid-solve.
 - Frame-exact shots come from the emulator. Flows come from local Chromium, where web fonts are blocked, so fallback faces show.
