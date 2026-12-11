@@ -1,0 +1,774 @@
+{
+ "source": "/opt/frame-emulator/run/src-9jTouC",
+ "out": "/opt/frame-emulator/run/look-hJZQKf",
+ "runs": [
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 360,
+   "log": {},
+   "viewerReadyMs": 623,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 655,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-owner-light-360.png",
+   "checks": {
+    "frame": [
+     360,
+     752
+    ],
+    "docHeight": 752,
+    "hScroll": false,
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 199,
+     "bottom": 517,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(250, 245, 235)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[482,360,753],[505,360,752]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1740
+  },
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 390,
+   "log": {},
+   "viewerReadyMs": 507,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 552,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-owner-light-390.png",
+   "checks": {
+    "frame": [
+     390,
+     752
+    ],
+    "docHeight": 752,
+    "hScroll": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 199,
+     "bottom": 547,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(250, 245, 235)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[185,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1628
+  },
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 1240,
+   "log": {},
+   "viewerReadyMs": 509,
+   "pageReadyMs": 564,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-owner-light-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docHeight": 752,
+    "hScroll": false,
+    "scrollWidth": 1240,
+    "clientWidth": 1240,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 227,
+     "bottom": 695,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(250, 245, 235)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[176,1240,753],[192,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1647
+  },
+  {
+   "viewer": "owner",
+   "theme": "dark",
+   "width": 360,
+   "log": {},
+   "viewerReadyMs": 532,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 570,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-owner-dark-360.png",
+   "checks": {
+    "frame": [
+     360,
+     752
+    ],
+    "docHeight": 752,
+    "hScroll": false,
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 199,
+     "bottom": 517,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(14, 13, 22)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[166,360,753],[180,360,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1618
+  },
+  {
+   "viewer": "owner",
+   "theme": "dark",
+   "width": 390,
+   "log": {},
+   "viewerReadyMs": 481,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 548,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-owner-dark-390.png",
+   "checks": {
+    "frame": [
+     390,
+     752
+    ],
+    "docHeight": 752,
+    "hScroll": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 199,
+     "bottom": 547,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(14, 13, 22)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[170,390,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1618
+  },
+  {
+   "viewer": "owner",
+   "theme": "dark",
+   "width": 1240,
+   "log": {},
+   "viewerReadyMs": 501,
+   "pageReadyMs": 575,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-owner-dark-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     752
+    ],
+    "docHeight": 752,
+    "hScroll": false,
+    "scrollWidth": 1240,
+    "clientWidth": 1240,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 227,
+     "bottom": 695,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(14, 13, 22)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[146,1240,752]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1630
+  },
+  {
+   "viewer": "anon",
+   "theme": "light",
+   "width": 360,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6151/api/account]"
+    ]
+   },
+   "viewerReadyMs": 440,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 486,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-anon-light-360.png",
+   "checks": {
+    "frame": [
+     360,
+     711
+    ],
+    "docHeight": 711,
+    "hScroll": false,
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 194,
+     "bottom": 512,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(250, 245, 235)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[313,360,711]]},\"data\":{\"theme\":\"light\",\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1533
+  },
+  {
+   "viewer": "anon",
+   "theme": "light",
+   "width": 390,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6151/api/account]"
+    ]
+   },
+   "viewerReadyMs": 227,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 274,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-anon-light-390.png",
+   "checks": {
+    "frame": [
+     390,
+     711
+    ],
+    "docHeight": 711,
+    "hScroll": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 197,
+     "bottom": 545,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(250, 245, 235)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[112,390,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1323
+  },
+  {
+   "viewer": "anon",
+   "theme": "light",
+   "width": 1240,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6151/api/account]"
+    ]
+   },
+   "viewerReadyMs": 300,
+   "pageReadyMs": 353,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-anon-light-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     715
+    ],
+    "docHeight": 715,
+    "hScroll": false,
+    "scrollWidth": 1240,
+    "clientWidth": 1240,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 227,
+     "bottom": 673,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "light",
+     "prefersDark": false,
+     "colorScheme": "light",
+     "bodyBg": "rgb(250, 245, 235)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[139,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1411
+  },
+  {
+   "viewer": "anon",
+   "theme": "dark",
+   "width": 360,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6151/api/account]"
+    ]
+   },
+   "viewerReadyMs": 355,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 406,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-anon-dark-360.png",
+   "checks": {
+    "frame": [
+     360,
+     711
+    ],
+    "docHeight": 711,
+    "hScroll": false,
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 194,
+     "bottom": 512,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(14, 13, 22)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[146,360,712],[156,360,711]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1451
+  },
+  {
+   "viewer": "anon",
+   "theme": "dark",
+   "width": 390,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6151/api/account]"
+    ]
+   },
+   "viewerReadyMs": 258,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 309,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-anon-dark-390.png",
+   "checks": {
+    "frame": [
+     390,
+     715
+    ],
+    "docHeight": 715,
+    "hScroll": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 197,
+     "bottom": 545,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(14, 13, 22)"
+    },
+    "media": {
+     "coarse": true,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[141,390,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1364
+  },
+  {
+   "viewer": "anon",
+   "theme": "dark",
+   "width": 1240,
+   "log": {
+    "viewer": [
+     "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6151/api/account]"
+    ]
+   },
+   "viewerReadyMs": 302,
+   "pageReadyMs": 351,
+   "shot": "/opt/frame-emulator/run/look-hJZQKf/matrix-anon-dark-1240.png",
+   "checks": {
+    "frame": [
+     1240,
+     715
+    ],
+    "docHeight": 715,
+    "hScroll": false,
+    "scrollWidth": 1240,
+    "clientWidth": 1240,
+    "wide": [],
+    "targets": 84,
+    "dense": 81,
+    "smallTargets": 0,
+    "small": [],
+    "board": {
+     "el": "div.pz-grid[role=grid]",
+     "top": 227,
+     "bottom": 673,
+     "inView": true
+    },
+    "theme": {
+     "dataTheme": "dark",
+     "prefersDark": true,
+     "colorScheme": "dark",
+     "bodyBg": "rgb(14, 13, 22)"
+    },
+    "media": {
+     "coarse": false,
+     "reducedMotion": false
+    }
+   },
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[134,1240,715]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"dark\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"dark\"}}",
+   "marks": [
+    "reveal",
+    "app-ready",
+    "ready",
+    "load",
+    "init",
+    "connect",
+    "mount"
+   ],
+   "totalMs": 1408
+  }
+ ],
+ "steps": [
+  {
+   "viewer": "owner",
+   "theme": "light",
+   "width": 390,
+   "height": 640,
+   "results": [
+    {
+     "step": 0,
+     "ms": 3,
+     "before": {
+      "moves": 0,
+      "state": "playing"
+     }
+    },
+    {
+     "step": 1,
+     "ms": 109
+    },
+    {
+     "step": 2,
+     "ms": 400
+    },
+    {
+     "step": 3,
+     "ms": 3,
+     "afterTap": {
+      "moves": 0,
+      "state": "playing",
+      "focus": "blank, 1 Down, row 1, column 1"
+     }
+    },
+    {
+     "step": 4,
+     "ms": 315,
+     "afterKey": {
+      "typed": true,
+      "moves": 1
+     }
+    },
+    {
+     "step": 5,
+     "ms": 9
+    },
+    {
+     "step": 6,
+     "ms": 2,
+     "focusAfterArrow": "blank, 2 Down, row 2, column 4"
+    },
+    {
+     "step": 7,
+     "ms": 283,
+     "value": "/opt/frame-emulator/run/look-hJZQKf/matrix-owner-step-after-tap.png"
+    },
+    {
+     "step": 8,
+     "ms": 4,
+     "checksAfterTap": {
+      "frame": [
+       390,
+       592
+      ],
+      "docHeight": 592,
+      "hScroll": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "wide": [],
+      "targets": 116,
+      "dense": 111,
+      "smallTargets": 0,
+      "small": [],
+      "board": {
+       "el": "div.pz-grid[role=grid]",
+       "top": 77,
+       "bottom": 331,
+       "inView": true
+      },
+      "theme": {
+       "dataTheme": "light",
+       "prefersDark": false,
+       "colorScheme": "light",
+       "bodyBg": "rgb(250, 245, 235)"
+      },
+      "media": {
+       "coarse": true,
+       "reducedMotion": false
+      }
+     }
+    }
+   ],
+   "log": {},
+   "viewerReadyMs": 474,
+   "scrollbars": "hidden (phone overlay)",
+   "pageReadyMs": 524,
+   "pageErrors": [],
+   "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.1\",\"game\":\"1.2.0\",\"gen\":1},\"resizes\":[[163,390,592],[1396,391,592],[1499,390,592]]},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+   "totalMs": 2916
+  }
+ ],
+ "timing": {
+  "serve-owner": 344,
+  "serve-anon": 306,
+  "totalMs": 22693
+ },
+ "verdict": {
+  "runs": 12,
+  "failedRuns": [],
+  "pageReadyTimeouts": [],
+  "pageErrors": [],
+  "hScroll": [],
+  "smallTargets": [],
+  "stepPageErrors": [],
+  "stepFailures": []
+ }
+}
