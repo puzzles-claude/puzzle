@@ -351,14 +351,31 @@ function noise(dur, vol, freq, when) {
   s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
 }
 const ST = (n) => Math.pow(2, n / 12);
+/* a soft horn: rounded waves through a gentle filter, with a slow start and fade so it never clicks */
+function horn(freq, dur, vol, when) {
+  if (!ac || muted) return;
+  const t = ac.currentTime + (when || 0);
+  const f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type = 'lowpass'; f.frequency.setValueAtTime(freq * 2.5, t); f.Q.value = 0.6;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+  g.gain.setValueAtTime(vol, t + dur * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  [[1, 'triangle', 1], [2, 'sine', 0.25], [1.006, 'sine', 0.5]].forEach(([m, type, a]) => {
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq * m * 0.96, t); o.frequency.exponentialRampToValueAtTime(freq * m, t + 0.05);
+    og.gain.value = a; o.connect(og); og.connect(f); o.start(t); o.stop(t + dur + 0.05);
+  });
+  f.connect(g); g.connect(master);
+}
 let tootN = 0;
 const SND = {
   pick() { tone(520, 0.06, 'sine', 0.12, 700); },
   toot(cap) {
-    const b = [262, 294, 330, 349, 392, 440][cap % 6] * (tootN++ % 2 ? 1 : 1.12);
-    tone(b, 0.16, 'square', 0.07); tone(b * 1.5, 0.16, 'triangle', 0.1);
-    tone(b, 0.22, 'square', 0.07, null, 0.17); tone(b * 1.5, 0.22, 'triangle', 0.1, null, 0.17);
-    noise(0.5, 0.06, 900, 0.05);
+    /* a soft, friendly "toot-toot": two round notes a third apart, then a little splash */
+    const b = [392, 440, 523, 587, 659, 523][cap % 6];
+    horn(b, 0.15, 0.12, 0); horn(b * ST(4), 0.24, 0.12, 0.14);
+    noise(0.32, 0.03, 650, 0.1);
   },
   bonk() { tone(150, 0.16, 'triangle', 0.3, 80); noise(0.12, 0.2, 700); tone(260, 0.08, 'square', 0.05, 180, 0.02); },
   splash() { noise(0.28, 0.12, 1600); },
