@@ -255,6 +255,8 @@ Then run `node authoring/seal.js`, then `--check`, then the full `test/run.js` (
 | **Game UI: CSS + JS + SVG + markup** | mocks estimate 31–34 | **22 hard, 20 target** |
 | **Game part** | | **≤ 125 (page ≈ 296, passes); ≈ 111 with E1** |
 
+Re-based by the owner, 2026-12-11: game part ≤ 137 (target 135), page ≤ 300, CONFIG ≤ 27, no separate UI cap.
+
 Over the cap, cut in order: bespoke 1240 columns (use C2 defaults), cottage and valance scallop, perforation art, journal grouping, lamp glyphs in Shifts. Never cut line focus, the Hooks page, tags, lamps, counterfoils, the last page and sign line, the carry-over, the hint sheet, Skip story or accessibility.
 
 ### 3.16 The ten riskiest details
@@ -267,7 +269,7 @@ Over the cap, cut in order: bespoke 1240 columns (use C2 defaults), cottage and 
 7. **Shift 1 is open on every date.** Later shifts are double-gated.
 8. **Targets ≥ 44×44 at 360 on both pages.** Tag text ≥ 12 px.
 9. **The start card** waits out the double tap, and focus returns to the completing cell afterwards.
-10. **Bytes:** the UI stays ≤ 22 KiB and the page ≤ 300 KiB, measured against today's core.
+10. **Bytes:** the game part stays ≤ 137 KiB and the page ≤ 300 KiB, measured against today's core (re-based 2026-12-11; no separate UI cap).
 
 ### 3.17 Acceptance tests (critic loop)
 1. **First frame** at 360×640 and 390×844, light and dark: line 1's 10 cells are in view, ≤ 25 words sit outside the lines, there is no dialog, and nothing scrolls sideways from 320 to 1240.
@@ -296,7 +298,7 @@ Over the cap, cut in order: bespoke 1240 columns (use C2 defaults), cottage and 
     - the share text matches §3.10;
     - 0 animations and 0 rAF after 6 s idle;
     - sound is off by default.
-14. **Budget:** `check-page.mjs` reports a game part ≤ 125 KiB (≤ 111 with E1) and a page ≤ 300 KiB.
+14. **Budget:** `check-page.mjs` reports a game part ≤ 137 KiB (re-based 2026-12-11; target 135) and a page ≤ 300 KiB.
 
 ## 4. Rejected ideas (do not re-add)
 - **D2 as a whole:** tabs hiding two thirds of the board, the chocolate band, rose light, the clock as a meter (it adds facts), Kettles, the steamed window and clock-stamped journal entries.
