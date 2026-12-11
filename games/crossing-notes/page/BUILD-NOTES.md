@@ -1,13 +1,13 @@
-# Crossing Notes: build notes (D2 "Onion Skin", core 0.2.1, shell 0.3.2) · round 4 (final)
+# Crossing Notes: build notes (D2 "Onion Skin", core 0.2.1, shell 0.3.2) · round 4 (final) + round-5 spot-check fixes
 
 Page: `page/index.html`. Readable UI sources and build scripts: `ui-src/` (see its README). The `ui-src/` scripts rebuild
 the page byte for byte (checked on the final build). Engine 1.2.3, GAME 1.2.0, core and `pz-words` 0.2.1.
 
 ## Sizes (bytes)
 
-- **Page:** 304,882 (297.7 KiB; cap 300).
-- **Game part: 141,082 (137.8 KiB).** 230 B under the 138 KiB hard cap (141,312).
-- **Parts:** CONFIG 20,700; ENGINE (minified, with its comment line) 54,045; GAME 38,043; style 15,578; guide 2,997
+- **Page:** 304,893 (297.7 KiB; cap 300).
+- **Game part: 141,093 (137.8 KiB).** 219 B under the 138 KiB hard cap (141,312).
+- **Parts:** CONFIG 20,701; ENGINE (minified, with its comment line) 54,045; GAME 38,053; style 15,578; guide 2,997
   chars (32 lines).
 
 ## Byte ledger, round 4 (game part 139,714 → 141,082, +1,368)
@@ -33,6 +33,13 @@ The start is the coordinator's shell-0.3.2 rebuild (page 303,514), which my sour
 | 14 `text.config` in the SPEC (engine 1.2.3) | +9 |
 | 15 Guide (lines 16, 25, 33, 34, 37) | +15 |
 
+## Round-5 spot-check fixes (+11 B: 141,082 → 141,093)
+
+- **R1 (+15):** `open()` keeps the offer count when the same grid re-opens (`offN = k == key && offN`). Gentle on an
+  untouched grid after an offer: next offer 121 s later (was 91). New `test/page.js` check; it fails on the round-4 page.
+- **Gift card (−5):** a compact card drops its turn button for gifts too; the example gift shows all three stats.
+- **`ui.shareGift` (+1):** "Solved your crossing in {time} ({help})."
+
 ## Round 4 fixes
 
 | Item | Status | Evidence |
@@ -57,8 +64,8 @@ The start is the coordinator's shell-0.3.2 rebuild (page 303,514), which my sour
 
 - **check-page:** PASS, 0 fail, 3 warn (#58 sizes). **meta-check:** PASS (1 warn: #62 key-name false positive; #63 to
   review: "Merrin Reach" is invented). **name-lint:** PASS. **engine-test:** PASS (selfTest 42–43 ms).
-- **`test/run.js`:** source 201 passed, 0 failed (new suite: `test/page.js`, 27 checks on the built page in Chromium);
-  minified mirror 200 passed, 1 failed (the expected leak negative control). `test/page.js` on the round-3 page fails
+- **`test/run.js`:** source 202 passed, 0 failed (new suite: `test/page.js`, 28 checks on the built page in Chromium);
+  minified mirror 201 passed, 1 failed (the expected leak negative control). `test/page.js` on the round-3 page fails
   14 of its 27 checks (every round-4 regression trips one), so it guards musts 1, 2, 4 and 5.
 - **axe:** 0 violations in 24 states (Settings with the note included). Round-2/3 regressions re-run: Undo chip, late
   starter, gifts and visitor labels, S11 story faults, card kicker, journal, edge, dark focus, local win scroll: all hold.
@@ -70,7 +77,7 @@ The start is the coordinator's shell-0.3.2 rebuild (page 303,514), which my sour
   targets, ready in 283–617 ms.
 - **390×844 and 390×551** (`r4/tall-steps.js`, owner and anon): play, card (stats above the buttons, no overflow, band
   never cut), Close, Start again (wash): PASS.
-- **Win run:** PASS as owner and as anon.
+- **Win run:** PASS as owner and as anon (re-run after the round-5 fixes).
 - **Cold solve, week 1 at 390×844,** the slower stranger (model B): 3:46 on the clock, 3:58 from open, 47 keys, no
   help, 0 errors.
 
