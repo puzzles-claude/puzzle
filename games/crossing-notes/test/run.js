@@ -423,7 +423,7 @@ t('C4, C7, C8: text.page and the hint wording are the judge\'s text, as revised 
     held: 'Solved. The sheet turns over.', full: 'Every square is filled. Check shows what to fix.',
     checkBad: '{n} letters need another look.', checkBad1: '1 letter needs another look.', checkGood: 'Those letters are right.',
     howItWorks: 'Make one: your words on the front, your note on the back.', goal: 'Fill the grid, then hold it to the light.',
-    inline: 'Fill the grid, then hold it to the light. {name} writes on the back.', make: 'Make a gift', open: 'Open a gift',
+    inline: 'Fill the grid. {name} writes on the back.', make: 'Make a gift', open: 'Open a gift',
     journal: 'The backs so far', journalCount: '{n} of {total}' });
   assert.equal(CONFIG.text.hints.check, 'Marked what’s wrong in {clue}.');
   assert.equal(E.say(P.journalCount, { n: 2, total: 6 }), '2 of 6');

@@ -57,7 +57,11 @@ PZ.config.guard(function main() {
   const hintsOn = () => R.hints && prefs.get('hints'); // the Hint button setting: a purist turns it off
   const showHint = () => { if (hintB) hintB.hidden = !prefs.get('hints'); if (!hintsOn()) hs.hidden = true; };
   prefs.subscribe((k) => k == 'hints' && showHint()); showHint();
-  function tab(k, f) { tb.forEach((b, i) => { b.setAttribute('aria-selected', i == k); b.tabIndex = i == k ? 0 : -1; }); pl.classList.toggle('on', !k); ph.classList.toggle('on', !!k); f && tb[k].focus(); }
+  function tab(k, f) { tb.forEach((b, i) => { b.setAttribute('aria-selected', i == k); b.tabIndex = i == k ? 0 : -1; }); pl.classList.toggle('on', !k); ph.classList.toggle('on', !!k); f && tb[k].focus(); bd(); }
+  const bd = () => { // data-pz-board marks the board in view for QA: the first open line's rows, or the Hooks page's first block
+    D.querySelectorAll('[data-pz-board]').forEach((e) => e.removeAttribute('data-pz-board'));
+    const e = ph.classList.contains('on') ? ph.querySelector('[role=grid]') : pl.querySelector('.rw'); e && e.setAttribute('data-pz-board', '');
+  };
   const say = (t, it) => { announce(it ? t + ' ' + it : t); it && E.status.replaceChildren(t + ' ', h('i', 'pc', it)); };
   const unchip = () => cap.querySelectorAll('.chip').forEach((c) => c.remove());
   const chip = (t, l, f, keep) => { // a one-tap offer under the caption; it goes after 10 s unless kept
@@ -97,7 +101,7 @@ PZ.config.guard(function main() {
     if (opened.has(i)) return pin ? li.classList.add('pin') : closeLine(i);
     const xs = En.lineValues(puz, i), [rw, host] = rows(xs);
     li.firstChild.setAttribute('aria-expanded', true); li.className = 'op' + (pin ? ' pin' : '');
-    li.append(att(rw, { 'data-pz-board': '' })); opened.set(i, grid(host, xs, lineName(i + 1)));
+    li.append(rw); opened.set(i, grid(host, xs, lineName(i + 1))); bd();
     if (!i && !done && !hist.moves) li.append(h('p', 'tch', U.teach)); // how a tap works, under the first rows of a fresh shift
   }
   function closeLine(i) {
@@ -105,6 +109,7 @@ PZ.config.guard(function main() {
     li.firstChild.setAttribute('aria-expanded', false); li.className = '';
     grids.splice(grids.indexOf(g), 1); g.destroy(); opened.delete(i);
     while (li.childNodes.length > 1) li.lastChild.remove();
+    bd();
   }
 
   // -- shifts: open one (practice, a night shift, this week's casebook), fresh or from the save
@@ -378,9 +383,21 @@ PZ.config.guard(function main() {
       { label: U.restart, off: done || !hist.moves, run: () => { hist.restart(); chip(U.restarted, X.actions.undo, () => hist.undo()); } }];
   }
 
-  // -- QA: the taps that finish the board, as [selector, taps] pairs on the Hooks page (a cell selector and how many
-  // taps it needs from its current mark); never a seal, key or ending text
-  P.qa({ answer: () => (puz && !done ? En.reveal(puz, hist.state).map((q) => ['#g' + q.a + ' [role=row]:nth-child(' + (q.v + 1) + ') [role=gridcell]:nth-child(' + (q.h + 1) + ')', (q.mark - mark(q.a * N + q.v, q.h) + 3) % 3]) : []) });
+  // -- QA: the moves that finish the board, as [selector, taps] pairs (the form qa-steps-win.js reads): open the Hooks
+  // page, then each cell and the taps it needs from its current mark. In Full story the first counterfoil gets Skip
+  // story, so a run with nobody to tap Go on still reaches the result. Never a seal, key or ending text.
+  P.qa({ answer: () => {
+    if (!puz || done) return [];
+    const st = { ...hist.state, marks: hist.state.marks.slice() }, out = [['#t1', 1]];
+    let cf = tale && tale.mode() == 'full' && !S.sk;
+    for (const q of En.reveal(puz, hist.state)) {
+      const x = (q.a * N + q.v) * N + q.h, was = En.hookState(puz, st, q.h);
+      out.push(['#g' + q.a + ' [role=row]:nth-child(' + (q.v + 1) + ') [role=gridcell]:nth-child(' + (q.h + 1) + ')', (q.mark - st.marks[x] + 3) % 3]);
+      st.marks[x] = q.mark;
+      if (cf && was != 'right' && En.hookState(puz, st, q.h) == 'right' && (ep.beats || []).some((b) => b.on == 'unit' && b.key == 'hook-' + (q.h + 1))) out.push(['.cd .pz-acts .pz-btn:not(.is-primary)', 1]), (cf = 0);
+    }
+    return out;
+  } });
   function start(saved) {
     S = saved && saved.b ? saved : { b: {} }; S.ln = S.ln || {};
     const want = sh().find((s) => s.id == S.e && s.state != 'waiting'), c = caseEp();
