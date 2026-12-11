@@ -3513,9 +3513,9 @@ goldenHash,rowFault,blocksOf})}();if(typeof module!=="undefined"&&module.exports
 <script id="game">
 /*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
  * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug), by where they sit: `sign` on a plain-text ending
- * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode and
- * feel.solve's cardAt cap; result: story.after.max; journal: the sign line; contents: the Story so far count (0.2.0
- * only); the styles: .is-out, the kicker and How to play h3 sizes. Also for core: Y.chapter takes no words. */
+ * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode,
+ * feel.solve's cardAt cap and Y.chapter taking no words; result: story.after.max; journal: the sign line; contents:
+ * the Story so far count (0.2.0 only); the styles: .is-out, the kicker and How to play h3 sizes. */
 PZ.config.guard(function main(){"use strict";const APP="marrowby",D=document,W=window,En=Engine,Y=PZ.story,F=PZ.feel,P=PZ.config,C=PZ.shell.TEXT;const SG={}
 ;(CONFIG.episodes||[]).forEach(e=>e&&(e.beats||[]).forEach(b=>{if(b&&b.text!=null&&b.sign){SG[e.id+"/"+b.id]=b.sign;delete b.sign}}))
 ;const cfg=P.load(CONFIG,En.SPEC,{title:CONFIG.text&&CONFIG.text.title,app:APP,story:En.storyOpts})
@@ -3648,7 +3648,7 @@ k:En.sealKey(puz,hist.state)});const m=mode(),on=rev?"revealed":"solved",eb=(ep.
 cardAt:800,hold:420})&&!PZ.theme.reducedMotion())await new Promise(r=>setTimeout(r,60))
 ;const pay=await op,sg=m!="off"&&pay&&(pay.sign||SG[ep.id+"/"+eb.id]),pages=!S.sk&&tale&&(m=="full"?pay&&pay.text.split(/\n\s*\n/):m=="short"&&ep.short&&[ep.short])
 ;clearTimeout(wait);if(sg&&sg.name)B.sn=sg.name;if(pages){W.scrollTo(0,E.header.offsetHeight);for(let i=0;i<pages.length;i++){
-const body=Y.chapter(pages[i]),end=i==pages.length-1,me=end&&sg&&sg.player
+const body=Y.chapter(""),end=i==pages.length-1,me=end&&sg&&sg.player;body.replaceChildren(...Y.prose(pages[i],YT).childNodes)
 ;if(end&&sg)body.append(h("p","sg"+(me?" bl":""),h("small","",U.receivedBy),h("span","hd",me?"":sg.name)));let signed=0
 ;const v=await sheet(U.lastPage,body,!end?[[U.turnPage,"t",1]]:me?[[U.notYet,0],[U.sign,1,1]]:[[U.closeBook,"c",1]],"lpg",me&&(d=>d.addEventListener("click",ev=>{
 const b=ev.target.closest(".is-primary"),s=body.lastChild;if(!b||signed)return;signed=B.sg=1;draw();ev.stopPropagation();s.className="sg"
