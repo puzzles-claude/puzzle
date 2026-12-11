@@ -46,10 +46,18 @@ fs.chmodSync(path.join(srcDir, 'index.html'), 0o644);
 
 // ---- steps
 const SMOKE = `[
-  { eval: () => ({ moves: window.__qa?.moves ?? null, state: window.__qa?.state ?? null }), as: "before" },
+  { eval: () => { window.__pzSmoke0 = window.__qa?.moves ?? null; return { moves: window.__pzSmoke0, state: window.__qa?.state ?? null }; }, as: "before" },
   { click: "[role=gridcell] >> nth=0" },
   { wait: 400 },
   { eval: () => ({ moves: window.__qa?.moves ?? null, state: window.__qa?.state ?? null, focus: document.activeElement?.getAttribute("aria-label") ?? null }), as: "afterTap" },
+  // letter-entry games: a tap only selects a square and a typed letter is the move, so type one if the tap moved nothing
+  { js: async ({ artifact }) => {
+      const [b, m] = await artifact.evaluate(() => [window.__pzSmoke0, window.__qa?.moves ?? null]);
+      if (b == null || m > b) return { typed: false, moves: m };
+      await artifact.page().keyboard.press("A");
+      await new Promise((r) => setTimeout(r, 300));
+      return { typed: true, moves: await artifact.evaluate(() => window.__qa?.moves ?? null) };
+    }, as: "afterKey" },
   { press: "ArrowRight" },
   { eval: () => document.activeElement?.getAttribute("aria-label") ?? null, as: "focusAfterArrow" },
   { shot: "after-tap" },
@@ -114,7 +122,7 @@ function verdict(rep, reportFile) {
   for (const [k, t] of Object.entries(bg)) if (t.light && t.dark && t.light === t.dark) warns.push(`${k}: light and dark body backgrounds are identical (${t.light}); the page must follow data-theme`);
   for (const s of rep.steps) {
     const res = Object.assign({}, ...s.results.filter((x) => !x.failed));
-    if (res.before && res.afterTap && res.before.moves != null && !(res.afterTap.moves > res.before.moves)) fails.push(`smoke: a tap on the first cell did not change __qa.moves (${res.before.moves} -> ${res.afterTap.moves}): input dead or the click was lost`);
+    if (res.before && res.afterTap && res.before.moves != null && !(res.afterTap.moves > res.before.moves) && !(res.afterKey && res.afterKey.moves > res.before.moves)) fails.push(`smoke: a tap on the first cell${res.afterKey?.typed ? ' and a typed letter' : ''} did not change __qa.moves (${res.before.moves} -> ${res.afterKey?.moves ?? res.afterTap.moves}): input dead or the click was lost`);
   }
   const shots = [...rep.runs.filter((r) => r.shot).map((r) => r.shot), ...rep.steps.flatMap((s) => s.results.map((x) => (typeof x.value === 'string' && x.value.endsWith('.png') ? x.value : null)).filter(Boolean))];
   const marker = crypto.randomBytes(4).toString('hex');

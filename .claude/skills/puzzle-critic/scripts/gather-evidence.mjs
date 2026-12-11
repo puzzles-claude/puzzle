@@ -163,7 +163,7 @@ if (ports) {
     for (const s of stepFail(c)) note(41, 'INFO', 'critic steps stopped: ' + s);
     const kb = stepVal(c, 'keyboard');
     if (kb) note(26, kb.role === 'gridcell' && kb.tabStops === 1 && kb.label ? 'PASS' : 'FAIL', `keyboard: role ${kb.role}, tab stops ${kb.tabStops}, focused "${kb.label}"`);
-    const b = stepVal(c, 'burst'); if (b) note(40, b.delta === 20 ? 'PASS' : 'FAIL', `burst: 20 taps -> ${b.delta} moves (${b.ms} ms)`);
+    const b = stepVal(c, 'burst'); if (b) note(40, b.delta === 20 ? 'PASS' : 'FAIL', `burst: 20 ${b.mode || 'taps'} -> ${b.delta} moves (${b.ms} ms)`);
     const u = stepVal(c, 'undoAll'); if (u) note(43, u.found && u.undos > 0 && u.canRedo !== false ? 'PASS' : 'FAIL', `undo: ${u.found ? u.undos + ' undos back to ' + u.movesAfter + ' moves, redo ' + u.canRedo : 'no Undo button'}`);
     const h = stepVal(c, 'hint'); if (h) { note(24, 'INFO', `hint said: "${h.said || '(nothing)'}"`); note(45, h.said ? 'INFO' : 'WARN', `hint text: "${h.said || ''}"`); }
     const ax = stepVal(c, 'axe');

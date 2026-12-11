@@ -16,14 +16,23 @@
         cells: cells.length, gridLabel: grid && grid.getAttribute("aria-label") };
     }, as: "keyboard" },
   { js: async ({ artifact }) => {
-      const before = await artifact.evaluate(() => window.__qa.moves);
+      // 20 fast inputs must make 20 changes. Taps for tap games; for letter-entry games (a tap only selects and moves
+      // nothing) 20 typed letters, alternating so each one changes the square.
       const cell = artifact.locator("[role=gridcell]").nth(1);
+      const probe = await artifact.evaluate(() => window.__qa.moves);
+      await cell.click({ timeout: 3000 });
+      await new Promise((r) => setTimeout(r, 200));
+      const typing = (await artifact.evaluate(() => window.__qa.moves)) === probe;
+      const before = await artifact.evaluate(() => window.__qa.moves);
       const t0 = Date.now();
-      for (let i = 0; i < 20; i++) await cell.click({ delay: 0, timeout: 3000 });
+      for (let i = 0; i < 20; i++) {
+        if (typing) await artifact.page().keyboard.press(i % 2 ? "B" : "A");
+        else await cell.click({ delay: 0, timeout: 3000 });
+      }
       const ms = Date.now() - t0;
       await new Promise((r) => setTimeout(r, 300));
       const after = await artifact.evaluate(() => window.__qa.moves);
-      return { before, after, delta: after - before, ms };
+      return { mode: typing ? "keys" : "taps", before, after, delta: after - before, ms };
     }, as: "burst" },
   { js: async ({ artifact }) => {
       const undo = artifact.getByRole("button", { name: /^undo/i }).first();
