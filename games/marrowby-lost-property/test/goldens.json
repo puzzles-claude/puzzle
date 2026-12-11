@@ -4,7 +4,7 @@
  "casebook": {
   "2027-W05": {
    "id": "casebook-2027-w05",
-   "title": "Casebook 2027-W05",
+   "title": "Casebook, week 5",
    "generated": true,
    "sets": {
     "item": [
@@ -22,11 +22,11 @@
      "Carys"
     ],
     "place": [
-     "platform 2",
-     "booking hall",
+     "carriage 3",
      "carriage 1",
+     "booking hall",
      "lamp post",
-     "carriage 3"
+     "platform 2"
     ]
    },
    "lines": [
@@ -144,7 +144,7 @@
   },
   "2027-W06": {
    "id": "casebook-2027-w06",
-   "title": "Casebook 2027-W06",
+   "title": "Casebook, week 6",
    "generated": true,
    "sets": {
     "item": [
@@ -155,18 +155,18 @@
      "road atlas"
     ],
     "owner": [
-     "Hana",
-     "Vikram",
      "Bilal",
+     "Vikram",
+     "Tariq",
      "Idris",
-     "Tariq"
+     "Hana"
     ],
     "place": [
-     "carriage 3",
+     "flower bed",
+     "platform 2",
      "car park",
      "luggage rack",
-     "platform 2",
-     "flower bed"
+     "carriage 3"
     ]
    },
    "lines": [
@@ -295,14 +295,14 @@
   },
   "2027-W07": {
    "id": "casebook-2027-w07",
-   "title": "Casebook 2027-W07",
+   "title": "Casebook, week 7",
    "generated": true,
    "sets": {
     "item": [
-     "woolly hat",
-     "plant pot",
      "scarf",
      "football",
+     "woolly hat",
+     "plant pot",
      "pillow"
     ],
     "owner": [
@@ -457,7 +457,7 @@
   },
   "2027-W30": {
    "id": "casebook-2027-w30",
-   "title": "Casebook 2027-W30",
+   "title": "Casebook, week 30",
    "generated": true,
    "sets": {
     "item": [
@@ -469,10 +469,10 @@
     ],
     "owner": [
      "Pilar",
-     "Hana",
-     "Mr Adeyemi",
+     "Olu",
      "Keziah",
-     "Olu"
+     "Mr Adeyemi",
+     "Hana"
     ],
     "place": [
      "footbridge",
@@ -608,22 +608,22 @@
   },
   "2028-W01": {
    "id": "casebook-2028-w01",
-   "title": "Casebook 2028-W01",
+   "title": "Casebook, week 1",
    "generated": true,
    "sets": {
     "item": [
+     "yo-yo",
      "plant pot",
-     "harmonica",
      "tent pegs",
-     "scarf",
-     "yo-yo"
+     "harmonica",
+     "scarf"
     ],
     "owner": [
-     "Saoirse",
      "Nadia",
-     "Farah",
      "Mr Adeyemi",
-     "Jonah"
+     "Farah",
+     "Jonah",
+     "Saoirse"
     ],
     "place": [
      "level crossing",
@@ -748,7 +748,7 @@
   },
   "2030-W52": {
    "id": "casebook-2030-w52",
-   "title": "Casebook 2030-W52",
+   "title": "Casebook, week 52",
    "generated": true,
    "sets": {
     "item": [
@@ -766,11 +766,11 @@
      "Saoirse"
     ],
     "place": [
-     "ticket office",
-     "flower bed",
-     "café",
      "platform 2",
-     "car park"
+     "car park",
+     "café",
+     "ticket office",
+     "flower bed"
     ]
    },
    "lines": [
@@ -889,7 +889,7 @@
  },
  "hints": {
   "three-hooks": 942900432,
-  "seed-tray": 2948759909,
+  "seed-tray": 396214939,
   "sun-hat": 1879792587,
   "suitcase": 997036802
  },

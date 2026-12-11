@@ -1,17 +1,15 @@
 /* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and PZ.story.check check every
- * field on load and name the fix. Endings are sealed: write them in authoring/endings.js and run authoring/seal.js.
- * Words a player reads live here, never in engine.js. */
+ * field on load and name the fix. Endings are sealed to the answer: to change one with only this file, replace its
+ * sealed: "…" with text: "…" (see the REMIX GUIDE). Words a player reads live here, never in engine.js. */
 var CONFIG = {
   lang: "en",
   text: {
     title: "Marrowby Lost Property",
-    subtitle: "a deduction story in one night shift",
-    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. There is one answer, and you never need to guess.",
-    start: "Start the shift",
+    subtitle: "A deduction puzzle",
+    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. A solver checks every shift and makes the weekly casebook, so there is one answer and you never need to guess.",
     rows: { item: "Item", owner: "Owner", place: "Place" },
     marks: { blank: "empty", no: "ruled out", yes: "chosen" },
     chip: "{value}, hook {hook}, {state}",
-    hook: "Hook {n}",
     line: "Line {n}",
     rungs: { where: "Show me where", why: "Tell me why", which: "Show which", what: "Do it for me", check: "Check my marks", reveal: "Reveal all" },
     skipStory: "Skip story",
@@ -25,20 +23,21 @@ var CONFIG = {
     winLine: "Every hook is right. The logbook agrees.",
     helpedLine: "Every item is home, with help.",
     sceneAlt: { dawn: "Morning. The lamps go out in the order the owners came.", keep: "One stays on.",
-                window: "{name} comes to the window.", empty: "The window stays empty." },
-    ui: { logbook: "Logbook", hooks: "Hooks", teach: "One tap strikes a hook out. Two taps ring it.",
-      practise: "Practise on three hooks", backToShift: "Back to the shift", sealed: "Last page · sealed",
+                window: "{name} comes to the window.", empty: "The window stays empty.", out: "The last lamp goes out." },
+    ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.",
+      teach: "One tap strikes a hook out. Two taps ring it.", stuck: "Stuck? A hint shows which line to read next.",
+      restarted: "Shift restarted.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
       lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
-      receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
+      receivedBy: "Received by", sign: "Sign for it", you: "you", returned: "Returned",
       skipToast: "Story skipped. It stays in Story so far.", turnBackOn: "Turn back on",
       lastPageKept: "The last page is in Story so far.", shiftNew: "New", shiftLocked: "Opens after shift {n}",
       shiftDone: "Done", shiftSigned: "Signed for", openNow: "open now", yourLine: "Your line from last shift",
       noted: "Noted.", carried: "{yourLine}: {line}. Underneath, in pencil, in Marsh's hand: {noted}",
-      lineLeft: "Left on the next shift's first page.", endKicker: "End of the night shift · {label}",
+      lineLeft: "Left on the next shift's first page.", endKicker: "Morning · {label}",
       crossings: "Crossings-out", revealAsk: "Reveal every hook? This ends the shift, with help.",
       reveal: "Reveal", keepGoing: "Keep going", night: "Night shift {n}", counterfoil: "Marrowby Halt · Lost property · No. {n}",
-      found: "Found", leave: "Leave it", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
-      credits: "Credits: story and drawings by the @puzzle house; each shift solver-checked. Fonts: Newsreader, Archivo, IBM Plex Mono." },
+      found: "Found", leave: "Write it in", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
+      credits: "Credits: words and drawings by the @puzzle house. Fonts: Newsreader, Archivo, IBM Plex Mono." },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
     np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
@@ -79,7 +78,7 @@ var CONFIG = {
     share: {
       line: "{title} · {label} · {time} · {help} · {home}",
       shift: "Shift {n}",
-      casebook: "Casebook {week}",
+      casebook: "Casebook, week {week}",
       help: { none: "no hints", one: "1 hint", some: "{n} hints", revealed: "revealed" },
       home: { all: "all {count} home", some: "{n} of {count} home" }
     },
@@ -91,7 +90,7 @@ var CONFIG = {
       monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     },
     casebook: {
-      title: "Casebook {week}",
+      title: "Casebook, week {week}",
       subtitle: "A week of lost property, no story. Same rules.",
       items: ["scarf", "kite", "flask", "road atlas", "chess set", "teapot", "trumpet", "lunch box", "yo-yo", "bike pump", "sketchbook",
         "harmonica", "football", "wellies", "paper crown", "tent pegs", "plant pot", "jigsaw", "recorder", "woolly hat", "toolbox", "pillow", "camera", "fishing net"],
@@ -99,25 +98,27 @@ var CONFIG = {
         "Pilar", "Rafi", "Saoirse", "Tariq", "Uma", "Vikram", "Yusuf", "Zofia", "Ines", "Mr Adeyemi"],
       places: ["waiting room", "carriage 1", "carriage 3", "footbridge", "ticket office", "car park", "platform 2", "bike shed", "café",
         "signal box", "level crossing", "luggage rack", "booking hall", "flower bed", "bus stop", "lamp post"]
-    }
+    },
+    // core's own words, to translate or reword: shell (Undo, Settings, Contents…), input ("row 1, column 1"),
+    // save (the save line under the tools), story (Story so far when empty). Empty keeps core's English.
+    shell: {}, input: {}, save: {}, story: {}
   },
-  theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)" },
-  rules: { gen: 1, confirm: "row", hints: true, checking: "opt-in", timer: "hidden", casebook: { size: 5, tier: 2 }, teamFeatures: false },
+  theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)", dark: { well: "oklch(.24 .025 165)" } },
+  rules: { gen: 1, hints: true, timer: "hidden", casebook: { size: 5, tier: 2 } },
   story: {
     mode: "full",
     cast: [
-      { id: "marsh", name: "O. Marsh", role: "the clerk before you" },
+      { id: "marsh", name: "O. Marsh" },
       { id: "abara", name: "Mr Abara" }, { id: "tomasz", name: "Tomasz" }, { id: "june", name: "June" }, { id: "priya", name: "Priya" },
       { id: "lindqvist", name: "Mrs Lindqvist" }, { id: "kofi", name: "Kofi" }, { id: "wen", name: "Wen" }, { id: "noor", name: "Noor" },
       { id: "ben", name: "Ben" }, { id: "osei", name: "Mrs Osei" }, { id: "luis", name: "Luis" }
     ],
-    setting: { place: "Marrowby Halt", time: "night shift" },
-    serial: { id: "marrowby", start: "2027-01-27", every: 14, catchUp: true },
+    serial: { id: "marrowby", start: "2027-01-27", every: 14 },
     after: { prompt: "Leave a line for the next clerk", keep: "device", max: 90 }
   },
   /*PUZZLES*/ episodes: [
     { id: "three-hooks", title: "Three hooks", practice: true,
-      sets: { item: ["scarf", "flask", "kite"], owner: ["Ben", "Mrs Osei", "Luis"] },
+      sets: { item: ["flask", "scarf", "kite"], owner: ["Ben", "Luis", "Mrs Osei"] },
       lines: [
         { id: "t1", says: "Hook 1: a scarf.", facts: [["hook", "scarf", 1]] },
         { id: "t2", says: "Luis came for the kite.", facts: [["same", "Luis", "kite"]] },
@@ -130,40 +131,39 @@ var CONFIG = {
       ] },
 
     { id: "seed-tray", title: "The seed tray", hook: "Five lost things hang at Marrowby Halt tonight. One has no name.",
-      sets: { item: ["umbrella", "violin case", "red glove", "cake tin", "seed tray"],
-              owner: ["Mr Abara", "Tomasz", "June", "Priya", "Ticket E"],
-              place: ["waiting room", "carriage 2", "footbridge", "platform bench", "windowsill"] },
+      sets: { item: ["red glove", "umbrella", "seed tray", "violin case", "cake tin"],
+              owner: ["Tomasz", "Priya", "Mr Abara", "Ticket E", "June"],
+              place: ["platform bench", "carriage 2", "windowsill", "waiting room", "footbridge"] },
       lines: [
         { id: "l1", says: "22:05, waiting room: one umbrella. First find of my ~~last~~ shift, so hook 1.", facts: [["same", "umbrella", "waiting room"], ["hook", "waiting room", 1]] },
         { id: "l2", says: "The red glove turned up straight after the violin case.", facts: [["rightBefore", "violin case", "red glove"]] },
-        { id: "l3", says: "Tomasz rang from the city. He left his in carriage 2, under the seat.", facts: [["same", "Tomasz", "carriage 2"]] },
-        { id: "l4", says: "June crosses the footbridge every evening for the view. That's where hers fell.", facts: [["same", "June", "footbridge"]] },
+        { id: "l3", says: "Tomasz rang from the city. His was my second find, in carriage 2, under the seat.", facts: [["same", "Tomasz", "carriage 2"], ["hook", "carriage 2", 2]] },
+        { id: "l4", says: "June crosses the footbridge for the view. Hers fell there: my third find.", facts: [["same", "June", "footbridge"], ["hook", "footbridge", 3]] },
         { id: "l5", says: "Priya rang about a tin. Birthday tomorrow, so it had better be in one piece.", facts: [["same", "Priya", "cake tin"]] },
         { id: "l6", says: "Ticket E goes on the last hook. Don't let anyone talk you out of it.", facts: [["hook", "Ticket E", 5]] },
-        { id: "l7", says: "The windowsill find came straight after the one from the platform bench.", facts: [["rightBefore", "platform bench", "windowsill"]] },
-        { id: "l8", says: "Whatever came out of carriage 2, I found it before June's.", facts: [["before", "carriage 2", "June"]] }
+        { id: "l7", says: "The windowsill find came straight after the one from the platform bench.", facts: [["rightBefore", "platform bench", "windowsill"]] }
       ],
       beats: [
-        { id: "open", on: "start", text: "Your first night at Marrowby Halt. The clerk before you has gone home. Five things hang on the lost-property hooks, and her logbook says whose they are, if you read it carefully.", log: "Your first night shift: five things on the hooks and a logbook." },
+        { id: "open", on: "start", text: "Your first night at Marrowby Halt. The clerk before you has gone home. Five things hang on the lost-property hooks, and her logbook says whose they are, if you read it carefully.", log: "The clerk before you has gone home." },
         { id: "abara-1", on: "unit", key: "hook-1", who: "abara", text: "Mr Abara opens the umbrella indoors to check the spokes. 'It was my wife's,' he says. 'She never trusted the sky here.' He closes it again. It is not raining.", log: "Mr Abara takes home his late wife's umbrella. It is not raining." },
-        { id: "tomasz-1", on: "unit", key: "hook-2", who: "tomasz", text: "Tomasz runs the length of the platform. He played his audition on a borrowed violin, he says, and they took him anyway. He hugs the case like a dog that found its way home.", log: "Tomasz gets his violin case back. The audition went his way anyway." },
+        { id: "tomasz-1", on: "unit", key: "hook-2", who: "tomasz", text: "Tomasz runs the length of the platform. He played his audition on a borrowed violin, he says, and they took him anyway. He hugs the case like a lost dog come home, and promises you a tune.", log: "Tomasz gets his violin case back. The audition went his way anyway." },
         { id: "june-1", on: "unit", key: "hook-3", who: "june", text: "June takes the glove and pulls its partner from her coat pocket. 'Nine winters, these two.' She doesn't put them on. She goes back up the footbridge for the view.", log: "June's red glove goes home to its partner. Nine winters, those two." },
         { id: "priya-1", on: "unit", key: "hook-4", who: "priya", text: "Priya lifts the lid an inch and lets it fall shut. 'Still in one piece.' She leaves you a slice on a paper napkin. It still has a candle in it.", log: "Priya's birthday cake survives the night. You get a slice." },
         { id: "nobody-1", on: "unit", key: "hook-5", text: "Ticket E has no name on it, only the letter. Nobody comes to the window. The seed tray stays on the sill.", log: "Ticket E is a seed tray. Nobody comes for it." },
         { id: "slip-1", on: "mistake", who: "marsh", text: "Crossings-out are allowed. Mine has plenty.", log: "Crossings-out are allowed." },
         { id: "margin-1", on: "hint", who: "marsh", text: "In the margin, in pencil: Read it twice. Nobody minds.", log: "Read it twice. Nobody minds." },
         { id: "clock-1", on: "progress", key: "0.5", text: "The station clock says three. Somewhere down the line, a goods train sighs.", log: "Three o'clock, and a goods train somewhere down the line." },
-        { id: "dawn-1", on: "solved", who: "marsh", sealed: "v1:54-T48MPH6TKGW0UxX1knQ:vL_SIK0M9wb_wxv9:3gbPP86_sMngksShTJcCNrMj7RJuBObGZknybzHip79MBRm7QWKp17oca7jkFv_gTJUc7qVRZ-hsBipAiITtMEgw-rg2WT0-_IL6cXeZwqOeMGKBKs9htIvQ2iWpo6rlMbb3aIwaPfuydoHkKSV2sTamQKd8qOrxWo0Qev24fBo_iSoee0ttUNV9lxI6ZdvzsJyrUwRAiYDQjh4-AtL-17dIHOCFGWQmSM2QixGuRB1uTkXxOKUeSm76q5xAysXgKIhqBn-xLjeSLcfG4mFwMfKdsKCsRzl3NE0fXFKcT0Kr5XN7mGhVebvYHBhQbfHmf8RZniJuzQjwpK0jJv0PiX8ka5YYLJJKoohtAkywfgskB0OhEBi7imy-uILdDrOi76zTzoHyH1_JXiFBppwbBPVbqbJu8oiXIUuaBf8WVJc4YOrQJO1_33men2sGKqUUbJDyrW7vMFu9trrDm4D4qwVqiK6fDR-elyyyf28zaIQeNO2HeTdHAcye9Hh8HqcwBXM0w_8C3xntCArDe047LzXJ6r8GrvzpD5NaYe1j8Euu8kCO7srSikISWX27AgCHClD0rTin5hB9RKHJM_rwPpiEnq1DxfaYnU32X0-AB0n51EpVaXYm98yQAnNoIGQCLm0Wv99Ht805SZm8OnZVnKqBo_U" },
+        { id: "dawn-1", on: "solved", who: "marsh", sealed: "v1:NT7-uKySzMK64iPnP7mC1w:RM6A_2wAXwITzQkF:U-4pbMI5DApMn-U2bMVXScnk-GfT6Nac_xVOzXcls8x8reuX4H1ex5xSPqBUroive-yZo-fH9Q2Gb04h1JecAEcCpYqu1t93THzOT1mLsBMwd5p4UZo4eUHX66ZPyE_oPVcmUj7IpPgjEgdtv9LA7jAkeG8yfSTbT5bIXTLW5rwt4FXHQrAd5Z2BwAIiqqEoWKq_MSnrUKFfVaNTaWRks2-meho3J5oxy1lHimU1xugxkTmmemjmQ2DaBMF7qjFgkOME4DSVgA4SveVsvFlOiQC1utOi0FZcc-8kXeVKfv30zpok3pt5m-BgwO6Lqp2NVqOo5Lv7RhvaFGRGLbKRR3LQ1keTleRqSGu25pb97fb7rFbiTcC9SSYOXhyTNNipEdYpjvOS4s-yeBZKmSaoou8OUs7KyymcV6TdmtPVGYqKASxM6yoiiOTR1dzqEG1xNmxmxmBEPqw0m66lUtE0qkk15dpEkPdxWIqa9vz4IrDRnfRY-na8GFk0yZYQKm3Z1cZSxnmN5kSh6gz86RbqIUJPB--UEaNzJ6FOZ28-6aXpRUSvsJPt9NxArGIN3ZtB7IWKc7uuddXoZeDd5-rHeMOATrdilDKg71NCBhd6Av7mmcmH0wPbrmD1imNrm3VXZGDBNykJpMKLGzA-0KDRslC5zX0E" },
         { id: "helped-1", on: "revealed", who: "marsh", sealed: "v1:JTHv8Ytx6GQK4Xu1Xqc0AA:Tu_QljHhRqwSR6MP:gBl37c-yKnRpIlQsoiGOsHKf9cOXG3ikhPxTfxNT8H7RiNAapMLKOO37kzcoG2bUxhuh7aKi5qPhFMEFPdHaUamHb6zfYxB19I68tI1bzZqippLmt6ZYuN9OIm8PuK7XCzG5o3l925OZ3y6FOUmuMEG3bMstsLMHB85f0kJ9DoXlLuIv4TJLXZZw4ZNoLdj059LxUiK8zL9wzzsZutzJsyAHAvaGgeMNs-hBJOsmfw" }
       ],
-      short: "Dawn. Four owners have been to the window, and the seed tray stays on the sill.",
-      recap: "Your first shift: five lost things, a logbook in a careful hand, and one ticket with no name.",
+      short: "Dawn. Four owners came to the window. The seed tray waits on the sill for a name.",
+      recap: "Your first shift: five lost things, O. Marsh's careful logbook, and one ticket with no name.",
       next: "Next shift: {date}. Tomasz has promised to play something." },
 
     { id: "sun-hat", title: "The sun hat", hook: "Marsh has retired from Marrowby Halt. Her logbook has not.",
-      sets: { item: ["knitting", "sun hat", "bird book", "toy rabbit", "sheet music"],
-              owner: ["Mrs Lindqvist", "Ticket E", "Kofi", "Wen", "Tomasz"],
-              place: ["bike rack", "cottage gate", "level crossing", "flower tub", "booking hall"] },
+      sets: { item: ["sun hat", "sheet music", "knitting", "toy rabbit", "bird book"],
+              owner: ["Wen", "Mrs Lindqvist", "Kofi", "Tomasz", "Ticket E"],
+              place: ["level crossing", "booking hall", "cottage gate", "bike rack", "flower tub"] },
       lines: [
         { id: "l1", says: "23:10, bike rack: knitting, needles and all. First find, so hook 1.", facts: [["same", "knitting", "bike rack"], ["hook", "bike rack", 1]] },
         { id: "l2", says: "Sun hat on the cottage gate. In February. Somebody is ~~leaving~~ hoping.", facts: [["same", "sun hat", "cottage gate"]] },
@@ -192,9 +192,9 @@ var CONFIG = {
       next: "Next shift: {date}. The nights are getting shorter." },
 
     { id: "suitcase", title: "The suitcase", hook: "A packed suitcase hangs at Marrowby Halt. Somebody is going somewhere.",
-      sets: { item: ["bike lamp", "umbrella", "jar of honey", "library book", "suitcase"],
-              owner: ["Noor", "Mr Abara", "Priya", "June", "Ticket E"],
-              place: ["signal box", "waiting room", "ticket machine", "footbridge", "cottage gate"] },
+      sets: { item: ["suitcase", "umbrella", "library book", "bike lamp", "jar of honey"],
+              owner: ["Priya", "Noor", "June", "Ticket E", "Mr Abara"],
+              place: ["waiting room", "footbridge", "signal box", "ticket machine", "cottage gate"] },
       lines: [
         { id: "l1", says: "00:20, signal box: a bike lamp, still blinking. First find, so hook 1.", facts: [["same", "bike lamp", "signal box"], ["hook", "signal box", 1]] },
         { id: "l2", says: "Mr Abara's umbrella, again. It is still not raining.", facts: [["same", "Mr Abara", "umbrella"]] },
@@ -216,7 +216,7 @@ var CONFIG = {
         { id: "slip-3", on: "mistake", who: "marsh", text: "In the margin: Crossings-out are allowed. Some are overdue.", log: "Crossings-out are allowed. Some are overdue." },
         { id: "margin-3", on: "hint", who: "marsh", text: "In pencil: One line at a time. That's how I've always…", log: "One line at a time." },
         { id: "bird-3", on: "progress", key: "0.5", text: "A blackbird starts up before the sky does.", log: "A blackbird starts up before the sky does." },
-        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:l_C3rS8uMDhBo3vH1w99qw:lKZQjsbwkdq_Fbms:FzJ3IcVIhTkLnfW51U3uEuhps2cQQS3LHQ6AL5qieUHCJB-Or646EcBK-9FRQ5cpVpOCtDAmUOlWkt_RLfoqIVK_IJ_NVuCzQD7smDkjfh2b5EoBnkemCRxCdRkWh0oe2sKxfz5ff7fxsomRnTOdXATnDWpzSNCSn4lzEyIcG7ComQJCeLegwCcypZIW5Gg2GODKK04TpxSwMoMAq4DFzAY6VIaYrv3-csrXnKb13Xw7IeRTw6bYGU5aWbRDZOTucspcrlnDnL7FIS-ZeKpvYZWK1mwMeNObfOP9U1F4T4ZyGr62tU_0ktp2CXTywsqYrC6evPiHkyNQ_mXITleZGIcMx5Bx1_InO8ohZwocsbQrZ5sCzb6u7l12pGLsatN9fK7TWLuERWhboL09mo2i3xVSeEHBiZRRfhgpF2tNEV2dJ3qdWW9u78d8Vt5XAlwog1_53pnadvujM1uGiX6rmICd_ivF2hHjbYNt9RrkZn0Tlz3rJ6jvQnAq3kfWdIkR0HG3vCyp4UI4rK5HuGjXcs3arm7gWF9jMMjIhxniQtNxcGuGhZHLWDcBzbM" },
+        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:SeQvQE_4hD2GObb1D0dXAQ:5E_MnDaYMZWsvaQc:ZlUFVhBEMMpZmS0DTh6Lf0u0k6CUpAHAbhGdS4GGUbO9Y4OroeMhQk82OhVTYr5oZWHPppncfEuAGjE12PXZc1Jtj07T46MvvIN-i5ElQwSJ90kI6f8ENb7WtZ8TVmwcYZoeH1sigbWt9mbCyuqwp4OBQcjTaviU18_dG1sU6RBcB9UtfPrSant0044bpIbhYUqsStTb9tbEjysdFt1U7eHsVn1-tg6YSufFW_b6Wb_PBLtUEp6GNN_fODNebpWlh1aL0ZW2NiwrCiVRnmLGFIXavIM7oVvj28ljyTyP3N5r8-CpK7vSmpsfdq8ef1mHjp-AgtlnX_Ni5s7cZo0wJzTOwzRsc1yOMHKfCcFS1PZN0x1ofquYMqZVhCB_We09uuhfHAEqZroGPNzbNL7GOWFKI2DZ2sRhaDhHBY_MX2F6Ou8mlmb_71XSH-TY5A257hPWA7mHKVkFCcSRSCs8XOJCMsxTdR05EHkGon6SpcLBRgjSGEOyDlCX3BzzAHr40W8Ia3Ovh7SkFOaJ-hjkD2wzU2kvFG2VrUwaXLvza5l7gHmZ2Eqzj1jDfvLP" },
         { id: "helped-3", on: "revealed", who: "marsh", sealed: "v1:OlK2mBZkm67cB8AX7lrwhQ:zPQyAYcBQF2pXr8r:zOb0k_JDJf_mco44uN3JbpnbZlvsb5gpzE2paZjXztoojQpWuS6lcBSII8Kg7kOkg2K40pZFnF3Pob2fd6fmV1v1zi8USGPiJCMqRhmG6333sety-ZCCL2AxhL_oSBSmacz8OkubxXou72eS1lpgAkT6Bvm7i3BktVy8fkvt6eeq2azCzki2BIRS_QqI05Dqwk4muJlTYffzz4eD3YNzzxyeaqikmQ_RnVk-ikb4T6j7LjdaaHHK2P33Pdi17FcQ0IzoOD_wOtvqiQMD5Et68h-OLBABefCwBy-J" }
       ],
       short: "Dawn. The 06:12 leaves on time, and the last hook is empty.",

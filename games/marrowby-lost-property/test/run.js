@@ -53,12 +53,12 @@ const EPS = CONFIG.episodes;
 const shifts = EPS.map((e, i) => i).filter((i) => !EPS[i].practice);
 { // E3: SPEC knows text.ui, sceneAlt.keep and the five theme inputs, with the brief's exact strings in CONFIG
   const U = TEXT.ui;
-  ok(U && U.receivedBy === 'Received by' && U.sign === 'Sign for it' && U.notYet === 'Not yet' && U.noted === 'Noted.' && U.yourLine === 'Your line from last shift' && U.shiftLocked === 'Opens after shift {n}' && U.endKicker === 'End of the night shift · {label}', 'text.ui carries the brief\'s strings (C1)', U && Object.keys(U).length + ' keys');
+  ok(U && U.receivedBy === 'Received by' && U.sign === 'Sign for it' && U.goal === "Find each lost thing's hook, owner and place." && U.noted === 'Noted.' && U.yourLine === 'Your line from last shift' && U.shiftLocked === 'Opens after shift {n}' && U.endKicker === 'Morning · {label}', 'text.ui carries the brief\'s strings (C1)', U && Object.keys(U).length + ' keys');
   ok(TEXT.sceneAlt.dawn === 'Morning. The lamps go out in the order the owners came.' && TEXT.sceneAlt.keep === 'One stays on.', 'sceneAlt.dawn and sceneAlt.keep (C1)');
   ok(['band', 'tile', 'ink', 'fill', 'glow'].every((k) => /^oklch\(/.test(CONFIG.theme[k])), 'CONFIG.theme holds the five world inputs (brief §3.2)', Object.values(CONFIG.theme).join(' '));
   const bad = (f) => { const c = JSON.parse(JSON.stringify(RAW_CONFIG)); f(c); return PZ.config.check(c, Engine.SPEC).errors; };
   const fx = [
-    ['a text.ui key missing', (c) => { delete c.text.ui.notYet; }, /^CONFIG\.text\.ui\.notYet is missing/],
+    ['a text.ui key missing', (c) => { delete c.text.ui.goal; }, /^CONFIG\.text\.ui\.goal is missing/],
     ['a text.ui button over 18 characters', (c) => { c.text.ui.sign = 'Sign for it with your name'; }, /^CONFIG\.text\.ui\.sign must be text of 1 to 18 characters/],
     ['shiftLocked without {n}', (c) => { c.text.ui.shiftLocked = 'Opens later'; }, /^CONFIG\.text\.ui\.shiftLocked must keep \{n\}\.$/],
     ['sceneAlt.keep missing', (c) => { delete c.text.sceneAlt.keep; }, /^CONFIG\.text\.sceneAlt\.keep is missing/],
@@ -80,7 +80,7 @@ ok(!/\b(document|window|localStorage|sessionStorage|navigator)\s*\.|\bfetch\s*\(
 ok(!/\b(crypto|subtle)\b|AES-GCM|PBKDF2/.test(code) && Engine.open === undefined && Engine.seal === undefined, 'E1: engine.js has no crypto (PZ.story.seal/open do it; sealing lives in authoring/seal.js)');
 ok(!/\b(storyCheck|beatsFor|storyMode|markHits|MARKS|journal)\b\s*[=(]/.test(code) && ['storyCheck', 'storyMode', 'beatsFor', 'journal', 'markup', 'TRIGGERS', 'CAPS'].every((k) => Engine[k] === undefined), 'E1: engine.js carries no story check or runner (core\'s PZ.story does)');
 ok(typeof PZ.story === 'object' && ['check', 'run', 'journal', 'seal', 'open', 'norm', 'beats', 'mode', 'markup'].every((k) => typeof PZ.story[k] === 'function'), 'core\'s PZ.story (pz-story block) has check, run, journal, seal, open, norm, beats, mode and markup', PZ.story.version);
-ok(/^\/\*! Marrowby Lost Property engine[\s\S]*?MIT/.test(SRC.engine), 'engine.js keeps its /*! … MIT */ notice for the vendored research code');
+ok(/^\/\*! == ENGINE == Marrowby Lost Property engine[\s\S]*?MIT/.test(SRC.engine), 'engine.js keeps its /*! … MIT */ notice for the vendored research code');
 ok(!/Math\.random|Date\.now/.test(SRC.story), 'story.js has no randomness or clock');
 
 // ------------------------------------------------------------------ 2. house shifts: unique, in band, two-sided, every line needed
@@ -123,7 +123,7 @@ for (const ep of EPS) {
 }
 { // E4: lineValues(puz, i) -> the value ids line i names, from the facts only (never the solution)
   const { puz } = Engine.compile(EPS[shifts[0]]), names = (i) => Engine.lineValues(puz, i).map((x) => puz.values[Math.floor(x / puz.N)][x % puz.N]);
-  ok(JSON.stringify(names(0)) === '["umbrella","waiting room"]' && JSON.stringify(names(7)) === '["June","carriage 2"]', 'lineValues: shift 1 line 1 opens the umbrella and waiting room rows; line 8 June and carriage 2 (board order)', JSON.stringify([names(0), names(7)]));
+  ok(JSON.stringify(names(0)) === '["umbrella","waiting room"]' && JSON.stringify(names(2)) === '["Tomasz","carriage 2"]', 'lineValues: shift 1 line 1 opens the umbrella and waiting room rows; line 3 Tomasz and carriage 2 (board order)', JSON.stringify([names(0), names(2)]));
   let all = 0, wide = [];
   for (const ep of EPS) { const p = Engine.compile(ep).puz; p.lines.forEach((L, i) => { const k = Engine.lineValues(p, i).length; all++; if (k < 1 || k > 3) wide.push(ep.id + ' ' + L.id + ': ' + k); }); }
   ok(!wide.length, 'lineValues: every house line names 1 to 3 values', wide[0] || all + ' lines');
@@ -209,7 +209,7 @@ sec('Play rules and story runner');
   ok(evs.filter((e) => e.on === 'progress').length === 3, 'progress fires at 0.25, 0.5 and 0.75');
   let w = s0; for (let h = 0; h < 5; h++) for (let a = 0; a < 3; a++) w = Engine.apply(w, { type: 'set', a, v: (h + 1) % 5, h, mark: 2 });
   ok(Engine.events(puz, s0, w).some((e) => e.on === 'mistake') && Engine.hookState(puz, w, 0) === 'wrong', 'a complete wrong hook fires mistake; the window stays empty');
-  ok(Engine.chipLabel(puz, s1, 0, 0, 2, TEXT) === 'umbrella, hook 3, ruled out', 'chip names are value-first for screen readers', Engine.chipLabel(puz, s1, 0, 0, 2, TEXT));
+  ok(Engine.chipLabel(puz, s1, 0, 0, 2, TEXT) === 'red glove, hook 3, ruled out', 'chip names are value-first for screen readers', Engine.chipLabel(puz, s1, 0, 0, 2, TEXT));
   // the story runner is core's PZ.story now (E1): the same selection, modes, journal and markup, on the house story
   const ep = EPS[shifts[0]], B = PZ.story.beats;
   ok(B(ep, { on: 'start' }, [], 'full')[0].id === 'open' && B(ep, { on: 'unit', key: 'hook-3' }, [], 'full')[0].id === 'june-1', 'PZ.story.beats, full mode: start and unit beats by key');
@@ -366,8 +366,8 @@ for (const [name, mutate, re] of lintFixtures) {
 // content faults through PZ.config.check: the editor sees the fix; the error never reaches the solver as a crash
 const contentFixtures = [
   ['unknown label', (c) => { c.episodes[S1].lines[0].facts[0][1] = 'umbrela'; }, /^CONFIG\.episodes\[1\]\.lines\[0\]\.facts\[0\] names "umbrela", which is not in this shift's sets\. Fix: did you mean "umbrella"\?$/],
-  ['two solutions', (c) => { c.episodes[S1].lines.splice(7, 1); }, /^CONFIG\.episodes\[1\] has 2 solutions\. Fix: add a line such as ".+"\.$/],
-  ['no solution', (c) => { c.episodes[S1].lines[7].facts = [['hook', 'umbrella', 3]]; }, /^CONFIG\.episodes\[1\] has no solution: lines l1 and l8 cannot both be true\. Fix: /],
+  ['two solutions', (c) => { c.episodes[S1].lines.splice(6, 1); }, /^CONFIG\.episodes\[1\] has 2 solutions\. Fix: add a line such as ".+"\.$/],
+  ['no solution', (c) => { c.episodes[S1].lines[6].facts = [['hook', 'umbrella', 3]]; }, /^CONFIG\.episodes\[1\] has no solution: lines l1 and l7 cannot both be true\. Fix: /],
   ['over band (T3 in shift 1)', (c) => { c.episodes[S1].lines[2].facts = [['oneBetween', 'red glove', 'Mr Abara']]; c.episodes[S1].lines[2].says = 'One find between the red glove and Mr Abara\'s.'; }, /^CONFIG\.episodes\[1\] is graded T3; this shift allows T2\. Fix: add a line such as ".+" or replace one that only narrows things down\.$/],
   ['unknown verb', (c) => { c.episodes[S1].lines[1].facts[0][0] = 'rightbefore'; }, /uses "rightbefore", which is not a fact this logbook knows\. Fix: use one of .* Did you mean "rightBefore"\?$/],
   ['hook out of range', (c) => { c.episodes[S1].lines[5].facts[0][2] = 6; }, /names hook 6; this shift has hooks 1 to 5\.$/],
@@ -390,6 +390,20 @@ for (const [name, mutate, re] of contentFixtures) {
   ok(l.some((m) => /lines\[\d\] is not needed/.test(m)), 'lint flags a line the shift does not need', l[0]);
 }
 
+// ------------------------------------------------------------------ 7b. row order: the Hooks page never shows the answer
+sec('Row order');
+{
+  const f = Engine.rowFault, why = (b) => (f(b) || [])[1];
+  ok(why([[0, 1, 2, 3, 4]]) === 'hook order' && why([[4, 3, 2, 1, 0]]) === 'reverse hook order' && why([[1, 2, 3, 4, 0]]) === 'a shifted diagonal' && why([[0, 2, 1]]) === undefined
+    && (f([[2, 0, 4, 1, 3], [2, 0, 4, 1, 3]]) || [])[0] === 1 && f([[2, 0, 4, 1, 3], [1, 3, 0, 4, 2]]) === null, 'rowFault rejects hook order, reverse hook order, a shifted diagonal and two blocks in one order');
+  for (const i of EPS.keys()) {
+    const r = Engine.load(EPS[i], Engine.band(EPS, i), TEXT), b = r.ok && Engine.blocksOf(r.puz, r.puz.solution), rf = b && f(b);
+    ok(b && !rf, EPS[i].id + ': no block lists its rows in hook order, reverse hook order or a shifted diagonal', b ? (rf ? 'sets.' + Engine.KEYS[rf[0]] + ' is in ' + rf[1] : 'hooks by row ' + b.map((x) => x.map((h) => h + 1).join('')).join(' ')) : r.message);
+  }
+  const c = JSON.parse(JSON.stringify(CONFIG)), l = (c.episodes[S1].sets.item = ['umbrella', 'violin case', 'red glove', 'cake tin', 'seed tray'], Engine.lint(c));
+  ok(l.some((m) => /^CONFIG\.episodes\[1\]\.sets\.item is listed in hook order, .* Fix: list its values in another order\.$/.test(m)), 'lint (run on load) warns when a remix lists a set in hook order', l[0]);
+}
+
 // ------------------------------------------------------------------ 8. generated Casebook (story off): 200 weeks
 sec('Casebook (generated, story off)');
 const N_GEN = QUICK ? 40 : 200;
@@ -410,7 +424,7 @@ for (let k = 0; k < N_GEN; k++) {
     if (k < (QUICK ? 40 : 200)) { const p = playByHints(r.puz); if (p.solved && !p.bad.length) gen.hints.push(p.hints); }
   } else if (gen.ok === k) info('week ' + week + ' failed: ' + (r.message || JSON.stringify(r.proof && { tier: r.proof.tier, two: r.proof.twoSided })));
 }
-ok(gen.ok === N_GEN, N_GEN + ' generated weeks: unique, T2, two-sided, every line needed (for uniqueness or for T2), lint-clean, lines <= 92 chars naming 1 to 3 values', gen.ok + '/' + N_GEN + ', tiers ' + JSON.stringify(gen.tiers));
+ok(gen.ok === N_GEN, N_GEN + ' generated weeks: unique, T2, two-sided, every line needed (for uniqueness or for T2), lint-clean (rows in no giveaway order), lines <= 92 chars naming 1 to 3 values', gen.ok + '/' + N_GEN + ', tiers ' + JSON.stringify(gen.tiers));
 ok(gen.hints.length === gen.ok, 'a hint-following player solves every generated week, and no Where or Why names a hook', gen.hints.length + '/' + gen.ok + ', hints p50 ' + pct(gen.hints, 0.5));
 info((gen.essential || 0) + '/' + gen.ok + ' generated weeks need every line for uniqueness; the rest keep a line that holds the grade at T2');
 info('lines per case p10/p50/p90: ' + [0.1, 0.5, 0.9].map((p) => pct(gen.clues, p)).join('/') + '; generate ms p50/p90/max: ' + [0.5, 0.9, 1].map((p) => pct(gen.ms, p).toFixed(1)).join('/'));

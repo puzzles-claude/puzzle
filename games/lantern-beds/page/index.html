@@ -67,7 +67,7 @@ body{font-variant-numeric:tabular-nums}svg{stroke-linecap:round;stroke-linejoin:
 .lb-bm{position:absolute;top:13px;width:15px;color:color-mix(in oklab,var(--pz-on-band-2),var(--pz-band) 40%)}.lb-bm.is-new{color:#efe3cc;top:9px;width:16px}
 .lb-bm svg,.lb-moth svg{display:block;width:100%;height:auto;overflow:visible}
 /* the board: dark frame, beds of tint and pattern, ink walls and hairlines (SVG) */
-.pz-stage .pz-grid{width:min(100%,600px,calc(100svh - 160px))}
+.pz-stage .pz-grid{width:min(100%,600px,calc(100svh - 160px))}@media (min-width:700px){.pz-stage .pz-grid{width:min(100%,600px,calc(100svh - 380px))}} /* room for the card below */
 @media (min-width:1180px){.pz-stage .pz-grid{width:min(100%,calc(var(--pz-cols)*var(--pz-fit)))}}
 .pz-grid{padding:5px;border-radius:13px;background:var(--pz-board)}
 .pz-grid .pz-cell{border:0;border-radius:0;background-color:var(--lb-bg,var(--pz-cell));color:var(--pz-ink);box-shadow:0 0 0 .75px var(--lb-bg,var(--pz-cell))}
@@ -114,7 +114,7 @@ body{font-variant-numeric:tabular-nums}svg{stroke-linecap:round;stroke-linejoin:
 .lb-ex .l svg{width:70%;height:70%;padding:12%;border-radius:50%;background:var(--pz-fill);color:var(--pz-on-fill)}
 .lb-ex b{position:absolute;left:4px;top:4px;width:calc(75% - 6px);aspect-ratio:1;border:1.5px solid var(--pz-ink);border-radius:4px;box-sizing:border-box}
 .pz-example>:first-child{width:112px}.pz-side h2{margin:0 0 8px;font:600 16px/1.2 var(--pz-font)}.pz-side p{margin:8px 0 0;font:italic 16px/1.4 var(--pz-font-voice)}
-@media (max-width:1179px){.pz-side{display:none}}
+@media (max-width:1179px){.pz-side{display:none}}@media (min-width:1180px){.pz-dlg[data-pz-dialog=win]{width:min(370px,(min(100vw - 32px,1208px) - 608px)/2 - 8px)}}
 /* Gran's list; the card */
 .lb-dek{font:italic 16px/1.4 var(--pz-font-voice);color:var(--pz-ink-muted)}.lb-dek::first-letter{float:left;margin:3px 6px 0 0;font:620 44px/.8 var(--pz-font-display);color:var(--pz-ink)}
 .lb-book{list-style:none;margin:0;padding:0}.lb-book li{display:grid;grid-template-columns:4.4em 1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--pz-rule);align-items:baseline}
@@ -4266,7 +4266,7 @@ done=true;
 const ms=timer.complete(),on=notesOn(),nt=on&&meta.note,tl=nt&&nt.tally;
 if(meta.kind==='d')snap.book[meta.date]=[ms,hints];
 if(meta.kind==='t')snap.tut=Math.max(snap.tut,meta.i+1);
-lock(true);meter();save();
+lock(true);meter();save();strip();
 say(U.lit);
 PZ.input.announce(on&&pf('moths')?U.lit+' '+U.comeIn:U.lit);
 F.haptic([15,60,15,60,30]);
@@ -4322,6 +4322,7 @@ row.append(btn(U.offerEasy,'',()=>{retire();go(fromOffer=valid(k)?k:'p:'+LANES[0
 box.append(el('p','',U.offerLine),row);
 shell.els.lede.append(box)
 }
+const strip=()=>shell.els.controls.replaceChildren(...(rules.daily?[week(false)]:[]));
 function week(close){
 const t=dnum(today()),mon=monday(),box=el('div','lb-week',null,{role:'group','aria-label':U.week});
 for(let x=mon;x<mon+7;x++){
@@ -4383,7 +4384,12 @@ lo.replaceChildren(cl,el('p','',up(fill(T.cell,{r:r+1,c:c+1}))+' · '+fill(T.bed
 }
 lo.style.left=Math.max(4,Math.min(innerWidth-172,x-84))+'px';lo.style.top=Math.max(4,y-190)+'px'
 };
-g.addEventListener('pointerdown',e=>{hide();if(e.pointerType==='touch'&&!done){pid=e.pointerId;x0=e.clientX;y0=e.clientY;t=setTimeout(()=>show(x0,y0),150)}},o);
+g.addEventListener('pointerdown',e=>{
+hide();
+if(e.pointerType!=='touch'||done)return;
+pid=e.pointerId;x0=e.clientX;y0=e.clientY;t=setTimeout(()=>show(x0,y0),150);
+if(!snap.tip&&g.clientWidth/n<46){snap.tip=1;shell.toast(U.loupeTip)}
+},o);
 g.addEventListener('pointermove',e=>{if(e.pointerId===pid&&(lo||Math.hypot(e.clientX-x0,e.clientY-y0)>8)){clearTimeout(t);show(e.clientX,e.clientY)}},o);
 for(const k of['pointerup','pointercancel','lostpointercapture'])g.addEventListener(k,hide,o)
 }
@@ -4418,12 +4424,11 @@ decorate();lock(done);redraw();meter();labels();
 for(const y of art.querySelectorAll('.is-new'))y.remove();
 app.classList.toggle('lb-quiet',!hist.moves&&!done);
 shell.setTitle(T.title,meta.kicker);band();offer();
-shell.els.controls.replaceChildren(...(rules.daily?[week(false)]:[]));
+strip();
 const lit=done&&!S().revealed;
 say(lit?U.lit:'');
 if(lit)F.still(compose);
 if(!done)timer.start();
-if(!snap.tip&&matchMedia('(pointer:coarse)').matches&&grid.el.clientWidth/n<46){snap.tip=1;shell.toast(U.loupeTip)}
 QA({puzzleId:k,size:{rows:n,cols:n},moves:hist.moves,...(QA().ready?{state:done?'solved':'playing'}:{})});
 idleDemo()
 }
@@ -4435,11 +4440,11 @@ if(ks.length>12)delete snap.boards[ks.find(x=>x!==key)];
 return snap
 }
 const save=()=>store.save(snapshot());
-function go(k){if(!open(k)){save();shell.announce(meta.kicker)}}
+function go(k){Promise.resolve(open(k)).then(()=>{save();shell.announce(meta.kicker)})}
 function start(saved,source){
 if(saved&&saved.boards)snap=Object.assign(snap,saved);
 const m=/^#play-([0-9a-z]+(?:-[0-9a-z]+)?)$/i.exec(location.hash),s=snap.key;
-let k=m&&E.decode(m[1]).ok?'c:'+m[1].toLowerCase():null;
+let k=m?(E.decode(m[1]).ok?'c:'+m[1].toLowerCase():tonight()):null;
 if(!k)k=s&&valid(s)&&!(s[0]==='d'&&s!=='d:'+today())?s:!s&&cfg.puzzles.length?'t:'+cfg.puzzles[0].id:tonight();
 if(k[0]==='t'&&snap.boards[k]&&snap.boards[k].d){const nx=cfg.puzzles[tut(k.slice(2))+1];k=nx?'t:'+nx.id:tonight()}
 open(k);

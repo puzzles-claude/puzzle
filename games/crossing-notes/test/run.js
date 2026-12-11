@@ -127,7 +127,7 @@ t('structured errors carry code, entry index, word and maker params', () => {
   assert.deepEqual([e.code, e.j, e.word], ['island', 0, 'QUIZ']);
   assert.equal(E.say(CONFIG.text.maker[e.code], e.params), 'QUIZ shares no letters with the other words. Add a word that shares letters with it.');
   const b = E.build(R, ents(['NOVEL', 'AUTHOR', 'CHAPTER', 'PLOT', 'HERO', 'VILLAIN', 'SETTING', 'THEME', 'GENRE', 'POETRY', 'PROSE', 'DRAMA', 'FABLE', 'MYTH', 'LEGEND', 'SAGA', 'EPIC', 'VERSE', 'RHYME', 'STANZA'])).errors[0];
-  assert.equal(E.say(CONFIG.text.maker[b.code], b.params), 'That’s 105 letters; the grid holds about 72. Cut 33.');
+  assert.equal(E.say(CONFIG.text.maker[b.code], b.params), 'That’s 105 letters; the grid holds about 72. Cut 33 letters.');
 });
 t('every maker template exists for every error code the engine can emit', () => {
   const codes = ['missing', 'lost', 'digit', 'symbol', 'short', 'long', 'repeat', 'count', 'island', 'group', 'budget', 'stuck', 'nofit', 'crossings', 'clueEmpty', 'clueLong',
@@ -369,6 +369,9 @@ const FAULTS = [
   ['a repeated answer', (c) => { c.puzzles[0].entries[1].answer = 'bell'; }, /^CONFIG\.puzzles\[0\]\.entries\[1\] answer: BELL repeats entries\[0\]/],
   ['a clue that gives its answer away', (c) => { c.puzzles[0].entries[0].clue = 'The bell by the jetty'; }, /^CONFIG\.puzzles\[0\]\.entries\[0\] clue: contains the answer BELL/],
   ['too many letters for the grid', (c) => { c.puzzles[2].entries = Array.from({ length: 12 }, (_, k) => ({ answer: 'TREASURE' + 'ABCDEFGHIJKL'[k], clue: 'x' })); }, /^CONFIG\.puzzles\[2\]\.entries list: 12 answers with 108 letters in total/],
+  ['a page string (text.ui) that dropped its {n}', (c) => { c.text.ui.kicker = 'Merrin Reach'; }, /^CONFIG\.text\.ui\.kicker must keep \{n\}/],
+  ['a page string (text.ui) that is missing', (c) => { delete c.text.ui.unfold; }, /^CONFIG\.text\.ui\.unfold is missing/],
+  ['a blocklist that is not ROT13 lowercase words', (c) => { c.rules.blocklist = 'Bad, words'; }, /^CONFIG\.rules\.blocklist must be lowercase words in ROT13/],
   ['four entries', (c) => { c.puzzles[0].entries.length = 4; }, /^CONFIG\.puzzles\[0\]\.entries must be a list of 5 to 20 items/],
   ['a stored layout that does not match', (c) => { c.puzzles[0].layout = 'cn:g1/3x3/0.0a 0.0d'; }, /^CONFIG\.puzzles\[0\]\.entries list: does not match the entries .*fix: delete the layout line/],
   ['a unit beat keyed to a word not in the puzzle', (c) => { c.puzzles[0].beats[0].key = 'ANCHOR'; }, /^CONFIG\.puzzles\[0\]\.beats\[0\] key "ANCHOR" is not an answer of this puzzle; fix: use one of BELL, ROPE/],
@@ -411,18 +414,18 @@ t('E6: theme takes core 0.2\'s five world inputs (the Onion Skin §3.2 values) a
   assert.deepEqual(p.notes.filter((x) => /is not a colour|Fix: write a colour/.test(x)), [], 'every accepted value is one PZ.theme reads');
   return p.notes.length + ' palette note(s) about contrast moves (the UI re-runs PZ.theme.audit)';
 });
-t('C4, C7, C8: text.page and the hint wording are the judge\'s exact text', () => {
+t('C4, C7, C8: text.page and the hint wording are the judge\'s text, as revised in the round-1 fix brief', () => {
   const P = CONFIG.text.page;
   assert.deepEqual(P, {
     wrap: '{from} made you a crossword, “{title}”. Open Crossing Notes, tap Open a gift, and paste this whole message.',
     wrapUrl: '{from} made you a crossword, “{title}”. Open {url}, tap Open a gift, and paste this whole message.',
-    copied: 'Copied. Paste it into any message to {to}.', copyFailed: "Copy didn't work here. The text is selected: copy it from the box.",
-    held: 'Solved. Hold it to the light.', full: 'Every square has a letter. Check can show which need another look.',
+    copied: 'Copied. Paste it into any message to {to}.', copyFailed: 'Copy didn’t work here. The text is selected: copy it from the box.',
+    held: 'Solved. The sheet turns over.', full: 'Every square is filled. Check shows what to fix.',
     checkBad: '{n} letters need another look.', checkBad1: '1 letter needs another look.', checkGood: 'Those letters are right.',
-    howItWorks: 'Your words go on the front. Your note goes on the back. They hold it to the light when the grid is done.',
-    inline: "Hold it to the light when you're done. Teodor writes on the back.", make: 'Make a gift', open: 'Open a gift',
+    howItWorks: 'Make one: your words on the front, your note on the back.', goal: 'Fill the grid, then hold it to the light.',
+    inline: 'Fill the grid, then hold it to the light. {name} writes on the back.', make: 'Make a gift', open: 'Open a gift',
     journal: 'The backs so far', journalCount: '{n} of {total}' });
-  assert.equal(CONFIG.text.hints.check, 'Some letters in {clue} are wrong. They are marked.');
+  assert.equal(CONFIG.text.hints.check, 'Marked what’s wrong in {clue}.');
   assert.equal(E.say(P.journalCount, { n: 2, total: 6 }), '2 of 6');
 });
 t('a valid stored layout is used as is (no rebuild) and a deleted one rebuilds the same grid', () => {
@@ -600,7 +603,7 @@ t('a Check hint counts only the marks it adds in its own word, never wrong lette
   assert.deepEqual([h.kind, h.k, h.n], ['check', 0, 2], '2 wrong in CAT; the 3 wrong in EGG are not counted');
   const after = E.apply(s, E.hintAction(h));
   assert.equal([...after.mark].filter((x) => x === 'x').length, h.n, 'n equals the marks the check adds');
-  assert.equal(E.say(CONFIG.text.hints.check, { clue: '1 Across' }), 'Some letters in 1 Across are wrong. They are marked.');
+  assert.equal(E.say(CONFIG.text.hints.check, { clue: '1 Across' }), 'Marked what’s wrong in 1 Across.');
 });
 t('assist lanes: relaxed gives first letters; expert allows no hint or reveal, and Check only on a full grid', () => {
   const rx = E.start(m, { assist: 'relaxed' });
@@ -736,6 +739,16 @@ t('blocklist hook: whole words after folding, in any field (no list ships: see R
   const s = E.sanitizeGift(gift({ message: 'A BADWÖRD here' }), { blocklist: ['badword'] });
   assert.equal(s.errors[0].code, 'blocked');
   assert.equal(E.sanitizeGift(gift({ message: 'badwords' }), { blocklist: ['badword'] }).ok, true, 'whole words only');
+});
+t('the shipped blocklist (CONFIG.rules.blocklist, ROT13) refuses a gift in the maker and in the opener', () => {
+  const list = CONFIG.rules.blocklist.split(' ').map((w) => w.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)));
+  assert.ok(list.length >= 20 && list.every((w) => /^[a-z]+$/.test(w)));
+  const bad = gift({ message: 'Love you lots, ' + list[0].toUpperCase() + '.' });
+  assert.equal(E.sanitizeGift(bad, { mode: 'make', blocklist: list }).errors[0].code, 'blocked');
+  const lay = E.build(R, bad.entries, {}), code = E.encodeGift(R, Object.assign({}, bad, { layout: lay })).code;
+  assert.equal(E.decodeGift(R, code, { blocklist: list }).reason, 'blocked');
+  assert.equal(E.decodeGift(R, code).ok, true, 'without the list the same code opens');
+  assert.equal(E.sanitizeGift(DEMO, { mode: 'make', blocklist: list }).ok, true, 'the demo gift passes');
 });
 t('demo gift: encode -> decode round-trip keeps every field and the exact layout', () => {
   const e = E.encodeGift(R, DEMO), d = E.decodeGift(R, e.code);

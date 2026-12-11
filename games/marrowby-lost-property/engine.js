@@ -1,7 +1,7 @@
-/*! Marrowby Lost Property engine 2.0.0 (GEN 1). @puzzle, MIT licence.
+/*! == ENGINE == Marrowby Lost Property engine 2.0.0 (GEN 1). @puzzle, MIT licence.
  * Solver, counter, generator and deduction ladder adapted from research/algorithms/deduction-and-ai-native.code.js
  * (@puzzle, MIT); every random draw comes from PZ.rng.create, never mulberry32 or Math.random. */
-/* == ENGINE == Pure: no DOM, no clock, no Math.random; the page, a Worker and node run this same file. Words a player
+/* Pure: no DOM, no clock, no Math.random; the page, a Worker and node run this same file. Words a player
  * reads come from CONFIG.text. The solver never reads story or beats; core's PZ.story (the pz-story block) checks, runs
  * and opens the story, and storyOpts answers its questions about a shift. API and wiring: README.md. */
 var Engine = (function () {
@@ -467,22 +467,40 @@ var Engine = (function () {
   const RUNGS = Object.freeze(['where', 'why', 'which', 'what', 'check', 'reveal']);
   // Share line, opt-in and spoiler-free: "Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home"
   function shareLine(text, o) {
-    const S = text.share, t = Math.max(0, Math.round((o.ms || 0) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p2 = (n) => String(n).padStart(2, '0');
+    const S = text.share, t = Math.max(0, Math.floor((o.ms || 0) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p2 = (n) => String(n).padStart(2, '0');
     const help = o.revealed ? S.help.revealed : !o.hints ? S.help.none : o.hints === 1 ? S.help.one : fmt(S.help.some, { n: o.hints });
     const count = text.numbers[o.total] || o.total;
     return fmt(S.line, { title: text.title, label: o.label, time: (h ? h + ':' + p2(m) : m) + ':' + p2(t % 60), help, home: fmt(o.home === o.total ? S.home.all : S.home.some, { n: o.home, count }) });
   }
 
   // ---- 8. Casebook: the generated weekly case (story off)
+  // The Hooks page lists each block's rows in sets order, so that order must not give the answer away: at most one row
+  // on either diagonal (hook order, reverse order), no shifted diagonal (from 4 hooks), and no two blocks in one order.
+  // rowFault([[hook of each row] per block]) -> null, or [block index, what gives it away]
+  function rowFault(blocks) {
+    for (let a = 0; a < blocks.length; a++) {
+      const b = blocks[a], N = b.length, on = (f) => b.filter((h, r) => h === f(r)).length, j = blocks.findIndex((c) => c.join() === b.join());
+      const line = (s) => new Set(b.map((h, r) => (h - s * r + N * N) % N)).size === 1;
+      const why = on((r) => r) > 1 ? 'hook order' : on((r) => N - 1 - r) > 1 ? 'reverse hook order' : N > 3 && (line(1) || line(-1)) ? 'a shifted diagonal' : j < a ? 'the same order as sets.' + KEYS[j] : '';
+      if (why) return [a, why];
+    }
+    return null;
+  }
+  const blocksOf = (puz, pos) => [...Array(puz.M).keys()].map((a) => pos.slice(a * puz.N, (a + 1) * puz.N));
   const RANK = { at: 0, same: 1, notAt: 2, notSame: 3, directLeft: 4, leftOf: 5, nextTo: 6, oneBetween: 7 };
   // casebook(rng, text, {week, size, tier}) -> an episode that load() proves like a house shift; lines easiest first.
   function casebook(rng, text, o = {}) {
     const N = o.size || 5, P = text.casebook, values = [rng.sample(P.items, N), rng.sample(P.owners, N), rng.sample(P.places, N)];
     const z = generateZebra(rng, { N, M: 3, maxTier: o.tier || 2, minTier: o.tier || 2 }), puz = { N, M: 3, keys: KEYS, values, np: {} };
     const order = z.clues.map((c, i) => [c, i]).sort((p, q) => RANK[p[0].t] - RANK[q[0].t] || p[0].x - q[0].x || (p[0].y || 0) - (q[0].y || 0) || p[1] - q[1]);
-    const fact = (c) => [VERB_OF[c.t], label(puz, c.x), c.y === undefined ? c.p + 1 : label(puz, c.y)];
-    return { id: 'casebook-' + String(o.week || 'x').toLowerCase(), title: fmt(P.title, { week: o.week || '' }), generated: true,
-      sets: { item: values[0], owner: values[1], place: values[2] },
+    const fact = (c) => [VERB_OF[c.t], label(puz, c.x), c.y === undefined ? c.p + 1 : label(puz, c.y)], blocks = [], shown = [];
+    for (let a = 0; a < 3; a++) { // facts name labels, so the rows can be listed in any order: one that gives nothing away
+      let rows = [...Array(N).keys()];
+      for (let t = 0; t < 60 && rowFault(blocks.concat([rows.map((v) => z.solution[a * N + v])])); t++) rows = rng.shuffle(rows.slice());
+      blocks.push(rows.map((v) => z.solution[a * N + v])); shown.push(rows.map((v) => values[a][v]));
+    }
+    return { id: 'casebook-' + String(o.week || 'x').toLowerCase(), title: fmt(P.title, { week: o.week ? +String(o.week).split('W')[1] : '' }), generated: true,
+      sets: { item: shown[0], owner: shown[1], place: shown[2] },
       lines: order.map(([c], i) => ({ id: 'l' + (i + 1), says: sentence(factText(puz, c, text)), facts: [fact(c)] })) };
   }
 
@@ -573,6 +591,8 @@ var Engine = (function () {
       for (const m of String(ep.next || '').match(/\{\w+\}/g) || []) if (m !== '{date}') out.push(P + '.next uses ' + m + '. Fix: the only placeholder here is {date}.');
       const b = band(cfg.episodes, i), r = load(ep, b);
       if (!r.ok) return;
+      const rf = rowFault(blocksOf(r.puz, r.puz.solution));
+      if (rf) out.push(P + '.sets.' + KEYS[rf[0]] + ' is listed in ' + rf[1] + ', so the Hooks page shows the answer without the logbook. Fix: list its values in another order.');
       if (r.proof.tier < b[0]) out.push(P + ' is graded T' + r.proof.tier + '; this shift expects T' + b[0] + '. Fix: remove a line it does not need, or accept an easy shift.');
       r.proof.needed.forEach((nd, li) => { if (nd === false && !ep.lines[li].colour) out.push(P + '.lines[' + li + '] is not needed: without it the shift still has one solution in its band. Fix: remove it, or add colour: true to keep it as colour.'); });
     });
@@ -583,12 +603,12 @@ var Engine = (function () {
   // must keep {value} and {hook}; '#7x12' = exactly 7 strings of up to 12 (#0 = 1 to 40 strings). In ui, buttons and
   // short labels hold 18, sentences 90.
   const TEXT = {
-    title: 40, subtitle: '?80', rule: 600, start: 30, rungs: { where: 18, why: 18, which: 18, what: 18, check: 18, reveal: 18 },
-    rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', hook: '20 n', line: '20 n',
+    title: 40, subtitle: '?80', rule: 600, rungs: { where: 18, why: 18, which: 18, what: 18, check: 18, reveal: 18 },
+    rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', line: '20 n',
     skipStory: 18, continue: 18, journal: 30, storyMenu: 18, storyModes: { full: 18, short: 18, off: 18 },
-    sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120 },
-    ui: { logbook: 18, hooks: 18, teach: 90, practise: 30, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
-      receivedBy: 18, sign: 18, notYet: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
+    sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120, out: 90 },
+    ui: { logbook: 18, hooks: 18, goal: 45, teach: 90, stuck: 90, restarted: 60, hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
+      receivedBy: 18, sign: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
       shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, noted: 90, carried: '120 yourLine line noted',
       lineLeft: 90, endKicker: '60 label', crossings: 18, revealAsk: 90, reveal: 18, keepGoing: 18, night: '30 n', counterfoil: '60 n',
       found: 18, leave: 18, shifts: 18, stats: 18, restart: 18, time: 18, hints: 18, credits: 120 },
@@ -605,6 +625,7 @@ var Engine = (function () {
     share: { line: '120 title label time help home', shift: '30 n', casebook: '30 week', help: { none: 30, one: 30, some: '30 n', revealed: 30 }, home: { all: '40 count', some: '40 n count' } },
     dates: { format: '40 day d month', days: '#7x20', months: '#12x20', daysShort: '#7x12', monthsShort: '#12x12' },
     casebook: { title: '40 week', subtitle: 90, items: '#0x30', owners: '#0x30', places: '#0x30' },
+    shell: null, input: null, save: null, story: null, // optional overrides for core's own words (default {})
   };
   function specOf(t) {
     if (t === null) return { type: 'object', default: {} };
@@ -638,10 +659,8 @@ var Engine = (function () {
       return undefined;
     } },
     rules: { type: 'object', default: {}, props: {
-      gen: { type: 'int', default: GEN, min: 1, max: 999 }, confirm: { type: 'string', default: 'row', enum: ['row'] }, hints: { type: 'bool', default: true },
-      checking: { type: 'string', default: 'opt-in', enum: ['opt-in', 'off'] }, timer: { type: 'string', default: 'hidden', enum: ['hidden', 'shown'] },
+      gen: { type: 'int', default: GEN, min: 1, max: 999 }, hints: { type: 'bool', default: true }, timer: { type: 'string', default: 'hidden', enum: ['hidden', 'shown'] },
       casebook: { type: 'object', default: {}, props: { size: { type: 'int', default: 5, min: 4, max: 6 }, tier: { type: 'int', default: 2, min: 2, max: 3 } } },
-      teamFeatures: { type: 'bool', default: false },
     } },
     story: { type: 'object' }, // PZ.story.check checks it (storyOpts), so a story fault turns the story off, never play
     episodes: { type: 'array', required: true, min: 1, max: 60, unique: 'id', items: { type: 'object', props: {
@@ -694,6 +713,8 @@ var Engine = (function () {
       ok(17, P + ' has exactly one solution', p && p.count === 1, r.message || 'count 1');
       if (!p || p.count !== 1) return;
       ok(18, P + ' is in its band (T' + b.join('-T') + ') and two-sided', p.inBand && p.twoSided, 'T' + p.tier + ', steps ' + q(p.steps));
+      const rf = rowFault(blocksOf(r.puz, p.solution || r.puz.solution));
+      ok(17, P + ': the row order gives nothing away (no block in hook order or reverse hook order)', !rf, rf ? 'sets.' + KEYS[rf[0]] + ' is in ' + rf[1] : r.puz.M + ' blocks');
       ok(17, P + ' needs every line', p.needed.every((nd, li) => nd !== false || ep.lines[li].colour), p.needed.map(Number).join(''));
       ok(24, P + ' maps every fact to its logbook line', r.puz.clues.every((c, k) => r.puz.lines[c.line].clues.includes(k)) && r.puz.clues.length === ep.lines.reduce((s, l) => s + l.facts.length, 0), r.puz.clues.length + ' facts on ' + ep.lines.length + ' lines');
       const sh = solveByHints(r.puz, cfg.text), s0 = newState(r.puz), w = apply(s0, { type: 'set', a: 0, v: 0, h: (r.puz.solution[0] + 1) % r.puz.N, mark: 2 });
@@ -720,11 +741,11 @@ var Engine = (function () {
     let good = 0, named = '';
     for (let k = 0; k < n; k++) {
       const r = load(casebookFor(PZ, cfg, 'self-' + k), [T, T], cfg.text), sh = r.ok && solveByHints(r.puz, cfg.text);
-      good += !!(r.ok && r.proof.twoSided && sh.solved && !sh.named);
+      good += !!(r.ok && r.proof.twoSided && sh.solved && !sh.named && !rowFault(blocksOf(r.puz, r.puz.solution)));
       named = named || (sh && sh.named);
       if (r.ok) span(r.puz, 'week self-' + k);
     }
-    ok(17, n + ' generated casebook weeks: unique, T' + T + ', two-sided, hint-solvable, no hook named in Where or Why', good === n, good + '/' + n + (named ? '; ' + named : ''));
+    ok(17, n + ' generated casebook weeks: unique, T' + T + ', two-sided, hint-solvable, no hook named in Where or Why, rows in no giveaway order', good === n, good + '/' + n + (named ? '; ' + named : ''));
     ok(24, 'lineValues: every logbook line of the shifts and ' + n + ' weeks names 1 to 3 values', !wide, wide || lines + ' lines');
     ok(20, 'calendar: ISO weeks and serial dates', weekKey('2027-01-27') === '2027-W04' && weekKey('2026-12-31') === '2026-W53' && weekKey('2027-01-04') === '2027-W01' && serialDate({ start: '2027-01-27', every: 14 }, 1) === '2027-02-10' && dayNum('2027-02-29') === null);
     const S = eps.filter((e) => !e.practice), at = (day, k) => shifts(cfg, day, Object.fromEntries(S.slice(0, k).map((e) => [e.id, true]))).filter((e) => !e.practice).map((e) => e.state).join();
@@ -737,7 +758,7 @@ var Engine = (function () {
     countSolutions, propagate, nextDeduction, trace, grade, gradePuzzle, generateZebra, holds, initial,
     compile, prove, load, band, lint, newState, apply, isSolved, hookState, events, chipLabel, knownDom, mistakes, lineValues,
     hint, check, reveal, factText, shareLine, casebook, generate: casebook, casebookFor, solveByHints,
-    weekKey, dayNum, serialDate, serialIndex, shifts, formatDate, solutionKey, sealKey, selfTest, goldenHash,
+    weekKey, dayNum, serialDate, serialIndex, shifts, formatDate, solutionKey, sealKey, selfTest, goldenHash, rowFault, blocksOf,
   });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;

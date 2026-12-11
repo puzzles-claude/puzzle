@@ -1,4 +1,4 @@
-/*! Crossing Notes engine 1.1.0, layout generator cn:g1 | MIT License | @puzzle 2026
+/*! Crossing Notes engine 1.2.0, layout generator cn:g1 | MIT License | @puzzle 2026
  *  Includes the xmur3 string hash by bryc (public domain) and the murmur3 fmix32 mixer by Austin Appleby (public domain). */
 /* == ENGINE == Pure rules: no DOM, no Math.random, no Date. Runs as <script id="engine">, in a Worker and in node.
  * Seeded functions take `rng` first: the PZ.rng module (its .create is used) or a function seed -> generator.
@@ -15,7 +15,7 @@
  * Layout format: { gen:'cn:g1', seed, cols, rows, placements:[{ entry, answer, row, col, dir:'across'|'down', number }] }. */
 var Engine = (function () {
   'use strict';
-  const VERSION = '1.1.0', GEN = 'cn:g1';
+  const VERSION = '1.2.0', GEN = 'cn:g1';
   const isInt = Number.isInteger, isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const put = (s, i, ch) => s.slice(0, i) + ch + s.slice(i + 1);
   const mk = (rng, seed) => (typeof rng === 'function' ? rng(seed) : rng.create(seed));
@@ -1118,22 +1118,27 @@ var Engine = (function () {
       if (colourBad(x)) return 'has ' + k + ': ' + JSON.stringify(x) + '. Each colour must be ' + LIKE + '.';
     }
   } };
-  const TEXT = textGroup('title board across down clueTag:num:dir weekly:n repeat status:done:total solved solvedHelp counter:letters:max');
-  TEXT.subtitle = { type: 'string', default: '', max: 120 };
+  const TEXT = textGroup('title board across down clueTag:num:dir repeat solved solvedHelp counter:letters:max');
   TEXT.help = { type: 'array', required: true, min: 1, max: 8, items: ruleStr(400) };
   Object.assign(TEXT, {
     hints: { type: 'object', required: true, props: textGroup('check:clue fix:n letter:clue word:clue none') },
     bands: { type: 'object', required: true, props: textGroup('friendly typical tough:word') },
-    lanes: { type: 'object', required: true, props: textGroup('phone zoom large') },
     maker: { type: 'object', required: true, props: textGroup('missing:n lost:word:chars digit:word symbol:word:chars short:word long:word:max repeat:word count:min:max ' +
       'island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word ' +
       'other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout') },
     gift: { type: 'object', required: true, props: textGroup('empty notCode tooLong incomplete typo newer invalid blocked layout from:name') },
     page: { type: 'object', required: true, props: textGroup('wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 ' +
-      'checkGood howItWorks inline make open journal journalCount:n:total') },
+      'checkGood howItWorks goal inline:name make open journal journalCount:n:total') },
+    ui: { type: 'object', required: true, props: Object.assign(textGroup('kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted ' +
+      'undo undoLetter:ch:clue undoClear:clue undoMark tip offer keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
+      'checkEmpty cancel close story on off lane relaxed standard expert live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time ' +
+      'help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text ' +
+      'paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them ' +
+      'word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll forClaude forClaudeText forClaudeDone someone'),
+      { keysText: { type: 'object', required: true, props: textGroup('letters del prev next turn') } }) },
   });
   TEXT.page.props.make.max = TEXT.page.props.open.max = 18; // button labels
-  for (const k of ['shell', 'input', 'save', 'ui']) TEXT[k] = { type: 'object', default: {} };
+  for (const k of ['shell', 'input', 'save']) TEXT[k] = { type: 'object', default: {} }; // core's own words
   const SPEC = {
     lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
     text: { type: 'object', required: true, props: TEXT },
@@ -1147,6 +1152,7 @@ var Engine = (function () {
       phoneGrid: { type: 'string', default: '10x12', enum: ['10x12', '11x11'] },
       assist: { type: 'string', default: 'standard', enum: ['relaxed', 'standard', 'expert'] },
       clueBar: { type: 'int', default: 46, min: 30, max: 92 },
+      blocklist: { type: 'string', default: '', max: 3000, pattern: '^[a-z ]*$', hint: 'lowercase words in ROT13, separated by spaces' },
       firstWeek: { type: 'string', default: '2026-12-14', pattern: '^\\d{4}-\\d{2}-\\d{2}$', hint: 'a Monday as "YYYY-MM-DD"',
         check(v) { const R = PZR(); let d; try { d = R && R.daily.number(v); } catch (e) { return 'must be a real date.'; } return R && (((d + 3) % 7) + 7) % 7 ? 'must be a Monday.' : undefined; } },
     } },
@@ -1167,8 +1173,7 @@ var Engine = (function () {
     story: { type: 'object', default: { mode: 'off' }, props: {
       mode: { type: 'string', default: 'short', enum: ['full', 'short', 'off'] },
       cast: { type: 'array', default: [], max: 12, unique: 'id', items: { type: 'object', props: {
-        id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$' }, name: ruleStr(40), role: ruleStr(80) } } },
-      setting: { type: 'object', default: {}, props: { place: { type: 'string', max: 60 }, time: { type: 'string', max: 60 } } } } },
+        id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$' }, name: ruleStr(40), role: ruleStr(80) } } } } },
     demoGift: { type: 'object', default: null, props: {
       title: { type: 'string', default: '', max: CAPS.title }, to: { type: 'string', default: '', max: CAPS.to }, from: { type: 'string', default: '', max: CAPS.from },
       message: ruleStr(CAPS.message), entries: { type: 'array', required: true, items: { type: 'object', props: { answer: ruleStr(40), clue: ruleStr(CAPS.clue) } } } },
