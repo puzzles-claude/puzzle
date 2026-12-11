@@ -3484,8 +3484,8 @@ function draw() {
  if (g.r !== r || g.c !== c) { syncing = true; grid.moveTo(r, c, { focus: mode === 'play' && front.contains(D.activeElement), announce: false }); syncing = false; }
  grid.refresh(); meter(); clueUi(); labels();
  if (mode === 'play' && !done && innerWidth < 1180) { // the active word clears the dock by 8 px, and the play bar
-  const r = [...front.querySelectorAll('.is-word,.is-current')].map((e) => e.getBoundingClientRect()), lo = Math.max(...r.map((x) => x.bottom)) - dock.getBoundingClientRect().top + 8;
-  const hi = Math.min(...r.map((x) => x.top)) - X.header.getBoundingClientRect().bottom - 8;
+  const r = [...front.querySelectorAll('.is-word,.is-current')].map((e) => e.getBoundingClientRect()), lo = Math.max(...r.map((x) => x.bottom)) - innerHeight + dock.offsetHeight + 8;
+  const hi = Math.min(...r.map((x) => x.top)) - X.header.offsetHeight - 8;
   if (lo > 0 || hi < 0) scrollBy(0, lo > 0 ? Math.min(lo, hi) : hi);
  }
 }
