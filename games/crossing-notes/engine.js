@@ -1133,7 +1133,7 @@ var Engine = (function () {
       'checkGood howItWorks inline make open journal journalCount:n:total') },
   });
   TEXT.page.props.make.max = TEXT.page.props.open.max = 18; // button labels
-  for (const k of ['shell', 'input', 'save']) TEXT[k] = { type: 'object', default: {} };
+  for (const k of ['shell', 'input', 'save', 'ui']) TEXT[k] = { type: 'object', default: {} };
   const SPEC = {
     lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
     text: { type: 'object', required: true, props: TEXT },

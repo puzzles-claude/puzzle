@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossing Notes</title>
+<meta name="claude:search" content="Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold the sheet to the light and turn it over to read the note on the back. A new house crossing comes every Monday from a ferry hut in Merrin Reach. Make one from your own words for someone, as a gift code to paste into any message. Plays by touch, keyboard or screen reader, light or dark.">
+<!--
+REMIX GUIDE: "Crossing Notes", an @puzzle page, version 1.0.0 (core 0.2, "Light as material"; world: Onion Skin).
+Skip the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words") and never edit them;
+  "== ENGINE ==" is the rules, minified: leave it too. Edit with a whole CONFIG line as old_text (bare keys such as
+  title: or light: also occur in the core).
+A usual remix changes only CONFIG (search "== CONFIG =="):
+  CONFIG.text      every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
+                   text.page: wrap line, Check results, buttons (18 characters at most). text.ui: the page's own words
+                   (card, maker, opener; add words for new wiring here). Core's: text.shell, text.input, text.save.
+  CONFIG.theme     band (stays dark), tile (paper), ink, fill (cursor), glow (window light); light/dark per mode.
+  CONFIG.rules     assist ("relaxed", "standard", "expert"), clueBar, firstWeek (a Monday), maxLane, phoneGrid, gen.
+  CONFIG.puzzles   weekly house crossings between the /*PUZZLES*/ markers, in order from rules.firstWeek:
+                   { id, title, hook, entries: [5-20 { answer, clue }], note, beats }. Add new ones at the end.
+  CONFIG.story     cast and place; story.mode "off" hides hook, notes and beats. The key is quoted on purpose: the
+                   page runs its own small story runner, so build-page.mjs must not add the pz-story block.
+  CONFIG.demoGift  the example gift in the opener and the maker's placeholders.
+Recipes: new week: append a puzzle (id lowercase-with-hyphens). Translate: every text value, lang, <title>,
+  claude:search. Layout and wiring: "== GAME ==" and the <style> block.
+Keep: APP = "crossing-notes", window.__qa, the error trap, PZ.config.guard, /*PUZZLES*/ markers, Engine.selfTest.
+Platform: no alert/confirm/prompt; copy starts from a click; gifts are pasted codes, never links; no outside files
+  but Google Fonts. Progress, opened gifts and the draft are saved on this device; a copy starts with none.
+Before you finish:
+  1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
+  2. <title> (2-4 words), text.title and the claude:search meta (2-4 sentences, under 600 characters) describe it.
+  3. No other game's name anywhere, and no "like X".
+  4. This guide is still true.
+  5. If you can run the page: window.__qa.errors and window.__qa.warnings are both empty.
+-->
+<script>/* pz early trap: records errors before core loads (with line numbers); if nothing reached PZ.config.guard, it says so on load instead of leaving a blank page */
+window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&__pzErrors.push((e.lineno?'line '+e.lineno+': ':'')+String(e.message||e.error))});addEventListener('unhandledrejection',function(e){__pzErrors.length<20&&__pzErrors.push(String(e.reason&&e.reason.message||e.reason))});addEventListener('load',function(){var d=document.documentElement,a=document.getElementById('pz-app')||document.body;if(d.dataset.ready||window.__qa)return;d.dataset.ready='1';d.dataset.state='error';a.setAttribute('role','alert');a.textContent="This puzzle couldn't start. "+__pzErrors.join(' ')+' A missing comma, quote or bracket near that line is the usual cause.'});</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&amp;display=swap">
