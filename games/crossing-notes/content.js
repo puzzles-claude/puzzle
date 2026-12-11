@@ -9,7 +9,7 @@ var CONFIG = {
   text: {
     title: "Crossing Notes",
     help: [
-      "Fill the grid from the clues. Tap a square to choose it. Tap it again, or press Space, to switch between across and down. A clue like “Sleek swimmer under the jetty” (5) is OTTER.",
+      "Fill the crossword from the clues. Tap a square to choose it. Tap it again, or press Space, to switch between across and down. A clue like “Sleek swimmer under the jetty” (5) is OTTER.",
       "Type to fill. The cursor skips filled squares and moves to the next word when one is done. Backspace clears a letter or steps back.",
       "Check marks wrong letters. Hint gives one letter, then the whole word. Reveal, under Check, fills a word in, and the finish says “with help”.",
       "Make one: write 5 to 20 words that belong to you and someone else, give each a clue only they would get, and add a message. The page lays out the grid and gives you a code to send.",
@@ -59,7 +59,7 @@ var CONFIG = {
       root: "The clue for {word} uses a word from the same family. Reword it.",
       other: "The clue for {word} names another answer, {other}. Reword it.",
       link: "Web addresses can’t go in a gift. Remove {link}.",
-      messageEmpty: "Write your note on the Back tab.",
+      messageEmpty: "Write a note for the back.",
       messageLong: "Keep the note to {max} characters.",
       titleLong: "Keep the title to {max} characters.",
       toLong: "Keep their name to {max} characters.",
@@ -101,7 +101,7 @@ var CONFIG = {
       journalCount: "{n} of {total}",
     },
     ui: {  // every key is needed
-      kicker: "Merrin Reach · Week {n}",
+      kicker: "Merrin Reach crossword · Week {n}",
       from: "From {name}",
       for: "for {name}",
       how: "How it works",
@@ -117,7 +117,8 @@ var CONFIG = {
       undoLetter: "Undo {ch} in {clue}",
       undoClear: "Undo clearing a square in {clue}",
       undoMark: "Undo the last check, hint or reveal",
-      tip: "Tap a square twice to switch across and down.",
+      tip: "Tap a square twice to switch direction.",
+      offer: "Stuck? The bulb gives one letter.",
       keys: "Keys: arrows move, Space switches across and down, Enter goes to the next clue, Backspace clears, Ctrl+Z undoes and Ctrl+Shift+Z redoes (Cmd on a Mac).",
       clueKick: "{num} {dir} · {len} letters",
       block: "no square",
@@ -195,27 +196,25 @@ var CONFIG = {
     input: {},
     save: {},
   },
-  theme: {                                      // five world inputs; core derives the rest
-    band: "oklch(.23 .07 290)",                 // the desk under the title: postal ink
-    tile: "oklch(.97 .022 86)",                 // the airmail paper
-    ink: "oklch(.24 .045 258)",                 // letters, rules
-    fill: "oklch(.30 .07 258)",                 // the cursor square
-    glow: "oklch(.88 .11 232)",                 // the window light
-    hue: 192,
+  theme: {
+    band: "oklch(.23 .07 290)",
+    tile: "oklch(.97 .022 86)",
+    ink: "oklch(.24 .045 258)",
+    fill: "oklch(.23 .07 290)",
+    glow: "oklch(.88 .11 232)",
     ground: "tint",
-    light: { mark: "oklch(.74 .08 232)" },      // the current word's wash
-    dark: { tile: "oklch(.34 .014 80)", ink: "#ffffff", fill: "oklch(.82 .08 232)", mark: "oklch(.13 .04 240)" },
+    light: { mark: "oklch(.76 .06 290)" },      // the current word's wash
+    dark: { tile: "oklch(.34 .014 80)", ink: "#ffffff", fill: "oklch(.88 .03 88)", mark: "oklch(.13 .04 290)" },
     radius: 14,
     font: "",
   },
   rules: {
-    gen: 1,                                     // layout generator version (cn:g1)
+    gen: 1,
     maxLane: "zoom",                            // largest grid a list may grow to: "phone", "zoom" or "large"
     phoneGrid: "10x12",                         // phone-sized grid: "10x12" (60 letters) or "11x11" (55 letters)
-    assist: "standard",                         // "relaxed" (first letters given), "standard" or "expert" (no hints)
+    assist: "standard",
     clueBar: 46,                                // longer clues get a gentle warning in the maker
-    firstWeek: "2026-12-14",                    // the Monday week 1 goes up; one more each Monday
-    // words no gift may carry (whole words, any field), in ROT13 so the page source doesn't spell them out
+    firstWeek: "2026-12-07",
     blocklist: "shpx shpxf shpxrq shpxvat shpxre zbgureshpxre fuvg fuvggl phag phagf gjng jnaxre ovgpu ovgpurf juber fyhg avttre avttref avttn snttbg snttbgf snt ergneq ergneqrq fcvp xvxr puvax genaal pbba tbbx jrgonpx enturnq cnxv",
   },
   puzzles: /*PUZZLES*/[
@@ -347,7 +346,7 @@ var CONFIG = {
     },
   ]/*PUZZLES*/,
   story: {
-    mode: "short",                              // "full", "short" or "off"; the viewer's Story setting can only lower it
+    mode: "short",                              // "short" or "off"; the viewer's Story setting can only lower it
     cast: [
       { id: "teo", name: "Teodor" },          // cast[0] signs the notes
     ],

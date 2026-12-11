@@ -1116,7 +1116,7 @@ var Engine = (function () {
     page: { type: 'object', required: true, props: textGroup('wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 ' +
       'checkGood goal inline:name make open journal journalCount:n:total') },
     ui: { type: 'object', required: true, props: Object.assign(textGroup('kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted ' +
-      'undo undoLetter:ch:clue undoClear:clue undoMark tip keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
+      'undo undoLetter:ch:clue undoClear:clue undoMark tip offer keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
       'checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time ' +
       'help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text ' +
       'paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them ' +

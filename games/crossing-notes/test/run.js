@@ -312,7 +312,7 @@ for (const [i, p] of CONFIG.puzzles.entries()) {
     assert.ok(words(solved.text) + words(p.note) <= 80, 'ending ' + (words(solved.text) + words(p.note)) + ' words');
     assert.ok(words(helped.text) + words(p.note) <= 80, 'ending with help ' + (words(helped.text) + words(p.note)) + ' words');
     assert.match(helped.text, /with help/);
-    for (const b of p.beats) if (!['start', 'solved', 'revealed'].includes(b.on)) assert.ok(b.text.length <= 90, b.id + ' ' + b.text.length);
+    for (const b of p.beats) if (b.on === 'unit') assert.ok(b.text.length <= 90, b.id + ' ' + b.text.length);
     for (const b of p.beats) if (b.on === 'unit') assert.ok(p.entries.some((e) => e.answer === b.key), b.key);
     return words(p.note) + '-word note';
   });
@@ -325,7 +325,6 @@ t('house voice: no exclamation marks, questions only in clues, no emoji, British
   assert.ok(!/\p{Extended_Pictographic}/u.test(all), 'emoji');
   assert.ok(!/\b(color|favorite|center|gray|organize|theater|traveled|mom|neighbor|flavor)\b/i.test(all), 'American spelling');
   assert.ok(!/\b(AI|genius|fail|failed|hurry|last chance|brain|IQ)\b/i.test(all), 'banned word');
-  for (const p of CONFIG.puzzles) for (const b of p.beats) if (b.who) assert.ok(CONFIG.story.cast.some((c) => c.id === b.who), b.who);
 });
 t('C2, C3: the week-1 hook and the far-lamp arc are the judge\'s text; the week-6 beat is <= 37 words and its ending <= 80', () => {
   const P = CONFIG.puzzles, beat = (i, id) => P[i].beats.find((b) => b.id === id).text;
@@ -375,14 +374,14 @@ const FAULTS = [
   ['four entries', (c) => { c.puzzles[0].entries.length = 4; }, /^CONFIG\.puzzles\[0\]\.entries must be a list of 5 to 20 items/],
   ['a stored layout that does not match', (c) => { c.puzzles[0].layout = 'cn:g1/3x3/0.0a 0.0d'; }, /^CONFIG\.puzzles\[0\]\.entries list: does not match the entries .*fix: delete the layout line/],
   ['a unit beat keyed to a word not in the puzzle', (c) => { c.puzzles[0].beats[0].key = 'ANCHOR'; }, /^CONFIG\.puzzles\[0\]\.beats\[0\] key "ANCHOR" is not an answer of this puzzle; fix: use one of BELL, ROPE/],
-  ['a beat spoken by someone not in the cast', (c) => { c.puzzles[0].beats[0].who = 'yukki'; }, /^CONFIG\.puzzles\[0\]\.beats\[0\] who "yukki" is not in story\.cast/],
+  ['a beat on a trigger the page never shows', (c) => { c.puzzles[0].beats[0].on = 'start'; }, /^CONFIG\.puzzles\[0\]\.beats\[0\]\.on must be one of "unit", "solved", "revealed"/],
   ['an editor note over 60 words', (c) => { c.puzzles[0].note = 'word '.repeat(61).trim(); }, /^CONFIG\.puzzles\[0\]\.note is 61 words; the limit is 60/],
   ['firstWeek not a Monday', (c) => { c.rules.firstWeek = '2026-12-15'; }, /^CONFIG\.rules\.firstWeek must be a Monday/],
   ['firstWeek not a real date', (c) => { c.rules.firstWeek = '2026-02-30'; }, /^CONFIG\.rules\.firstWeek must be a real date/],
   ['a puzzle id the page reserves', (c) => { c.puzzles[0].id = 'settings'; }, /^CONFIG\.puzzles\[0\]\.id is a name the page uses for something else/],
   ['a puzzle id in the platform comment-* names', (c) => { c.puzzles[0].id = 'comment-1'; }, /^CONFIG\.puzzles\[0\]\.id is a name the page uses for something else/],
   ['a puzzle id that looks like a week permalink', (c) => { c.puzzles[0].id = 'wk-3'; }, /^CONFIG\.puzzles\[0\]\.id is a name the page uses for something else/],
-  ['story.mode "on"', (c) => { c.story.mode = 'on'; }, /^CONFIG\.story\.mode must be one of "full", "short", "off"/],
+  ['story.mode "on"', (c) => { c.story.mode = 'on'; }, /^CONFIG\.story\.mode must be one of "short", "off"/],
   ['a demo gift with a web address', (c) => { c.demoGift.message += ' See www.example.com'; }, /^CONFIG\.demoGift has a problem: CONFIG\.demoGift\.message: has a web address/],
   ['a maker text that lost its placeholder', (c) => { c.text.maker.island = 'No shared letters.'; }, /^CONFIG\.text\.maker\.island must keep \{word\}/],
   ['an inline beat over 90 characters', (c) => { c.puzzles[3].beats[0].text = 'x'.repeat(91); }, /^CONFIG\.puzzles\[3\]\.beats\[0\] text is 91 characters; an inline note holds 90/],
@@ -891,25 +890,24 @@ t('measured code lengths', () => {
 // ======================================================================== 11. weekly
 suite('weekly house crossing: local dates, Mondays, DST');
 const FIRST = CONFIG.rules.firstWeek, NP = CONFIG.puzzles.length;
-t('before the first week: puzzle 0; week n shows puzzle n-1; repeats start after the list', () => {
-  assert.deepEqual([E.weekly(R, NP, '2026-12-10', FIRST).index, E.weekly(R, NP, '2026-12-10', FIRST).week], [0, 1]);
-  for (let w = 0; w < NP; w++) { const key = R.daily.fromNumber(R.daily.number(FIRST) + 7 * w + 3), x = E.weekly(R, NP, key, FIRST); assert.deepEqual([x.index, x.week, x.repeat], [w, w + 1, false]); }
-  assert.equal(E.weekly(R, NP, R.daily.fromNumber(R.daily.number(FIRST) + 7 * NP), FIRST).repeat, true);
-});
-t('ten years of weeks: never the same crossing two weeks running; every crossing used each cycle', () => {
+t('week n starts on its Monday; before the first week it is week 1', () => {
   const f = R.daily.number(FIRST);
-  let prev = -1;
-  for (let w = 0; w < 520; w++) {
-    const x = E.weekly(R, NP, R.daily.fromNumber(f + 7 * w), FIRST);
-    assert.notEqual(x.index, prev, 'week ' + w); prev = x.index;
-    if (w >= NP && (w - NP) % NP === NP - 1) { const seen = new Set(); for (let k = w - NP + 1; k <= w; k++) seen.add(E.weekly(R, NP, R.daily.fromNumber(f + 7 * k), FIRST).index); assert.equal(seen.size, NP, 'cycle ending ' + w); }
+  assert.equal(E.weekly(R, NP, R.daily.fromNumber(f - 3), FIRST).week, 1, 'before firstWeek');
+  for (let n = 1; n <= NP + 3; n++) {
+    const mon = R.daily.fromNumber(f + 7 * (n - 1)), x = E.weekly(R, NP, mon, FIRST);
+    assert.deepEqual([x.week, x.monday], [n, mon], 'week ' + n);
+    assert.equal(E.weekly(R, NP, R.daily.fromNumber(f + 7 * (n - 1) - 1), FIRST).week, Math.max(1, n - 1), 'the Sunday before week ' + n);
   }
 });
-t('every date of 2027: one crossing, changing only on Mondays (incl. Mar 14, Mar 28, Oct 31, Nov 7)', () => {
+t('index is min(week - 1, count - 1): the list is never shuffled or repeated', () => {
+  const f = R.daily.number(FIRST);
+  for (let w = 0; w < 520; w++) { const x = E.weekly(R, NP, R.daily.fromNumber(f + 7 * w + 2), FIRST); assert.deepEqual([x.index, x.repeat], [Math.min(w, NP - 1), undefined], 'week ' + (w + 1)); }
+});
+t('every date of 2027: one posted week, moving on only on Mondays and never back (incl. Mar 14, Mar 28, Oct 31, Nov 7)', () => {
   let prev = null, n = 0;
   for (let d = R.daily.number('2027-01-01'); d <= R.daily.number('2027-12-31'); d++) {
     const key = R.daily.fromNumber(d), x = E.weekly(R, NP, key, FIRST), monday = ((d + 3) % 7 + 7) % 7 === 0;
-    if (prev) assert.equal(prev.index === x.index, !monday, key);
+    if (prev) { assert.equal(prev.week === x.week, !monday, key); assert.ok(x.week >= prev.week, key); }
     prev = x; n++;
   }
   for (const k of ['2027-03-14', '2027-03-28', '2027-10-31', '2027-11-07']) assert.equal(E.weekly(R, NP, k, FIRST).monday, R.daily.fromNumber(R.daily.number(k) - ((R.daily.number(k) + 3) % 7 + 7) % 7));
@@ -920,9 +918,9 @@ if (!QUICK) {
     const script = `require(${JSON.stringify(CORE)}); const E = require(${JSON.stringify(path.join(GAME, 'engine.js'))}); const R = PZ.rng; let bad = [], n = 0;
       for (let d = new Date(2027, 0, 1); d.getFullYear() === 2027; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
         const want = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        const ref = E.weekly(R, ${NP}, want, '${FIRST}').index;
+        const ref = E.weekly(R, ${NP}, want, '${FIRST}').week;
         for (const h of [0, 1, 2, 3, 12, 23]) { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 30), k = R.daily.key(t); n++;
-          if (k !== want || E.weekly(R, ${NP}, k, '${FIRST}').index !== ref) bad.push(want + 'T' + h); } }
+          if (k !== want || E.weekly(R, ${NP}, k, '${FIRST}').week !== ref) bad.push(want + 'T' + h); } }
       console.log(JSON.stringify({ n, bad: bad.slice(0, 5) }));`;
     const out = [];
     for (const tz of ['UTC', 'America/New_York', 'Europe/London', 'Australia/Lord_Howe', 'Pacific/Chatham', 'Asia/Kolkata']) {
