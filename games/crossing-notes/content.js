@@ -156,7 +156,7 @@ var CONFIG = {
       checkN: "{n} checks",
       hint1: "1 hint",
       hintN: "{n} hints",
-      shareGift: "Solved your crossing in {time}, {help}.\n{curve}\nCrossing Notes · @puzzle",
+      shareGift: "Solved your crossing in {time} ({help}).\n{curve}\nCrossing Notes · @puzzle",
       shareHouse: "Crossing Notes · Merrin Reach · Week {n}\n{curve} {time}\n{help} · @puzzle",
       share: "Share",
       copyNote: "Copy a reply",

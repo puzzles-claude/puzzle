@@ -92,7 +92,7 @@ function puzzle(k) {
 function open(k) {
  const p = puzzle(k);
  if (!p) { if (k === houseKey()) throw new Error('This week’s crossing could not be laid out.'); return open(houseKey()); }
- puz = p; key = k; moved = hintAt = -1; offN = 0; clearTimeout(offT); dock.querySelector('.cn-chip')?.remove();
+ offN = k == key && offN; puz = p; key = k; moved = hintAt = -1; clearTimeout(offT); dock.querySelector('.cn-chip')?.remove();
  const m = p.m, sv0 = all[k];
  hist = PZ.state.history(E.apply, E.start(m, { assist: (sv0 ? sv0.a : prefs.get('lane')) || RU.assist }));
  if (sv0) hist.replay(sv0.m || [], sv0.r || []);
@@ -371,7 +371,7 @@ function showCard(ms0) {
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });
  cp.after(extra); const over = () => d.scrollHeight > d.clientHeight; // too tall for its room: drop the preview, then the curve
- if (over()) { d.classList.add('cn-tight'); g || extra.remove(); if (over()) d.classList.add('cn-tighter'); }
+ if (over()) { d.classList.add('cn-tight'); extra.remove(); if (over()) d.classList.add('cn-tighter'); }
  if (!g) { cp.classList.add('is-primary'); nx.classList.remove('is-primary'); cp.focus(); }
 }
 const turnLabel = () => (back && !back.classList.contains('is-out') ? U.showAnswers : U.showNote);

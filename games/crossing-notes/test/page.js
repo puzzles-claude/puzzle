@@ -112,6 +112,25 @@ async function clean(p, name) {
     await ctx.close();
   }
 
+  // ---- re-opening the same grid (Gentle picked on an untouched grid) keeps the offer count: still 2 minutes apart
+  {
+    const { ctx, p } = await load(b);
+    const offer = await ui(p, 'offer');
+    await p.click('[role=gridcell]:not(.cn-x)'); await p.waitForTimeout(200); // play, no letters: the first offer is armed
+    let t = 0, was = false, picked = false;
+    const at = [];
+    while (t < 700) {
+      await p.clock.runFor(1000); t++;
+      const on = (await st(p)) === offer;
+      if (on && !was) at.push(t);
+      was = on;
+      if (on && !picked) { picked = true; await p.clock.runFor(1000); t++; await lane(p, 'Gentle'); was = false; } // the grid re-opens with Gentle
+    }
+    const gaps = at.slice(1).map((x, i) => x - at[i]);
+    ok('offers: Gentle on an untouched grid re-opens it, and the offers stay at least 120 s apart, 3 at most', picked && (await left(p)) === 24 && at[0] >= 90 && at[0] <= 92 && gaps.length >= 1 && gaps.every((g) => g >= 120) && at.length <= 3, 'at ' + at.join(', ') + ' s');
+    await ctx.close();
+  }
+
   // ---- the bulb writes its own sentence: after an offer, after an earlier hint, on a full grid with a wrong letter
   {
     const { ctx, p } = await load(b);
