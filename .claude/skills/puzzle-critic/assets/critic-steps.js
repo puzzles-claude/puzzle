@@ -9,11 +9,15 @@
   { press: "ArrowRight" },
   { press: "ArrowDown" },
   { eval: () => {
-      const a = document.activeElement, cells = [...document.querySelectorAll("[role=gridcell]")];
-      const grid = document.querySelector("[role=grid]");
+      // APG: one Tab stop PER GRID. Count in the focused cell's grid, and check every visible grid (a page may hold
+      // several, some hidden on another tab; hidden ones are not Tab stops and are not counted).
+      const a = document.activeElement, seen = (e) => e.getClientRects().length > 0;
+      const stops = (g) => { const cs = [...g.querySelectorAll("[role=gridcell]")]; return cs.filter((e) => e.tabIndex === 0).length + (g.tabIndex === 0 && !cs.some((e) => e.tabIndex === 0) ? 1 : 0); };
+      const grids = [...document.querySelectorAll("[role=grid]")].filter(seen);
+      const grid = (a && a.closest("[role=grid]")) || grids[0] || null;
       return { role: a && a.getAttribute("role"), label: a && (a.getAttribute("aria-label") || a.textContent.trim()).slice(0, 80),
-        tabStops: cells.filter((e) => e.tabIndex === 0).length + (grid && grid.tabIndex === 0 && !cells.some((e) => e.tabIndex === 0) ? 1 : 0),
-        cells: cells.length, gridLabel: grid && grid.getAttribute("aria-label") };
+        tabStops: grid ? stops(grid) : 0, grids: grids.length, worstGrid: Math.max(0, ...grids.map(stops)),
+        cells: grid ? grid.querySelectorAll("[role=gridcell]").length : 0, gridLabel: grid && grid.getAttribute("aria-label") };
     }, as: "keyboard" },
   { js: async ({ artifact }) => {
       // 20 fast inputs must make 20 changes. Taps for tap games; for letter-entry games (a tap only selects and moves
