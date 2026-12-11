@@ -3632,8 +3632,8 @@ function showCard(ms0) {
  const d = card = D.querySelector('.pz-dlg[data-pz-dialog=win]'), cp = d.querySelector('[data-pz-action=copy]'), nx = d.querySelector('[data-pz-action=next]'), ln = d.querySelector('.pz-line');
  if (ln) ln.id = 'cn-ln', g && d.querySelector('h2').before(ln);
  // CORE-WORKAROUND: core 0.2.1's sheet fit can stop the win scroll part-way through the header. Finish it.
- const fin = () => { window.onscrollend = null; const y = X.header.getBoundingClientRect().bottom; if (scrollY && y > 0 && d.open) scrollBy({ top: y, behavior: PZ.feel.reduced() ? 'instant' : 'smooth' }); };
- window.onscrollend = fin; setTimeout(fin, 900);
+ const fin = () => { D.onscrollend = null; const y = X.header.getBoundingClientRect().bottom; if (scrollY && y > 0 && d.open) scrollBy({ top: y, behavior: PZ.feel.reduced() ? 'instant' : 'smooth' }); };
+ D.onscrollend = fin; setTimeout(fin, 900);
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });
