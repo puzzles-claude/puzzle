@@ -12,18 +12,18 @@ KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 
 | pz-story 0.2.1 | 24,494 | 24,494 | 23.92 |
 | engine (names kept) | 39,507 | 39,507 | 38.58 |
 | CONFIG | 27,488 | 27,569 | 26.92 (79 B under the cap) |
-| game JS (names kept) | 27,594 | 28,573 | 27.90 |
-| game CSS | 11,969 | 12,098 | 11.81 |
+| game JS (names kept) | 27,594 | 28,689 | 28.02 |
+| game CSS | 11,969 | 12,167 | 11.88 |
 | frame | 5,260 | 5,260 | 5.14 |
-| **Game part** | **136,312** | **137,501** | **134.28** (target 135, hard cap 137) |
-| **Page** | **300,076** | **301,271** | **294.21** (gzip 104.1; cap 300) |
+| **Game part** | **136,312** | **137,686** | **134.46** (target 135, hard cap 137) |
+| **Page** | **300,076** | **301,456** | **294.39** (gzip 104.1; cap 300) |
 
-The byte ledger for round 5: +1,189 B in the game part and +6 B in core.
-- game JS, +979 B: must 1's line, must 2's switch to Hooks, must 3's Settings function and the end of the skip's caption, must 4's pause, resume and stop, fix 5's shift label, fix 10's Undo and Redo words, and the progress note.
-- game CSS, +129 B: fixes 8 and 9, the card hairline, the teach line and the comment on the 600 px limit.
+The byte ledger for round 5: +1,374 B in the game part and +6 B in core. The spot check's four fixes are +185 B of that (JS +116, CSS +69).
+- game JS, +1,095 B: must 1's line, must 2's switch to Hooks, must 3's Settings function and the end of the skip's caption, must 4's pause, resume and stop, fix 5's shift label, fix 10's Undo and Redo words, the progress note, and the spot check's fixes 2–4.
+- game CSS, +198 B: fixes 8 and 9, the card hairline, the teach line, the comment on the 600 px limit, and the spot check's fix 1.
 - CONFIG, +81 B: fix 6 adds 82 B and fix 7 saves 6 B; the guide's lines 7–8 add the rest.
 - core, +6 B: shell 0.3.2, which fixes the dark primary button.
-- Headroom: the game part is 739 B under the 135 KiB target, CONFIG 79 B under its cap, and the page 5.8 KiB under its cap.
+- Headroom: the game part is 554 B under the 135 KiB target, CONFIG 79 B under its cap, and the page 5.6 KiB under its cap.
 
 Round 3 on core 0.2.0 was page 301,349 and game part 137,577. With the workarounds still in, the 0.2.1 build was 302,053 B, as MIGRATION-0.2.1 says. Taking them out (M.1–M.16) gave the doc's 299,692; round 4 was 384 B over that, for its additions: the check for 0.2.1's text words (C1), the fifth tag, the result-sheet rules and the SPEC legend's `feel` and `config` keys.
 
@@ -33,7 +33,7 @@ Round 3 added 3,126 B: the remix-safety checks, the reload and card-model fixes,
 
 ## Checks on the final build (round 5)
 
-All on ports 6121/6122, on the final build (page 301,271 B).
+All on ports 6121/6122. The page was 301,271 B for this run; the spot-check fixes and their re-run are under "After the spot check" below.
 - build-page `--check`: OK. Core 0.2.1 with shell 0.3.2, sha256:67430b98412b69cd; pz-story sha256:edfbb829e901fad3.
 - check-page: 0 FAIL, 4 WARN. The warnings are size bands only.
 - meta-check, name-lint, engine-test: 0/0.
