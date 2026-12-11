@@ -1,32 +1,30 @@
 # Marrowby Lost Property: build notes
 
-This is d1 "Last Lamp" plus D3 "Signed For", on core 0.2.0 and pz-story. The source is in `page/src`. `assemble.mjs` builds the page and needs terser@5 and csso@5.
+This is d1 "Last Lamp" plus D3 "Signed For", on core 0.2.0 and pz-story, version 1.2.0. The source is in `page/src`. `assemble.mjs` builds the page and needs terser@5 and csso@5.
 
-## Sizes (round 1)
+## Sizes (round 2)
 
-| Block | KiB |
-|---|---|
-| core | 159.9 |
-| pz-story | 23.2 |
-| engine | 48.3 |
-| CONFIG | 25.8 (cap 27) |
-| UI | 30.5 (js 20.2, css 10.3) |
-| frame | 5.2 |
-| **Game part** | **133.0** (target 135, hard cap 137) |
-| **Page** | **292.9** (gzip 101.0) |
+KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 KiB (target 135), CONFIG ≤ 27 KiB.
 
-The UI is minified. A readable game.js (`assemble.mjs --readable`) puts the game part at about 141 KiB, which is over the hard cap. The CSS ships readable, one rule per line.
+| Block | Bytes | KiB |
+|---|---|---|
+| core | 163,772 | 159.93 |
+| pz-story | 23,782 | 23.22 |
+| engine (names kept) | 39,173 | 38.25 |
+| CONFIG | 27,215 | 26.58 (cap 27) |
+| game JS (names kept) | 27,083 | 26.45 |
+| game CSS | 11,951 | 11.67 |
+| frame | 5,260 | 5.14 |
+| **Game part** | **134,464** | **131.31** (target 135, hard cap 137) |
+| **Page** | **298,236** | **291.25** (gzip 102.8; cap 300) |
 
-## Checks on the final build
+game.js ships through terser with names kept, per the owner's ruling: no mangle, no compress, the `/*!` banner kept, lines wrapped at 160. Long strings cannot be wrapped, so 9 lines run longer. A remixer can find `finale`, `result` or `journal` by name.
 
-- check-page: 0 FAIL, 4 WARN. The warnings are size bands only.
-- meta-check, name-lint, engine-test: 0/0. Engine-test ran 9/9 fault fixtures and selfTest's 46 rows.
-- Full `test/run.js` with Chromium: **232/232**. The goldens are the same in node and in headless Chromium.
-- `seal.js --check`: 6 ok, 0 problems. Every sealed ending opens.
-- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 283–539 ms.
-- `assets/qa-steps-win.js` as owner and anon: **PASS**. The run reaches "All home", Copy works, the share shows and there are 0 errors.
-- axe-core 4: 0 violations on 12 surfaces. They are the first frame (light and dark), start card, hint, Hooks, counterfoil, both last pages, result, Story so far, Contents and Settings.
-- Tours A–I (fake dates, every story path, reduced motion, forced colours, keyboard): `__qa.errors` and `warnings` are empty. Tours that reload log the harness's "(frame gone)".
+With the round-2 code, the names-kept UI alone put the game part at 141.4 KiB and the page at 301.3 KiB, both over the caps. So the engine goes through the same names-kept pass. It was 48.4 KiB through stripInline and is now 38.3 KiB, with every name and the `/*! == ENGINE ==` banner kept; only the indentation is gone. `assemble.mjs --readable` still builds both with their indentation. The CSS ships readable, one rule per line.
+
+## Checks on the final build (round 2)
+
+CHECKS_PLACEHOLDER
 
 ## Round 1 fixes
 
