@@ -238,25 +238,27 @@ Quality results (H, `test/run.js`):
   T5 trial is confirmed by a separate T1+T2 closure written apart from the engine.
 - Counting with givens equals a separate brute force on 400 cases; true marks never raise the tier (240 boards).
 - One-slip gardens: one move fixes 100/100 at 6×6 and 8×8, every fix re-proved by brute force.
-- The five tutorials ship verbatim from gap-2 and are re-proved (one solution by brute force with and without givens,
-  stated tier, two-sided, teaching moment is the first deduction); `lintProgression` is clean on tutorials + the next
-  three Relaxed boards.
+- Tutorials 2-5 ship verbatim from gap-2; tutorial 1 (round 3) is seed 1975 of `tools/make-first-light.js`, a 5×5
+  with irregular beds, all T1. All five are re-proved (one solution by brute force with and without givens, stated
+  tier, two-sided, teaching moment is the first deduction); `lintProgression` is clean on tutorials + the next three
+  Relaxed boards. `notebook.tutorials` gives each tutorial its own card line.
 - Contact sheet (`test/audit/contact-sheet.png`, 80 boards, checked by eye): no blank, pre-solved or repeated board;
   closest pair in a lane differs in 22% of walls; Relaxed boards are T1 (8/20) or T2 (12/20), and a T1 board is a
   chain of single-square deductions from one small bed, which is the gentle Monday on purpose (L).
 - Words: the 35 Moth Book notes of JUDGE.md 3.12 J9 (longest 89 characters with both halves), each with a tally
   "N moths, K kinds" (singular at 1, K ≤ N, ≤ 24 characters); the longest result card (kicker, "Morning: {tally}", a,
   b) is 29 words, 143 characters (cap 60 words); present tense, British spelling, no exclamation marks, no emoji;
-  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 59 UI keys included) and on the engine comments.
-- Theme: core's palette with the shipped inputs and `regions: 4` gives 0 notes and a clean audit in all four sets; ink
-  on the bed tints is 10.2–13.7:1 light and 7.3–9.7:1 dark; core keeps the four tints exactly as given.
+  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 61 UI keys included) and on the engine comments.
+- Theme: core's palette with the shipped inputs and `regions: 4` gives 0 notes and a clean audit in all four sets. The
+  board is a night garden in both modes (round 3): the page gives the board core's dark tokens, so CONFIG has no light
+  tints; ink on the beds is 7.3–9.7:1, gravel paths 4.6–6.1:1. High contrast keeps core's light board.
 - `engine-test.mjs` on a scratch page (config, `core/dist/pz-core.js`, engine): PASS, 0 fail, 0 warn; 9/9 fault
   fixtures named with a CONFIG path; 30/30 selfTest proofs, identical across two fresh contexts.
 
 ## 6. Running the tests
 
 ```
-timeout 900 node games/lantern-beds/test/run.js            # 18 groups, 1,510 checks, 44 s here (M)
+timeout 900 node games/lantern-beds/test/run.js            # 18 groups, 1,513 checks, 44 s here (M)
 timeout 600 node games/lantern-beds/test/run.js --slow     # 1,000 seeds per lane, 400 hint players per lane: 104 s
 node games/lantern-beds/tools/bench.js 300                 # timings -> test/audit/bench.txt
 node games/lantern-beds/tools/contact-sheet.js --png       # 20 boards per lane -> test/audit/
@@ -291,9 +293,9 @@ node games/lantern-beds/tools/contact-sheet.js --png       # 20 boards per lane 
    first board of a visit. Tricky is 110 ms p95 at 4× on the main thread: off thread recommended.
 3. **UI text keys:** the 30 J8 keys are in `TEXT.ui`. The page's share and alt lines, hint-count variants, the loupe
    caption and the solve's live-region line (JUDGE.md 3.8–3.10, 3.14) are not; the UI build adds one line each.
-4. **Theme:** the page must call `PZ.theme.init` with `regions: 4` (see section 3). Round 1 lowered the light bed
-   tints' chroma (#e8deb9 #dfbdc6 #c6dabc #c1b9d1) so pattern and wall, not hue, tell the beds apart; the offer
-   buttons are now "Try a still night" and "Stay with tonight" (story editor, S04).
+4. **Theme:** the page must call `PZ.theme.init` with `regions: 4` (see section 3). Since round 3 the board is a
+   night garden in both modes and the light tints are gone; the offer buttons are "Try a still night" and "Play this
+   one" (story editor).
 5. **Real-phone timings** are not measured (L); CDP throttling is only an approximation and does not reach Workers.
 6. A first visit on Friday or Saturday meets a Tricky (T4) daily right after T2 tutorials: the page offers a still
    night first (JUDGE.md 3.11 step 4; words in `text.ui.offer*`).

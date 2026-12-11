@@ -2,7 +2,7 @@
    VERB+WORLD  fill and turn over: an airmail sheet on an ink-blue desk by a window, one crossing a week
    MATERIAL    ruled onion-skin paper folded once, its airmail edge, a postmark
    LIGHT       held to the window: a halo, the paper lights, the note shows through mirrored, the sheet turns
-   PALETTE     band .23 .07 290, tile .97 .022 86, ink .24 .045 258, fill .30 .07 258, glow .88 .11 232
+   PALETTE     band and fill .23 .07 290 (postal ink), tile .97 .022 86, ink .24 .045 258, glow .88 .11 232
    MOTION      140-380 ms, a 120 ms breath, the card at 880 ms; no sound
    TYPE        Plex Mono (title, kicker, numbers), Newsreader italic (voice), Archivo (UI); 12/14/16/17/22 px
    FORBIDDEN   a 3D leaf, a green active word, light that tells right from wrong, emoji */
@@ -17,7 +17,7 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 [hidden]{display:none!important}
 .pz-root[data-pz-density]{--pz-lap:40px}
 .pz-shell{padding:0 8px 8px}
-.pz-root{overflow-x:clip}
+.pz-root{overflow:clip}
 .pz-band{display:flex;flex-direction:column;box-sizing:border-box;min-height:clamp(188px,30svh,268px);margin:0 -8px;padding:0 12px calc(var(--pz-lap) + 8px)}
 .pz-art{overflow:visible}
 .pz-art::before{content:"";position:absolute;inset:0 -100vmax auto;height:6px;background:var(--cn-edge)}
@@ -34,7 +34,6 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .pz-hook{margin:0;max-width:26ch;font:italic 16px/22px var(--cn-v);text-align:left;text-wrap:balance}
 @media (min-width:600px){.pz-hook{max-width:44ch}}
 .cn-pm{flex:none;width:52px;height:52px;fill:none;stroke:currentColor;color:var(--pz-on-band-2)}
-/* the sheet; the airmail edge on the poster and the back, not in play */
 .cn-wrap{position:relative;width:min(100%,calc(var(--cols) * var(--cs) + 2 * var(--pad)));margin:0 auto}
 .cn-sheet{position:relative;background:var(--pz-cell);border-radius:3px;box-shadow:0 1px 1px #0002,0 16px 34px -16px #000a}
 .cn-sheet::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,#0000 49.7%,#0000001c 50%,#0000 50.3%)}
@@ -62,19 +61,18 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .cn-front .pz-cell:is(.cn-g,.cn-r){color:var(--pz-ink-muted)}
 .cn-c::before,.cn-r::before{content:"";position:absolute;right:1px;width:6px;height:6px;background:var(--pz-ink-muted)}
 .cn-c::before{bottom:1px;left:1px;right:auto;clip-path:polygon(0 0,100% 100%,0 100%)}
+.is-word.cn-c::before{bottom:5px;left:5px;background:currentColor}
 .cn-r::before{top:1px;background:var(--pz-focus);clip-path:polygon(0 0,100% 0,100% 100%)}
-/* the back */
 .cn-back{position:absolute;inset:0;z-index:2;visibility:hidden;box-sizing:border-box;padding:14px 18px;overflow:hidden;border-radius:3px;background:var(--cn-lit);color:#121b28;font:italic 17px/24px var(--cn-v)}
 .cn-back.is-on{visibility:visible}.is-out:is(.cn-front,.cn-kb,.cn-back){opacity:0}.cn-back.cn-meas{visibility:hidden;bottom:auto}
 .cn-back h2{position:relative;min-height:46px;margin:4px 60px 8px 0;text-transform:uppercase}
-.cn-back p{position:relative;margin:0 0 8px}.cn-sig{text-align:right}
+.cn-back p{position:relative;margin:0 0 8px;overflow-wrap:anywhere}.cn-sig{text-align:right}
 .cn-vis{letter-spacing:.06em;opacity:.75}
 .cn-back .cn-pm{position:absolute;right:12px;top:10px;color:#121b2880}
-.cn-gh{position:absolute;inset:var(--pad);display:grid;grid-template-columns:repeat(var(--cols),1fr);align-content:center;opacity:.1;transform:scaleX(-1);font:600 calc(var(--cs) * .56)/1 var(--pz-font)}
+.cn-gh{position:absolute;inset:var(--pad);display:grid;grid-template-columns:repeat(var(--cols),1fr);align-content:center;opacity:.1;scale:-1 1;font:600 calc(var(--cs) * .56)/1 var(--pz-font)}
 .cn-gh i{display:grid;place-items:center;aspect-ratio:1;font-style:normal;box-shadow:inset 0 0 0 .5px}.cn-gh .x{box-shadow:none}
 .cn-x2{max-width:34rem;margin:10px auto 0;font:italic 14px/1.35 var(--cn-v);color:var(--pz-ink-muted);text-align:center}
 .cn-poster .cn-x2{margin-top:8px;font-size:16px;color:var(--pz-ink)}
-/* poster, dock, after row */
 .cn-pb{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .cn-pb .pz-btn{min-height:48px;padding:0 22px}
 [data-pz-mode=dark] .cn-pb .is-primary{box-shadow:inset 0 0 0 1px var(--pz-on-band-2)}
@@ -88,9 +86,8 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .cn-dock .pz-cap p{-webkit-line-clamp:1}
 body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-chip{display:flex;margin:8px auto 0;box-shadow:0 6px 16px -8px #0008}
-.pz-band>.cn-chip{position:absolute;left:8px;top:6px;z-index:2;margin:0}
 .pz-clue{margin:0 auto}
-.pz-clue-t{min-height:48px;padding:4px 10px;font:italic 16px/17px var(--cn-v)}
+.pz-clue-t{min-height:48px;padding:1px 7px;font:italic 16px/17px var(--cn-v);border:3px solid;border-image:var(--cn-edge) 3;background:var(--pz-cell)}
 .cn-long .pz-clue-t{font-size:14px;line-height:16px}
 .pz-clue-t b{font:500 12px/14px var(--cn-m);letter-spacing:.06em;font-style:normal}
 .pz-clue.is-hint .pz-clue-t{outline:2px dashed var(--pz-focus);outline-offset:2px}
@@ -100,7 +97,6 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 @media (min-width:1180px) and (pointer:fine){.cn-kb .pz-keys{display:none}}
 .pz-scale::after{display:none}
 .pz-scale>i{background:var(--cn-edge)}
-/* phones: the play bar, the dock */
 @media (max-width:1179px){
 .cn-poster .cn-how,:is(.cn-poster,.cn-bar):not(.cn-done) .pz-foot{display:none}
 .cn-bar .pz-band{flex-direction:row;align-items:center;gap:2px;height:56px;min-height:0;padding:4px 4px 0}
@@ -108,24 +104,24 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-bar .pz-mast{display:contents}
 .cn-bar :is(.pz-mark,.cn-pill,.cn-hk,.pz-sub,.pz-side,.cn-x2[hidden]){display:none}
 .cn-bar .pz-head{flex:1;min-width:0;margin:0;align-items:flex-start}
-.cn-bar h1{max-width:100%;font-size:16px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn-bar h1{max-width:100%;font-size:15px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cn-bar .pz-meter{width:auto;margin:2px 0 0}
 .cn-bar .pz-read{font-size:14px;font-weight:500}
 .cn-bar .pz-scale{position:absolute;inset:0 0 auto;height:4px;border-radius:0;background:#fff2}
 .cn-bar .pz-tools{flex-wrap:nowrap;gap:0;margin:0}
 .cn-bar :is(.pz-tools .pz-btn,[data-pz-action=menu]){width:44px;min-height:44px;border:0;background:none;color:inherit}
 .cn-bar .pz-stage{margin-top:8px}
+.cn-bar:not(.cn-done) .pz-band{position:sticky;top:0;z-index:6}
 .cn-play:not(.cn-done) .pz-stage{padding-bottom:calc(var(--cn-dh,232px) + 8px)}
 .cn-play:not(.cn-done) .cn-dock{position:fixed;inset:auto 0 0;z-index:5;padding:4px 8px;background:var(--pz-bg);box-shadow:0 -1px 0 var(--pz-line)}
 .pz-dlg[data-pz-dialog=win]{max-height:max(240px,var(--cn-room,46svh))}
 .cn-od.pz-dlg{max-height:calc(100% - 12px)}
 }
 @media (max-width:1179px) and (min-height:700px){.cn-bar .pz-band{height:64px}}
-/* wide */
 @media (min-width:1180px){
 .pz-shell{grid-template-columns:300px minmax(0,1fr) 300px;column-gap:24px}
 .cn-poster .pz-shell{grid-template-columns:260px minmax(0,1fr) 260px}
-.cn-poster .pz-hook{font-size:20px;line-height:26px}
+.cn-poster .pz-hook{font-size:22px;line-height:28px}
 .cn-poster .cn-x2{display:none}
 .pz-band{min-height:232px}
 .cn-pb{flex-direction:column;margin:0}
@@ -134,11 +130,11 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-how h2,.cn-list h2,.cn-mk h2{margin:0 0 6px;text-transform:uppercase;color:var(--pz-ink-muted)}
 .cn-how p,.cn-note,.cn-hook,.pz-dlg .pz-line{margin:0 0 10px;font:italic 17px/1.45 var(--cn-v)}
 .cn-list ul{list-style:none;margin:0 0 14px;padding:0}
-.cn-list button{display:flex;gap:8px;width:100%;min-height:44px;padding:4px 8px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font:italic 16px/1.3 var(--cn-v);cursor:pointer}
+.cn-list button{display:flex;justify-content:start;gap:8px;width:100%;min-height:44px;padding:4px 8px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font:italic 16px/1.3 var(--cn-v);cursor:pointer}
 .cn-list b{min-width:2ch;font:500 12px/20px var(--cn-m)}
 .cn-list [aria-current]{background:var(--pz-mark)}
-/* card, dialogs */
 .pz-dlg .pz-lbl{display:inline}
+.pz-dlg h2{font-size:22px}small{font-size:14px}
 .pz-dlg[data-pz-dialog=win]::backdrop{background:none}
 .pz-dlg[data-pz-dialog=win] h2{font:600 22px/1.15 var(--cn-m);font-stretch:100%;letter-spacing:.03em;text-transform:uppercase}
 .pz-dlg .pz-kick{text-wrap:balance}
@@ -154,7 +150,6 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-exb{min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .cn-env{margin:8px 0;padding:14px 16px;border:6px solid;border-image:var(--cn-edge) 6;background:var(--pz-cell)}
 .cn-env p{margin:0 0 8px}.cn-to{font:italic 22px var(--cn-v)}
-/* the maker */
 .cn-mk{max-width:34rem;margin:0 auto;padding:12px 0}
 .cn-tabs,.cn-tl{display:flex;flex-wrap:wrap;gap:6px}.cn-tabs{margin-bottom:14px}
 .cn-tabs [role=tab]{min-height:44px;padding:0 14px;border:1px solid var(--pz-line);border-radius:22px;background:none;color:inherit;font:600 14px var(--pz-font);cursor:pointer}
@@ -182,6 +177,7 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-c::before,.cn-r::before{background:CanvasText}
 .cn-front .pz-cell.is-word{outline:2px solid CanvasText;outline-offset:-4px}
 .cn-sheet,.cn-back,.cn-env{border:1px solid CanvasText}
+.pz-clue-t{border-image:none}
 .cn-lit,.cn-halo,.cn-thru,.cn-gh,.cn-sheet::after,.pz-art::before,.cn-poster .cn-sheet::before,.cn-back::before{display:none}
 }
 .pz-copy-claude{min-height:44px;margin:.75rem 0;padding:0 1rem;border-radius:var(--pz-radius-sm,8px);font:inherit}

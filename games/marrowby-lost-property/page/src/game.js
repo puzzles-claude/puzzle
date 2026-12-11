@@ -2,13 +2,23 @@
  * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug), by where they sit: `sign` on a plain-text ending
  * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode,
  * feel.solve's cardAt cap and Y.chapter taking no words; result: story.after.max; journal: the sign line; contents:
- * the Story so far count (0.2.0 only); the styles: .is-out, the kicker and How to play h3 sizes. */
+ * the Story so far count (0.2.0 only); the styles: .is-out, the kicker and How to play h3 sizes, the primary button's
+ * edge in forced colours (0.2.0 only). */
 PZ.config.guard(function main() {
   'use strict';
   const APP = 'marrowby', D = document, W = window, En = Engine, Y = PZ.story, F = PZ.feel, P = PZ.config, C = PZ.shell.TEXT;
-  // CORE-WORKAROUND: core takes `sign` only inside a sealed ending; a plain-text ending keeps its sign line here
-  const SG = {}; (CONFIG.episodes || []).forEach((e) => e && (e.beats || []).forEach((b) => { if (b && b.text != null && b.sign) { SG[e.id + '/' + b.id] = b.sign; delete b.sign; } }));
+  // CORE-WORKAROUND: core takes `sign` only inside a sealed ending; a plain-text ending keeps its sign line here, checked
+  // here since core never sees it. Lists are guarded, so core still names a CONFIG shape fault.
+  const SG = {}, SW = [], list = (x) => (Array.isArray(x) ? x : []);
+  list(CONFIG.episodes).forEach((e, i) => e && list(e.beats).forEach((b, j) => {
+    if (!b || b.text == null || !b.sign) return;
+    const s = b.sign, at = 'CONFIG.episodes[' + i + '].beats[' + j + '].sign';
+    for (const k in s) ['player', 'name', 'log'].includes(k) || SW.push(at + '.' + k + ' is not a sign setting. Fix: use player: true with log: "…", or name: "…".');
+    if (s.log != null && (typeof s.log != 'string' || s.log.length > 90)) SW.push(at + '.log must be text of at most 90 characters. Fix: shorten it.');
+    SG[e.id + '/' + b.id] = s; delete b.sign;
+  }));
   const cfg = P.load(CONFIG, En.SPEC, { title: CONFIG.text && CONFIG.text.title, app: APP, story: En.storyOpts });
+  SW.forEach((w) => P.qa().warnings.push(w));
   const T = cfg.text, U = T.ui, EPS = cfg.episodes, ST = cfg.story, R = cfg.rules;
   const X = { ...C, ...T.shell, actions: { ...C.actions, ...T.shell.actions } }; // core's words; CONFIG.text.shell wins
   const YT = Y ? { ...Y.TEXT, ...T.story } : {}; // pz-story's words for Y.prose ("crossed out:")
@@ -25,10 +35,16 @@ PZ.config.guard(function main() {
   F.init({ prefs });
   const se = Y ? Y.check(cfg, En.storyOpts).errors : [];
   if (se.length) { const q = P.qa().errors; se.forEach((m) => q.includes(m) && q.splice(q.indexOf(m), 1)); return P.fail(se, { app: APP, title: T.title }); } // the box, with Copy for Claude
-  [['shell', C], ['input', PZ.input.TEXT], ['save', PZ.state.TEXT], ['story', Y && Y.TEXT]].forEach(([k, ref]) => { // a misspelt core word changes nothing: say so
-    const chk = (o, r, p) => { for (const x in o) if (!(x in r)) P.qa().warnings.push('CONFIG.text.' + p + x + ' is not one of core\'s words, so it changes nothing.' + (P.near(x, Object.keys(r)).replace(' Did', ' Fix: did') || ' Fix: delete it.')); else if (o[x] && r[x] && typeof r[x] == 'object' && typeof o[x] == 'object') chk(o[x], r[x], p + x + '.'); };
+  const fb = []; // a misspelt core word changes nothing: say so; a core word that is a function must stay one
+  [['shell', C], ['input', PZ.input.TEXT], ['save', PZ.state.TEXT], ['story', Y && Y.TEXT]].forEach(([k, ref]) => {
+    const chk = (o, r, p) => { for (const x in o) if (!(x in r)) P.qa().warnings.push('CONFIG.text.' + p + x + ' is not one of core\'s words, so it changes nothing.' + (P.near(x, Object.keys(r)).replace(' Did', ' Fix: did') || ' Fix: delete it.'));
+      else if (typeof r[x] == 'function' && typeof o[x] != 'function') fb.push('CONFIG.text.' + p + x + ' must stay a function, as in core: ' + r[x] + '. Fix: write it as one, keeping its arguments.');
+      else if (o[x] && r[x] && typeof r[x] == 'object' && typeof o[x] == 'object') chk(o[x], r[x], p + x + '.'); };
     ref && chk(T[k] || {}, ref, k + '.');
   });
+  if (fb.length) return P.fail(fb, { app: APP, title: T.title });
+  for (const k in T.np.labels || {}) [...EPS.flatMap((e) => Object.values(e.sets)), ...Object.values(T.casebook)].some((l) => Array.isArray(l) && l.includes(k)) ||
+    P.qa().warnings.push('CONFIG.text.np.labels["' + k + '"] matches no label in any shift\'s sets, so it changes nothing. Fix: write the key as the label is written in sets.');
   const storyOk = !!Y, pr = EPS.find((x) => x.practice);
   let S, B, ep, back, puz, N, M, hist, prev, unsub, tale, kept, done, rvl, grids = [], hint, rung, begun, st, armed, demo, cb, cardCur, stall, pf, stuck, won, last, ud = [];
   const hc = new Set(), bad = new Set(), cols = [], opened = new Map(); // opened: line index -> its grid
@@ -59,11 +75,14 @@ PZ.config.guard(function main() {
   mb.append(h('div', 'top', h('div', 'cn', sky, h('div', 'ct', rail), cs), tabs), pl, ph); E.stage.append(mb);
   const hs = att(h('section', 'hs'), { 'aria-label': X.actions.hint }), ht = h('p', 'ht'), hp = h('p', 'pc'), nx = btn(T.rungs.where, 'is-primary', () => hintStep());
   hs.hidden = true; hs.append(ht, hp, h('div', 'pz-acts', btn(T.rungs.check, '', checkMarks), btn(T.rungs.reveal, '', askReveal), nx, btn(X.close, '', () => (hs.hidden = true))));
-  const pad = () => { // room after the board for an open card or hint sheet on a phone, so every row can scroll above it
-    const s = cardCur || (!hs.hidden && hs), v = s && getComputedStyle(s).position == 'absolute' ? s.offsetHeight + 'px' : '';
-    mb.style.paddingBottom == v || (mb.style.paddingBottom = v);
+  const pad = () => { // room after the board for an open card or hint sheet on a phone, so every row can scroll above it; it
+    // shrinks only off screen, so the page never gets shorter than the scroll and nothing moves under a finger
+    const s = cardCur || (!hs.hidden && hs), want = s && getComputedStyle(s).position == 'absolute' ? s.offsetHeight : 0;
+    const now = parseFloat(mb.style.paddingBottom) || 0, seen = Math.max(0, Math.ceil(scrollY + innerHeight - D.documentElement.scrollHeight + now));
+    const v = Math.max(want, Math.min(now, seen)), px = v ? v + 'px' : '';
+    mb.style.paddingBottom == px || (mb.style.paddingBottom = px);
   }, ro = new ResizeObserver(() => requestAnimationFrame(pad)); // next frame: a scrollbar the padding adds never loops the observer
-  ro.observe(hs);
+  ro.observe(hs); W.addEventListener('scroll', () => mb.style.paddingBottom && requestAnimationFrame(pad), { passive: true });
   const cap = E.status.parentNode, hintB = E.toolbar.querySelector('[data-pz-action=hint]');
   E.toolbar.insertBefore(cap, hintB); E.toolbar.append(hs); // footer: Undo, Redo, the caption, Hint
   // CORE-WORKAROUND: core's toolbar is a role=group outside every landmark (axe: region); a named region keeps it in one
@@ -197,7 +216,9 @@ PZ.config.guard(function main() {
     unchip(); shell.setStatus(done ? nextLine(e) : hist.moves ? '' : (M < 3 && U.goalTwo) || U.goal); pf = null;
     if (done) { const n = nextEp(); n && chip(null, nextName(n), () => go(n), 1); } // coming back to a solved shift: what next
     else if (!hist.moves && !e.practice && pr && !isDone(pr)) pf = chip(null, U.practise, () => go(pr), 1); // first frame: the practice
-    if (done) { F.still((L) => morning(L, mode())); after(); } else { timer.start(); rest(); }
+    if (done) { F.still((L) => morning(L, mode())); after(); }
+    else if (En.isSolved(puz, prev)) { won = 1; shell.bindHistory(null); lock(); setTimeout(() => finale(!!B.rv), 0); } // solved, but the page closed before the morning: run it now
+    else { timer.start(); rest(); }
     P.qa(Object.assign({ puzzleId: e.id, size: { rows: M * N, cols: N }, moves: hist.moves }, P.qa().ready ? { state: done ? 'solved' : 'playing' } : {}));
   }
   const lock = () => { const f = done || won; shell.setEnabled('hint', !f); f && ['undo', 'redo'].forEach((a) => shell.setEnabled(a, false)); };
@@ -223,7 +244,12 @@ PZ.config.guard(function main() {
         if (ev.on != 'solved') ps.push(tell(ev.on, ev.key));
       }
       begun || arm();
-      if (En.isSolved(puz, s)) { won = 1; hs.hidden = true; clearTimeout(stall); shell.bindHistory(null); lock(); Promise.all(ps).then(() => finale(rv)); }
+      if (!En.isSolved(puz, s) && keys(N).every((k) => En.hookState(puz, s, k) != 'open')) Promise.all(ps).then(() => { // full but wrong: say so, and keep Check
+        if (prev != s || won) return; stuck = 1; shell.setStatus(U.notQuite); hintsOn() && chip(null, T.rungs.check, () => { hs.hidden = false; checkMarks(); }, 1); });
+      if (En.isSolved(puz, s)) {
+        won = 1; hs.hidden = true; clearTimeout(stall); shell.bindHistory(null); lock(); Promise.all(ps).then(() => finale(rv));
+        requestAnimationFrame(() => { const g = cardCur && cardCur.querySelector('.is-primary'); g && D.activeElement && D.activeElement.closest('[role=grid]') && g.focus(); }); // the only way on
+      }
     }
     save();
   }
@@ -278,6 +304,7 @@ PZ.config.guard(function main() {
   const RUNG = ['where', 'why', 'which', 'what'];
   function hintStep() {
     if (done || won || !hintsOn()) return;
+    if (!begun) { clearTimeout(st); armed = 0; begun = 1; return void tell('start').then(() => hintStep()); } // the opening first, then the hint
     cardCur && cardCur.end('g');
     if (hs.hidden && hint) return void (hs.hidden = false);
     hs.hidden = false;
@@ -327,6 +354,7 @@ PZ.config.guard(function main() {
     const pay = await op, sg = m != 'off' && pay && (pay.sign || SG[ep.id + '/' + eb.id]), pages = !S.sk && tale && (m == 'full' ? pay && pay.text.split(/\n\s*\n/) : m == 'short' && ep.short && [ep.short]);
     clearTimeout(wait);
     if (sg && sg.name) B.sn = sg.name;
+    let cut = 0; // Escape before the last page: the result says where the rest went
     if (pages) {
       W.scrollTo(0, E.header.offsetHeight); // the band goes; the canopy stays over the page
       for (let i = 0; i < pages.length; i++) {
@@ -341,10 +369,10 @@ PZ.config.guard(function main() {
           b.previousElementSibling.remove(); b.textContent = U.closeBook;
         }, true)));
         if (me) B.sg = +(v === 1 || signed);
-        if (v == null) break;
+        if (v == null) { cut = i < pages.length - 1; break; }
       }
     }
-    after(1); save(); result(m, sg);
+    after(1); save(); result(m, sg, cut);
   }
 
   // -- the result card: core's win plus the lamp row, Leave a line, the next shift, Story so far; the share names nobody
@@ -353,13 +381,13 @@ PZ.config.guard(function main() {
     for (const a of hist.log()) { s = ap(s, a); c.push(s.marks.filter((x) => x).length); }
     const top = Math.max(...c) || 1; return c.map((v) => v / top);
   }
-  function result(m, sg) {
+  function result(m, sg, cut) {
     const c = curve(), lr = hide(h('div', 'lr')), i = EPS.indexOf(ep), nxt = nextEp(), nl = nextLine(ep),
       line = En.shareLine(T, { label: label(), ms: B.ms, hints: B.h | 0, revealed: !!B.rv, home: N, total: N });
     lr.style.setProperty('--n', N);
     keys(N).forEach((k) => { const u = unitOf(ep, k); lr.append(h('span', 'ml' + (m == 'off' || !u || u.who || B.sn ? ' out' : ''), h('i'), h('span', '', u ? (u.who ? who(u.who) : B.sg == 1 ? U.you : B.sn) : at(1, k)))); });
     shell.win({ kicker: fmt(U.endKicker, { label: label() }), title: T.winTitle, line: B.hp || B.rv ? T.helpedLine : T.winLine,
-      body: h('div', '', lr, tale && m != 'off' && !ep.practice && (S.sk || (sg && sg.player && B.sg != 1)) && h('p', 'pz-note', U.lastPageKept)), curve: c,
+      body: h('div', '', lr, tale && m != 'off' && !ep.practice && (S.sk || cut || (sg && sg.player && B.sg != 1)) && h('p', 'pz-note', U.lastPageKept)), curve: c,
       stats: [[U.time, F.formatTime(B.ms)], [U.hints, B.h | 0], [U.crossings, B.x | 0]].map(([label, v]) => ({ label, value: '' + v })),
       share: { text: line + '\n' + PZ.shell.shareCurve(c, { width: 10 }), alt: line } });
     const d = D.body.lastElementChild, pre = d.querySelector('.pz-share'), row = d.querySelector('.pz-acts'), cv = d.querySelector('.pz-curve');
@@ -369,7 +397,7 @@ PZ.config.guard(function main() {
       const mx = Math.min(ST.after.max || 90, 90); // CORE-WORKAROUND: core does not check story.after.max, so the page caps it at 90
       const inp = att(h('input'), { id: 'lv', maxlength: mx, autocomplete: 'off' }), f = h('div', 'lv', att(h('label', '', ST.after.prompt), { for: 'lv' }),
         h('div', '', inp, btn(U.leave, '', () => { S.ln[ep.id] = inp.value.trim().slice(0, mx); save(); f.replaceChildren(h('p', 'pz-note', U.lineLeft)); })));
-      inp.value = S.ln[ep.id] || ''; pre.before(f);
+      inp.value = S.ln[ep.id] || ''; lr.after(f); // right under the lamp row, in view without scrolling the sheet
     }
     nl && pre.before(h('p', 'nx', nl));
     row.append(btn(T.journal, '', journal));
@@ -437,6 +465,7 @@ PZ.config.guard(function main() {
     S = saved && saved.b ? saved : { b: {} }; S.ln = S.ln || {};
     const want = sh().find((s) => s.id == S.e && s.state != 'waiting'), c = caseEp();
     openEp(want ? epOf(want.id) : c && S.e == c.id ? c : EPS.find((e) => !e.practice) || EPS[0]);
+    D.querySelectorAll('.pg').forEach((g) => g.getAnimations().forEach((x) => x.finish())); // no tab fade at first paint
     const k = puz.lines[0].clues.map((i) => puz.clues[i]).find((q) => q.t == 'at'); // the idle demo, first visit only
     if (!saved && k) demo = F.demo((L) => {
       const g0 = opened.get(0), g = hide(h('i', 'gh'));

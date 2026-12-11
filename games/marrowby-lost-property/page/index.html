@@ -92,12 +92,12 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .tabs{display:grid;grid-template-columns:1fr 1fr}
 .tab{min-height:44px;border:0;border-bottom:3px solid #0000;background:0 0;color:var(--pz-on-band);font:600 16px var(--a);cursor:pointer}
 .tab[aria-selected=true]{border-color:var(--pz-glow)}
-.mb .pz-cell.is-current{outline-style:solid}
+.mb .pz-grid:focus-within .pz-cell.is-current:not(.is-hint){outline:3px solid var(--pz-focus);outline-offset:1px}
 .tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}
 .ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
 .pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}
 .pg{padding:6px 0 16px}
-.pg.on{animation:pf .15s ease-out}
+.pg.on,.hs{animation:pf .15s ease-out}
 @keyframes pf{0%{opacity:0}}
 .lb{margin:0;padding:0;list-style:none}
 .lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}
@@ -152,6 +152,7 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .pz-sub{font-size:12px}
 .pz-dlg h3{font-size:16px}
 .pz-mark,.pz-toc button{font-size:16px}
+.pz-toc small{white-space:nowrap}
 .pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}
 .pz-dlg[data-pz-dialog=win] h2{font:600 30px/1.1 var(--v)}
 .k,.pz-dlg>.pz-kick,.seal,.sg small,.stp{font:500 12px/1.4 var(--o);letter-spacing:.12em;text-transform:uppercase;color:var(--m)}
@@ -193,7 +194,13 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 @media (max-width:370px){.pz-shell{padding-inline:8px}
 .pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}
 .cd .k{letter-spacing:.04em}}
-@media (max-width:340px){:root{--lab:62px}}
+@media (max-width:345px){:root{--lab:62px}
+.pz-shell{padding-inline:4px}
+.pz-band,.top,.pz-tools{margin-inline:-4px;padding-inline:4px}
+.mb .pz-grid{--pz-gap:2px;padding:1px}
+.cs{gap:2px;padding:0 1px}
+.lab{gap:2px;padding:1px 0}
+.lab li{font-stretch:70%}}
 @media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}
 .pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)}
 .hs:not(.cd) .pz-acts{display:grid;grid-template-columns:1fr 1fr}}
@@ -215,7 +222,8 @@ body:has(dialog[open][data-pz-dialog=win]) .pz-tools{visibility:hidden}}
 .hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}
 .tab{forced-color-adjust:none;background:Canvas;color:CanvasText;border-bottom-color:Canvas}
 .tabs .tab[aria-selected=true]{border-bottom-color:Highlight}
-.tabs .tab:focus-visible{outline-color:Highlight}}
+.tabs .tab:focus-visible{outline-color:Highlight}
+.pz-btn.is-primary{border:2px solid ButtonText}}
 </style>
 </head>
 <body>
@@ -226,10 +234,11 @@ body:has(dialog[open][data-pz-dialog=win]) .pz-tools{visibility:hidden}}
 <script id="config">
 /* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and PZ.story.check check every
  * field on load and name the fix. Endings are sealed to the answer: to change one with only this file, replace its
- * sealed: "…" with text: "…" (see the REMIX GUIDE); a text ending keeps its sign line if you add sign: { … } to it.
- * To read a sealed ending (spoilers), in the console: e = CONFIG.episodes[i]; r = Engine.load(e, Engine.band(
- * CONFIG.episodes, i), CONFIG.text); PZ.story.open(<beat>.sealed, Engine.solutionKey(r.puz, r.puz.solution)).
- * Words a player reads live here, never in engine.js. */
+ * sealed: "…" with text: "…" (see the REMIX GUIDE); a text ending keeps its sign line if you add sign: { … } to it
+ * (player: true and log: "…" let the player sign; name: "…" signs for someone). To read a sealed ending (spoilers),
+ * in the console: e = CONFIG.episodes[i]; r = Engine.load(e, Engine.band(CONFIG.episodes, i), CONFIG.text);
+ * PZ.story.open(<beat>.sealed, Engine.solutionKey(r.puz, r.puz.solution)). A new text key also needs a line in the
+ * engine's table (search "SPEC: CONFIG.text"). Words a player reads live here, never in engine.js. */
 var CONFIG = {
   lang: "en",
   text: {
@@ -255,6 +264,7 @@ var CONFIG = {
                 window: "{name} comes to the window.", empty: "The window stays empty.", out: "The last lamp goes out." },
     ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.", goalTwo: "Find each lost thing's hook and owner.",
       teach: "One tap strikes a hook out. Two taps ring it.", stuck: "Stuck? A hint shows which line to read next.",
+      notQuite: "Not quite. Every hook is full, but not every item is home.",
       restarted: "Shift restarted.", undoRestart: "Undo restart", weekDone: "Casebook done. A new one opens {date}.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
       lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
       receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
@@ -266,7 +276,7 @@ var CONFIG = {
       crossings: "Crossings-out", revealAsk: "Reveal every hook? This ends the shift, with help.",
       reveal: "Reveal", keepGoing: "Keep going", night: "Night shift {n}", counterfoil: "Marrowby Halt · Lost property · No. {n}",
       found: "Found", leave: "Write it in", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
-      credits: "Credits: words and CSS art by the @puzzle house (MIT). Fonts (SIL OFL): Newsreader, Archivo, IBM Plex Mono." },
+      credits: "Credits: words and CSS drawings by the @puzzle house (MIT). Fonts (SIL OFL): Newsreader, Archivo, IBM Plex Mono." },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
     np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
@@ -388,7 +398,7 @@ var CONFIG = {
         { id: "helped-1", on: "revealed", who: "marsh", sealed: "v1:JTHv8Ytx6GQK4Xu1Xqc0AA:Tu_QljHhRqwSR6MP:gBl37c-yKnRpIlQsoiGOsHKf9cOXG3ikhPxTfxNT8H7RiNAapMLKOO37kzcoG2bUxhuh7aKi5qPhFMEFPdHaUamHb6zfYxB19I68tI1bzZqippLmt6ZYuN9OIm8PuK7XCzG5o3l925OZ3y6FOUmuMEG3bMstsLMHB85f0kJ9DoXlLuIv4TJLXZZw4ZNoLdj059LxUiK8zL9wzzsZutzJsyAHAvaGgeMNs-hBJOsmfw" }
       ],
       short: "Dawn. Four owners came to the window. The seed tray waits on the sill for a name.",
-      recap: "Your first shift: five lost things, O. Marsh's careful logbook, and one ticket with no name.",
+      recap: "Your first shift: five lost things, O. Marsh's careful logbook, and a seed tray left on the sill for you.",
       next: "Next shift: {date}. Tomasz has promised to play something." },
 
     { id: "sun-hat", title: "The sun hat", hook: "Marsh has retired from Marrowby Halt. Her logbook has not.",
@@ -447,7 +457,7 @@ var CONFIG = {
         { id: "slip-3", on: "mistake", who: "marsh", text: "In the margin: Crossings-out are allowed. Some are overdue.", log: "Crossings-out are allowed. Some are overdue." },
         { id: "margin-3", on: "hint", who: "marsh", text: "In pencil: One line at a time. That's how I've always…", log: "One line at a time." },
         { id: "bird-3", on: "progress", key: "0.5", text: "A blackbird starts up before the sky does.", log: "A blackbird starts up before the sky does." },
-        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:SeQvQE_4hD2GObb1D0dXAQ:5E_MnDaYMZWsvaQc:ZlUFVhBEMMpZmS0DTh6Lf0u0k6CUpAHAbhGdS4GGUbO9Y4OroeMhQk82OhVTYr5oZWHPppncfEuAGjE12PXZc1Jtj07T46MvvIN-i5ElQwSJ90kI6f8ENb7WtZ8TVmwcYZoeH1sigbWt9mbCyuqwp4OBQcjTaviU18_dG1sU6RBcB9UtfPrSant0044bpIbhYUqsStTb9tbEjysdFt1U7eHsVn1-tg6YSufFW_b6Wb_PBLtUEp6GNN_fODNebpWlh1aL0ZW2NiwrCiVRnmLGFIXavIM7oVvj28ljyTyP3N5r8-CpK7vSmpsfdq8ef1mHjp-AgtlnX_Ni5s7cZo0wJzTOwzRsc1yOMHKfCcFS1PZN0x1ofquYMqZVhCB_We09uuhfHAEqZroGPNzbNL7GOWFKI2DZ2sRhaDhHBY_MX2F6Ou8mlmb_71XSH-TY5A257hPWA7mHKVkFCcSRSCs8XOJCMsxTdR05EHkGon6SpcLBRgjSGEOyDlCX3BzzAHr40W8Ia3Ovh7SkFOaJ-hjkD2wzU2kvFG2VrUwaXLvza5l7gHmZ2Eqzj1jDfvLP" },
+        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:paahPHjhE-GvEg-P81GijA:ly6zFSzfTpH-4chV:Gc1q6tAE3y_a0ECfYRIbINhuUsCw2kTgmkP8AXBfs_mvMp2Qv-7T7568ut5rSeNA2LJiRxHv4YheFBwQdMKZOGYc1kfzuha4NBz9W0a0hhWUZf723Iey53KtZEpEQFdN1eRv2iVesGSqORwU6f3SAAsWREu4E-BbPMznSOJ5q2xQ6fEhSU9BSPD1_0JeCt4ArokxVLUoIcPFC8UvHZwgo27aM-9GesfYGNmVwy4pqPU1IgEb3kR6rGjtVp92YQhRKVJo1zml36Q247mijOdREkDkwMu5ofudhb4Po_hXPSvmS00iBB2JH6RtkiHwQyGBRGKeEUmqX1FGAPVlBbI6jpd41S7G6T93nJz8BeczujEb4dXRqWAdJsSX4X4hkNN3JkfwHsOrTgVfY14WY3Op0AihoQVSIMzMZISoIIqH0UjTxBBd986mF43D002MEQrYylpTcSSWVISw8cc7qalRIfvtocvdkm-PRvKCOom-paGO9Rxxfheh7WCSbxEtCoP5RKh99-Cci96o3EuKs07U640EAD04ynvAmixjbEXOFg-xqG8fYAx_pQrutHClQWk5" },
         { id: "helped-3", on: "revealed", who: "marsh", sealed: "v1:OlK2mBZkm67cB8AX7lrwhQ:zPQyAYcBQF2pXr8r:zOb0k_JDJf_mco44uN3JbpnbZlvsb5gpzE2paZjXztoojQpWuS6lcBSII8Kg7kOkg2K40pZFnF3Pob2fd6fmV1v1zi8USGPiJCMqRhmG6333sety-ZCCL2AxhL_oSBSmacz8OkubxXou72eS1lpgAkT6Bvm7i3BktVy8fkvt6eeq2azCzki2BIRS_QqI05Dqwk4muJlTYffzz4eD3YNzzxyeaqikmQ_RnVk-ikb4T6j7LjdaaHHK2P33Pdi17FcQ0IzoOD_wOtvqiQMD5Et68h-OLBABefCwBy-J" }
       ],
       short: "Dawn. The 06:12 leaves on time, and the last hook is empty.",
@@ -3423,30 +3433,33 @@ const said=typeof v==="number"?has(t,v)||O[v-1]&&has(t,O[v-1])||v===N&&has(t,"la
 ;if(r.proof.tier<b[0])out.push(P+" is graded T"+r.proof.tier+"; this shift expects T"+b[0]+". Fix: remove a line it does not need, or accept an easy shift.")
 ;r.proof.needed.forEach((nd,li)=>{
 if(nd===false&&!ep.lines[li].colour)out.push(P+".lines["+li+"] is not needed: without it the shift still has one solution in its band. Fix: remove it, or add colour: true to keep it as colour.")
-})});return out}const TEXT={title:40,subtitle:"?80",rule:600,rungs:{where:18,why:18,which:18,what:18,check:18,reveal:18},rows:{item:20,owner:20,place:20},
-marks:{blank:20,no:20,yes:20},chip:"60 value hook state",line:"20 n",skipStory:18,continue:18,journal:30,storyMenu:18,storyModes:{full:18,short:18,off:18},
-sealedWait:60,windowEmpty:90,winTitle:40,winLine:90,helpedLine:90,sceneAlt:{dawn:120,keep:90,window:"120 name",empty:120,out:90},ui:{logbook:18,hooks:18,
-goal:45,goalTwo:45,teach:90,stuck:90,restarted:60,undoRestart:18,weekDone:"90 date",hintButton:30,practise:18,backToShift:18,sealed:18,lastPage:18,turnPage:18,
-closeBook:18,receivedBy:18,sign:18,notYet:18,you:18,returned:18,skipToast:90,turnBackOn:18,lastPageKept:90,shiftNew:18,shiftLocked:"30 n",shiftDone:18,
-shiftSigned:18,openNow:18,yourLine:90,myLine:40,noted:90,carried:"120 yourLine line noted",lineLeft:90,endKicker:"60 label",crossings:18,revealAsk:90,reveal:18,
-keepGoing:18,night:"30 n",counterfoil:"60 n",found:18,leave:18,shifts:18,stats:18,restart:18,time:18,hints:18,credits:120},ordinals:"#6x40",numbers:"#7x12",np:{
-article:"30 label",owner:"30 label",placeSubject:40,labels:null},facts:{at:"80 X o",notAt:"80 X o",same:{"item-owner":"80 A B","item-place":"80 A B",
-"owner-place":"80 A B"},notSame:{"item-owner":"80 A B","item-place":"80 A B","owner-place":"80 A B"},directLeft:"80 X Y",leftOf:"80 X Y",nextTo:"80 X Y",
-oneBetween:"80 X Y"},hints:{where:{clue:"60 line",only:"60 row",choose:"60 X",placed:"60 X",whatIf:"60 X",mistake:90,stuck:90},why:{clue:"140 line fact rel",
-at:"140 line fact",known:"140 line fact known rel",only:"140 row",choose:"140 X",placed:"140 X row",whatIf:"140 X",mistake:140,stuck:140},rel:{same:60,
-notSame:60,directLeft:"60 X Y",leftOf:"60 X Y",nextTo:60,oneBetween:60,notAt:"60 X"},known:{placed:"60 X",narrowed:"60 X"},which:"200 cells",cell:"60 X hook",
-cells:"60 X hooks",move:{yes:"60 X hook",no:"60 X hook",blank:"60 X hook",noMany:"60 X hooks",blankMany:"60 X hooks"},what:{step:"200 moves",mistake:"200 moves"
-},check:{none:90,one:90,some:"90 n"},reveal:90,solved:90,list:{sep:5,and:8,cells:5}},share:{line:"120 title label time help home",shift:"30 n",
-casebook:"30 week",help:{none:30,one:30,some:"30 n",revealed:30},home:{all:"40 count",some:"40 n count"}},dates:{format:"40 day d month",days:"#7x20",
-months:"#12x20",daysShort:"#7x12",monthsShort:"#12x12"},casebook:{title:"40 week",subtitle:90,items:"#0x30",owners:"#0x30",places:"#0x30"},shell:null,
-input:null,save:null,story:null};function specOf(t){if(t===null)return{type:"object",default:{}};if(typeof t==="object"){const props={}
-;for(const k in t)props[k]=specOf(t[k]);return{type:"object",required:true,props}}const[head,...keep]=String(t).split(" ");if(head[0]==="#"){
-const[n,len]=head.slice(1).split("x").map(Number);return{type:"array",required:true,min:n||1,max:n||40,items:{type:"string",min:1,max:len}}}const r={
-type:"string",required:true,min:head[0]==="?"?0:1,max:+head.replace("?","")};if(keep.length)r.check=v=>{const miss=keep.filter(k=>!v.includes("{"+k+"}"))
-;return miss.length?"must keep "+miss.map(k=>"{"+k+"}").join(" and ")+".":undefined};return r}const findFact=(f,root)=>{
-for(let i=0;i<root.episodes.length;i++)for(let l=0;l<(root.episodes[i].lines||[]).length;l++){const k=(root.episodes[i].lines[l].facts||[]).indexOf(f)
-;if(k>=0)return[i,l,k]}return null};const strings=(min,max,n)=>({type:"array",required:true,min,max,unique:true,items:{type:"string",min:1,max:n}})
-;const TEXT_SPEC=specOf(TEXT),C={type:"color"};TEXT_SPEC.props.hints.check=H=>{
+})});return out}
+/*! SPEC: CONFIG.text, checked on load. 40 = up to 40 characters; '?80' = may be empty; '60 value hook' = must keep
+   * {value} and {hook}; '#7x12' = exactly 7 strings of up to 12 (#0 = 1 to 40). Buttons hold 18, sentences 90. A new
+   * CONFIG.text key needs a line here, or the check drops it. */const TEXT={title:40,subtitle:"?80",rule:600,rungs:{where:18,why:18,which:18,what:18,check:18,
+reveal:18},rows:{item:20,owner:20,place:20},marks:{blank:20,no:20,yes:20},chip:"60 value hook state",line:"20 n",skipStory:18,continue:18,journal:30,
+storyMenu:18,storyModes:{full:18,short:18,off:18},sealedWait:60,windowEmpty:90,winTitle:40,winLine:90,helpedLine:90,sceneAlt:{dawn:120,keep:90,
+window:"120 name",empty:120,out:90},ui:{logbook:18,hooks:18,goal:45,goalTwo:45,teach:90,stuck:90,notQuite:90,restarted:60,undoRestart:18,weekDone:"90 date",
+hintButton:30,practise:18,backToShift:18,sealed:18,lastPage:18,turnPage:18,closeBook:18,receivedBy:18,sign:18,notYet:18,you:18,returned:18,skipToast:90,
+turnBackOn:18,lastPageKept:90,shiftNew:18,shiftLocked:"30 n",shiftDone:18,shiftSigned:18,openNow:18,yourLine:90,myLine:40,noted:90,
+carried:"120 yourLine line noted",lineLeft:90,endKicker:"60 label",crossings:18,revealAsk:90,reveal:18,keepGoing:18,night:"30 n",counterfoil:"60 n",found:18,
+leave:18,shifts:18,stats:18,restart:18,time:18,hints:18,credits:120},ordinals:"#6x40",numbers:"#7x12",np:{article:"30 label",owner:"30 label",placeSubject:40,
+labels:null},facts:{at:"80 X o",notAt:"80 X o",same:{"item-owner":"80 A B","item-place":"80 A B","owner-place":"80 A B"},notSame:{"item-owner":"80 A B",
+"item-place":"80 A B","owner-place":"80 A B"},directLeft:"80 X Y",leftOf:"80 X Y",nextTo:"80 X Y",oneBetween:"80 X Y"},hints:{where:{clue:"60 line",
+only:"60 row",choose:"60 X",placed:"60 X",whatIf:"60 X",mistake:90,stuck:90},why:{clue:"140 line fact rel",at:"140 line fact",known:"140 line fact known rel",
+only:"140 row",choose:"140 X",placed:"140 X row",whatIf:"140 X",mistake:140,stuck:140},rel:{same:60,notSame:60,directLeft:"60 X Y",leftOf:"60 X Y",nextTo:60,
+oneBetween:60,notAt:"60 X"},known:{placed:"60 X",narrowed:"60 X"},which:"200 cells",cell:"60 X hook",cells:"60 X hooks",move:{yes:"60 X hook",no:"60 X hook",
+blank:"60 X hook",noMany:"60 X hooks",blankMany:"60 X hooks"},what:{step:"200 moves",mistake:"200 moves"},check:{none:90,one:90,some:"90 n"},reveal:90,
+solved:90,list:{sep:5,and:8,cells:5}},share:{line:"120 title label time help home",shift:"30 n",casebook:"30 week",help:{none:30,one:30,some:"30 n",revealed:30
+},home:{all:"40 count",some:"40 n count"}},dates:{format:"40 day d month",days:"#7x20",months:"#12x20",daysShort:"#7x12",monthsShort:"#12x12"},casebook:{
+title:"40 week",subtitle:90,items:"#0x30",owners:"#0x30",places:"#0x30"},shell:null,input:null,save:null,story:null};function specOf(t){if(t===null)return{
+type:"object",default:{}};if(typeof t==="object"){const props={};for(const k in t)props[k]=specOf(t[k]);return{type:"object",required:true,props}}
+const[head,...keep]=String(t).split(" ");if(head[0]==="#"){const[n,len]=head.slice(1).split("x").map(Number);return{type:"array",required:true,min:n||1,
+max:n||40,items:{type:"string",min:1,max:len}}}const r={type:"string",required:true,min:head[0]==="?"?0:1,max:+head.replace("?","")};if(keep.length)r.check=v=>{
+const miss=keep.filter(k=>!v.includes("{"+k+"}"));return miss.length?"must keep "+miss.map(k=>"{"+k+"}").join(" and ")+".":undefined};return r}
+const findFact=(f,root)=>{for(let i=0;i<root.episodes.length;i++)for(let l=0;l<(root.episodes[i].lines||[]).length;l++){
+const k=(root.episodes[i].lines[l].facts||[]).indexOf(f);if(k>=0)return[i,l,k]}return null};const strings=(min,max,n)=>({type:"array",required:true,min,max,
+unique:true,items:{type:"string",min:1,max:n}});const TEXT_SPEC=specOf(TEXT),C={type:"color"};TEXT_SPEC.props.hints.check=H=>{
 for(const g of["where","why","rel","known"])for(const k in H[g])if(/\{hooks?\}/.test(H[g][k])||HOOK.test(H[g][k]))return g+"."+k+" names a hook ("+q(H[g][k])+"). Fix: point to the line or the value; Show which names the cells."
 ;return undefined};const SPEC=Object.freeze({lang:{type:"string",default:"en",pattern:"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
 hint:'a language code such as "en" or "es"'},text:TEXT_SPEC,theme:{type:"object",default:{},props:{band:C,tile:C,ink:C,fill:C,glow:C,light:{type:"object"},
@@ -3514,10 +3527,14 @@ goldenHash,rowFault,blocksOf})}();if(typeof module!=="undefined"&&module.exports
  * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug), by where they sit: `sign` on a plain-text ending
  * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode,
  * feel.solve's cardAt cap and Y.chapter taking no words; result: story.after.max; journal: the sign line; contents:
- * the Story so far count (0.2.0 only); the styles: .is-out, the kicker and How to play h3 sizes. */
-PZ.config.guard(function main(){"use strict";const APP="marrowby",D=document,W=window,En=Engine,Y=PZ.story,F=PZ.feel,P=PZ.config,C=PZ.shell.TEXT;const SG={}
-;(CONFIG.episodes||[]).forEach(e=>e&&(e.beats||[]).forEach(b=>{if(b&&b.text!=null&&b.sign){SG[e.id+"/"+b.id]=b.sign;delete b.sign}}))
-;const cfg=P.load(CONFIG,En.SPEC,{title:CONFIG.text&&CONFIG.text.title,app:APP,story:En.storyOpts})
+ * the Story so far count (0.2.0 only); the styles: .is-out, the kicker and How to play h3 sizes, the primary button's
+ * edge in forced colours (0.2.0 only). */
+PZ.config.guard(function main(){"use strict";const APP="marrowby",D=document,W=window,En=Engine,Y=PZ.story,F=PZ.feel,P=PZ.config,C=PZ.shell.TEXT
+;const SG={},SW=[],list=x=>Array.isArray(x)?x:[];list(CONFIG.episodes).forEach((e,i)=>e&&list(e.beats).forEach((b,j)=>{if(!b||b.text==null||!b.sign)return
+;const s=b.sign,at="CONFIG.episodes["+i+"].beats["+j+"].sign"
+;for(const k in s)["player","name","log"].includes(k)||SW.push(at+"."+k+' is not a sign setting. Fix: use player: true with log: "…", or name: "…".')
+;if(s.log!=null&&(typeof s.log!="string"||s.log.length>90))SW.push(at+".log must be text of at most 90 characters. Fix: shorten it.");SG[e.id+"/"+b.id]=s
+;delete b.sign}));const cfg=P.load(CONFIG,En.SPEC,{title:CONFIG.text&&CONFIG.text.title,app:APP,story:En.storyOpts});SW.forEach(w=>P.qa().warnings.push(w))
 ;const T=cfg.text,U=T.ui,EPS=cfg.episodes,ST=cfg.story,R=cfg.rules;const X={...C,...T.shell,actions:{...C.actions,...T.shell.actions}};const YT=Y?{...Y.TEXT,
 ...T.story}:{};const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>k in o?o[k]:m);const h=(t,c,...k)=>{const e=D.createElement(t);if(c)e.className=c
 ;e.append(...k.filter(x=>x));return e};const btn=(t,c,f)=>{const b=h("button","pz-btn "+c,t);b.type="button";b.onclick=f;return b}
@@ -3525,10 +3542,12 @@ PZ.config.guard(function main(){"use strict";const APP="marrowby",D=document,W=w
 ;const keys=n=>[...Array(n).keys()],today=()=>PZ.rng.daily.key(),week=()=>En.weekKey(today());const prefs=PZ.state.prefs(APP,{...PZ.state.PREFS,hints:true
 }),store=PZ.state.store({app:APP,text:T.save}),timer=F.timer();D.documentElement.lang=cfg.lang;P.qa({version:{game:"1.2.0",gen:R.gen}});PZ.theme.init({prefs,
 seed:APP,theme:cfg.theme});F.init({prefs});const se=Y?Y.check(cfg,En.storyOpts).errors:[];if(se.length){const q=P.qa().errors
-;se.forEach(m=>q.includes(m)&&q.splice(q.indexOf(m),1));return P.fail(se,{app:APP,title:T.title})}
-[["shell",C],["input",PZ.input.TEXT],["save",PZ.state.TEXT],["story",Y&&Y.TEXT]].forEach(([k,ref])=>{const chk=(o,r,p)=>{
-for(const x in o)if(!(x in r))P.qa().warnings.push("CONFIG.text."+p+x+" is not one of core's words, so it changes nothing."+(P.near(x,Object.keys(r)).replace(" Did"," Fix: did")||" Fix: delete it."));else if(o[x]&&r[x]&&typeof r[x]=="object"&&typeof o[x]=="object")chk(o[x],r[x],p+x+".")
-};ref&&chk(T[k]||{},ref,k+".")});const storyOk=!!Y,pr=EPS.find(x=>x.practice)
+;se.forEach(m=>q.includes(m)&&q.splice(q.indexOf(m),1));return P.fail(se,{app:APP,title:T.title})}const fb=[]
+;[["shell",C],["input",PZ.input.TEXT],["save",PZ.state.TEXT],["story",Y&&Y.TEXT]].forEach(([k,ref])=>{const chk=(o,r,p)=>{
+for(const x in o)if(!(x in r))P.qa().warnings.push("CONFIG.text."+p+x+" is not one of core's words, so it changes nothing."+(P.near(x,Object.keys(r)).replace(" Did"," Fix: did")||" Fix: delete it."));else if(typeof r[x]=="function"&&typeof o[x]!="function")fb.push("CONFIG.text."+p+x+" must stay a function, as in core: "+r[x]+". Fix: write it as one, keeping its arguments.");else if(o[x]&&r[x]&&typeof r[x]=="object"&&typeof o[x]=="object")chk(o[x],r[x],p+x+".")
+};ref&&chk(T[k]||{},ref,k+".")});if(fb.length)return P.fail(fb,{app:APP,title:T.title})
+;for(const k in T.np.labels||{})[...EPS.flatMap(e=>Object.values(e.sets)),...Object.values(T.casebook)].some(l=>Array.isArray(l)&&l.includes(k))||P.qa().warnings.push('CONFIG.text.np.labels["'+k+"\"] matches no label in any shift's sets, so it changes nothing. Fix: write the key as the label is written in sets.")
+;const storyOk=!!Y,pr=EPS.find(x=>x.practice)
 ;let S,B,ep,back,puz,N,M,hist,prev,unsub,tale,kept,done,rvl,grids=[],hint,rung,begun,st,armed,demo,cb,cardCur,stall,pf,stuck,won,last,ud=[]
 ;const hc=new Set,bad=new Set,cols=[],opened=new Map;const shell=PZ.shell.init({title:T.title,prefs,store,text:T.shell,timer:R.timer=="shown"?timer:null,
 toolbar:R.hints?["undo","redo","hint"]:["undo","redo"],settings:[...R.timer=="shown"?["timer"]:[],"motion","colors","story",...R.hints?[{name:"hints",
@@ -3542,13 +3561,15 @@ label:U.hintButton}]:[]],menu:contents,colophon:U.credits,help:{body:h("div","",
 ;tabs.append(...tb);pl.append(carry,lb,sl);mb.append(h("div","top",h("div","cn",sky,h("div","ct",rail),cs),tabs),pl,ph);E.stage.append(mb)
 ;const hs=att(h("section","hs"),{"aria-label":X.actions.hint}),ht=h("p","ht"),hp=h("p","pc"),nx=btn(T.rungs.where,"is-primary",()=>hintStep());hs.hidden=true
 ;hs.append(ht,hp,h("div","pz-acts",btn(T.rungs.check,"",checkMarks),btn(T.rungs.reveal,"",askReveal),nx,btn(X.close,"",()=>hs.hidden=true)));const pad=()=>{
-const s=cardCur||!hs.hidden&&hs,v=s&&getComputedStyle(s).position=="absolute"?s.offsetHeight+"px":"";mb.style.paddingBottom==v||(mb.style.paddingBottom=v)
-},ro=new ResizeObserver(()=>requestAnimationFrame(pad));ro.observe(hs);const cap=E.status.parentNode,hintB=E.toolbar.querySelector("[data-pz-action=hint]")
-;E.toolbar.insertBefore(cap,hintB);E.toolbar.append(hs);if(E.toolbar.getAttribute("role")=="group")E.toolbar.setAttribute("role","region")
-;const hintsOn=()=>R.hints&&prefs.get("hints");const showHint=()=>{if(hintB)hintB.hidden=!prefs.get("hints");if(!hintsOn())hs.hidden=true}
-;prefs.subscribe(k=>k=="hints"&&showHint());showHint();function tab(k,f){tb.forEach((b,i)=>{b.setAttribute("aria-selected",i==k);b.tabIndex=i==k?0:-1})
-;pl.classList.toggle("on",!k);ph.classList.toggle("on",!!k);f&&tb[k].focus();bd()}const bd=()=>{
-D.querySelectorAll("[data-pz-board]").forEach(e=>e.removeAttribute("data-pz-board"))
+const s=cardCur||!hs.hidden&&hs,want=s&&getComputedStyle(s).position=="absolute"?s.offsetHeight:0
+;const now=parseFloat(mb.style.paddingBottom)||0,seen=Math.max(0,Math.ceil(scrollY+innerHeight-D.documentElement.scrollHeight+now))
+;const v=Math.max(want,Math.min(now,seen)),px=v?v+"px":"";mb.style.paddingBottom==px||(mb.style.paddingBottom=px)
+},ro=new ResizeObserver(()=>requestAnimationFrame(pad));ro.observe(hs);W.addEventListener("scroll",()=>mb.style.paddingBottom&&requestAnimationFrame(pad),{
+passive:true});const cap=E.status.parentNode,hintB=E.toolbar.querySelector("[data-pz-action=hint]");E.toolbar.insertBefore(cap,hintB);E.toolbar.append(hs)
+;if(E.toolbar.getAttribute("role")=="group")E.toolbar.setAttribute("role","region");const hintsOn=()=>R.hints&&prefs.get("hints");const showHint=()=>{
+if(hintB)hintB.hidden=!prefs.get("hints");if(!hintsOn())hs.hidden=true};prefs.subscribe(k=>k=="hints"&&showHint());showHint();function tab(k,f){
+tb.forEach((b,i)=>{b.setAttribute("aria-selected",i==k);b.tabIndex=i==k?0:-1});pl.classList.toggle("on",!k);ph.classList.toggle("on",!!k);f&&tb[k].focus();bd()}
+const bd=()=>{D.querySelectorAll("[data-pz-board]").forEach(e=>e.removeAttribute("data-pz-board"))
 ;const e=ph.classList.contains("on")?ph.querySelector("[role=grid]"):pl.querySelector(".rw");e&&e.setAttribute("data-pz-board","")};const say=(t,it)=>{
 announce(it?t+" "+it:t);it&&E.status.replaceChildren(t+" ",h("i","pc",it))};const unchip=()=>cap.querySelectorAll(".chip").forEach(c=>c.remove())
 ;const chip=(t,l,f,keep)=>{if(t!=null)say(t);unchip();const b=btn(l,"chip",()=>{b.remove();f()});E.status.after(b);keep||setTimeout(()=>b.remove(),1e4);return b
@@ -3598,22 +3619,26 @@ yourLine:U.yourLine,line:line.replace(/[.!?]+$/,""),noted:U.noted})),hide(h("spa
 ;return h("div","blk",h("h2","",t),rw)}));E.header.querySelector(".pz-sub").textContent=(T.subtitle?T.subtitle+" · ":"")+label(e)
 ;shell.setHook(e.hook||(isCase(e)?T.casebook.subtitle:""));unsub=hist.subscribe(onChange);shell.bindHistory(done?null:hist);lock();tab(0);openLine(0);draw()
 ;unchip();shell.setStatus(done?nextLine(e):hist.moves?"":M<3&&U.goalTwo||U.goal);pf=null;if(done){const n=nextEp();n&&chip(null,nextName(n),()=>go(n),1)
-}else if(!hist.moves&&!e.practice&&pr&&!isDone(pr))pf=chip(null,U.practise,()=>go(pr),1);if(done){F.still(L=>morning(L,mode()));after()}else{timer.start()
-;rest()}P.qa(Object.assign({puzzleId:e.id,size:{rows:M*N,cols:N},moves:hist.moves},P.qa().ready?{state:done?"solved":"playing"}:{}))}const lock=()=>{
-const f=done||won;shell.setEnabled("hint",!f);f&&["undo","redo"].forEach(a=>shell.setEnabled(a,false))};const snapshot=()=>{hist&&Object.assign(B,{m:hist.log(),
-r:hist.redoLog(),t:timer.toJSON()});return S};const save=()=>store.save(snapshot()),go=e=>{if(e){openEp(e);save();W.scrollTo(0,0)}};function onChange(s,why){
-const was=prev;prev=s;hc.clear();(bad.size||stuck)&&shell.setStatus("");stuck&&unchip();stuck=0;bad.clear();hint=null;draw();rest();if(why=="undo"){
-const t=Date.now();ud=ud.filter(x=>t-x<3e4).concat(t);if(ud.length>5&&t-offered>12e4){ud=[];offer()}}if(why=="do"||why=="redo"){timer.input();pf&&(pf.remove(),
-pf=null);s.marks.forEach((m,k)=>{if(was.marks[k]>1&&m<2)B.x=(B.x|0)+1});const ps=[],rv=rvl,evs=En.events(puz,was,s),un=evs.filter(e=>e.on=="unit")
+}else if(!hist.moves&&!e.practice&&pr&&!isDone(pr))pf=chip(null,U.practise,()=>go(pr),1);if(done){F.still(L=>morning(L,mode()));after()
+}else if(En.isSolved(puz,prev)){won=1;shell.bindHistory(null);lock();setTimeout(()=>finale(!!B.rv),0)}else{timer.start();rest()}P.qa(Object.assign({
+puzzleId:e.id,size:{rows:M*N,cols:N},moves:hist.moves},P.qa().ready?{state:done?"solved":"playing"}:{}))}const lock=()=>{const f=done||won
+;shell.setEnabled("hint",!f);f&&["undo","redo"].forEach(a=>shell.setEnabled(a,false))};const snapshot=()=>{hist&&Object.assign(B,{m:hist.log(),r:hist.redoLog(),
+t:timer.toJSON()});return S};const save=()=>store.save(snapshot()),go=e=>{if(e){openEp(e);save();W.scrollTo(0,0)}};function onChange(s,why){const was=prev
+;prev=s;hc.clear();(bad.size||stuck)&&shell.setStatus("");stuck&&unchip();stuck=0;bad.clear();hint=null;draw();rest();if(why=="undo"){const t=Date.now()
+;ud=ud.filter(x=>t-x<3e4).concat(t);if(ud.length>5&&t-offered>12e4){ud=[];offer()}}if(why=="do"||why=="redo"){timer.input();pf&&(pf.remove(),pf=null)
+;s.marks.forEach((m,k)=>{if(was.marks[k]>1&&m<2)B.x=(B.x|0)+1});const ps=[],rv=rvl,evs=En.events(puz,was,s),un=evs.filter(e=>e.on=="unit")
 ;if(cardCur&&(un.length||Date.now()-cardCur.at>1500))cardCur.end("g");if(un.length)last=un[un.length-1].key;if(evs.length&&!begun&&!rv){clearTimeout(st);armed=0
 ;begun=1;ps.push(tell("start"))}for(const ev of evs){if(ev.on=="unit"){const k=ev.key.slice(5)-1;B.o.includes(k)||B.o.push(k);if(rv)continue}
 if(ev.on=="mistake")hintsOn()?chip(T.windowEmpty,T.rungs.check,()=>{hs.hidden=false;checkMarks()}):say(T.windowEmpty)
-;if(ev.on!="solved")ps.push(tell(ev.on,ev.key))}begun||arm();if(En.isSolved(puz,s)){won=1;hs.hidden=true;clearTimeout(stall);shell.bindHistory(null);lock()
-;Promise.all(ps).then(()=>finale(rv))}}save()}function arm(){armed=1;clearTimeout(st);st=setTimeout(()=>{armed=0;begun=1;done||tell("start")},700)}
-W.addEventListener("pointerdown",()=>armed&&clearTimeout(st),true);W.addEventListener("pointerup",()=>armed&&arm(),true);let offered=-1e9;function offer(){
-if(done||won||!hintsOn()||(B.so|0)>2||!hs.hidden||cardCur)return 0;offered=Date.now();stuck=1;B.so=(B.so|0)+1;save();chip(U.stuck,X.actions.hint,hintStep)
-;return 1}function rest(){clearTimeout(stall);if(!done&&hintsOn()&&(B.so|0)<3)stall=setTimeout(()=>offer()||rest(),Math.max(9e4,offered+12e4-Date.now()))}
-function show(b){if(/^(solved|revealed)$/.test(b.on)||b.on=="unit"&&b.key!=last)return
+;if(ev.on!="solved")ps.push(tell(ev.on,ev.key))}begun||arm();if(!En.isSolved(puz,s)&&keys(N).every(k=>En.hookState(puz,s,k)!="open"))Promise.all(ps).then(()=>{
+if(prev!=s||won)return;stuck=1;shell.setStatus(U.notQuite);hintsOn()&&chip(null,T.rungs.check,()=>{hs.hidden=false;checkMarks()},1)});if(En.isSolved(puz,s)){
+won=1;hs.hidden=true;clearTimeout(stall);shell.bindHistory(null);lock();Promise.all(ps).then(()=>finale(rv));requestAnimationFrame(()=>{
+const g=cardCur&&cardCur.querySelector(".is-primary");g&&D.activeElement&&D.activeElement.closest("[role=grid]")&&g.focus()})}}save()}function arm(){armed=1
+;clearTimeout(st);st=setTimeout(()=>{armed=0;begun=1;done||tell("start")},700)}W.addEventListener("pointerdown",()=>armed&&clearTimeout(st),true)
+;W.addEventListener("pointerup",()=>armed&&arm(),true);let offered=-1e9;function offer(){if(done||won||!hintsOn()||(B.so|0)>2||!hs.hidden||cardCur)return 0
+;offered=Date.now();stuck=1;B.so=(B.so|0)+1;save();chip(U.stuck,X.actions.hint,hintStep);return 1}function rest(){clearTimeout(stall)
+;if(!done&&hintsOn()&&(B.so|0)<3)stall=setTimeout(()=>offer()||rest(),Math.max(9e4,offered+12e4-Date.now()))}function show(b){
+if(/^(solved|revealed)$/.test(b.on)||b.on=="unit"&&b.key!=last)return
 ;if(b.kind=="inline")return b.on=="hint"?void(hp.textContent=b.text):b.on=="mistake"?say(T.windowEmpty,b.text):say(b.text);if(S.sk)return
 ;const k=b.on=="unit"?b.key.slice(5)-1:-1,nm=who(b.who),body=h("div","cf"),pv=EPS[EPS.indexOf(ep)-1],q=pv&&S.b[pv.id]
 ;const scene=k<0?"":nm?fmt(T.sceneAlt.window,{name:nm}):T.sceneAlt.empty
@@ -3627,14 +3652,14 @@ const had=d.contains(D.activeElement);d.remove();if(cardCur==d)cardCur=null;pad(
 actions:acts.map(([label,value,primary])=>({label,value,primary}))}),d=D.body.lastElementChild,t=d.querySelector("h2");d.classList.add(c);t.className="k"
 ;t.tabIndex=-1;t.focus();f&&f(d);return p}function skip(on){S.sk=on;save();on&&chip(U.skipToast,U.turnBackOn,()=>skip(0))}D.addEventListener("keydown",e=>{
 if(e.key=="Escape"&&cardCur&&!D.querySelector("dialog[open]")){e.preventDefault();cardCur.end("g")}},true);const RUNG=["where","why","which","what"]
-;function hintStep(){if(done||won||!hintsOn())return;cardCur&&cardCur.end("g");if(hs.hidden&&hint)return void(hs.hidden=false);hs.hidden=false
-;if(!hint||rung>3){hint=En.hint(puz,hist.state,T);rung=0;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}const r=RUNG[rung++],q=hint
-;if(r=="where"&&q.line){tab(0);openLine(q.line-1,1);lb.children[q.line-1].scrollIntoView({block:"nearest"})}if(r=="which"){
-q.which.cells.forEach(c=>hc.add(cid(c)));refresh()}ht.textContent=q[r].text||q[r];if(r=="what"){B.hp=1;hist.dispatch({type:"batch",actions:q.what.actions})
-;hint=q}nx.textContent=T.rungs[RUNG[rung]||"where"];PZ.input.announce(ht.textContent);save()}function checkMarks(){const r=En.check(puz,hist.state,T)
-;r.cells.forEach(c=>bad.add(cid(c)));refresh();hint||(nx.textContent=T.rungs.where);PZ.input.announce(ht.textContent=r.text)}function askReveal(){
-shell.ask(U.revealAsk,{ok:U.reveal,cancel:U.keepGoing}).then(y=>{if(!y||done||won)return;B.rv=1;hs.hidden=true;rvl=1;hist.dispatch({type:"batch",
-actions:En.reveal(puz,hist.state)});rvl=0})}function morning(L,m){L.expose([sky],{dur:700})
+;function hintStep(){if(done||won||!hintsOn())return;if(!begun){clearTimeout(st);armed=0;begun=1;return void tell("start").then(()=>hintStep())}
+cardCur&&cardCur.end("g");if(hs.hidden&&hint)return void(hs.hidden=false);hs.hidden=false;if(!hint||rung>3){hint=En.hint(puz,hist.state,T);rung=0
+;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}const r=RUNG[rung++],q=hint;if(r=="where"&&q.line){tab(0);openLine(q.line-1,1)
+;lb.children[q.line-1].scrollIntoView({block:"nearest"})}if(r=="which"){q.which.cells.forEach(c=>hc.add(cid(c)));refresh()}ht.textContent=q[r].text||q[r]
+;if(r=="what"){B.hp=1;hist.dispatch({type:"batch",actions:q.what.actions});hint=q}nx.textContent=T.rungs[RUNG[rung]||"where"];PZ.input.announce(ht.textContent)
+;save()}function checkMarks(){const r=En.check(puz,hist.state,T);r.cells.forEach(c=>bad.add(cid(c)));refresh();hint||(nx.textContent=T.rungs.where)
+;PZ.input.announce(ht.textContent=r.text)}function askReveal(){shell.ask(U.revealAsk,{ok:U.reveal,cancel:U.keepGoing}).then(y=>{if(!y||done||won)return;B.rv=1
+;hs.hidden=true;rvl=1;hist.dispatch({type:"batch",actions:En.reveal(puz,hist.state)});rvl=0})}function morning(L,m){L.expose([sky],{dur:700})
 ;L.douse(B.o.concat(keys(N)).filter((k,i,a)=>a.indexOf(k)==i&&(m=="off"||k!=kept)).map(k=>cols[k].hl),{step:110,dur:300,delay:60})
 ;if(kept>=0&&m!="off")L.ignite([cols[kept].rg],{from:"scale(.9)",dur:260,delay:400});L.douse([seal],{dur:240,delay:440});L.ignite([ll],{from:"none",dur:200,
 delay:480})}function after(live){const l=kept>=0&&B.sn&&cols[kept].hl;if(l&&!l.classList.contains("is-out")){if(live){F.light.douse([l],{dur:300})
@@ -3646,26 +3671,26 @@ k:En.sealKey(puz,hist.state)});const m=mode(),on=rev?"revealed":"solved",eb=(ep.
 /*! CORE-WORKAROUND: feel.solve caps cardAt at 800; the card is due at 860 */if(rev)F.still(L=>morning(L,m));else if(!await F.solve(L=>morning(L,m),{breath:120,
 cardAt:800,hold:420})&&!PZ.theme.reducedMotion())await new Promise(r=>setTimeout(r,60))
 ;const pay=await op,sg=m!="off"&&pay&&(pay.sign||SG[ep.id+"/"+eb.id]),pages=!S.sk&&tale&&(m=="full"?pay&&pay.text.split(/\n\s*\n/):m=="short"&&ep.short&&[ep.short])
-;clearTimeout(wait);if(sg&&sg.name)B.sn=sg.name;if(pages){W.scrollTo(0,E.header.offsetHeight);for(let i=0;i<pages.length;i++){
+;clearTimeout(wait);if(sg&&sg.name)B.sn=sg.name;let cut=0;if(pages){W.scrollTo(0,E.header.offsetHeight);for(let i=0;i<pages.length;i++){
 const body=Y.chapter(""),end=i==pages.length-1,me=end&&sg&&sg.player;body.replaceChildren(...Y.prose(pages[i],YT).childNodes)
 ;if(end&&sg)body.append(h("p","sg"+(me?" bl":""),h("small","",U.receivedBy),h("span","hd",me?"":sg.name)));let signed=0
 ;const v=await sheet(U.lastPage,body,!end?[[U.turnPage,"t",1]]:me?[[U.notYet,0],[U.sign,1,1]]:[[U.closeBook,"c",1]],"lpg",me&&(d=>d.addEventListener("click",ev=>{
 const b=ev.target.closest(".is-primary"),s=body.lastChild;if(!b||signed)return;signed=B.sg=1;draw();ev.stopPropagation();s.className="sg"
 ;s.lastChild.append(h("span","w",U.you));announce(U.receivedBy+" "+U.you);b.previousElementSibling.remove();b.textContent=U.closeBook},true)))
-;if(me)B.sg=+(v===1||signed);if(v==null)break}}after(1);save();result(m,sg)}function curve(){let s=En.newState(puz)
+;if(me)B.sg=+(v===1||signed);if(v==null){cut=i<pages.length-1;break}}}after(1);save();result(m,sg,cut)}function curve(){let s=En.newState(puz)
 ;const c=[0],ap=(q,a)=>a.type=="batch"?a.actions.reduce(ap,q):a.type=="restart"?En.newState(puz):En.apply(q,a)||q;for(const a of hist.log()){s=ap(s,a)
-;c.push(s.marks.filter(x=>x).length)}const top=Math.max(...c)||1;return c.map(v=>v/top)}function result(m,sg){
+;c.push(s.marks.filter(x=>x).length)}const top=Math.max(...c)||1;return c.map(v=>v/top)}function result(m,sg,cut){
 const c=curve(),lr=hide(h("div","lr")),i=EPS.indexOf(ep),nxt=nextEp(),nl=nextLine(ep),line=En.shareLine(T,{label:label(),ms:B.ms,hints:B.h|0,revealed:!!B.rv,
 home:N,total:N});lr.style.setProperty("--n",N);keys(N).forEach(k=>{const u=unitOf(ep,k)
 ;lr.append(h("span","ml"+(m=="off"||!u||u.who||B.sn?" out":""),h("i"),h("span","",u?u.who?who(u.who):B.sg==1?U.you:B.sn:at(1,k))))});shell.win({
 kicker:fmt(U.endKicker,{label:label()}),title:T.winTitle,line:B.hp||B.rv?T.helpedLine:T.winLine,
-body:h("div","",lr,tale&&m!="off"&&!ep.practice&&(S.sk||sg&&sg.player&&B.sg!=1)&&h("p","pz-note",U.lastPageKept)),curve:c,
+body:h("div","",lr,tale&&m!="off"&&!ep.practice&&(S.sk||cut||sg&&sg.player&&B.sg!=1)&&h("p","pz-note",U.lastPageKept)),curve:c,
 stats:[[U.time,F.formatTime(B.ms)],[U.hints,B.h|0],[U.crossings,B.x|0]].map(([label,v])=>({label,value:""+v})),share:{text:line+"\n"+PZ.shell.shareCurve(c,{
 width:10}),alt:line}});const d=D.body.lastElementChild,pre=d.querySelector(".pz-share"),row=d.querySelector(".pz-acts"),cv=d.querySelector(".pz-curve")
 ;cv&&d.querySelector(".pz-stats").after(cv);d.querySelector("[data-pz-action=copy]").classList.add("is-primary")
 ;if(m=="full"&&ST.after&&EPS[i+1]&&!ep.practice){const mx=Math.min(ST.after.max||90,90);const inp=att(h("input"),{id:"lv",maxlength:mx,autocomplete:"off"
 }),f=h("div","lv",att(h("label","",ST.after.prompt),{for:"lv"}),h("div","",inp,btn(U.leave,"",()=>{S.ln[ep.id]=inp.value.trim().slice(0,mx);save()
-;f.replaceChildren(h("p","pz-note",U.lineLeft))})));inp.value=S.ln[ep.id]||"";pre.before(f)}nl&&pre.before(h("p","nx",nl));row.append(btn(T.journal,"",journal))
+;f.replaceChildren(h("p","pz-note",U.lineLeft))})));inp.value=S.ln[ep.id]||"";lr.after(f)}nl&&pre.before(h("p","nx",nl));row.append(btn(T.journal,"",journal))
 ;nxt&&row.append(btn(nextName(nxt),"",()=>{d.close();go(nxt)}));const me=ep;d.addEventListener("close",()=>{if(ep!=me)return;unchip();shell.setStatus(nl)
 ;nxt&&chip(null,nextName(nxt),()=>go(nxt),1)},{once:true})}async function journal(){const body=h("div","jn");for(const e of EPS){
 const q=S.b[e.id]||{},seen=storyOk?runFor(e).seen():[],end=q.d&&(e.beats||[]).find(x=>x.on==(q.rv?"revealed":"solved"))
@@ -3689,10 +3714,10 @@ body:L.length?L:T.story.empty||Y.TEXT.empty})},{label:X.settings,run:shell.setti
 ;out.push(["#g"+q.a+" [role=row]:nth-child("+(q.v+1)+") [role=gridcell]:nth-child("+(q.h+1)+")",(q.mark-st.marks[x]+3)%3]);st.marks[x]=q.mark
 ;if(cf&&was!="right"&&En.hookState(puz,st,q.h)=="right"&&(ep.beats||[]).some(b=>b.on=="unit"&&b.key=="hook-"+(q.h+1)))out.push([".cd .pz-acts .pz-btn:not(.is-primary)",1]),
 cf=0}return out}});function start(saved){S=saved&&saved.b?saved:{b:{}};S.ln=S.ln||{};const want=sh().find(s=>s.id==S.e&&s.state!="waiting"),c=caseEp()
-;openEp(want?epOf(want.id):c&&S.e==c.id?c:EPS.find(e=>!e.practice)||EPS[0]);const k=puz.lines[0].clues.map(i=>puz.clues[i]).find(q=>q.t=="at")
-;if(!saved&&k)demo=F.demo(L=>{const g0=opened.get(0),g=hide(h("i","gh"));if(!g0)return()=>{};g0.cellEl(En.lineValues(puz,0).indexOf(k.x),k.p).append(g)
-;L.ignite([g],{from:"scale(.6)",dur:700});return()=>g.remove()},{after:5e3,times:2})}PZ.state.boot({store,start,snapshot});P.ready(done?"solved":"playing")
-;setTimeout(()=>{const qw=P.qa().warnings;qw.push(...En.lint(cfg))
+;openEp(want?epOf(want.id):c&&S.e==c.id?c:EPS.find(e=>!e.practice)||EPS[0]);D.querySelectorAll(".pg").forEach(g=>g.getAnimations().forEach(x=>x.finish()))
+;const k=puz.lines[0].clues.map(i=>puz.clues[i]).find(q=>q.t=="at");if(!saved&&k)demo=F.demo(L=>{const g0=opened.get(0),g=hide(h("i","gh"));if(!g0)return()=>{}
+;g0.cellEl(En.lineValues(puz,0).indexOf(k.x),k.p).append(g);L.ignite([g],{from:"scale(.6)",dur:700});return()=>g.remove()},{after:5e3,times:2})}PZ.state.boot({
+store,start,snapshot});P.ready(done?"solved":"playing");setTimeout(()=>{const qw=P.qa().warnings;qw.push(...En.lint(cfg))
 ;ST&&ST.after&&ST.after.max>90&&qw.push("CONFIG.story.after.max is "+ST.after.max+"; the page keeps lines to 90 characters. Fix: set it to 90 or less.")
 ;EPS.forEach((e,i)=>{const r=En.load(e,En.band(EPS,i),T)
 ;r.ok&&(e.beats||[]).forEach((b,j)=>b.sealed&&Y.open(b.sealed,En.solutionKey(r.puz,r.puz.solution)).catch(()=>qw.push("CONFIG.episodes["+i+"].beats["+j+'].sealed no longer opens with this shift\'s answer (a label in sets changed). Fix: put the old words back, or replace sealed: "…" with text: "…".')))

@@ -28,7 +28,7 @@ module.exports = {
   },
   "suitcase": {
     "dawn-3": {
-      text: "A tap on the glass: Marsh, in the sun hat. 'Forty years I've watched the 06:12 leave,' she says, 'and never once got on it.' She takes the suitcase.\n\nShe turns the logbook round and taps the last line: Don't let anyone talk you out of it. 'That was for me.' She signs below:\n— O. Marsh, passenger, first train.",
+      text: "Two taps on the glass: Marsh, in the sun hat. 'Forty years I've watched the 06:12 leave,' she says, 'and never once got on it.' She takes the suitcase.\n\nShe turns the logbook round and taps the last line: Don't let anyone talk you out of it. 'That was for me.' She signs below:\n— O. Marsh, passenger, first train.",
       log: "Ticket E is Marsh's. She catches the 06:12 at last.",
       sign: { name: "O. Marsh" }
     },

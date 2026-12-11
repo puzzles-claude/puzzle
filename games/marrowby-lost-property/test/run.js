@@ -511,6 +511,58 @@ async function browser() {
   } finally { await b.close(); }
 }
 
+// ------------------------------------------------------------------ 10b. remix-safety fault fixtures (round 3)
+// Each fixture is the built page with one CONFIG slip a remixer might make, loaded in Chromium from memory as
+// http://localhost/ (crypto.subtle needs a secure context). The page must name the slip, with no TypeError.
+async function fixtures() {
+  sec('Remix-safety fixtures');
+  if (args.includes('--no-browser')) { info('Chromium skipped (--no-browser)'); return; }
+  const pg = fs.readFileSync(path.join(ROOT, 'page', 'index.html'), 'utf8');
+  const swap = (from, to) => { const n = typeof from == 'string' ? pg.split(from).length - 1 : (pg.match(new RegExp(from.source, 'g')) || []).length;
+    if (n !== 1) throw new Error('fixture anchor found ' + n + ' times: ' + from); return pg.replace(from, to); };
+  const dawn1 = /(\{ id: "dawn-1", on: "solved", who: "marsh", )sealed: "[^"]*"/;
+  const FX = [
+    ['shipped page', pg],
+    ['C1 core word that is a function written as text', swap('shell: {}, input: {}, save: {}, story: {}', 'shell: {}, input: {}, save: {}, story: { of: "{n} de {m}" }')],
+    ['C2 plain-text ending with misspelt sign keys', swap(dawn1, '$1text: "Fixture morning.", sign: { plyer: true, lg: "You signed." }')],
+    ['C2 plain-text ending with a 140-character log', swap(dawn1, '$1text: "Fixture morning.", sign: { player: true, log: "' + 'x'.repeat(140) + '" }')],
+    ['C3 beats that are not a list', swap('beats: [\n        { id: "practice", on: "start"', 'beats: { x: 1 }, zz: [\n        { id: "practice", on: "start"')],
+    ['C5 np.labels key that matches no label', swap('labels: { "Ticket E": "the item on Ticket E" }', 'labels: { "Tiket E": "the item on Ticket E" }')],
+  ];
+  let chromium;
+  try { ({ chromium } = require('playwright')); } catch (e) { ok(false, 'playwright is available', e.message); return; }
+  const b = await chromium.launch(), out = {};
+  try {
+    for (const [name, html] of FX) {
+      const page = await b.newPage(), errs = [];
+      page.on('pageerror', (e) => errs.push(String(e)));
+      page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+      await page.route('http://localhost/fx.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+      await page.route(/^(?!http:\/\/localhost\/fx\.html)/, (r) => r.abort()); // no network
+      await page.goto('http://localhost/fx.html');
+      await page.waitForSelector('html[data-ready]', { timeout: 15000 }).catch(() => {});
+      out[name] = await page.evaluate(() => ({ state: document.documentElement.dataset.state, errors: (window.__qa || {}).errors || [], warnings: (window.__qa || {}).warnings || [],
+        overlay: (document.querySelector('[data-pz-fail=overlay]') || {}).innerText || '' }));
+      out[name].type = errs.filter((e) => /TypeError/.test(e));
+      await page.close();
+    }
+  } finally { await b.close(); }
+  const r = (k) => out[k], all = (x) => x.errors.concat(x.warnings).join(' | '), clean = (x) => !x.type.length;
+  let x = r('shipped page');
+  ok(x.state !== 'error' && !x.errors.length && !x.warnings.length && clean(x), 'shipped page: ready, 0 errors, 0 warnings', x.state + ' · ' + (all(x) || 'none'));
+  x = r('C1 core word that is a function written as text');
+  ok(x.state === 'error' && /CONFIG\.text\.story\.of must stay a function/.test(x.overlay) && /Fix:/.test(x.overlay) && clean(x), 'C1: story.of written as text stops the page with a named fault', x.overlay.split('\n').find((l) => /story\.of/.test(l)) || x.state);
+  x = r('C2 plain-text ending with misspelt sign keys');
+  ok(/sign\.plyer is not a sign setting/.test(all(x)) && /sign\.lg is not a sign setting/.test(all(x)) && x.state !== 'error' && clean(x), 'C2: a plain-text ending\'s misspelt sign keys are warned, play goes on', x.warnings.filter((w) => /sign/.test(w)).length + ' sign warnings');
+  x = r('C2 plain-text ending with a 140-character log');
+  ok(/sign\.log must be text of at most 90 characters/.test(all(x)) && clean(x), 'C2: a plain-text ending\'s overlong sign log is warned');
+  x = r('C3 beats that are not a list');
+  ok(x.state === 'error' && /CONFIG\.episodes\[0\]\.beats/.test(x.overlay) && /list/.test(x.overlay) && !/TypeError/.test(x.overlay) && clean(x), 'C3: beats written as an object get core\'s shape fault, not a TypeError', x.overlay.split('\n').find((l) => /beats/.test(l)) || x.state);
+  ok((pg.match(/\/\*! SPEC: CONFIG\.text/g) || []).length === 1 && /search "SPEC: CONFIG\.text"/.test(pg), 'C4: the engine\'s SPEC legend ships once, and the CONFIG header points to it');
+  x = r('C5 np.labels key that matches no label');
+  ok(/CONFIG\.text\.np\.labels\["Tiket E"\] matches no label/.test(all(x)) && x.state !== 'error' && clean(x), 'C5: an orphaned np.labels key is warned');
+}
+
 // ------------------------------------------------------------------ 11. words per screen, names, sizes
 function wordTable() {
   sec('Words per screen');
@@ -600,6 +652,7 @@ function sizes() {
 (async () => {
   await sealedRuns();
   await browser();
+  await fixtures();
   const table = wordTable();
   nameLint();
   const sz = sizes();

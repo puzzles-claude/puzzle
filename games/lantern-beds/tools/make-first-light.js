@@ -31,5 +31,8 @@ for (let i = 1; i <= 200000 && found.length < 6; i++) {
   if (!g.unique || !g.twoSided) continue;
   found.push(i);
   const p = E.board({ beds: E.formatBeds(n, a.regions) });
-  console.log(seed, p.beds, 'solution (column per row)', p.solution.join(''), 'bed sizes', beds.map((c) => c.length).join(','));
+  // givens: every lantern but the first one (reading order) off the board's edge, which is the one tap left
+  const open = p.solution.findIndex((c, r) => r > 0 && r < n - 1 && c > 0 && c < n - 1);
+  const givens = p.solution.map((c, r) => (r === open ? '.'.repeat(n) : '.'.repeat(c) + '*' + '.'.repeat(n - 1 - c))).join('/');
+  console.log(seed, p.beds, 'givens', givens, 'solution (column per row)', p.solution.join(''), 'bed sizes', beds.map((c) => c.length).join(','));
 }

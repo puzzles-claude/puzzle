@@ -6,9 +6,10 @@
 <title>Crossing Notes</title>
 <meta name="claude:search" content="Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper. Make one from your own words as a gift code to paste into any message. Plays by touch, keyboard or screen reader.">
 <!--
-REMIX GUIDE: "Crossing Notes", an @puzzle page, 1.1.0 (core 0.2, world: Onion Skin). For Claude, or anyone, changing it.
-Never edit the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words"). "== ENGINE ==" is
-  the rules, minified to fit: leave it but for a SPEC line (New behaviour). Edit with a whole CONFIG line as old_text.
+REMIX GUIDE: "Crossing Notes", an @puzzle page, 1.2.0 (core 0.2, world: Onion Skin). For Claude, or anyone, changing it.
+Skip and never edit the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words").
+  "== ENGINE ==" is the rules, minified to fit: leave it but for a SPEC line (New behaviour). Edit with a whole CONFIG
+  line as old_text: bare keys such as title: also occur in the core.
 A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.text: every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
     text.page: first-frame lines, Check results, buttons (18 characters at most). text.ui: the page's own words;
@@ -22,10 +23,11 @@ A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.story: cast[0] signs the notes; mode "off" hides hook, notes and beats.
   CONFIG.demoGift: the example gift in the opener and the maker's placeholders.
 Recipes: new week: append a puzzle (id lowercase-with-hyphens). Easier: rules.assist "relaxed". Colours: the five
-  theme inputs. New place or keeper: text.ui kicker, cardHouse, shareHouse; text.help; story.cast. Translate: every
+  theme inputs. New place or keeper: text.ui kicker, cardHouse, shareHouse; text.help; story.cast; claude:search. Translate: every
   text value, lang, <title>, claude:search.
 New behaviour: wiring in "== GAME ==" (its words in text.ui) and the <style> block. A new CONFIG key needs a line
   in Engine.SPEC inside ENGINE: find a sibling by its text, such as clueBar:{type:'int', and add one beside it.
+  A new text.ui key: add it to the word list that starts "kicker:n from:name" (name:placeholder).
 Keep: APP = "crossing-notes", window.__qa, the error trap, PZ.config.guard, /*PUZZLES*/ markers, Engine.selfTest.
 Platform: no alert/confirm/prompt; copy starts from a click; gifts are pasted codes, never links; no outside files
   but Google Fonts. Progress, opened gifts and the draft stay on this device; a copy starts with none.

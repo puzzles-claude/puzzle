@@ -1,9 +1,10 @@
 /* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and PZ.story.check check every
  * field on load and name the fix. Endings are sealed to the answer: to change one with only this file, replace its
- * sealed: "…" with text: "…" (see the REMIX GUIDE); a text ending keeps its sign line if you add sign: { … } to it.
- * To read a sealed ending (spoilers), in the console: e = CONFIG.episodes[i]; r = Engine.load(e, Engine.band(
- * CONFIG.episodes, i), CONFIG.text); PZ.story.open(<beat>.sealed, Engine.solutionKey(r.puz, r.puz.solution)).
- * Words a player reads live here, never in engine.js. */
+ * sealed: "…" with text: "…" (see the REMIX GUIDE); a text ending keeps its sign line if you add sign: { … } to it
+ * (player: true and log: "…" let the player sign; name: "…" signs for someone). To read a sealed ending (spoilers),
+ * in the console: e = CONFIG.episodes[i]; r = Engine.load(e, Engine.band(CONFIG.episodes, i), CONFIG.text);
+ * PZ.story.open(<beat>.sealed, Engine.solutionKey(r.puz, r.puz.solution)). A new text key also needs a line in the
+ * engine's table (search "SPEC: CONFIG.text"). Words a player reads live here, never in engine.js. */
 var CONFIG = {
   lang: "en",
   text: {
@@ -29,6 +30,7 @@ var CONFIG = {
                 window: "{name} comes to the window.", empty: "The window stays empty.", out: "The last lamp goes out." },
     ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.", goalTwo: "Find each lost thing's hook and owner.",
       teach: "One tap strikes a hook out. Two taps ring it.", stuck: "Stuck? A hint shows which line to read next.",
+      notQuite: "Not quite. Every hook is full, but not every item is home.",
       restarted: "Shift restarted.", undoRestart: "Undo restart", weekDone: "Casebook done. A new one opens {date}.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
       lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
       receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
@@ -40,7 +42,7 @@ var CONFIG = {
       crossings: "Crossings-out", revealAsk: "Reveal every hook? This ends the shift, with help.",
       reveal: "Reveal", keepGoing: "Keep going", night: "Night shift {n}", counterfoil: "Marrowby Halt · Lost property · No. {n}",
       found: "Found", leave: "Write it in", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
-      credits: "Credits: words and CSS art by the @puzzle house (MIT). Fonts (SIL OFL): Newsreader, Archivo, IBM Plex Mono." },
+      credits: "Credits: words and CSS drawings by the @puzzle house (MIT). Fonts (SIL OFL): Newsreader, Archivo, IBM Plex Mono." },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
     np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
@@ -162,7 +164,7 @@ var CONFIG = {
         { id: "helped-1", on: "revealed", who: "marsh", sealed: "v1:JTHv8Ytx6GQK4Xu1Xqc0AA:Tu_QljHhRqwSR6MP:gBl37c-yKnRpIlQsoiGOsHKf9cOXG3ikhPxTfxNT8H7RiNAapMLKOO37kzcoG2bUxhuh7aKi5qPhFMEFPdHaUamHb6zfYxB19I68tI1bzZqippLmt6ZYuN9OIm8PuK7XCzG5o3l925OZ3y6FOUmuMEG3bMstsLMHB85f0kJ9DoXlLuIv4TJLXZZw4ZNoLdj059LxUiK8zL9wzzsZutzJsyAHAvaGgeMNs-hBJOsmfw" }
       ],
       short: "Dawn. Four owners came to the window. The seed tray waits on the sill for a name.",
-      recap: "Your first shift: five lost things, O. Marsh's careful logbook, and one ticket with no name.",
+      recap: "Your first shift: five lost things, O. Marsh's careful logbook, and a seed tray left on the sill for you.",
       next: "Next shift: {date}. Tomasz has promised to play something." },
 
     { id: "sun-hat", title: "The sun hat", hook: "Marsh has retired from Marrowby Halt. Her logbook has not.",
@@ -221,7 +223,7 @@ var CONFIG = {
         { id: "slip-3", on: "mistake", who: "marsh", text: "In the margin: Crossings-out are allowed. Some are overdue.", log: "Crossings-out are allowed. Some are overdue." },
         { id: "margin-3", on: "hint", who: "marsh", text: "In pencil: One line at a time. That's how I've always…", log: "One line at a time." },
         { id: "bird-3", on: "progress", key: "0.5", text: "A blackbird starts up before the sky does.", log: "A blackbird starts up before the sky does." },
-        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:SeQvQE_4hD2GObb1D0dXAQ:5E_MnDaYMZWsvaQc:ZlUFVhBEMMpZmS0DTh6Lf0u0k6CUpAHAbhGdS4GGUbO9Y4OroeMhQk82OhVTYr5oZWHPppncfEuAGjE12PXZc1Jtj07T46MvvIN-i5ElQwSJ90kI6f8ENb7WtZ8TVmwcYZoeH1sigbWt9mbCyuqwp4OBQcjTaviU18_dG1sU6RBcB9UtfPrSant0044bpIbhYUqsStTb9tbEjysdFt1U7eHsVn1-tg6YSufFW_b6Wb_PBLtUEp6GNN_fODNebpWlh1aL0ZW2NiwrCiVRnmLGFIXavIM7oVvj28ljyTyP3N5r8-CpK7vSmpsfdq8ef1mHjp-AgtlnX_Ni5s7cZo0wJzTOwzRsc1yOMHKfCcFS1PZN0x1ofquYMqZVhCB_We09uuhfHAEqZroGPNzbNL7GOWFKI2DZ2sRhaDhHBY_MX2F6Ou8mlmb_71XSH-TY5A257hPWA7mHKVkFCcSRSCs8XOJCMsxTdR05EHkGon6SpcLBRgjSGEOyDlCX3BzzAHr40W8Ia3Ovh7SkFOaJ-hjkD2wzU2kvFG2VrUwaXLvza5l7gHmZ2Eqzj1jDfvLP" },
+        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:paahPHjhE-GvEg-P81GijA:ly6zFSzfTpH-4chV:Gc1q6tAE3y_a0ECfYRIbINhuUsCw2kTgmkP8AXBfs_mvMp2Qv-7T7568ut5rSeNA2LJiRxHv4YheFBwQdMKZOGYc1kfzuha4NBz9W0a0hhWUZf723Iey53KtZEpEQFdN1eRv2iVesGSqORwU6f3SAAsWREu4E-BbPMznSOJ5q2xQ6fEhSU9BSPD1_0JeCt4ArokxVLUoIcPFC8UvHZwgo27aM-9GesfYGNmVwy4pqPU1IgEb3kR6rGjtVp92YQhRKVJo1zml36Q247mijOdREkDkwMu5ofudhb4Po_hXPSvmS00iBB2JH6RtkiHwQyGBRGKeEUmqX1FGAPVlBbI6jpd41S7G6T93nJz8BeczujEb4dXRqWAdJsSX4X4hkNN3JkfwHsOrTgVfY14WY3Op0AihoQVSIMzMZISoIIqH0UjTxBBd986mF43D002MEQrYylpTcSSWVISw8cc7qalRIfvtocvdkm-PRvKCOom-paGO9Rxxfheh7WCSbxEtCoP5RKh99-Cci96o3EuKs07U640EAD04ynvAmixjbEXOFg-xqG8fYAx_pQrutHClQWk5" },
         { id: "helped-3", on: "revealed", who: "marsh", sealed: "v1:OlK2mBZkm67cB8AX7lrwhQ:zPQyAYcBQF2pXr8r:zOb0k_JDJf_mco44uN3JbpnbZlvsb5gpzE2paZjXztoojQpWuS6lcBSII8Kg7kOkg2K40pZFnF3Pob2fd6fmV1v1zi8USGPiJCMqRhmG6333sety-ZCCL2AxhL_oSBSmacz8OkubxXou72eS1lpgAkT6Bvm7i3BktVy8fkvt6eeq2azCzki2BIRS_QqI05Dqwk4muJlTYffzz4eD3YNzzxyeaqikmQ_RnVk-ikb4T6j7LjdaaHHK2P33Pdi17FcQ0IzoOD_wOtvqiQMD5Et68h-OLBABefCwBy-J" }
       ],
       short: "Dawn. The 06:12 leaves on time, and the last hook is empty.",

@@ -599,15 +599,16 @@ var Engine = (function () {
     return out;
   }
 
-  // ---- 12. SPEC for PZ.config.check. Text is a table: 40 = string up to 40; '?80' = may be empty; '60 value hook' =
-  // must keep {value} and {hook}; '#7x12' = exactly 7 strings of up to 12 (#0 = 1 to 40 strings). In ui, buttons and
-  // short labels hold 18, sentences 90.
+  // ---- 12. SPEC for PZ.config.check.
+  /*! SPEC: CONFIG.text, checked on load. 40 = up to 40 characters; '?80' = may be empty; '60 value hook' = must keep
+   * {value} and {hook}; '#7x12' = exactly 7 strings of up to 12 (#0 = 1 to 40). Buttons hold 18, sentences 90. A new
+   * CONFIG.text key needs a line here, or the check drops it. */
   const TEXT = {
     title: 40, subtitle: '?80', rule: 600, rungs: { where: 18, why: 18, which: 18, what: 18, check: 18, reveal: 18 },
     rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', line: '20 n',
     skipStory: 18, continue: 18, journal: 30, storyMenu: 18, storyModes: { full: 18, short: 18, off: 18 },
     sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120, out: 90 },
-    ui: { logbook: 18, hooks: 18, goal: 45, goalTwo: 45, teach: 90, stuck: 90, restarted: 60, undoRestart: 18, weekDone: '90 date', hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
+    ui: { logbook: 18, hooks: 18, goal: 45, goalTwo: 45, teach: 90, stuck: 90, notQuite: 90, restarted: 60, undoRestart: 18, weekDone: '90 date', hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
       receivedBy: 18, sign: 18, notYet: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
       shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, myLine: 40, noted: 90, carried: '120 yourLine line noted',
       lineLeft: 90, endKicker: '60 label', crossings: 18, revealAsk: 90, reveal: 18, keepGoing: 18, night: '30 n', counterfoil: '60 n',

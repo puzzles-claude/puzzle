@@ -28,8 +28,8 @@
 .home::before{top:-1px;right:-1px;width:14px;height:14px;border-radius:50%}.home::after{top:2px;right:2px;width:7px;height:4px;border-width:0 0 2px 2px;transform:rotate(-45deg)}
 .rg{position:absolute;inset:-4px;border:2px solid var(--bu);border-radius:6px;box-shadow:0 0 10px var(--ha);opacity:0}.rg.is-on,.gh.is-on{opacity:1}/*! CORE-WORKAROUND: feel adds .is-out only from fx/idle/shake; douse needs it */.is-out{opacity:0}
 .tabs{display:grid;grid-template-columns:1fr 1fr}.tab{min-height:44px;border:0;border-bottom:3px solid #0000;background:none;color:var(--pz-on-band);font:600 16px var(--a);cursor:pointer}
-.tab[aria-selected=true]{border-color:var(--pz-glow)}.mb .pz-cell.is-current{outline-style:solid}.tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}.ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
-.pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}.pg{padding:6px 0 16px}.pg.on{animation:pf .15s ease-out}@keyframes pf{from{opacity:0}}
+.tab[aria-selected=true]{border-color:var(--pz-glow)}.mb .pz-grid:focus-within .pz-cell.is-current:not(.is-hint){outline:3px solid var(--pz-focus);outline-offset:1px}.tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}.ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
+.pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}.pg{padding:6px 0 16px}.pg.on,.hs{animation:pf .15s ease-out}@keyframes pf{from{opacity:0}}
 /* the logbook: numbered lines; an open one has a well and its rows under it (the first, on a fresh shift, how a tap works) */
 .lb{margin:0;padding:0;list-style:none}.lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}.op{background:var(--pz-well)}.lb .rw{padding:0 0 10px}.tch{margin:-6px 0 0;padding:0 4px 8px;font:italic 14px/1.3 var(--v);color:var(--m);text-align:right}
 .ln{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:9px 4px;border:0;background:none;color:inherit;text-align:left;font:16px/1.4 var(--v);cursor:pointer}
@@ -59,7 +59,7 @@
 .pz-dlg p,.cd p{font:16px/1.45 var(--v)}.lpg{max-height:min(58svh,430px)}.cd{max-height:calc(50svh - 100px)}
 .cd .pz-acts{position:sticky;bottom:-10px;justify-content:flex-end;margin:0 -16px -10px;padding:8px 16px 10px;background:var(--pz-surface)}
 /*! CORE-WORKAROUND: core's kicker (13 px) and How to play h3 (18.72 px) fall outside the type scale */.pz-sub{font-size:12px}.pz-dlg h3{font-size:16px}
-.pz-mark,.pz-toc button{font-size:16px}.pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}.pz-dlg[data-pz-dialog=win] h2{font:600 30px/1.1 var(--v)}
+.pz-mark,.pz-toc button{font-size:16px}.pz-toc small{white-space:nowrap}.pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}.pz-dlg[data-pz-dialog=win] h2{font:600 30px/1.1 var(--v)}
 .k,.pz-dlg>.pz-kick,.seal,.sg small,.stp{font:500 12px/1.4 var(--o);letter-spacing:.12em;text-transform:uppercase;color:var(--m)}
 .cf{position:relative}.sc,.rc{font-style:italic;color:var(--m)}.sc{margin:0}.cf dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}.cf dt{color:var(--m)}.cf dd{margin:0;font-weight:650}
 .sg{display:flex;align-items:flex-end;gap:10px;margin:8px 0}.sg small{padding-bottom:6px}
@@ -75,7 +75,9 @@
 .pz-copy-claude{min-height:44px;margin:.75rem 0;padding:0 1rem;border-radius:var(--pz-radius-sm,8px);font:inherit}.pz-copy-text{white-space:pre-wrap;user-select:all;font-size:.9rem}
 [data-pz-colors=contrast] .sky{display:none}[data-pz-colors=contrast] .tab[aria-selected=true]{border-color:var(--pz-on-band)}
 [data-pz-colors=contrast] .tab:focus-visible{outline-color:var(--pz-on-band)}
-@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}.cd .k{letter-spacing:.04em}}@media (max-width:340px){:root{--lab:62px}}
+@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}.cd .k{letter-spacing:.04em}}
+@media (max-width:345px){:root{--lab:62px}.pz-shell{padding-inline:4px}.pz-band,.top,.pz-tools{margin-inline:-4px;padding-inline:4px}.mb .pz-grid{--pz-gap:2px;padding:1px}
+ .cs{gap:2px;padding:0 1px}.lab{gap:2px;padding:1px 0}.lab li{font-stretch:70%}}
 @media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}.pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)}
  .hs:not(.cd) .pz-acts{display:grid;grid-template-columns:1fr 1fr}}
 /* wide: a 449 px column with 66 px hooks and bigger lamps, so the 1200x630 card crops clean; the side column (caption over
@@ -86,4 +88,5 @@
 @media (forced-colors:active){.sky,.rg{display:none}.lmp,.ml i,.tag,.ml span,.nb{border:1px solid}.mb .is-filled::before{display:none}
  .gh,.mb .is-marked::before{border-color:CanvasText}.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}
  .tab{forced-color-adjust:none;background:Canvas;color:CanvasText;border-bottom-color:Canvas}.tabs .tab[aria-selected=true]{border-bottom-color:Highlight}
- .tabs .tab:focus-visible{outline-color:Highlight}}
+ .tabs .tab:focus-visible{outline-color:Highlight}
+ /*! CORE-WORKAROUND (remove on core 0.2.1): core 0.2.0 .pz-btn.is-primary has border:0, which forced colours erase */.pz-btn.is-primary{border:2px solid ButtonText}}

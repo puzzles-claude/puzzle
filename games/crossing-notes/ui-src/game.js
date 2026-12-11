@@ -10,7 +10,7 @@ if (off) PZ.config.qa().errors.push(...sb);
 const T = cfg.text, U = T.ui, P = T.page, say = E.say, L = PZ.feel.light, RU = cfg.rules;
 const BL = RU.blocklist.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)).split(' '); // ROT13
 D.documentElement.lang = cfg.lang;
-PZ.config.qa({ version: { game: '1.1.0', gen: RU.gen } });
+PZ.config.qa({ version: { game: '1.2.0', gen: RU.gen } });
 const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false });
 PZ.theme.init({ prefs, seed: APP, theme: cfg.theme });
 PZ.feel.init({ prefs });
@@ -25,7 +25,7 @@ const storyOn = () => cfg.story.mode !== 'off' && prefs.get('story') !== 'off';
 const tag = (e) => say(T.clueTag, { num: e.num, dir: T[e.dir] }), kick = (e) => say(U.clueKick, { num: e.num, dir: T[e.dir], len: e.len });
 
 let mode = 'poster', key = '', puz = null, hist = null, view = null, done = false, help = null, curve = [], grid = null, all = {}, won = [];
-let moved = -1, hintAt = -1, capHint = false, syncing = false, words = new Set(), lastK = -1, back = null, thru = null, fitW = 0, card = null;
+let moved = -1, hintAt = -1, offT = 0, offN = 0, capHint = false, syncing = false, words = new Set(), lastK = -1, back = null, thru = null, fitW = 0, card = null;
 
 // ---- the shell
 const shell = PZ.shell.init({
@@ -96,7 +96,7 @@ function puzzle(k) {
 function open(k) {
  const p = puzzle(k);
  if (!p) { if (k === houseKey()) throw new Error('This week’s crossing could not be laid out.'); return open(houseKey()); }
- puz = p; key = k; moved = hintAt = lastK = -1;
+ puz = p; key = k; moved = hintAt = lastK = -1; offN = 0; clearTimeout(offT); dock.querySelector('.cn-chip')?.remove();
  const m = p.m, sv0 = all[k];
  hist = PZ.state.history(E.apply, E.start(m, { assist: RU.assist }));
  if (sv0) hist.replay(sv0.m || [], sv0.r || []);
@@ -126,7 +126,7 @@ function open(k) {
  PZ.config.qa({ puzzleId: k, size: { rows: m.rows, cols: m.cols }, moves: hist.moves, state: done ? 'solved' : 'playing',
   answer: () => (done ? [] : m.cells.filter((i) => hist.state.fill[i] !== m.sol[i]).map((i) => ({ sel: '[role=gridcell][data-r="' + (i / m.cols | 0) + '"][data-c="' + i % m.cols + '"]', key: m.sol[i] }))) });
 }
-function go(k) { open(k); save(); shell.announce(puz.title); }
+function go(k) { open(k); save(); shell.announce(puz.house ? puz.kicker : puz.title); }
 function nextLine() { // after a solve: what next
  const hk0 = houseKey(), more = puz.house && hk0 !== key;
  goB.k = more ? hk0 : ''; label(goB, more ? say(U.goWeek, { n: hk0.split(':')[1] }) : P.make);
@@ -143,7 +143,7 @@ function place() {
  const bar = mode !== 'poster' && innerWidth < 1180, H = X.header;
  root.classList.toggle('cn-bar', bar);
  if (bar) { H.querySelector('.pz-head').append(X.meter); H.append(X.toolbar); }
- else if (X.meter.parentNode !== dock) dock.prepend(X.meter, X.toolbar); // inside the dock's region: core's .pz-r is no landmark (axe region)
+ else if (X.meter.parentNode !== dock) dock.prepend(X.meter, X.toolbar);
 }
 function fit(force) {
  if (!puz || (!force && done && fitW === innerWidth)) return;
@@ -177,7 +177,11 @@ function play() {
  L.ignite(dock, { from: 'translateY(24px)', dur: 200, cls: 'cn-on' });
  if (!json('tip', 0)) { keep('tip', 1); shell.setStatus(U.tip); }
  timer.start();
- meter();
+ meter(); offer();
+}
+function offer() { // once after 120 s with no progress, 3 times a puzzle at most, never when Hint is hidden
+ clearTimeout(offT);
+ if (offN < 3) offT = setTimeout(() => { if (mode === 'play' && !done && !X.toolbar.querySelector('[data-pz-action=hint]').hidden) { offN++; shell.setStatus(U.offer); capHint = true; } }, 12e4);
 }
 function step(it) {
  if (!it || !hist || done) return;
@@ -215,7 +219,7 @@ function changed(s, why) {
  if (capHint) { capHint = false; shell.setStatus(''); }
  const a = hist.last && hist.last.action, m = puz.m;
  if ((why === 'undo' || why === 'redo') && a && a.i != null && a.i !== view.cur) view = E.input(m, s, view, { type: 'tap', i: a.i }).view;
- timer.input();
+ timer.input(); offer();
  const x = E.letters(m, s), f = x.filled / x.total;
  if (!curve.length || curve[curve.length - 1][1] !== f) { curve.push([timer.elapsed(), f]); if (curve.length > 300) curve = curve.filter((y, j) => j % 2); }
  draw(); save();
@@ -229,6 +233,11 @@ function draw() {
  const r = view.cur / m.cols | 0, c = view.cur % m.cols, g = grid.cursor;
  if (g.r !== r || g.c !== c) { syncing = true; grid.moveTo(r, c, { focus: mode === 'play' && front.contains(D.activeElement), announce: false }); syncing = false; }
  grid.refresh(); meter(); clueUi(); labels();
+ if (mode === 'play' && !done && innerWidth < 1180) { // the active word clears the dock by 8 px, and the play bar
+  const r = [...front.querySelectorAll('.is-word,.is-current')].map((e) => e.getBoundingClientRect()), lo = Math.max(...r.map((x) => x.bottom)) - innerHeight + dock.offsetHeight + 8;
+  const hi = Math.min(...r.map((x) => x.top)) - X.header.offsetHeight - 8;
+  if (lo > 0 || hi < 0) scrollBy(0, lo > 0 ? Math.min(lo, hi) : hi);
+ }
 }
 function cell(r, c) {
  const m = puz.m, i = r * m.cols + c, s = hist.state, f = s.fill[i], k = s.mark[i];
@@ -248,7 +257,7 @@ function clueUi() {
  clue.set(kick(e), e.clue);
  clue.el.classList.toggle('is-hint', hintAt >= 0);
  clue.el.classList.toggle('cn-long', [...e.clue].length > 64);
- howP.textContent = puz.note && (!puz.house || storyOn()) ? say(P.inline, { name: puz.from }) : P.goal; // the goal: How it works (wide), under the sheet (phones)
+ howP.textContent = puz.note && (!puz.house || storyOn()) ? say(P.inline, { name: puz.from }) : P.goal;
  cross.setAttribute('aria-hidden', mode !== 'poster');
  cross.textContent = mode === 'poster' ? howP.textContent : o >= 0 ? kick(m.entries[o]) + ' · ' + m.entries[o].clue : '';
  for (const b of list.querySelectorAll('button')) if (+b.dataset.k === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
@@ -302,8 +311,8 @@ function restart() {
  const old = all[key], k = key;
  delete all[key]; open(k); play(); save();
  const b = btn(U.undo, 'cn-chip', () => { b.remove(); all[k] = old; open(k); play(); save(); });
- (root.classList.contains('cn-bar') ? X.header : dock).append(b); setTimeout(() => b.remove(), 10000);
- shell.setStatus(U.restarted);
+ dock.append(b); fit(true); setTimeout(() => { if (b.isConnected) { b.remove(); fit(true); } }, 1e4);
+ shell.setStatus(puz.kicker.includes(T.repeat) ? puz.kicker : U.restarted);
 }
 
 // ---- the light moment: the note shows through, the sheet turns over
@@ -361,9 +370,9 @@ function showCard(ms0) {
  const beat = p.house && storyOn() && (p.p.beats || []).find((b) => b.on === (rev ? 'revealed' : 'solved'));
  D.documentElement.style.setProperty('--cn-room', Math.round(innerHeight - sheet.offsetHeight - 20) + 'px');
  shell.win({ kicker: g ? say(U.cardGift, { name: p.from }) : say(U.cardHouse, { n: p.week }), title: g ? p.title : !storyOn() ? (rev ? T.solvedHelp : T.solved) : p.p.title,
-  line: beat ? beat.text : '', share: { text, alt: text.split('\n').filter((l, i) => i !== 1).join(' '), curve: v },
+  line: beat ? beat.text : p.vis ? U.visitor : '', share: { text, alt: text.split('\n').filter((l, i) => i !== 1).join(' '), curve: v },
   stats: [g && { label: U.words, value: String(p.m.entries.length) }, { label: U.time, value: time }, { label: U.help, value: hp }].filter(Boolean),
-  next: g ? { label: U.writeBack, run: () => maker(p.from) } : { label: P.make, run: () => maker() } });
+  next: g ? { label: U.writeBack, run: () => maker(p.from) } : goB.k ? { label: goB.textContent, run: () => go(goB.k) } : { label: P.make, run: () => maker() } });
  const d = card = D.querySelector('.pz-dlg[data-pz-dialog=win]'), cp = d.querySelector('[data-pz-action=copy]'), nx = d.querySelector('[data-pz-action=next]'), ln = d.querySelector('.pz-line');
  if (ln) ln.id = 'cn-ln';
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
@@ -440,11 +449,11 @@ function yourGifts() {
  let pick = null;
  const ul = h('ul', 'pz-toc');
  for (const x of gifts()) ul.append(h('li', {}, h('button', { type: 'button', on: { click: () => { pick = x.id; ul.closest('dialog').close(); } } }, h('span', {}, x.title || T.title), h('small', {}, x.from || ''))));
- shell.dialog({ title: U.gifts, body: ul.children.length ? ul : U.noGifts }).then(() => { if (pick) go(pick); });
+ shell.dialog({ title: U.gifts, body: ul.children.length ? h('div', {}, ul, gifts().some((x) => x.code !== demoC()) && h('p', 'cn-hint', U.visitor)) : U.noGifts }).then(() => { if (pick) go(pick); });
 }
 
 // ---- the maker: front (words, clues), back (note), Fold and copy; the code rebuilds as you write
-let dr = null, ready = null, job = 0, rbT = 0, tab = 'front', sawBack = false;
+let dr = null, ready = null, job = 0, rbT = 0, tab = 'front', sawBack = false, tried = false;
 const F = {};
 function maker(to) {
  dr = json('draft', null) || { title: '', to: '', from: '', message: '', entries: [] };
@@ -452,7 +461,7 @@ function maker(to) {
  while (dr.entries.length < 5) dr.entries.push({ answer: '', clue: '' });
  if (!F.root) makerUi();
  for (const k of ['to', 'title', 'from', 'message']) F[k].value = dr[k] || '';
- sawBack = false; rows(); setTab('front'); root.classList.remove('cn-done'); setMode('make'); changed2();
+ sawBack = tried = false; rows(); setTab('front'); root.classList.remove('cn-done'); setMode('make'); changed2();
  scrollTo(0, 0);
 }
 function inp(k, ph, lab, cls, tg) {
@@ -508,7 +517,7 @@ function lint(errs, u) {
  for (const l of li) l.lastChild.textContent = '';
  let top = '';
  for (const x of errs) {
-  if (!sawBack && (x.code === 'messageEmpty' || !u.length)) continue; // no red on a fresh maker
+  if (x.code === 'messageEmpty' ? !tried : !sawBack && !u.length) continue; // no red on a fresh maker
   const r = x.j != null && u[x.j] && li[u[x.j][1]]; if (r) r.lastChild.textContent = r.lastChild.textContent || msg(x); else top = top || msg(x);
  }
  F.err.textContent = top;
@@ -529,7 +538,7 @@ function rebuild() {
   }, () => { if (n === job) stop(); });
 }
 function send() { // copy inside the click; if refused, the text waits selected
- if (!ready) { if (!sawBack) { sawBack = true; rebuild(); } return; }
+ if (!ready) { sawBack = tried = true; rebuild(); return; }
  const t = wrapText(dr, ready);
  let p;
  try { p = navigator.clipboard.writeText(t); } catch (e) { p = Promise.reject(e); }
