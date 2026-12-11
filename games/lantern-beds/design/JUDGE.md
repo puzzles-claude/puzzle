@@ -55,7 +55,7 @@ The creative agent ranked D1 first for "drawing the rule". The thaw is clever, b
 | fill (lantern plate, night violet) | `oklch(.29 .035 290)` #2b283c | .74 .035 290 (#aaa8c0) |
 | glow (actinic) | `oklch(.88 .09 292)` | same |
 
-- **Bed tints** are core `region-1..4` via `theme.light`/`theme.dark` (engine tint *k* → region *k+1*). Light: primrose `#eee5ae`, rosebay `#eec1d3`, fern `#cce2b7`, heather `#cfc0e2`. Dark: `#554e25`, `#5b3546`, `#394f2d`, `#413754` (OKLCH .42/.06/100, .38/.06/352, .40/.06/135, .36/.05/300). Measured: ink 10.2–13.7:1 light, 7.3–9.7:1 dark; plate 3.6–4.8:1 dark; minimum pair ΔE .041. Core audit: 0 notes.
+- **Bed tints** are core `region-1..4` via `theme.dark` (engine tint *k* → region *k+1*): `#554e25` primrose, `#5b3546` rosebay, `#394f2d` fern, `#413754` heather (OKLCH .42/.06/100, .38/.06/352, .40/.06/135, .36/.05/300). Round 2 made the board a night garden in both modes, so `theme.light` bed tints are not used; since round 4 a copy that sets them gets a `__qa.warnings` line with the fix. Measured: ink 7.3–9.7:1 on every bed; core audit: 0 notes. (The round-0 light tints `#eee5ae`, `#eec1d3`, `#cce2b7`, `#cfc0e2` are retired.)
 - **Patterns, fixed per tint:** freckles, scallops, lattice, plain. **Walls:** 3.2 px `ink` (2.8 at 9×9), 1 px hairlines inside beds.
 
 **Why the band moved** from .27/.04/52: it was .032 from Marrowby D2's chocolate and .038 from Crossing Notes D2's charcoal. The new band is .070 and .047 away, and .13 from Lantern Garden's oxblood.
@@ -221,15 +221,14 @@ Alt: "Lantern Beds, night 4, warm night: solved in 3:12 with no hints. Morning c
 | Part | Cap |
 |---|---|
 | Engine block (comments stripped, plus E1–E4) | 73.5 KiB |
-| CONFIG (35 notes with tallies, UI text, inputs) | 14.5 KiB |
-| Head (meta, font links) and REMIX GUIDE | 4 KiB |
-| Board CSS (shared layer, forced colours, high contrast) | 6 KiB |
-| World CSS and art (band, glow, moth and lantern symbols, halos, card, log, week) | 5 KiB |
-| Game JS (wiring, light moment, demo, loupe, log, settings, share) | 17 KiB |
-| **UI total** | **≤ 28 KiB (hard 30)** |
-| **Game part** | **≤ 120 KiB (hard 125).** It warns above 100; unavoidable, as engine plus content is 86 KiB. |
+| CONFIG (35 notes with tallies, UI text, inputs) | 16 KiB (test/run.js caps the block at 16 KiB) |
+| Head (meta, font links) and REMIX GUIDE | about 4.7 KiB (may exceed 4 KiB: round-1 ruling) |
+| CSS (board, world, art, forced colours, high contrast), readable | about 16 KiB |
+| Game JS (wiring, light moment, demo, loupe, log, settings, share), readable | about 36 KiB |
+| **UI total** | **no separate cap (round-1 ruling): the game JS and CSS ship readable** |
+| **Game part** | **≤ 137 KiB (hard 138; check-page fails above 140).** Round-1 ruling; round 4 measures 135.6 KiB. |
 | pz-story / pz-sound | none / none |
-| Page | ≈ 280 KiB with a 160 KiB core |
+| Page | ≤ 300 KiB (round 4: 295.6 KiB with the 159.9 KiB core 0.2.1) |
 
 **Cut order:** (1) the 1240 left-column extras (keep How to play); (2) the demo's second pass; (3) the statistics dialog (stats stay on the card); (4) CONFIG comments, keeping the remix lines. Never cut: the light moment, the moths setting, conflicts, the hint ladder, forced colours, high contrast, keyboard play, the loupe. The maker returns only if the UI lands under 24 KiB.
 
@@ -247,7 +246,7 @@ Alt: "Lantern Beds, night 4, warm night: solved in 3:12 with no hints. Morning c
 
 ### 3.17 Acceptance tests (critic loop)
 Each risk in §3.16 is also a test. In addition:
-- **Build:** `check-page.mjs` 0 FAIL, no pz-story block, game part ≤120 KiB, page ≤300 KiB; `engine-test.mjs` 0 errors; `test/run.js` passes; `name-lint --text` PASS on all CONFIG words.
+- **Build:** `check-page.mjs` 0 FAIL, no pz-story block, game part ≤137 KiB (hard 138), page ≤300 KiB; `engine-test.mjs` 0 errors; `test/run.js` passes; `name-lint --text` PASS on all CONFIG words.
 - **Frames** (390×844, 360×640, 1240×800, light and dark): title, hook, whole board; ≤25 words; no meter or tools before the first tap; no board shift on font load or first tap. **Poster** at 380 px and 1:1: title whole, three given halos visible.
 - **Overflow and targets:** 0 horizontal scroll 320–1240 in every solve frame and with the card open; all targets ≥44 px except loupe-assisted cells; no loupe on a 100 ms tap.
 - **Solve timing:** a tap at 200 ms brings the card within 20 ms; reduced motion: 0 animations, card at about 300–450 ms; 2 s later, 0 animations and 0 rAF.

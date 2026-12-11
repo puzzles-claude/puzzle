@@ -233,25 +233,30 @@ Quality results (H, `test/run.js`):
   and in the no-Worker fallback.
 - Parity: the trace equals the research `humanSolve` and the gap-2 kit trace on 1,000 boards; `generate` equals the
   research generator on 160 seeds (beds, solution, attempts). The research seed `lantern:g1:practice:19:relaxed`
-  still rebuilds tutorial 5.
+  still rebuilds the old tutorial 5, kept as the generator's last-resort board (`FALLBACK`).
 - Every traced step on 520 boards (10,548 steps, all five techniques) is sound; each stated reason re-checks; every
   T5 trial is confirmed by a separate T1+T2 closure written apart from the engine.
 - Counting with givens equals a separate brute force on 400 cases; true marks never raise the tier (240 boards).
 - One-slip gardens: one move fixes 100/100 at 6×6 and 8×8, every fix re-proved by brute force.
-- Tutorials 2-5 ship verbatim from gap-2; tutorial 1 (round 3) is seed 1975 of `tools/make-first-light.js`, a 5×5
-  with irregular beds, all T1. All five are re-proved (one solution by brute force with and without givens, stated
-  tier, two-sided, teaching moment is the first deduction); `lintProgression` is clean on tutorials + the next three
-  Relaxed boards. `notebook.tutorials` gives each tutorial its own card line.
+- Tutorials 2-4 ship verbatim from gap-2. Tutorial 1 is seed 1975 of `tools/make-first-light.js`, a 5×5 with
+  irregular beds, all T1; since round 4 its one open square is the lantern of the bed with a colour of its own (the
+  tool's rule; it prints the shipped line byte for byte). Tutorial 5 (round 4) is seed 18140 of
+  `tools/make-first-garden.js`: the same seeded search (`Engine.attempt`, seeds `lantern-beds:g1:tutorial:5:<i>`),
+  filtered for a 6×6, max T3, two-sided, exactly one attack step on a bed, a why that fits two caption lines. All five
+  are re-proved (one solution by brute force with and without givens, stated tier, two-sided, teaching moment
+  present); `lintProgression` is clean on tutorials + the next three Standard (T3) boards. `notebook.tutorials`
+  gives each tutorial its own card line, and none repeats `solved` or `helped`.
 - Contact sheet (`test/audit/contact-sheet.png`, 80 boards, checked by eye): no blank, pre-solved or repeated board;
   closest pair in a lane differs in 22% of walls; Relaxed boards are T1 (8/20) or T2 (12/20), and a T1 board is a
   chain of single-square deductions from one small bed, which is the gentle Monday on purpose (L).
 - Words: the 35 Moth Book notes of JUDGE.md 3.12 J9 (longest 89 characters with both halves), each with a tally
   "N moths, K kinds" (singular at 1, K ≤ N, ≤ 24 characters); the longest result card (kicker, "Morning: {tally}", a,
   b) is 29 words, 143 characters (cap 60 words); present tense, British spelling, no exclamation marks, no emoji;
-  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 61 UI keys included) and on the engine comments.
+  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 60 UI keys included) and on the engine comments.
 - Theme: core's palette with the shipped inputs and `regions: 4` gives 0 notes and a clean audit in all four sets. The
   board is a night garden in both modes (round 3): the page gives the board core's dark tokens, so CONFIG has no light
-  tints; ink on the beds is 7.3–9.7:1, gravel paths 4.6–6.1:1. High contrast keeps core's light board.
+  tints; ink on the beds is 7.3–9.7:1, gravel paths 4.6–6.1:1, and a dark kerb under each path keeps every path sample
+  under lantern light at 3.35:1 or more (first frame, idle demo, solves, How to play; round 4). High contrast keeps core's light board.
 - `engine-test.mjs` on a scratch page (config, `core/dist/pz-core.js`, engine): PASS, 0 fail, 0 warn; 9/9 fault
   fixtures named with a CONFIG path; 30/30 selfTest proofs, identical across two fresh contexts.
 
@@ -297,6 +302,7 @@ node games/lantern-beds/tools/contact-sheet.js --png       # 20 boards per lane 
    night garden in both modes and the light tints are gone; the offer buttons are "Try a still night" and "Play this
    one" (story editor).
 5. **Real-phone timings** are not measured (L); CDP throttling is only an approximation and does not reach Workers.
-6. A first visit on Friday or Saturday meets a Tricky (T4) daily right after T2 tutorials: the page offers a still
-   night first (JUDGE.md 3.11 step 4; words in `text.ui.offer*`).
+6. A first visit on Friday or Saturday meets a Tricky (T4) daily right after the tutorials: the page offers a still
+   night first (JUDGE.md 3.11 step 4; words in `text.ui.offer*`). Since round 4 tutorial 5 teaches attack (T3), so
+   the T3 nights (Wednesday, Thursday, Sunday) follow on from it.
 7. `poolBoard` costs about 30 ms cold in Node (one T5 trace plus first-run JIT; M).
