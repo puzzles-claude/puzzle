@@ -31,7 +31,7 @@ How I tested. Steps files and outputs are in /tmp/claude-0/s/745098434361/scratc
 | 5 | A clash is spoken as "wrong" | HELD | "lantern, bed C, flagged, row 4, column 1". The given reads "…given, flagged…" (steps-flow clash) |
 | 6 | Desktop offer retired unseen | PARTLY | A board tap no longer retires it (`seen` null after the tap, steps-desk). It still sits below the fold at 1240×800: box at 721–829 in a 752 frame (fix 5) |
 | 7 | Idle demo holds its lesson ~50 ms | HELD | Lit squares from 5078 to 7361 ms (2.3 s), second pass at 19333 ms. Two passes only (steps-flow demo) |
-| 8 | Dashed cursor square on untouched boards | HELD | None after click play (flow-anon-step-tonight-offer). The keyboard ring is solid (evidence matrix-owner-step-after-tap.png) |
+| 8 | Dashed cursor square on untouched boards | HELD | The untouched 8×8 after mouse play shows no cursor square (playtester-idle-95s-390x640.png) |
 | 9 | No Restart | HELD | Contents → Restart: 10 moves → empty board; one Undo brings back 10 moves, 1 lantern and 14 dots (steps-misc). It is silent (fix 8) |
 | 10 | No help offers, no purist switch | PARTLY | 3 clashes in 60 s → "…Move one of them. Stuck? Hint shows where to look." on screen. Settings row "Offer a hint when I'm stuck" works. **Broken case:** on an untouched board the 90 s offer is written into a hidden caption (fix 1) |
 | 11 | Rung 2 never defines "free" | NOT HELD (regression) | Now defined, but 110–117 characters. Core clamps the caption to two lines, so the reason is cut at every phone width (fix 2) |
@@ -51,7 +51,7 @@ Round-1 nits:
 |---|---|
 | 181 ms task at 4× CPU when opening Friday | **Accept.** It happens on navigation, not on a move. Every mark still lands about 2 ms after the lift (touch run: pointerup at 4911 ms, mark at 4913 ms). Compliance owns row 60 |
 | Side card covers Mon–Thu at 1180–1240 | **Accept.** The card is modal, so nothing reachable is lost. At 1240 Mon–Thu are under it; at 1180 the whole strip is below the fold (steps-desk). Close gives the strip back |
-| `--lb-globe:#fff` hard-coded | **Accept for play.** No playtester effect: the glyph is legible on dark plates (tutorial-card-390-dark.png). It is the art director's call |
+| `--lb-globe:#fff` hard-coded | **Accept for play.** No playtester effect: the glyph is legible on dark plates (page/shots/tutorial-card-390-dark.png). It is the art director's call |
 
 ### Regressions from the fixes
 
@@ -91,12 +91,12 @@ Round-1 nits:
        - `confineBed` (95–101) and `attackTouch` (95–98) are cut at 360 and 375.
      - The engine sweep (node/hint-texts.mjs: this week plus 30 practice gardens) puts these over 84 characters:
        - `single`: 259 of 259;
-       - `attack`: 180 of 180;
+       - `attack` and `attackTouch`: 180 of 180;
        - `pigeonhole`: 22 of 22, up to 138 characters.
      - playtester-hint-cut-390x640.png ends "…at row 2, column 8, so its…". playtester-hint-cut-360x640.png ends "…at row 2,…", so the square's column is lost.
      - These are exactly the techniques the Friday newcomer was never taught. Ruling 5 says the hints must name them plainly.
      - My round-1 wording plus "and every dot" caused this.
-   - Fix: apply the story editor's fix 1 block (round-2/story-editor.md) verbatim over index.html:270–280, and lower the test limit from 140 to 88. In my caption measurements, two lines hold up to 86 filled characters at 360 (313 px).
+   - Fix: apply the story editor's fix 1 block (round-2/story-editor.md) verbatim over the `hint` block at index.html:269–281, and lower the test limit from 140 to 88. In my caption measurements, two lines hold up to 86 filled characters at 360 (313 px). Its changed lines, which replace index.html:272–280:
 
      ```
      single: "{Unit}: only {spot} is free of light and dots. Its lantern goes there.",
@@ -118,9 +118,9 @@ Round-1 nits:
      - At 375×667 the overlap is 1 px. playtester-tools-360x640.png shows "Do" and then the Hint button.
    - Fix: after index.html:147, add
      ```css
-     @container pz (max-width:379px){.pz-tools{gap:4px}.lb-seg label{padding:0 5px;gap:4px}}
+     @container pz (max-width:379px){.pz-tools{gap:4px}.lb-seg label{padding:0 6px;gap:4px}}
      ```
-     Tried live with 6 px padding (steps-tools-fixed.js): 0 px overlap at 360 and 375, still one row, and `tapDotRight` hits Dot. The 5 px version adds about 4 px of clearance.
+     Tried live (steps-tools-fixed.js): 0 px overlap at 360, 375, 390 and 412, still one row, and `tapDotRight` hits Dot. At 320 the row wraps to two lines, as it does now.
    - Verify: rerun steps-tools.js. `dotUnderHint` is 0 and `tapDotRight` is "label:Dot" at 360, 375 and 390, with one tool row at 340 px and wider.
 
 4. **[3 · C16, owner ruling 4, brief §3.9 — closes the gate] After Show the answer, the card covers the board's bottom row.**
@@ -146,8 +146,8 @@ Round-1 nits:
 
 5. **[5 · brief §3.11 step 4] On desktop, the Friday offer is still below the fold, so a desktop newcomer plays the 8×8 without seeing it.**
    - Evidence: steps-desk.js at 1240×800, owner, frame 752. The offer box spans 721–829: 31 px are visible and both buttons are off-screen (playtester-offer-1240.png). After a board tap it is still there and unseen (the round-1 fix held), but nobody scrolls to it.
-   - Fix: at ≥1180, mount the offer at the top of the left column, which is empty until the first tap.
-     - In `offer()` (index.html:4568–4574):
+   - Fix: at ≥1180, mount the offer at the top of the left column `.pz-l` (index.html:2625). Until the first move, the How-to-play card in that column is hidden by `.lb-quiet`, but the offer would not be.
+     - In `offer()` (index.html:4567–4574):
        - replace `shell.els.lede.replaceChildren();` with `for (const b of app.querySelectorAll('.lb-offer')) b.remove();`;
        - replace `shell.els.lede.append(box);` with `(innerWidth >= 1180 ? shell.els.side.parentElement : shell.els.lede).prepend(box);`.
      - In `retire()` (index.html:4564–4566), use `const b = app.querySelector('.lb-offer'); if (!snap.offer && b) { snap.offer = 1; b.remove(); save(); }`.
@@ -196,7 +196,7 @@ Round-1 nits:
    - Fix:
      - In `onChange`, after the `say(...)` line (index.html:4405), add `if (why === 'restart') say(U.restarted);`.
      - Add `restarted: "Board cleared. Undo brings every mark back.",` to `text.ui` after index.html:361.
-     - Add `restarted:''` to `Engine.TEXT.ui`.
+     - Add `restarted:''` to `Engine.TEXT.ui`, next to `setOffers:''` (index.html:3904).
    - Verify: Restart shows the line, and Undo restores the board and clears it.
 
 **Further nits**

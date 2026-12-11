@@ -24,7 +24,29 @@ With the round-2 code, the names-kept UI alone put the game part at 141.4 KiB an
 
 ## Checks on the final build (round 2)
 
-CHECKS_PLACEHOLDER
+All on ports 6121/6122.
+- check-page: 0 FAIL, 4 WARN. The warnings are size bands only. The guide is 2,996 characters over 35 lines.
+- meta-check, name-lint, engine-test: 0/0. Engine-test ran 9/9 fault fixtures and every selfTest row.
+- Full `test/run.js` with Chromium: **234/234**. The goldens match byte for byte, the shift-3 owner order included. The re-based size gates pass: game part 131.35 KiB, CONFIG block 27,215 B, page 298,271 B.
+- `seal.js --check`: 6 ok, 0 problems.
+- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 310–584 ms.
+- `assets/qa-steps-win.js` as owner and anon: **PASS**, with 0 page errors. `__qa.answer()` still taps Skip story on the start card.
+- Tours A–K: `__qa.errors` and `warnings` are empty on every tour. Tours that reload log the harness's "(frame gone)".
+  - A–I are round 1's.
+  - J is the card model at 360×640.
+  - K covers sheets, padding, tabs, type, the practice, 1240 and the casebook.
+  - The last build changed only Copy's min-width. Static checks, the suite, the matrix, the win run and tours A and K were run again on it.
+- axe-core 4 (tours F and K): 0 violations on 13 surfaces, the Check sheet included.
+- Remix copies over file:// (`r2/remix/probe.js`):
+  - typo: 5 warnings with "did you mean";
+  - `tachado:` in the logbook and on a plain-text last page;
+  - `after.max` 120: 1 warning;
+  - short mode: none;
+  - 3 casebook items: names `items` and 5;
+  - parasol: 2 sealed warnings at ready;
+  - plain-text dawn-1: Sign for it, no warnings.
+- Fault copies: a story fault and a syntax fault each show Copy for Claude. The story fault is listed once.
+- Offline after load: 0 requests through shift 1 and the casebook.
 
 ## Round 1 fixes
 
