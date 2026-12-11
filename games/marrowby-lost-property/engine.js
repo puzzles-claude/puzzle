@@ -608,7 +608,7 @@ var Engine = (function () {
     skipStory: 18, continue: 18, journal: 30, storyMenu: 18, storyModes: { full: 18, short: 18, off: 18 },
     sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120, out: 90 },
     ui: { logbook: 18, hooks: 18, goal: 45, teach: 90, stuck: 90, restarted: 60, hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
-      receivedBy: 18, sign: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
+      receivedBy: 18, sign: 18, notYet: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
       shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, noted: 90, carried: '120 yourLine line noted',
       lineLeft: 90, endKicker: '60 label', crossings: 18, revealAsk: 90, reveal: 18, keepGoing: 18, night: '30 n', counterfoil: '60 n',
       found: 18, leave: 18, shifts: 18, stats: 18, restart: 18, time: 18, hints: 18, credits: 120 },

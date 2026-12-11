@@ -1,0 +1,2102 @@
+{
+ "page": "/home/user/puzzle/games/lantern-beds/page/index.html",
+ "out": "/home/user/puzzle/games/lantern-beds/page/review/round-1/evidence",
+ "when": "2026-12-11T01:51:05.898Z",
+ "runs": {
+  "build-page": {
+   "exit": 0,
+   "verdict": null,
+   "fails": null,
+   "stderr": []
+  },
+  "check-page": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  },
+  "name-lint": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  },
+  "engine-test": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  },
+  "matrix": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "win": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "critic": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "reduced": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "w320": {
+   "exit": 1,
+   "verdict": "FAIL",
+   "fails": [
+    "horizontal scroll or content past the edge (#36): anon/light/320"
+   ],
+   "stderr": []
+  },
+  "meta-check": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  }
+ },
+ "shots": {
+  "matrix": [
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-360.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-390.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-1240.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-360.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-390.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-1240.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-360.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-390.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-1240.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-360.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-390.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-1240.png",
+   "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-step-after-tap.png"
+  ],
+  "win": [
+   "/opt/frame-emulator/run/look-leGfxP/win-owner-light-390.png",
+   "/opt/frame-emulator/run/look-leGfxP/win-anon-light-390.png",
+   "/opt/frame-emulator/run/look-leGfxP/win-owner-step-win.png",
+   "/opt/frame-emulator/run/look-leGfxP/win-owner-step-after-copy.png",
+   "/opt/frame-emulator/run/look-leGfxP/win-anon-step-win.png",
+   "/opt/frame-emulator/run/look-leGfxP/win-anon-step-after-copy.png"
+  ],
+  "critic": [
+   "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-light-390.png",
+   "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-greyscale.png",
+   "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-forced-colors.png"
+  ],
+  "reduced": [
+   "/opt/frame-emulator/run/look-K3z40l/reduced-owner-light-390.png",
+   "/opt/frame-emulator/run/look-K3z40l/reduced-owner-dark-390.png",
+   "/opt/frame-emulator/run/look-K3z40l/reduced-owner-step-win.png",
+   "/opt/frame-emulator/run/look-K3z40l/reduced-owner-step-after-copy.png"
+  ],
+  "w320": [
+   "/opt/frame-emulator/run/look-KNgyLX/w320-anon-light-320.png"
+  ]
+ },
+ "checks": [
+  {
+   "n": 1,
+   "star": true,
+   "lens": "C",
+   "name": "single self-contained file, doctype, no thumb.png",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: file starts with <!DOCTYPE html>"
+   ]
+  },
+  {
+   "n": 2,
+   "star": true,
+   "lens": "C",
+   "name": "no network beyond a pinned Google Fonts sheet",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: no external script, stylesheet (Google Fonts excepted), remote image or @import; no fetch/XHR/WebSocket outside the core"
+   ]
+  },
+  {
+   "n": 3,
+   "star": true,
+   "lens": "C",
+   "name": "no alert/confirm/prompt/open; audio+clipboard only in gestures",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: no alert/confirm/prompt/window.open/network/Math.random outside the core"
+   ]
+  },
+  {
+   "n": 4,
+   "star": true,
+   "lens": "P",
+   "name": "zero capabilities: anon plays to the win and shares",
+   "status": "PASS",
+   "evidence": [
+    "PASS: win run: owner and anon played to the win through real clicks, result card open, Copy clicked, no errors"
+   ]
+  },
+  {
+   "n": 5,
+   "star": true,
+   "lens": "C",
+   "name": "render first: ready <= 1 s, input before capabilities",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: ready 300-535 ms"
+   ]
+  },
+  {
+   "n": 6,
+   "star": false,
+   "lens": "C",
+   "name": "storage via PZ.state.store; says where progress lives",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 7,
+   "star": true,
+   "lens": "C",
+   "name": "hash payloads <= 120 chars, safe alphabet",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 8,
+   "star": false,
+   "lens": "C",
+   "name": "gallery edition declares no capabilities",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 9,
+   "star": true,
+   "lens": "C",
+   "name": "deterministic: no Math.random, GEN in seeds, goldens",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: config, pz-core and engine load in node:vm with the Math.random tripwire armed",
+    "PASS: engine-test: selfTest: goldens: 9 seeds rebuild their stored boards with PZ.rng.create (9/9)",
+    "PASS: engine-test: selfTest: the vendored generator equals the research one (seed lantern:g1:practice:19:relaxed rebuilds tutorial 5) (aaabbb/aacbdd/aacbee/fccbee/ccccce/ccccee)",
+    "PASS: engine-test: selfTest: the same seed gives the same board twice",
+    "PASS: engine-test: selfTest: notebook mode full, short and off give the same daily board (the puzzle never reads the notebook)",
+    "PASS: engine-test: selfTest output identical across 2 fresh contexts (determinism)"
+   ]
+  },
+  {
+   "n": 10,
+   "star": true,
+   "lens": "C",
+   "name": "coined title + same-day trademark search logged",
+   "status": "OWED",
+   "evidence": [
+    "INFO: name-lint: a clean lint is not clearance: search the title the same day in USPTO and TMview (classes 9/16/28/41/42) and log it"
+   ]
+  },
+  {
+   "n": 11,
+   "star": true,
+   "lens": "C",
+   "name": "no third-party names on any surface",
+   "status": "PASS",
+   "evidence": [
+    "PASS: name-lint: no third-party names on 13 surface(s)"
+   ]
+  },
+  {
+   "n": 12,
+   "star": true,
+   "lens": "A",
+   "name": "look-trap review; \"name that game\"",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 13,
+   "star": true,
+   "lens": "C",
+   "name": "inlined code permissive with notices",
+   "status": "PASS",
+   "evidence": [
+    "PASS: name-lint: no copyleft/NC licence in /*! */ notices; Tatham notice rule held"
+   ]
+  },
+  {
+   "n": 14,
+   "star": false,
+   "lens": "C",
+   "name": "data provenance: word lists, quotes, fonts",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 15,
+   "star": false,
+   "lens": "C",
+   "name": "Credits panel inside the file",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: \"Credits\" text present (verify it lists every third-party item with licence)"
+   ]
+  },
+  {
+   "n": 16,
+   "star": false,
+   "lens": "C",
+   "name": "no health/brain claims, scarcity, lead generation",
+   "status": "PASS",
+   "evidence": [
+    "PASS: name-lint: no health/brain/IQ claim, fake scarcity or email field"
+   ]
+  },
+  {
+   "n": 17,
+   "star": true,
+   "lens": "C",
+   "name": "every shipped/stored/doc puzzle proved unique",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: garden \"first-light\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)",
+    "PASS: engine-test: selfTest: garden \"lone-bed\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)",
+    "PASS: engine-test: selfTest: garden \"long-bed\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)",
+    "PASS: engine-test: selfTest: garden \"corner-light\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)",
+    "PASS: engine-test: selfTest: garden \"first-garden\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)",
+    "PASS: engine-test: selfTest: POOL: 24 stored Expert boards, each unique, T5 and two-sided, none a turned or mirrored copy (24/24 fit, 24 distinct)"
+   ]
+  },
+  {
+   "n": 18,
+   "star": true,
+   "lens": "C",
+   "name": "no guessing at stated tier; two-sided grade",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: garden \"first-light\" is solved by reasoning at T 1, not at T 0 (says T 1) (tiers 1/0/0/0/0)",
+    "PASS: engine-test: selfTest: garden \"lone-bed\" is solved by reasoning at T 1, not at T 0 (says T 1) (tiers 5/0/0/0/0)",
+    "PASS: engine-test: selfTest: garden \"long-bed\" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/2/0/0/0)",
+    "PASS: engine-test: selfTest: garden \"corner-light\" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/1/0/0/0)",
+    "PASS: engine-test: selfTest: garden \"first-garden\" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/2/0/0/0)"
+   ]
+  },
+  {
+   "n": 19,
+   "star": true,
+   "lens": "C",
+   "name": "live generation p95 <= 50 ms; stored fallback",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: an aborted Expert search falls back to a stored POOL board (pool)",
+    "PASS: engine-test: selfTest: a lane nothing reaches still gets a board (nearest tier), never null (generated T5)",
+    "INFO: engine-test: selfTest took 291 ms, 274 ms in node"
+   ]
+  },
+  {
+   "n": 20,
+   "star": true,
+   "lens": "C",
+   "name": "dailies on local date; year sweep incl. 2027 DST",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: 365 dailies from 2026-12-07: no gaps or repeats, archive numbers round-trip, weekday lanes follow rules.week, DST dates present (365 keys, 365 seeds, 0 gaps)",
+    "PASS: engine-test: selfTest: daily #1 is 2026-12-07 (mon, relaxed), seeded lantern-beds:g1:daily:2026-12-07"
+   ]
+  },
+  {
+   "n": 21,
+   "star": false,
+   "lens": "P",
+   "name": "win accepts every valid solution; rechecked after undo/import",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: tap cycles empty -> dot -> lantern, and the last lantern solves the first tutorial"
+   ]
+  },
+  {
+   "n": 22,
+   "star": false,
+   "lens": "P",
+   "name": "save -> reload -> identical state",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 23,
+   "star": true,
+   "lens": "C",
+   "name": "check() on load; error box with Copy for Claude; concrete fixes",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: fault \"text replaced by a number\": CONFIG.text must be an object. It is 5.",
+    "PASS: engine-test: fault \"text missing\": CONFIG.text is missing. It must be an object.",
+    "PASS: engine-test: fault \"misspelt top-level key\": CONFIG.theem is not a setting this game reads. Did you mean \"theme\"?",
+    "PASS: engine-test: fault \"lang not a language code\": CONFIG.lang must be a language code such as \"en\" or \"es\". It is \"English language\".",
+    "PASS: engine-test: fault \"first whole-number rule far out of range\": CONFIG.rules.archiveDays must be a whole number from 0 to 365. It is 99999.",
+    "PASS: engine-test: fault \"content id with spaces and capitals\": CONFIG.puzzles[0].id must be lowercase letters, digits and hyphens, 1 to 30 long. It is \"Bad Id!\".",
+    "PASS: engine-test: fault \"content entry duplicated\": CONFIG.puzzles[5].id repeats \"first-light\". Each one must be different.",
+    "PASS: engine-test: fault \"content entry emptied\": CONFIG.puzzles[0].id is missing. Add one, for example: id: \"first-light\".",
+    "PASS: engine-test: fault \"a theme colour that is not a colour\": CONFIG.theme.light has region-1: \"blue-ish\". Each colour must look like \"#3a7bd5\".",
+    "INFO: engine-test: 9/9 fault fixtures reported with a CONFIG path (check 23 wants >= 8 fixtures; add the content kit's own named errors in Engine.selfTest)",
+    "PASS: engine-test: selfTest: validateBeds names all six faults in one sentence each (wrong size: must have 4 to 10 rows. It has 3. | ragged row: has 4 rows, so every row needs 4 squares. Row 2 has 3. | unknown letter: uses \"z\" at row 2, col",
+    "PASS: engine-test: selfTest: an ambiguous garden gets a one-move fix (CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.)",
+    "PASS: engine-test: selfTest: a garden with no solution says so and names a fix (has no solution. No single-square move fixes it; repaint a larger area.)",
+    "PASS: engine-test: selfTest: bad givens are refused with a reason (same row, same bed, touching, shape) (has two lanterns in one row, column or bed (row 1, column 1 and row 2, column 1). | has touching lanterns at row 1, column 3 and row 2,",
+    "PASS: engine-test: selfTest: PZ.config.check prints the fix with the CONFIG path (CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.)"
+   ]
+  },
+  {
+   "n": 24,
+   "star": false,
+   "lens": "P",
+   "name": "hints from the solver trace; wrong mark -> Check",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: a player who only applies rung-4 hints solves a Relaxed and a Tricky board from empty (31 hints)",
+    "PASS: engine-test: selfTest: a wrong mark routes the ladder to Check, never to a hint built on it",
+    "INFO: hint said: \"Look at row 4.\""
+   ]
+  },
+  {
+   "n": 25,
+   "star": false,
+   "lens": "C",
+   "name": "par/optimum exhaustive or labelled \"target\"",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 26,
+   "star": true,
+   "lens": "P",
+   "name": "APG grid: one Tab stop, arrows, value-first names",
+   "status": "PASS",
+   "evidence": [
+    "INFO: smoke: ArrowRight focus label \"empty, bed B, row 1, column 2\"",
+    "PASS: keyboard: role gridcell, tab stops 1, focused \"empty, bed A, row 2, column 2\""
+   ]
+  },
+  {
+   "n": 27,
+   "star": false,
+   "lens": "C",
+   "name": "two live regions; each move/win announced once",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: two live regions (polite, assertive) are in the initial markup",
+    "PASS: 2 aria-live regions"
+   ]
+  },
+  {
+   "n": 28,
+   "star": true,
+   "lens": "P",
+   "name": "every drag has a tap/key alternative; Mark mode",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 29,
+   "star": true,
+   "lens": "A",
+   "name": "no colour-only cue; contrast mode",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: look at critic-owner-step-greyscale.png: every state still distinct"
+   ]
+  },
+  {
+   "n": 30,
+   "star": true,
+   "lens": "A",
+   "name": "theme.audit passes in light and dark (+0.02)",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: no PZ.theme audit warning in light or dark"
+   ]
+  },
+  {
+   "n": 31,
+   "star": false,
+   "lens": "A",
+   "name": "reduced motion honoured; in-page toggle; <= 3 flashes/s",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: reduced-motion run PASS; look at its win shot"
+   ]
+  },
+  {
+   "n": 32,
+   "star": false,
+   "lens": "A",
+   "name": "forced colours keep board and marks visible",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: look at critic-owner-step-forced-colors.png: board and marks visible"
+   ]
+  },
+  {
+   "n": 33,
+   "star": true,
+   "lens": "C",
+   "name": "axe 0 violations at start, mid, solved, dialogs",
+   "status": "FAIL",
+   "evidence": [
+    "FAIL: axe at start: label-content-name-mismatch (serious, 7) .lb-week > button:nth-child(1)"
+   ]
+  },
+  {
+   "n": 34,
+   "star": false,
+   "lens": "P",
+   "name": "no default time pressure; timer/counters hideable",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: timer shown by default: false (allowed only if relaxed and hideable)"
+   ]
+  },
+  {
+   "n": 35,
+   "star": true,
+   "lens": "A",
+   "name": "board + goal line visible without scrolling at 360/390",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: board fully in view 1 s after ready in every 360/390 run"
+   ]
+  },
+  {
+   "n": 36,
+   "star": false,
+   "lens": "A",
+   "name": "works at 320 px; pinch zoom; no horizontal scroll",
+   "status": "FAIL",
+   "evidence": [
+    "PASS: emu matrix: no horizontal scroll at 360/390/1240",
+    "FAIL: 320 px anon: FAIL; anon/light/320: ready 405 ms | frame 320,697 | board in view | hScroll true | small 0/17 | bg rgb(251, 245, 236) | errors 0"
+   ]
+  },
+  {
+   "n": 37,
+   "star": true,
+   "lens": "A",
+   "name": "targets >= 44 px (dense exceptions tagged)",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: no untagged target under 44 px"
+   ]
+  },
+  {
+   "n": 38,
+   "star": true,
+   "lens": "P",
+   "name": "one capture pointer listener; drags paint every cell",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 39,
+   "star": false,
+   "lens": "C",
+   "name": "letter entry: in-page keyboard, 0 editable elements",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: check-page: 0 editable element(s) in markup outside the core (letter-entry games need 0)"
+   ]
+  },
+  {
+   "n": 40,
+   "star": false,
+   "lens": "P",
+   "name": "burst-safe: 20 taps -> 20 changes",
+   "status": "PASS",
+   "evidence": [
+    "PASS: burst: 20 taps -> 20 moves (1093 ms)"
+   ]
+  },
+  {
+   "n": 41,
+   "star": true,
+   "lens": "P",
+   "name": "feel budget: same-frame state, <= 100 ms feedback",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 42,
+   "star": false,
+   "lens": "P",
+   "name": "win ~2 s sequence; nothing celebrated after Reveal",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: win panel buttons [\"Tonight's garden\",\"Close\",\"Copy result\",\"Next garden\"], focus \"Next garden\""
+   ]
+  },
+  {
+   "n": 43,
+   "star": true,
+   "lens": "P",
+   "name": "unlimited undo/redo; Restart undoable; drag = 1 step",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: apply: a no-op returns the same state, an invalid action null, and givens never change",
+    "PASS: undo: 22 undos back to 0 moves, redo true"
+   ]
+  },
+  {
+   "n": 44,
+   "star": false,
+   "lens": "P",
+   "name": "sound/haptics defaults; mute persists",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 45,
+   "star": false,
+   "lens": "P",
+   "name": "rule highlighting on, answer checking opt-in, errors in words",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: hint text: \"Look at row 4.\""
+   ]
+  },
+  {
+   "n": 46,
+   "star": false,
+   "lens": "C",
+   "name": "zero requestAnimationFrame while idle",
+   "status": "PASS",
+   "evidence": [
+    "PASS: 0 requestAnimationFrame calls in 5 s idle"
+   ]
+  },
+  {
+   "n": 47,
+   "star": true,
+   "lens": "P",
+   "name": "first puzzle < 60 s; first five learn/develop/twist/mastery",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 48,
+   "star": false,
+   "lens": "P",
+   "name": "rules <= 120 words with a validated example",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: the rule text is 48 words (limit 120); the first garden, which shows it, is proved above"
+   ]
+  },
+  {
+   "n": 49,
+   "star": false,
+   "lens": "P",
+   "name": "lanes start Relaxed; >= 3 honest presets",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 50,
+   "star": false,
+   "lens": "P",
+   "name": "help offered, never forced; purist toggle",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 51,
+   "star": false,
+   "lens": "P",
+   "name": "continue comes first; \"done for today\"",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 52,
+   "star": true,
+   "lens": "C",
+   "name": "page order; guide <= 40 lines/3,000 chars, 9 sections",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: REMIX GUIDE comes right after the claude:search meta",
+    "PASS: check-page: REMIX GUIDE is 32 lines (<= 40)",
+    "PASS: check-page: REMIX GUIDE is 2998 chars (<= 3,000)",
+    "PASS: check-page: REMIX GUIDE has a \"Before you finish\" checklist",
+    "PASS: check-page: page order: <title> -> claude:search -> REMIX GUIDE -> early error trap -> script#config -> script#pz-core -> script#engine -> script#game"
+   ]
+  },
+  {
+   "n": 53,
+   "star": true,
+   "lens": "C",
+   "name": "strings in CONFIG.text, theme in CONFIG.theme, PUZZLES markers",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: CONFIG is declared as `var CONFIG = {`",
+    "PASS: check-page: content array sits between two /*PUZZLES*/ markers",
+    "PASS: check-page: 44 content id(s) match ^[a-z0-9-]{1,30}$"
+   ]
+  },
+  {
+   "n": 54,
+   "star": true,
+   "lens": "C",
+   "name": "check() covers CONFIG; __qa errors/warnings empty",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: PZ.config.check(CONFIG, Engine.SPEC): no errors",
+    "PASS: engine-test: no warnings",
+    "PASS: emu matrix: __qa.errors and __qa.warnings empty in every run"
+   ]
+  },
+  {
+   "n": 55,
+   "star": true,
+   "lens": "C",
+   "name": "fresh-Claude remix test >= 8/10 (variants 4/5 smoke)",
+   "status": "OWED",
+   "evidence": []
+  },
+  {
+   "n": 56,
+   "star": false,
+   "lens": "C",
+   "name": "content templates ship an in-page maker",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 57,
+   "star": true,
+   "lens": "C",
+   "name": "visitor content labelled, textContent, blocklist, capped",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 58,
+   "star": true,
+   "lens": "C",
+   "name": "size budget: page/core/game part",
+   "status": "WARN",
+   "evidence": [
+    "PASS: build-page --check: OK: index.html carries the current core (pz-core.inline.js, sha256:eb149a169ad1e64a); no optional blocks",
+    "PASS: check-page: core banner sha256:eb149a169ad1e64a matches a recomputation (pz-core 0.2.0)",
+    "PASS: check-page: core block is byte-identical to core/dist/pz-core.inline.js",
+    "WARN: check-page: core block 159.9 KiB (fail > 160 KiB, warn > 150 KiB)",
+    "WARN: check-page: page 277.0 KiB (fail > 300 KiB, warn > 256 KiB); gzip 94.5 KiB (recorded only)",
+    "WARN: check-page: game part (page minus core) 117.1 KiB (fail > 140 KiB, warn > 100 KiB)"
+   ]
+  },
+  {
+   "n": 59,
+   "star": false,
+   "lens": "C",
+   "name": "ready <= 1 s desktop; one real phone run",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emulator ready max 535 ms (a real mid-range phone run is still owed)"
+   ]
+  },
+  {
+   "n": 60,
+   "star": false,
+   "lens": "C",
+   "name": "no long task > 50 ms on input",
+   "status": "OWED",
+   "evidence": []
+  },
+  {
+   "n": 61,
+   "star": false,
+   "lens": "C",
+   "name": "works offline after load",
+   "status": "OWED",
+   "evidence": []
+  },
+  {
+   "n": 62,
+   "star": true,
+   "lens": "A",
+   "name": "title 2-4 words, coined name only",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: <title> \"Lantern Beds\" has 2 word(s) (2-4: the coined name only)",
+    "PASS: meta-check: <title> \"Lantern Beds\" has 2 word(s) (2-4, the coined name only)",
+    "PASS: meta-check: <title> matches CONFIG.text.title",
+    "INFO: meta-check: header subtitle: \"One lantern in every row, column and bed\" (40 chars)"
+   ]
+  },
+  {
+   "n": 63,
+   "star": true,
+   "lens": "A",
+   "name": "claude:search after title, 2-4 sentences < 600 chars",
+   "status": "REVIEW",
+   "evidence": [
+    "PASS: check-page: claude:search comes right after <title>",
+    "PASS: check-page: claude:search is 404 chars (< 600)",
+    "PASS: check-page: claude:search has 3 sentence(s) (2-4)",
+    "PASS: meta-check: claude:search is 404 chars (< 600)",
+    "PASS: meta-check: claude:search has 3 sentence(s) (2-4)",
+    "PASS: meta-check: claude:search says what you do",
+    "PASS: meta-check: claude:search says how it looks",
+    "REVIEW: meta-check: capitalised words in claude:search: Gran's. Generic genre names only; no real people, teams, places or brands"
+   ]
+  },
+  {
+   "n": 64,
+   "star": true,
+   "lens": "A",
+   "name": "first frame is the thumbnail (light + dark)",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: meta-check: view these first-frame shots at ~400 px wide: board, title and a readable goal line; no spinner, dialog, empty state or overlay",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-390.png",
+    "INFO: look at the matrix load shots (light + dark, 390 + 1240) as a ~400 px card"
+   ]
+  },
+  {
+   "n": 65,
+   "star": false,
+   "lens": "A",
+   "name": "puzzle id/number + date + credit; codes rebuild",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: a board code carries the garden and its givens and decodes to the same board (45nkhu-23xvi)"
+   ]
+  },
+  {
+   "n": 66,
+   "star": true,
+   "lens": "P",
+   "name": "share text opt-in, spoiler-free, URL-free",
+   "status": "PASS",
+   "evidence": [
+    "PASS: share text after Copy: url false, share line shown true"
+   ]
+  },
+  {
+   "n": 67,
+   "star": false,
+   "lens": "C",
+   "name": "provenance line",
+   "status": "PASS",
+   "evidence": [
+    "PASS: meta-check: a provenance line exists in CONFIG.text"
+   ]
+  },
+  {
+   "n": 68,
+   "star": false,
+   "lens": "C",
+   "name": "description 1-2 sentences, consistent, no AI-first",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: meta-check: suggested description: \"Lantern Beds is a daily logic puzzle set in a moth garden: light one lantern in every row, column and walled bed, with no two lanterns touching, not even at a corner. Each night brings a new garden,"
+   ]
+  }
+ ],
+ "raw": {
+  "build-page": {
+   "exit": 0,
+   "data": null,
+   "text": "OK: index.html carries the current core (pz-core.inline.js, sha256:eb149a169ad1e64a); no optional blocks\n",
+   "stderr": []
+  },
+  "check-page": {
+   "exit": 0,
+   "data": {
+    "title": "check-page: games/lantern-beds/page/index.html",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "1",
+      "msg": "file starts with <!DOCTYPE html>"
+     },
+     {
+      "status": "PASS",
+      "ref": "62",
+      "msg": "<title> \"Lantern Beds\" has 2 word(s) (2-4: the coined name only)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search comes right after <title>"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search is 404 chars (< 600)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search has 3 sentence(s) (2-4)"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE comes right after the claude:search meta"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE is 32 lines (<= 40)"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE is 2998 chars (<= 3,000)"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE has a \"Before you finish\" checklist"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "page order: <title> -> claude:search -> REMIX GUIDE -> early error trap -> script#config -> script#pz-core -> script#engine -> script#game"
+     },
+     {
+      "status": "PASS",
+      "ref": "27",
+      "msg": "two live regions (polite, assertive) are in the initial markup"
+     },
+     {
+      "status": "PASS",
+      "ref": "53",
+      "msg": "CONFIG is declared as `var CONFIG = {`"
+     },
+     {
+      "status": "PASS",
+      "ref": "53",
+      "msg": "content array sits between two /*PUZZLES*/ markers"
+     },
+     {
+      "status": "PASS",
+      "ref": "53",
+      "msg": "44 content id(s) match ^[a-z0-9-]{1,30}$"
+     },
+     {
+      "status": "PASS",
+      "ref": "3",
+      "msg": "no alert/confirm/prompt/window.open/network/Math.random outside the core"
+     },
+     {
+      "status": "INFO",
+      "ref": "39",
+      "msg": "0 editable element(s) in markup outside the core (letter-entry games need 0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "58",
+      "msg": "core banner sha256:eb149a169ad1e64a matches a recomputation (pz-core 0.2.0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "58",
+      "msg": "core block is byte-identical to core/dist/pz-core.inline.js"
+     },
+     {
+      "status": "WARN",
+      "ref": "58",
+      "msg": "core block 159.9 KiB (fail > 160 KiB, warn > 150 KiB)"
+     },
+     {
+      "status": "WARN",
+      "ref": "58",
+      "msg": "page 277.0 KiB (fail > 300 KiB, warn > 256 KiB); gzip 94.5 KiB (recorded only)"
+     },
+     {
+      "status": "WARN",
+      "ref": "58",
+      "msg": "game part (page minus core) 117.1 KiB (fail > 140 KiB, warn > 100 KiB)"
+     }
+    ],
+    "fails": 0,
+    "warns": 3,
+    "reviews": 0
+   },
+   "stderr": []
+  },
+  "name-lint": {
+   "exit": 0,
+   "data": {
+    "title": "name-lint",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "11",
+      "msg": "no third-party names on 13 surface(s)"
+     },
+     {
+      "status": "INFO",
+      "ref": "10",
+      "msg": "a clean lint is not clearance: search the title the same day in USPTO and TMview (classes 9/16/28/41/42) and log it"
+     }
+    ],
+    "fails": 0,
+    "warns": 0,
+    "reviews": 0
+   },
+   "stderr": []
+  },
+  "engine-test": {
+   "exit": 0,
+   "data": {
+    "title": "engine-test",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "config, pz-core and engine load in node:vm with the Math.random tripwire armed"
+     },
+     {
+      "status": "PASS",
+      "ref": "54",
+      "msg": "PZ.config.check(CONFIG, Engine.SPEC): no errors"
+     },
+     {
+      "status": "PASS",
+      "ref": "54",
+      "msg": "no warnings"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"text replaced by a number\": CONFIG.text must be an object. It is 5."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"text missing\": CONFIG.text is missing. It must be an object."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"misspelt top-level key\": CONFIG.theem is not a setting this game reads. Did you mean \"theme\"?"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"lang not a language code\": CONFIG.lang must be a language code such as \"en\" or \"es\". It is \"English language\"."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"first whole-number rule far out of range\": CONFIG.rules.archiveDays must be a whole number from 0 to 365. It is 99999."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"content id with spaces and capitals\": CONFIG.puzzles[0].id must be lowercase letters, digits and hyphens, 1 to 30 long. It is \"Bad Id!\"."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"content entry duplicated\": CONFIG.puzzles[5].id repeats \"first-light\". Each one must be different."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"content entry emptied\": CONFIG.puzzles[0].id is missing. Add one, for example: id: \"first-light\"."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"a theme colour that is not a colour\": CONFIG.theme.light has region-1: \"blue-ish\". Each colour must look like \"#3a7bd5\"."
+     },
+     {
+      "status": "INFO",
+      "ref": "23",
+      "msg": "9/9 fault fixtures reported with a CONFIG path (check 23 wants >= 8 fixtures; add the content kit's own named errors in Engine.selfTest)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: garden \"first-light\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)"
+     },
+     {
+      "status": "PASS",
+      "ref": "18",
+      "msg": "selfTest: garden \"first-light\" is solved by reasoning at T 1, not at T 0 (says T 1) (tiers 1/0/0/0/0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: garden \"lone-bed\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)"
+     },
+     {
+      "status": "PASS",
+      "ref": "18",
+      "msg": "selfTest: garden \"lone-bed\" is solved by reasoning at T 1, not at T 0 (says T 1) (tiers 5/0/0/0/0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: garden \"long-bed\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)"
+     },
+     {
+      "status": "PASS",
+      "ref": "18",
+      "msg": "selfTest: garden \"long-bed\" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/2/0/0/0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: garden \"corner-light\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)"
+     },
+     {
+      "status": "PASS",
+      "ref": "18",
+      "msg": "selfTest: garden \"corner-light\" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/1/0/0/0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: garden \"first-garden\" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)"
+     },
+     {
+      "status": "PASS",
+      "ref": "18",
+      "msg": "selfTest: garden \"first-garden\" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/2/0/0/0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: POOL: 24 stored Expert boards, each unique, T5 and two-sided, none a turned or mirrored copy (24/24 fit, 24 distinct)"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest: goldens: 9 seeds rebuild their stored boards with PZ.rng.create (9/9)"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest: the vendored generator equals the research one (seed lantern:g1:practice:19:relaxed rebuilds tutorial 5) (aaabbb/aacbdd/aacbee/fccbee/ccccce/ccccee)"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest: the same seed gives the same board twice"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest: notebook mode full, short and off give the same daily board (the puzzle never reads the notebook)"
+     },
+     {
+      "status": "PASS",
+      "ref": "20",
+      "msg": "selfTest: 365 dailies from 2026-12-07: no gaps or repeats, archive numbers round-trip, weekday lanes follow rules.week, DST dates present (365 keys, 365 seeds, 0 gaps)"
+     },
+     {
+      "status": "PASS",
+      "ref": "20",
+      "msg": "selfTest: daily #1 is 2026-12-07 (mon, relaxed), seeded lantern-beds:g1:daily:2026-12-07"
+     },
+     {
+      "status": "PASS",
+      "ref": "19",
+      "msg": "selfTest: an aborted Expert search falls back to a stored POOL board (pool)"
+     },
+     {
+      "status": "PASS",
+      "ref": "19",
+      "msg": "selfTest: a lane nothing reaches still gets a board (nearest tier), never null (generated T5)"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "selfTest: validateBeds names all six faults in one sentence each (wrong size: must have 4 to 10 rows. It has 3. | ragged row: has 4 rows, so every row needs 4 squares. Row 2 has 3. | unknown letter: uses \"z\" at row 2, column 3. Use bed letters a to j. | too few beds: is 4×4, so it needs exactly 4 beds. It has 3 (a, b, c). | split bed: splits bed a into 2 pieces. Each bed must be one connected piece. | not a string: must be rows of bed letters separated by \"/\", for example \"abbb/aabb/ccdd/ccdd\".)"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "selfTest: an ambiguous garden gets a one-move fix (CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.)"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "selfTest: a garden with no solution says so and names a fix (has no solution. No single-square move fixes it; repaint a larger area.)"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "selfTest: bad givens are refused with a reason (same row, same bed, touching, shape) (has two lanterns in one row, column or bed (row 1, column 1 and row 2, column 1). | has touching lanterns at row 1, column 3 and row 2, column 2. | must have the same shape as beds: 4 rows of 4 squares.)"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "selfTest: PZ.config.check prints the fix with the CONFIG path (CONFIG.puzzles[0].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.)"
+     },
+     {
+      "status": "PASS",
+      "ref": "24",
+      "msg": "selfTest: a player who only applies rung-4 hints solves a Relaxed and a Tricky board from empty (31 hints)"
+     },
+     {
+      "status": "PASS",
+      "ref": "24",
+      "msg": "selfTest: a wrong mark routes the ladder to Check, never to a hint built on it"
+     },
+     {
+      "status": "PASS",
+      "ref": "21",
+      "msg": "selfTest: tap cycles empty -> dot -> lantern, and the last lantern solves the first tutorial"
+     },
+     {
+      "status": "PASS",
+      "ref": "43",
+      "msg": "selfTest: apply: a no-op returns the same state, an invalid action null, and givens never change"
+     },
+     {
+      "status": "PASS",
+      "ref": "65",
+      "msg": "selfTest: a board code carries the garden and its givens and decodes to the same board (45nkhu-23xvi)"
+     },
+     {
+      "status": "PASS",
+      "ref": "48",
+      "msg": "selfTest: the rule text is 48 words (limit 120); the first garden, which shows it, is proved above"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest output identical across 2 fresh contexts (determinism)"
+     },
+     {
+      "status": "INFO",
+      "ref": "19",
+      "msg": "selfTest took 291 ms, 274 ms in node"
+     }
+    ],
+    "fails": 0,
+    "warns": 0,
+    "reviews": 0
+   },
+   "stderr": []
+  },
+  "matrix": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-360.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-390.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-1240.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-360.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-390.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-1240.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-360.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-390.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-1240.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-360.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-390.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-1240.png",
+     "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-step-after-tap.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-X6xCdn/report.json",
+    "runs": [
+     "owner/light/360: ready 480 ms | frame 360,752 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "owner/light/390: ready 446 ms | frame 390,752 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "owner/light/1240: ready 424 ms | frame 1240,752 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "owner/dark/360: ready 507 ms | frame 360,752 | board in view | hScroll false | small 0/17 | bg rgb(19, 13, 10) | errors 0",
+     "owner/dark/390: ready 455 ms | frame 390,752 | board in view | hScroll false | small 0/17 | bg rgb(19, 13, 10) | errors 0",
+     "owner/dark/1240: ready 535 ms | frame 1240,752 | board in view | hScroll false | small 0/17 | bg rgb(19, 13, 10) | errors 0",
+     "anon/light/360: ready 436 ms | frame 360,711 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "anon/light/390: ready 326 ms | frame 390,711 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "anon/light/1240: ready 300 ms | frame 1240,752 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "anon/dark/360: ready 329 ms | frame 360,711 | board in view | hScroll false | small 0/17 | bg rgb(19, 13, 10) | errors 0",
+     "anon/dark/390: ready 309 ms | frame 390,752 | board in view | hScroll false | small 0/17 | bg rgb(19, 13, 10) | errors 0",
+     "anon/dark/1240: ready 331 ms | frame 1240,752 | board in view | hScroll false | small 0/17 | bg rgb(19, 13, 10) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 3,
+        "before": {
+         "moves": 0,
+         "state": "playing"
+        }
+       },
+       {
+        "step": 1,
+        "ms": 90
+       },
+       {
+        "step": 2,
+        "ms": 400
+       },
+       {
+        "step": 3,
+        "ms": 2,
+        "afterTap": {
+         "moves": 1,
+         "state": "playing",
+         "focus": "lantern, bed A, wrong, row 1, column 1"
+        }
+       },
+       {
+        "step": 4,
+        "ms": 2,
+        "afterKey": {
+         "typed": false,
+         "moves": 1
+        }
+       },
+       {
+        "step": 5,
+        "ms": 4
+       },
+       {
+        "step": 6,
+        "ms": 2,
+        "focusAfterArrow": "empty, bed B, row 1, column 2"
+       },
+       {
+        "step": 7,
+        "ms": 277,
+        "value": "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-step-after-tap.png"
+       },
+       {
+        "step": 8,
+        "ms": 3,
+        "checksAfterTap": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 794,
+         "hScroll": false,
+         "scrollWidth": 375,
+         "clientWidth": 375,
+         "wide": [],
+         "targets": 27,
+         "dense": 0,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid.is-drag[role=grid]",
+          "top": 181,
+          "bottom": 524,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(251, 245, 236)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 437,
+      "pageReadyMs": 487,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"t:first-light\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.0.0\",\"gen\":1}},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 2534
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "win": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-leGfxP/win-owner-light-390.png",
+     "/opt/frame-emulator/run/look-leGfxP/win-anon-light-390.png",
+     "/opt/frame-emulator/run/look-leGfxP/win-owner-step-win.png",
+     "/opt/frame-emulator/run/look-leGfxP/win-owner-step-after-copy.png",
+     "/opt/frame-emulator/run/look-leGfxP/win-anon-step-win.png",
+     "/opt/frame-emulator/run/look-leGfxP/win-anon-step-after-copy.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-leGfxP/report.json",
+    "runs": [
+     "owner/light/390: ready 563 ms | frame 390,752 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "anon/light/390: ready 489 ms | frame 390,711 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 4
+       },
+       {
+        "step": 1,
+        "ms": 1,
+        "start": {
+         "state": "playing",
+         "taps": 1
+        }
+       },
+       {
+        "step": 2,
+        "ms": 94,
+        "tapped": 1
+       },
+       {
+        "step": 3,
+        "ms": 805
+       },
+       {
+        "step": 4,
+        "ms": 1501
+       },
+       {
+        "step": 5,
+        "ms": 277,
+        "value": "/opt/frame-emulator/run/look-leGfxP/win-owner-step-win.png"
+       },
+       {
+        "step": 6,
+        "ms": 2,
+        "winPanel": {
+         "state": "solved",
+         "dialog": true,
+         "buttons": [
+          "Tonight's garden",
+          "Close",
+          "Copy result",
+          "Next garden"
+         ],
+         "focus": "Next garden"
+        }
+       },
+       {
+        "step": 7,
+        "ms": 532,
+        "copyResult": "clicked"
+       },
+       {
+        "step": 8,
+        "ms": 4,
+        "afterCopy": {
+         "shareShown": true,
+         "url": false,
+         "errors": 0
+        }
+       },
+       {
+        "step": 9,
+        "ms": 279,
+        "value": "/opt/frame-emulator/run/look-leGfxP/win-owner-step-after-copy.png"
+       },
+       {
+        "step": 10,
+        "ms": 3,
+        "checksAtWin": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 1090,
+         "hScroll": false,
+         "scrollWidth": 375,
+         "clientWidth": 375,
+         "wide": [],
+         "targets": 31,
+         "dense": 0,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid.is-drag[role=grid]",
+          "top": 4,
+          "bottom": 347,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(251, 245, 236)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 461,
+      "pageReadyMs": 523,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"t:first-light\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.0.0\",\"gen\":1}},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 5287
+     },
+     {
+      "viewer": "anon",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 4
+       },
+       {
+        "step": 1,
+        "ms": 1,
+        "start": {
+         "state": "playing",
+         "taps": 1
+        }
+       },
+       {
+        "step": 2,
+        "ms": 79,
+        "tapped": 1
+       },
+       {
+        "step": 3,
+        "ms": 803
+       },
+       {
+        "step": 4,
+        "ms": 1501
+       },
+       {
+        "step": 5,
+        "ms": 280,
+        "value": "/opt/frame-emulator/run/look-leGfxP/win-anon-step-win.png"
+       },
+       {
+        "step": 6,
+        "ms": 2,
+        "winPanel": {
+         "state": "solved",
+         "dialog": true,
+         "buttons": [
+          "Tonight's garden",
+          "Close",
+          "Copy result",
+          "Next garden"
+         ],
+         "focus": "Next garden"
+        }
+       },
+       {
+        "step": 7,
+        "ms": 531,
+        "copyResult": "clicked"
+       },
+       {
+        "step": 8,
+        "ms": 3,
+        "afterCopy": {
+         "shareShown": true,
+         "url": false,
+         "errors": 0
+        }
+       },
+       {
+        "step": 9,
+        "ms": 281,
+        "value": "/opt/frame-emulator/run/look-leGfxP/win-anon-step-after-copy.png"
+       },
+       {
+        "step": 10,
+        "ms": 3,
+        "checksAtWin": {
+         "frame": [
+          390,
+          551
+         ],
+         "docHeight": 1069,
+         "hScroll": false,
+         "scrollWidth": 375,
+         "clientWidth": 375,
+         "wide": [],
+         "targets": 31,
+         "dense": 0,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid.is-drag[role=grid]",
+          "top": 4,
+          "bottom": 347,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(251, 245, 236)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {
+       "viewer": [
+        "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6140/api/account]"
+       ]
+      },
+      "viewerReadyMs": 278,
+      "pageReadyMs": 325,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"t:first-light\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.0.0\",\"gen\":1}},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 5075
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "critic": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-light-390.png",
+     "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-greyscale.png",
+     "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-forced-colors.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-Wwpy7S/report.json",
+    "runs": [
+     "owner/light/390: ready 541 ms | frame 390,752 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 4
+       },
+       {
+        "step": 1,
+        "ms": 2,
+        "start": {
+         "moves": 0,
+         "state": "playing"
+        }
+       },
+       {
+        "step": 2,
+        "ms": 93
+       },
+       {
+        "step": 3,
+        "ms": 5
+       },
+       {
+        "step": 4,
+        "ms": 3
+       },
+       {
+        "step": 5,
+        "ms": 1,
+        "keyboard": {
+         "role": "gridcell",
+         "label": "empty, bed A, row 2, column 2",
+         "tabStops": 1,
+         "cells": 16,
+         "gridLabel": "Lantern Beds"
+        }
+       },
+       {
+        "step": 6,
+        "ms": 1643,
+        "burst": {
+         "mode": "taps",
+         "before": 2,
+         "after": 22,
+         "delta": 20,
+         "ms": 1093
+        }
+       },
+       {
+        "step": 7,
+        "ms": 1102,
+        "undoAll": {
+         "found": true,
+         "undos": 22,
+         "movesAfter": 0,
+         "canRedo": true
+        }
+       },
+       {
+        "step": 8,
+        "ms": 646,
+        "hint": {
+         "found": true,
+         "said": "Look at row 4."
+        }
+       },
+       {
+        "step": 9,
+        "ms": 3
+       },
+       {
+        "step": 10,
+        "ms": 1501
+       },
+       {
+        "step": 11,
+        "ms": 2,
+        "value": true
+       },
+       {
+        "step": 12,
+        "ms": 272,
+        "value": "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-greyscale.png"
+       },
+       {
+        "step": 13,
+        "ms": 2,
+        "value": true
+       },
+       {
+        "step": 14,
+        "ms": 1,
+        "value": true
+       },
+       {
+        "step": 15,
+        "ms": 401
+       },
+       {
+        "step": 16,
+        "ms": 279,
+        "value": "/opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-forced-colors.png"
+       },
+       {
+        "step": 17,
+        "ms": 2,
+        "value": true
+       },
+       {
+        "step": 18,
+        "ms": 216,
+        "axe": {
+         "ran": true,
+         "violations": [
+          {
+           "id": "label-content-name-mismatch",
+           "impact": "serious",
+           "nodes": 7,
+           "help": "Elements must have their visible text as part of their accessible name",
+           "target": ".lb-week > button:nth-child(1)"
+          }
+         ]
+        }
+       },
+       {
+        "step": 19,
+        "ms": 1,
+        "value": true
+       },
+       {
+        "step": 20,
+        "ms": 5003
+       },
+       {
+        "step": 21,
+        "ms": 2,
+        "rafIdle": 0
+       },
+       {
+        "step": 22,
+        "ms": 2,
+        "defaults": {
+         "timerShown": false,
+         "liveRegions": 2,
+         "dialogsOpen": 0,
+         "errors": [],
+         "warnings": []
+        }
+       },
+       {
+        "step": 23,
+        "ms": 2,
+        "checksEnd": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 794,
+         "hScroll": false,
+         "scrollWidth": 375,
+         "clientWidth": 375,
+         "wide": [],
+         "targets": 27,
+         "dense": 0,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid.is-drag[role=grid]",
+          "top": -21,
+          "bottom": 322,
+          "inView": false
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(251, 245, 236)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 419,
+      "pageReadyMs": 475,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"t:first-light\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.0.0\",\"gen\":1}},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 12924
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "reduced": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-K3z40l/reduced-owner-light-390.png",
+     "/opt/frame-emulator/run/look-K3z40l/reduced-owner-dark-390.png",
+     "/opt/frame-emulator/run/look-K3z40l/reduced-owner-step-win.png",
+     "/opt/frame-emulator/run/look-K3z40l/reduced-owner-step-after-copy.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-K3z40l/report.json",
+    "runs": [
+     "owner/light/390: ready 484 ms | frame 390,752 | board in view | hScroll false | small 0/17 | bg rgb(251, 245, 236) | errors 0",
+     "owner/dark/390: ready 465 ms | frame 390,752 | board in view | hScroll false | small 0/17 | bg rgb(19, 13, 10) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 6
+       },
+       {
+        "step": 1,
+        "ms": 2,
+        "start": {
+         "state": "playing",
+         "taps": 1
+        }
+       },
+       {
+        "step": 2,
+        "ms": 134,
+        "tapped": 1
+       },
+       {
+        "step": 3,
+        "ms": 302
+       },
+       {
+        "step": 4,
+        "ms": 1502
+       },
+       {
+        "step": 5,
+        "ms": 274,
+        "value": "/opt/frame-emulator/run/look-K3z40l/reduced-owner-step-win.png"
+       },
+       {
+        "step": 6,
+        "ms": 2,
+        "winPanel": {
+         "state": "solved",
+         "dialog": true,
+         "buttons": [
+          "Tonight's garden",
+          "Close",
+          "Copy result",
+          "Next garden"
+         ],
+         "focus": "Next garden"
+        }
+       },
+       {
+        "step": 7,
+        "ms": 533,
+        "copyResult": "clicked"
+       },
+       {
+        "step": 8,
+        "ms": 3,
+        "afterCopy": {
+         "shareShown": true,
+         "url": false,
+         "errors": 0
+        }
+       },
+       {
+        "step": 9,
+        "ms": 278,
+        "value": "/opt/frame-emulator/run/look-K3z40l/reduced-owner-step-after-copy.png"
+       },
+       {
+        "step": 10,
+        "ms": 3,
+        "checksAtWin": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 1090,
+         "hScroll": false,
+         "scrollWidth": 375,
+         "clientWidth": 375,
+         "wide": [],
+         "targets": 31,
+         "dense": 0,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid.is-drag[role=grid]",
+          "top": 4,
+          "bottom": 347,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(251, 245, 236)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": true
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 416,
+      "pageReadyMs": 470,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"t:first-light\",\"moves\":0,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.0.0\",\"gen\":1}},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"reduce\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 4778
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "w320": {
+   "exit": 1,
+   "data": {
+    "verdict": "FAIL",
+    "fails": [
+     "horizontal scroll or content past the edge (#36): anon/light/320"
+    ],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-KNgyLX/w320-anon-light-320.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-KNgyLX/report.json",
+    "runs": [
+     "anon/light/320: ready 405 ms | frame 320,697 | board in view | hScroll true | small 0/17 | bg rgb(251, 245, 236) | errors 0"
+    ],
+    "steps": []
+   },
+   "stderr": []
+  },
+  "meta-check": {
+   "exit": 0,
+   "data": {
+    "title": "meta-check",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "62",
+      "msg": "<title> \"Lantern Beds\" has 2 word(s) (2-4, the coined name only)"
+     },
+     {
+      "status": "PASS",
+      "ref": "62",
+      "msg": "<title> matches CONFIG.text.title"
+     },
+     {
+      "status": "INFO",
+      "ref": "62",
+      "msg": "header subtitle: \"One lantern in every row, column and bed\" (40 chars)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search is 404 chars (< 600)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search has 3 sentence(s) (2-4)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search says what you do"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search says how it looks"
+     },
+     {
+      "status": "REVIEW",
+      "ref": "63",
+      "msg": "capitalised words in claude:search: Gran's. Generic genre names only; no real people, teams, places or brands"
+     },
+     {
+      "status": "INFO",
+      "ref": "68",
+      "msg": "suggested description: \"Lantern Beds is a daily logic puzzle set in a moth garden: light one lantern in every row, column and walled bed, with no two lanterns touching, not even at a corner. Each night brings a new garden, from still nights to thundery ones, checked by a solver to have exactly one answer, and Gran's moth book fills up as you go.\""
+     },
+     {
+      "status": "PASS",
+      "ref": "67",
+      "msg": "a provenance line exists in CONFIG.text"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "view these first-frame shots at ~400 px wide: board, title and a readable goal line; no spinner, dialog, empty state or overlay"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-390.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-390.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-390.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-390.png"
+     }
+    ],
+    "fails": 0,
+    "warns": 0,
+    "reviews": 1,
+    "card": {
+     "title": "Lantern Beds",
+     "subtitle": "One lantern in every row, column and bed",
+     "claudeSearch": "Lantern Beds is a daily logic puzzle set in a moth garden: light one lantern in every row, column and walled bed, with no two lanterns touching, not even at a corner. Each night brings a new garden, from still nights to thundery ones, checked by a solver to have exactly one answer, and Gran's moth book fills up as you go. It plays with touch, mouse, keyboard or screen reader, in light and dark themes.",
+     "description": "Lantern Beds is a daily logic puzzle set in a moth garden: light one lantern in every row, column and walled bed, with no two lanterns touching, not even at a corner. Each night brings a new garden, from still nights to thundery ones, checked by a solver to have exactly one answer, and Gran's moth book fills up as you go.",
+     "share": null
+    }
+   },
+   "stderr": []
+  }
+ }
+}

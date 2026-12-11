@@ -3271,14 +3271,13 @@ return l(20,'every local date of 2027 has one weekly crossing, changing only on 
 PZ.config.guard(function main() {
 'use strict';
 const APP = 'crossing-notes', E = Engine, R = PZ.rng, D = document, S = PZ.state.storage;
-// A story typo (a beat's who, a long note) turns the story off and keeps the crossings playable; __qa.errors names it.
-const pre = PZ.config.check(CONFIG, E.SPEC), sb = pre.errors.filter((m) => /^CONFIG\.(story|puzzles\[\d+\]\.(beats|note|hook))/.test(m));
-const off = sb.length && sb.length === pre.errors.length, C0 = off ? JSON.parse(JSON.stringify(CONFIG)) : CONFIG;
-if (off) { C0.story = { mode: 'off', cast: [] }; for (const p of C0.puzzles) Object.assign(p, { beats: [], note: '', hook: '' }); }
-const cfg = PZ.config.load(C0, E.SPEC, { title: (CONFIG.text && CONFIG.text.title) || 'This puzzle', app: APP });
-if (off) { PZ.config.qa().errors.push(...sb); console.error(sb.join('\n')); }
+// a story typo alone (a beat's who, a long note) turns the story off; the crossings still play and __qa.errors names it
+const sb = PZ.config.check(CONFIG, E.SPEC).errors, off = sb.length && sb.every((m) => /^CONFIG\.(story|puzzles\[\d+\]\.(beats|note|hook))/.test(m));
+const cfg = PZ.config.load(off ? Object.assign({}, CONFIG, { story: { mode: 'off' }, puzzles: CONFIG.puzzles.map((p) => Object.assign({}, p, { beats: [], note: '', hook: '' })) }) : CONFIG,
+ E.SPEC, { title: (CONFIG.text && CONFIG.text.title) || 'This puzzle', app: APP });
+if (off) PZ.config.qa().errors.push(...sb);
 const T = cfg.text, U = T.ui, P = T.page, say = E.say, L = PZ.feel.light, RU = cfg.rules;
-const BL = RU.blocklist.split(' ').filter(Boolean).map((w) => w.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97))); // ROT13
+const BL = RU.blocklist.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)).split(' '); // ROT13
 D.documentElement.lang = cfg.lang;
 PZ.config.qa({ version: { game: '1.1.0', gen: RU.gen } });
 const prefs = PZ.state.prefs(APP, Object.assign({}, PZ.state.PREFS, { timer: false, assist: RU.assist }));
@@ -3296,8 +3295,7 @@ const tag = (e) => say(T.clueTag, { num: e.num, dir: T[e.dir] }), kick = (e) => 
 const weekDate = (n) => { const [y, m, d] = R.daily.fromNumber(R.daily.number(RU.firstWeek) + 7 * (n - 1)).split('-'); return new Date(+y, m - 1, +d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
 
 let mode = 'poster', key = '', puz = null, hist = null, view = null, done = false, help = null, curve = [], grid = null, all = {}, won = [];
-let moved = -1, hintAt = -1, capHint = false, syncing = false, words = new Set(), lastK = -1, back = null, thru = null, fitW = 0, card = null, noteK = '', noteH = 0;
-let offT = 0, offN = 0, offAt = -1e6;
+let moved = -1, hintAt = -1, capHint = false, syncing = false, words = new Set(), lastK = -1, back = null, thru = null, fitW = 0, card = null, offT = 0, offN = 0;
 
 // ---- the shell: band, stage, tools; the play bar is the band folded (phones)
 const shell = PZ.shell.init({
@@ -3317,16 +3315,15 @@ X.hook.replaceWith(hk); hk.append(X.hook, pm);
 const wrap = h('div', { class: 'cn-wrap' }), halo = h('div', { class: 'cn-halo' }), sheet = h('div', { class: 'cn-sheet' }), front = h('div', { class: 'cn-front' }), lit = h('div', { class: 'cn-lit' });
 const cross = h('p', { class: 'cn-x2', 'aria-hidden': 'true' }), mk = h('section', { class: 'cn-mk' });
 wrap.append(halo, sheet); sheet.append(front); front.append(lit);
-front.setAttribute('data-pz-dense', ''); // dense letter cells (25-52 px)
+front.setAttribute('data-pz-dense', ''); // letter cells 25-52 px
 X.stage.append(wrap, cross, mk);
 const pen = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' }));
 const kb = h('div', { class: 'cn-kb', 'data-pz-dense': true }), after = h('div', { class: 'cn-after' }), dock = h('div', { class: 'cn-dock' }, cap, kb, after);
 X.controls.append(h('div', { class: 'cn-pb' }, btn([pen, P.make], 'is-primary', () => maker())), dock);
 const clue = PZ.words.cluebar(kb, { onPrev: () => step({ type: 'prev' }), onNext: () => step({ type: 'next' }), onTurn: () => step({ type: 'toggle' }), text: U.keysText });
 PZ.words.keyboard(kb, { onKey: (c) => step(E.softKey(c)), onDelete: () => step({ type: 'backspace' }), text: U.keysText });
-// CORE-WORKAROUND: pz-words commits a key on click, so a two-thumb roll or a slide loses letters, and the click that
-// follows the first tap on the grid (which raises the keyboard under the finger) types a stray one. Commit on press and
-// drop the pointer's click; a click from Enter or Space on a focused key (detail 0) still goes through.
+// CORE-WORKAROUND: pz-words commits keys on click (rolls and slides lose letters; the click after the first tap types a
+// stray one). Commit on press and drop the pointer's click; Enter or Space on a focused key (detail 0) still works.
 kb.addEventListener('pointerdown', (e) => { const k = !e.button && e.target.closest('.pz-key'), l = k && k.getAttribute('aria-label'); if (l) step(l === U.keysText.del ? { type: 'backspace' } : E.softKey(l)); }, true);
 kb.addEventListener('click', (e) => { if (e.detail && e.target.closest('.pz-key')) e.stopPropagation(); }, true);
 const list = h('div', { class: 'cn-list' });
@@ -3342,8 +3339,7 @@ function contents() {
   { label: T.shell.settings || PZ.shell.TEXT.settings, run: () => shell.settings() }, { label: U.restart, run: restart }].filter(Boolean);
 }
 
-// ---- puzzles: house weeks 'h:<week>:<id>' and gifts 'g:<hash32 of the code>'
-// The story runs in order for everyone: the earliest posted week you have not solved, never past the latest posted one.
+// ---- puzzles: house weeks 'h:<week>:<id>' (in story order: the earliest posted week not yet solved) and gifts 'g:<hash>'
 function houseKey() {
  const n = cfg.puzzles.length, up = Math.min(n, E.weekly(R, n, R.daily.key(), RU.firstWeek).week);
  let i = cfg.puzzles.slice(0, up).findIndex((p) => !won.includes(p.id));
@@ -3384,7 +3380,6 @@ function open(k) {
  if (!grid) grid = PZ.input.grid(front, { rows: m.rows, cols: m.cols, label: T.board, prefs, text: T.input, cell, tap, onCursor,
   commands: { status: () => status(), undo: () => step({ type: 'undo' }), redo: () => step({ type: 'redo' }), hint: giveHint } });
  else grid.resize(m.rows, m.cols);
- // numbers drawn from data-n, so a square's visible text stays its letter (axe label-content-name-mismatch)
  m.cells.forEach((i) => { if (m.num[i]) grid.cellEl(i / m.cols | 0, i % m.cols).append(h('i', { class: 'cn-n', 'aria-hidden': 'true', 'data-n': m.num[i] })); });
  shell.setTitle(p.title, p.kicker);
  X.header.style.setProperty('--tl', [...p.title].length);
@@ -3404,7 +3399,7 @@ function open(k) {
   answer: () => (done ? [] : m.cells.filter((i) => hist.state.fill[i] !== m.sol[i]).map((i) => ({ sel: '[role=gridcell][data-r="' + (i / m.cols | 0) + '"][data-c="' + i % m.cols + '"]', key: m.sol[i] }))) });
 }
 function go(k) { open(k); save(); shell.announce(puz.title); }
-function nextLine() { // after a solve: where to go next (the after-row button says it too)
+function nextLine() { // after a solve: what next (and the after-row button)
  const hk0 = houseKey(), more = puz.house && hk0 !== key;
  goB.k = more ? hk0 : ''; label(goB, more ? say(U.goWeek, { n: hk0.split(':')[1] }) : P.make);
  return !puz.house ? T.solved : more ? '' : puz.week < cfg.puzzles.length ? U.nextWeek : U.allDone;
@@ -3434,21 +3429,20 @@ function fit(force) {
  else if (mode !== 'make') cs = Math.min(cs, st(H - X.header.offsetHeight + 40 - (wide ? 24 : 76)));
  cs = Math.max(Math.max(m.cols, m.rows) > 12 ? 24 : 25, Math.min(52, cs));
  root.style.setProperty('--cs', cs.toFixed(2) + 'px'); root.style.setProperty('--pad', pad + 'px');
- const nk = [key, cs, pad, storyOn()].join();
- if (nk !== noteK) { // measure the note once per size, then remove it: no node holds the note before the solve
-  const b = backEl(); b.classList.add('cn-meas'); sheet.append(b); noteH = b.scrollHeight; b.remove(); noteK = nk;
- }
- sheet.style.height = Math.ceil(Math.max(m.rows * cs + 2 * pad, noteH)) + 'px';
+ const b = backEl(); // measure the note, then remove it: no node holds the note before the solve
+ b.classList.add('cn-meas'); sheet.append(b);
+ sheet.style.height = Math.ceil(Math.max(m.rows * cs + 2 * pad, b.scrollHeight)) + 'px';
+ b.remove();
  if (view) clueUi();
  cross.hidden = !(mode === 'poster' && !done || mode === 'play' && !done && (wide || H - wrap.getBoundingClientRect().bottom - dock.offsetHeight >= 40));
 }
 addEventListener('resize', () => { place(); fit(); });
-if (D.fonts) D.fonts.ready.then(() => { noteK = ''; fit(true); });
+if (D.fonts) D.fonts.ready.then(() => fit(true));
 function hookLine() { shell.setHook(puz.vis ? U.visitor : puz.house && storyOn() ? puz.hook : ''); }
 prefs.subscribe((k) => {
  if (!puz) return;
  if (k === 'story') { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } }
- if (k === 'assist' && !done && !hist.moves) { const pl = mode === 'play'; open(key); if (pl) play(); } // from the next crossing, or now if nothing is typed
+ if (k === 'assist' && !done && !hist.moves) open(key); // from the next crossing, or now if nothing is typed
 });
 
 // ---- play: the engine owns the cursor (view); the core grid follows it
@@ -3461,12 +3455,9 @@ function play() {
  timer.start();
  meter(); idle();
 }
-function idle() { // one quiet offer of help after 90 s without a new letter: at most 3 a crossing, 2 minutes apart
+function idle() { // one quiet offer of help after 90 s without a new letter, once a crossing
  clearTimeout(offT);
- if (mode === 'play' && !done && hist.state.assist !== 'expert' && offN < 3) offT = setTimeout(() => {
-  if (mode !== 'play' || done || performance.now() - offAt < 12e4) return idle();
-  offN++; offAt = performance.now(); shell.setStatus(U.offer); capHint = true;
- }, 9e4);
+ if (!offN && mode === 'play' && !done && hist.state.assist !== 'expert') offT = setTimeout(() => { offN = 1; shell.setStatus(U.offer); capHint = true; }, 9e4);
 }
 function step(it) {
  if (!it || !hist || done) return;
@@ -3489,7 +3480,7 @@ function onCursor(r, c) {
  if (syncing || done || m.sol[i] === '.' || i === view.cur) return;
  view = E.input(m, hist.state, view, { type: 'tap', i }).view; moved = i; draw();
 }
-D.addEventListener('keydown', (e) => { // the board's keys; on the toolbar only undo and redo (Enter and Space press the button)
+D.addEventListener('keydown', (e) => { // on the toolbar, only undo and redo
  const a = D.activeElement, body = !a || a === D.body || a === D.documentElement, tb = X.toolbar.contains(a);
  if (!hist || done || mode === 'make' || !(body || tb || front.contains(a)) || D.querySelector('dialog[open]')) return;
  const it = E.keyIntent(e);
@@ -3537,7 +3528,6 @@ function clueUi() {
  clue.set(kick(e), e.clue);
  clue.el.classList.toggle('is-hint', hintAt >= 0);
  clue.el.classList.toggle('cn-long', [...e.clue].length > 64);
- // the first frame says what to do; in play, the crossing clue
  cross.textContent = mode === 'poster' ? (puz.note && (!puz.house || storyOn()) ? say(P.inline, { name: puz.from }) : P.goal) : o >= 0 ? kick(m.entries[o]) + ' · ' + m.entries[o].clue : '';
  for (const b of list.querySelectorAll('button')) if (+b.dataset.k === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
  if (k !== lastK && mode === 'play' && !done) { lastK = k; PZ.input.announce(kick(e) + ': ' + e.clue); } // CORE-WORKAROUND: PZ.words.cluebar has no live region
@@ -3625,8 +3615,7 @@ function win() {
   l.ignite(back, { from: 'perspective(1400px) rotateY(-90deg)', dur: 260, delay: 520 });
  }, { breath: 120, cardAt: 880, hold: 420 }).then((skipped) => {
   if (skipped) return showCard(ms);
-  // CORE-WORKAROUND: PZ.feel.solve caps cardAt at 800 ms (MOTION.cardMax); the brief puts the card at 880-900 (540 with
-  // reduced motion). Wait out the rest here; a tap or key still finishes everything and brings the card at once.
+  // CORE-WORKAROUND: PZ.feel.solve caps cardAt at 800 ms; wait out the rest to 880 (540 reduced). A tap or key skips.
   const end = (e) => {
    clearTimeout(t); removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true);
    if (e) { e.preventDefault(); e.stopPropagation(); D.getAnimations().forEach((a) => a.finish()); }
@@ -3654,11 +3643,11 @@ function showCard(ms0) {
   stats: [g && { label: U.words, value: String(p.m.entries.length) }, { label: U.time, value: time }, { label: U.help, value: hp }].filter(Boolean),
   next: g ? { label: U.writeBack, run: () => maker(p.from) } : { label: P.make, run: () => maker() } });
  const d = card = D.querySelector('.pz-dlg[data-pz-dialog=win]'), cp = d.querySelector('[data-pz-action=copy]'), nx = d.querySelector('[data-pz-action=next]'), ln = d.querySelector('.pz-line');
- if (ln) ln.id = 'cn-ln'; // a screen reader hears the note, then the solved line (focus stays on the primary)
+ if (ln) ln.id = 'cn-ln'; // a screen reader hears the note, then the line
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });
- if (g || innerHeight >= 700) cp.after(extra); // short phones: the journal stays in Contents, the stats stay in view
+ if (g || innerHeight >= 700) cp.after(extra); // short phones: the stats stay in view
  if (!g) { cp.classList.add('is-primary'); nx.classList.remove('is-primary'); cp.focus(); }
 }
 const turnLabel = () => (back && !back.classList.contains('is-out') ? U.showAnswers : U.showNote);
@@ -3675,13 +3664,11 @@ function turn() {
 function backs() {
  return cfg.puzzles.map((p, i) => ({ week: i + 1, p })).filter((x) => won.includes(x.p.id));
 }
-function journal() {
- const box = h('div', { class: 'cn-jr' }), on = storyOn(), bs = backs(), cast0 = (cfg.story.cast[0] || {}).name;
+function journal() { // each back in the order it happened: the hook, the note, the week's other news, then the boat
+ const box = h('div', { class: 'cn-jr' }), on = storyOn(), bs = backs(), f = (p, o) => on && ((p.beats || []).find((x) => x.on === o) || {}).text;
  for (const { week, p } of bs) {
-  const b = (on && p.beats) || [], f = (o) => (b.find((x) => x.on === o) || {}).text, k = 'h:' + week + ':' + p.id;
-  box.append(...[h('p', { class: 'pz-kick' }, say(U.kicker, { n: week })), h('h3', {}, p.title), on && p.hook && h('p', { class: 'cn-hook' }, p.hook),
-   on && h('p', { class: 'cn-note' }, p.note), on && cast0 && h('p', { class: 'cn-sig' }, cast0), on && f('unit') && h('p', { class: 'cn-also' }, say(U.also, { text: f('unit') })),
-   on && f('solved') && h('p', {}, f('solved')), k !== key && btn(say(U.goWeek, { n: week }), 'cn-exb', () => { box.closest('dialog').close(); go(k); })].filter(Boolean));
+  box.append(...[h('p', { class: 'pz-kick' }, say(U.kicker, { n: week })), h('h3', {}, p.title), on && p.hook && h('p', { class: 'cn-hook' }, p.hook), on && h('p', { class: 'cn-note' }, p.note),
+   on && h('p', { class: 'cn-sig' }, (cfg.story.cast[0] || {}).name), f(p, 'unit') && h('p', { class: 'cn-also' }, say(U.also, { text: f(p, 'unit') })), f(p, 'solved') && h('p', {}, f(p, 'solved'))].filter(Boolean));
  }
  shell.dialog({ title: P.journal, body: bs.length ? box : U.journalEmpty });
 }
@@ -3752,31 +3739,28 @@ function inp(k, ph, lab, cls, tg) {
  return (F[k] = e);
 }
 function makerUi() {
- const g = cfg.demoGift, tl = h('div', { role: 'tablist', class: 'cn-tl' });
- F.tf = btn(U.tabFront, '', () => setTab('front'), { role: 'tab', id: 'cn-tf', 'aria-controls': 'cn-pf' });
- F.tb = btn(U.tabBack, '', () => setTab('back'), { role: 'tab', id: 'cn-tb', 'aria-controls': 'cn-pk' });
- tl.append(F.tf, F.tb);
- tl.addEventListener('keydown', (e) => { if (/^Arrow(Left|Right)$/.test(e.key)) { setTab(tab === 'front' ? 'back' : 'front'); (tab === 'front' ? F.tf : F.tb).focus(); } });
+ const g = cfg.demoGift;
+ F.tf = btn(U.tabFront, '', () => setTab('front'), { role: 'tab', 'aria-controls': 'cn-pf' });
+ F.tb = btn(U.tabBack, '', () => setTab('back'), { role: 'tab', 'aria-controls': 'cn-pk' });
  F.cnt = h('span', { class: 'cn-cnt' }); F.wf = h('h2', {}); F.rows = h('ol', { class: 'cn-rows' });
- F.pf = h('div', { role: 'tabpanel', id: 'cn-pf', 'aria-labelledby': 'cn-tf', class: 'cn-pf' }, h('p', { class: 'cn-dear' }, U.dearWord + ' ', inp('to', g.to, U.theirName, 'cn-nm'), ','), h('div', { class: 'cn-wh' }, F.wf, F.cnt), F.rows,
+ F.pf = h('div', { role: 'tabpanel', id: 'cn-pf', 'aria-label': U.tabFront }, h('p', { class: 'cn-dear' }, U.dearWord + ' ', inp('to', g.to, U.theirName, 'cn-nm'), ','), h('div', { class: 'cn-wh' }, F.wf, F.cnt), F.rows,
   btn(U.addWord, '', () => { dr.entries.push({ answer: '', clue: '' }); rows(); F.rows.lastChild.querySelector('input').focus(); changed2(); }));
  F.nc = h('span', { class: 'cn-cnt' });
- F.pb = h('div', { role: 'tabpanel', id: 'cn-pk', 'aria-labelledby': 'cn-tb', class: 'cn-pb2' }, h('label', {}, U.envelope, inp('title', g.title, U.envelope, 'cn-ti')), inp('message', g.message, U.note, 'cn-msg', 'textarea'), F.nc,
+ F.pb = h('div', { role: 'tabpanel', id: 'cn-pk', 'aria-label': U.tabBack }, h('label', {}, U.envelope, inp('title', g.title, U.envelope, 'cn-ti')), inp('message', g.message, U.note, 'cn-msg', 'textarea'), F.nc,
   h('p', { class: 'cn-dear' }, U.withLove + ' ', inp('from', g.from, U.yourName, 'cn-nm')));
  F.band = h('p', { class: 'cn-band' }); F.err = h('p', { class: 'cn-lint' }); F.pii = h('p', { class: 'cn-lint', hidden: true }, T.maker.pii);
  F.pre = h('pre', { class: 'cn-pre', id: 'cn-pre' }); F.st = h('p', { role: 'status', class: 'cn-st' });
  F.man = h('textarea', { class: 'cn-in cn-man', readonly: true, rows: 4, hidden: true, 'aria-label': P.copyFailed });
  F.send = btn(U.send, 'is-primary', send); F.all = btn(U.showAll, 'cn-all', () => { F.pre.classList.toggle('is-all'); F.all.hidden = true; }, { 'aria-controls': 'cn-pre' });
- // for the page's owner: the same words as a CONFIG.puzzles entry, to paste into a chat with Claude
  const fc = btn(U.forClaude, '', () => ready && copy(U.forClaudeText + '\n' + JSON.stringify({ id: 'my-week', title: F.g.title || T.title, hook: '',
   entries: F.g.entries.map((e) => ({ answer: e.answer, clue: e.clue })), note: F.g.message }, null, 1), U.forClaudeDone));
- mk.append(h('div', { class: 'cn-tabs' }, tl, btn(U.close, 'cn-close', () => { open(key); })), F.pf, F.pb, h('div', { class: 'cn-send' }, F.band, F.err, F.pii, h('p', { class: 'pz-kick' }, U.codeLabel), F.pre, F.all,
+ mk.append(h('div', { class: 'cn-tabs' }, h('div', { role: 'tablist', class: 'cn-tl' }, F.tf, F.tb), btn(U.close, 'cn-close', () => open(key))), F.pf, F.pb, h('div', { class: 'cn-send' }, F.band, F.err, F.pii, h('p', { class: 'pz-kick' }, U.codeLabel), F.pre, F.all,
   h('p', { class: 'cn-hint' }, T.help[4]), h('div', { class: 'cn-acts' }, F.send, fc), F.st, F.man));
  F.root = mk;
 }
 function setTab(t) {
  tab = t; if (t === 'back' && !sawBack) { sawBack = true; changed2(); }
- for (const [b, p, on] of [[F.tf, F.pf, t === 'front'], [F.tb, F.pb, t === 'back']]) { b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; p.hidden = !on; }
+ for (const [b, p, on] of [[F.tf, F.pf, t === 'front'], [F.tb, F.pb, t === 'back']]) { b.setAttribute('aria-selected', on); p.hidden = !on; }
  shell.setTitle(t === 'front' ? U.front : U.back, P.make); X.header.style.setProperty('--tl', 18);
 }
 function rows() {
@@ -3804,7 +3788,7 @@ function lint(errs, u) {
  for (const l of li) l.lastChild.textContent = '';
  let top = '';
  for (const x of errs) {
-  if (x.code === 'messageEmpty' && !sawBack) continue; // no red line before the giver has seen the Back tab
+  if (x.code === 'messageEmpty' && !sawBack) continue; // not before the Back tab
   const r = x.j != null && u[x.j] && li[u[x.j][1]]; if (r) r.lastChild.textContent = r.lastChild.textContent || msg(x); else top = top || msg(x);
  }
  F.err.textContent = top;
@@ -3824,7 +3808,7 @@ function rebuild() {
    F.band.textContent = say(T.bands[f.band], { word: f.word });
   }, () => { if (n === job) stop(); });
 }
-function copy(t, ok, then) { // copy starts inside the click; if the browser refuses, the text waits selected in a box
+function copy(t, ok, then) { // inside the click; refused: the text waits selected in a box
  let p;
  try { p = navigator.clipboard.writeText(t); } catch (e) { p = Promise.reject(e); }
  Promise.resolve(p).then(() => { F.st.textContent = ok; if (then) then(); }, () => { F.man.hidden = false; F.man.value = t; F.man.focus(); F.man.select(); F.st.textContent = P.copyFailed; });
@@ -3834,7 +3818,7 @@ function send() {
  copy(wrapText(dr, ready), say(P.copied, { to: dr.to.trim() || U.them }), () => label(F.send, U.folded));
 }
 
-// ---- saves: one device save holds every puzzle played and the weeks solved; gifts and the maker's draft sit beside it
+// ---- saves: every puzzle played and the weeks solved; gifts and the maker's draft sit beside it
 const snap = () => ({ m: hist.log(), r: hist.redoLog(), t: timer.toJSON(), h: help, c: curve, d: done || undefined, a: hist.state.assist });
 function save() { if (hist) { all[key] = snap(); store.save({ cur: key, all, won }); } }
 PZ.state.boot({ store, snapshot: () => ({ cur: key, all: Object.assign({}, all, hist ? { [key]: snap() } : {}), won }), start(data) {

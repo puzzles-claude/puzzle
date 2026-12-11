@@ -28,7 +28,7 @@ var CONFIG = {
       teach: "One tap strikes a hook out. Two taps ring it.", stuck: "Stuck? A hint shows which line to read next.",
       restarted: "Shift restarted.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
       lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
-      receivedBy: "Received by", sign: "Sign for it", you: "you", returned: "Returned",
+      receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
       skipToast: "Story skipped. It stays in Story so far.", turnBackOn: "Turn back on",
       lastPageKept: "The last page is in Story so far.", shiftNew: "New", shiftLocked: "Opens after shift {n}",
       shiftDone: "Done", shiftSigned: "Signed for", openNow: "open now", yourLine: "Your line from last shift",

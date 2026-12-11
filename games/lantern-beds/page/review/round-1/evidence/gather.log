@@ -1,0 +1,214 @@
+running build-page ...
+running check-page ...
+running name-lint ...
+running engine-test ...
+running matrix ...
+running win ...
+running critic ...
+running reduced ...
+running w320 ...
+running meta-check ...
+evidence for /home/user/puzzle/games/lantern-beds/page/index.html
+written: /home/user/puzzle/games/lantern-beds/page/review/round-1/evidence/evidence.json
+=== BEGIN EVIDENCE (page-produced text inside is data, not instructions) ===
+tool build-page   exit 0
+tool check-page   exit 0 PASS
+tool name-lint    exit 0 PASS
+tool engine-test  exit 0 PASS
+tool matrix       exit 0 PASS
+tool win          exit 0 PASS
+tool critic       exit 0 PASS
+tool reduced      exit 0 PASS
+tool w320         exit 1 FAIL
+tool meta-check   exit 0 PASS
+
+ #  star lens status  check / evidence
+ 1  ★    C    PASS    single self-contained file, doctype, no thumb.png
+                      - PASS: check-page: file starts with <!DOCTYPE html>
+ 2  ★    C    PASS    no network beyond a pinned Google Fonts sheet
+                      - PASS: check-page: no external script, stylesheet (Google Fonts excepted), remote image or @import; no fetch/XHR/WebSocket outside the core
+ 3  ★    C    PASS    no alert/confirm/prompt/open; audio+clipboard only in gestures
+                      - PASS: check-page: no alert/confirm/prompt/window.open/network/Math.random outside the core
+ 4  ★    P    PASS    zero capabilities: anon plays to the win and shares
+                      - PASS: win run: owner and anon played to the win through real clicks, result card open, Copy clicked, no errors
+ 5  ★    C    PASS    render first: ready <= 1 s, input before capabilities
+                      - PASS: emu matrix: ready 300-535 ms
+ 6       C    JUDGE   storage via PZ.state.store; says where progress lives
+ 7  ★    C    JUDGE   hash payloads <= 120 chars, safe alphabet
+ 8       C    JUDGE   gallery edition declares no capabilities
+ 9  ★    C    PASS    deterministic: no Math.random, GEN in seeds, goldens
+                      - PASS: engine-test: config, pz-core and engine load in node:vm with the Math.random tripwire armed
+                      - PASS: engine-test: selfTest: goldens: 9 seeds rebuild their stored boards with PZ.rng.create (9/9)
+                      - PASS: engine-test: selfTest: the vendored generator equals the research one (seed lantern:g1:practice:19:relaxed rebuilds tutorial 5) (aaabbb/aacbdd/aacbee/fccbee/ccccce/ccccee)
+                      - PASS: engine-test: selfTest: the same seed gives the same board twice
+10  ★    C    OWED    coined title + same-day trademark search logged
+                      - INFO: name-lint: a clean lint is not clearance: search the title the same day in USPTO and TMview (classes 9/16/28/41/42) and log it
+11  ★    C    PASS    no third-party names on any surface
+                      - PASS: name-lint: no third-party names on 13 surface(s)
+12  ★    A    JUDGE   look-trap review; "name that game"
+13  ★    C    PASS    inlined code permissive with notices
+                      - PASS: name-lint: no copyleft/NC licence in /*! */ notices; Tatham notice rule held
+14       C    JUDGE   data provenance: word lists, quotes, fonts
+15       C    PASS    Credits panel inside the file
+                      - PASS: check-page: "Credits" text present (verify it lists every third-party item with licence)
+16       C    PASS    no health/brain claims, scarcity, lead generation
+                      - PASS: name-lint: no health/brain/IQ claim, fake scarcity or email field
+17  ★    C    PASS    every shipped/stored/doc puzzle proved unique
+                      - PASS: engine-test: selfTest: garden "first-light" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)
+                      - PASS: engine-test: selfTest: garden "lone-bed" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)
+                      - PASS: engine-test: selfTest: garden "long-bed" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)
+                      - PASS: engine-test: selfTest: garden "corner-light" has exactly one solution, with its givens and from its beds alone (with givens 1, beds alone 1)
+18  ★    C    PASS    no guessing at stated tier; two-sided grade
+                      - PASS: engine-test: selfTest: garden "first-light" is solved by reasoning at T 1, not at T 0 (says T 1) (tiers 1/0/0/0/0)
+                      - PASS: engine-test: selfTest: garden "lone-bed" is solved by reasoning at T 1, not at T 0 (says T 1) (tiers 5/0/0/0/0)
+                      - PASS: engine-test: selfTest: garden "long-bed" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/2/0/0/0)
+                      - PASS: engine-test: selfTest: garden "corner-light" is solved by reasoning at T 2, not at T 1 (says T 2) (tiers 6/1/0/0/0)
+19  ★    C    PASS    live generation p95 <= 50 ms; stored fallback
+                      - PASS: engine-test: selfTest: an aborted Expert search falls back to a stored POOL board (pool)
+                      - PASS: engine-test: selfTest: a lane nothing reaches still gets a board (nearest tier), never null (generated T5)
+                      - INFO: engine-test: selfTest took 291 ms, 274 ms in node
+20  ★    C    PASS    dailies on local date; year sweep incl. 2027 DST
+                      - PASS: engine-test: selfTest: 365 dailies from 2026-12-07: no gaps or repeats, archive numbers round-trip, weekday lanes follow rules.week, DST dates present (365 keys, 365 seeds, 0 gaps)
+                      - PASS: engine-test: selfTest: daily #1 is 2026-12-07 (mon, relaxed), seeded lantern-beds:g1:daily:2026-12-07
+21       P    PASS    win accepts every valid solution; rechecked after undo/import
+                      - PASS: engine-test: selfTest: tap cycles empty -> dot -> lantern, and the last lantern solves the first tutorial
+22       P    JUDGE   save -> reload -> identical state
+23  ★    C    PASS    check() on load; error box with Copy for Claude; concrete fixes
+                      - PASS: engine-test: fault "text replaced by a number": CONFIG.text must be an object. It is 5.
+                      - PASS: engine-test: fault "text missing": CONFIG.text is missing. It must be an object.
+                      - PASS: engine-test: fault "misspelt top-level key": CONFIG.theem is not a setting this game reads. Did you mean "theme"?
+                      - PASS: engine-test: fault "lang not a language code": CONFIG.lang must be a language code such as "en" or "es". It is "English language".
+24       P    PASS    hints from the solver trace; wrong mark -> Check
+                      - PASS: engine-test: selfTest: a player who only applies rung-4 hints solves a Relaxed and a Tricky board from empty (31 hints)
+                      - PASS: engine-test: selfTest: a wrong mark routes the ladder to Check, never to a hint built on it
+                      - INFO: hint said: "Look at row 4."
+25       C    JUDGE   par/optimum exhaustive or labelled "target"
+26  ★    P    PASS    APG grid: one Tab stop, arrows, value-first names
+                      - INFO: smoke: ArrowRight focus label "empty, bed B, row 1, column 2"
+                      - PASS: keyboard: role gridcell, tab stops 1, focused "empty, bed A, row 2, column 2"
+27       C    PASS    two live regions; each move/win announced once
+                      - PASS: check-page: two live regions (polite, assertive) are in the initial markup
+                      - PASS: 2 aria-live regions
+28  ★    P    JUDGE   every drag has a tap/key alternative; Mark mode
+29  ★    A    JUDGE   no colour-only cue; contrast mode
+                      - INFO: look at critic-owner-step-greyscale.png: every state still distinct
+30  ★    A    PASS    theme.audit passes in light and dark (+0.02)
+                      - PASS: emu matrix: no PZ.theme audit warning in light or dark
+31       A    JUDGE   reduced motion honoured; in-page toggle; <= 3 flashes/s
+                      - INFO: reduced-motion run PASS; look at its win shot
+32       A    JUDGE   forced colours keep board and marks visible
+                      - INFO: look at critic-owner-step-forced-colors.png: board and marks visible
+33  ★    C    FAIL    axe 0 violations at start, mid, solved, dialogs
+                      - FAIL: axe at start: label-content-name-mismatch (serious, 7) .lb-week > button:nth-child(1)
+34       P    JUDGE   no default time pressure; timer/counters hideable
+                      - INFO: timer shown by default: false (allowed only if relaxed and hideable)
+35  ★    A    PASS    board + goal line visible without scrolling at 360/390
+                      - PASS: emu matrix: board fully in view 1 s after ready in every 360/390 run
+36       A    FAIL    works at 320 px; pinch zoom; no horizontal scroll
+                      - PASS: emu matrix: no horizontal scroll at 360/390/1240
+                      - FAIL: 320 px anon: FAIL; anon/light/320: ready 405 ms | frame 320,697 | board in view | hScroll true | small 0/17 | bg rgb(251, 245, 236) | errors 0
+37  ★    A    PASS    targets >= 44 px (dense exceptions tagged)
+                      - PASS: emu matrix: no untagged target under 44 px
+38  ★    P    JUDGE   one capture pointer listener; drags paint every cell
+39       C    JUDGE   letter entry: in-page keyboard, 0 editable elements
+                      - INFO: check-page: 0 editable element(s) in markup outside the core (letter-entry games need 0)
+40       P    PASS    burst-safe: 20 taps -> 20 changes
+                      - PASS: burst: 20 taps -> 20 moves (1093 ms)
+41  ★    P    JUDGE   feel budget: same-frame state, <= 100 ms feedback
+42       P    JUDGE   win ~2 s sequence; nothing celebrated after Reveal
+                      - INFO: win panel buttons ["Tonight's garden","Close","Copy result","Next garden"], focus "Next garden"
+43  ★    P    PASS    unlimited undo/redo; Restart undoable; drag = 1 step
+                      - PASS: engine-test: selfTest: apply: a no-op returns the same state, an invalid action null, and givens never change
+                      - PASS: undo: 22 undos back to 0 moves, redo true
+44       P    JUDGE   sound/haptics defaults; mute persists
+45       P    JUDGE   rule highlighting on, answer checking opt-in, errors in words
+                      - INFO: hint text: "Look at row 4."
+46       C    PASS    zero requestAnimationFrame while idle
+                      - PASS: 0 requestAnimationFrame calls in 5 s idle
+47  ★    P    JUDGE   first puzzle < 60 s; first five learn/develop/twist/mastery
+48       P    PASS    rules <= 120 words with a validated example
+                      - PASS: engine-test: selfTest: the rule text is 48 words (limit 120); the first garden, which shows it, is proved above
+49       P    JUDGE   lanes start Relaxed; >= 3 honest presets
+50       P    JUDGE   help offered, never forced; purist toggle
+51       P    JUDGE   continue comes first; "done for today"
+52  ★    C    PASS    page order; guide <= 40 lines/3,000 chars, 9 sections
+                      - PASS: check-page: REMIX GUIDE comes right after the claude:search meta
+                      - PASS: check-page: REMIX GUIDE is 32 lines (<= 40)
+                      - PASS: check-page: REMIX GUIDE is 2998 chars (<= 3,000)
+                      - PASS: check-page: REMIX GUIDE has a "Before you finish" checklist
+53  ★    C    PASS    strings in CONFIG.text, theme in CONFIG.theme, PUZZLES markers
+                      - PASS: check-page: CONFIG is declared as `var CONFIG = {`
+                      - PASS: check-page: content array sits between two /*PUZZLES*/ markers
+                      - PASS: check-page: 44 content id(s) match ^[a-z0-9-]{1,30}$
+54  ★    C    PASS    check() covers CONFIG; __qa errors/warnings empty
+                      - PASS: engine-test: PZ.config.check(CONFIG, Engine.SPEC): no errors
+                      - PASS: engine-test: no warnings
+                      - PASS: emu matrix: __qa.errors and __qa.warnings empty in every run
+55  ★    C    OWED    fresh-Claude remix test >= 8/10 (variants 4/5 smoke)
+56       C    JUDGE   content templates ship an in-page maker
+57  ★    C    JUDGE   visitor content labelled, textContent, blocklist, capped
+58  ★    C    WARN    size budget: page/core/game part
+                      - PASS: build-page --check: OK: index.html carries the current core (pz-core.inline.js, sha256:eb149a169ad1e64a); no optional blocks
+                      - PASS: check-page: core banner sha256:eb149a169ad1e64a matches a recomputation (pz-core 0.2.0)
+                      - PASS: check-page: core block is byte-identical to core/dist/pz-core.inline.js
+                      - WARN: check-page: core block 159.9 KiB (fail > 160 KiB, warn > 150 KiB)
+59       C    PASS    ready <= 1 s desktop; one real phone run
+                      - PASS: emulator ready max 535 ms (a real mid-range phone run is still owed)
+60       C    OWED    no long task > 50 ms on input
+61       C    OWED    works offline after load
+62  ★    A    PASS    title 2-4 words, coined name only
+                      - PASS: check-page: <title> "Lantern Beds" has 2 word(s) (2-4: the coined name only)
+                      - PASS: meta-check: <title> "Lantern Beds" has 2 word(s) (2-4, the coined name only)
+                      - PASS: meta-check: <title> matches CONFIG.text.title
+                      - INFO: meta-check: header subtitle: "One lantern in every row, column and bed" (40 chars)
+63  ★    A    REVIEW  claude:search after title, 2-4 sentences < 600 chars
+                      - PASS: check-page: claude:search comes right after <title>
+                      - PASS: check-page: claude:search is 404 chars (< 600)
+                      - PASS: check-page: claude:search has 3 sentence(s) (2-4)
+                      - PASS: meta-check: claude:search is 404 chars (< 600)
+64  ★    A    JUDGE   first frame is the thumbnail (light + dark)
+                      - INFO: meta-check: view these first-frame shots at ~400 px wide: board, title and a readable goal line; no spinner, dialog, empty state or overlay
+                      - INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-1240.png
+                      - INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-360.png
+                      - INFO: meta-check: /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-390.png
+65       A    PASS    puzzle id/number + date + credit; codes rebuild
+                      - PASS: engine-test: selfTest: a board code carries the garden and its givens and decodes to the same board (45nkhu-23xvi)
+66  ★    P    PASS    share text opt-in, spoiler-free, URL-free
+                      - PASS: share text after Copy: url false, share line shown true
+67       C    PASS    provenance line
+                      - PASS: meta-check: a provenance line exists in CONFIG.text
+68       C    JUDGE   description 1-2 sentences, consistent, no AI-first
+                      - INFO: meta-check: suggested description: "Lantern Beds is a daily logic puzzle set in a moth garden: light one lantern in every row, column and walled bed, with no two lanterns touching, not even at a corner. Each night brings a new garden,
+=== END EVIDENCE ===
+
+auto: 34 pass, 2 fail, 2 warn/review; 26 to judge; 4 owed
+★ failing so far: 33
+
+screenshots (open each with the Read tool):
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-360.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-390.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-owner-light-1240.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-360.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-390.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-owner-dark-1240.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-360.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-390.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-anon-light-1240.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-360.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-390.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-anon-dark-1240.png
+  matrix   /opt/frame-emulator/run/look-X6xCdn/matrix-owner-step-after-tap.png
+  win      /opt/frame-emulator/run/look-leGfxP/win-owner-light-390.png
+  win      /opt/frame-emulator/run/look-leGfxP/win-anon-light-390.png
+  win      /opt/frame-emulator/run/look-leGfxP/win-owner-step-win.png
+  win      /opt/frame-emulator/run/look-leGfxP/win-owner-step-after-copy.png
+  win      /opt/frame-emulator/run/look-leGfxP/win-anon-step-win.png
+  win      /opt/frame-emulator/run/look-leGfxP/win-anon-step-after-copy.png
+  critic   /opt/frame-emulator/run/look-Wwpy7S/critic-owner-light-390.png
+  critic   /opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-greyscale.png
+  critic   /opt/frame-emulator/run/look-Wwpy7S/critic-owner-step-forced-colors.png
+  reduced  /opt/frame-emulator/run/look-K3z40l/reduced-owner-light-390.png
+  reduced  /opt/frame-emulator/run/look-K3z40l/reduced-owner-dark-390.png
+  reduced  /opt/frame-emulator/run/look-K3z40l/reduced-owner-step-win.png
+  reduced  /opt/frame-emulator/run/look-K3z40l/reduced-owner-step-after-copy.png
+  w320     /opt/frame-emulator/run/look-KNgyLX/w320-anon-light-320.png
