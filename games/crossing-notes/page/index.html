@@ -3376,7 +3376,7 @@ function open(k) {
  PZ.config.qa({ puzzleId: k, size: { rows: m.rows, cols: m.cols }, moves: hist.moves, state: done ? 'solved' : 'playing',
   answer: () => (done ? [] : m.cells.filter((i) => hist.state.fill[i] !== m.sol[i]).map((i) => ({ sel: '[role=gridcell][data-r="' + (i / m.cols | 0) + '"][data-c="' + i % m.cols + '"]', key: m.sol[i] }))) });
 }
-function go(k) { open(k); save(); shell.announce(puz.title); }
+function go(k) { open(k); save(); shell.announce(puz.house ? puz.kicker : puz.title); }
 function nextLine() { // after a solve: what next
  const hk0 = houseKey(), more = puz.house && hk0 !== key;
  goB.k = more ? hk0 : ''; label(goB, more ? say(U.goWeek, { n: hk0.split(':')[1] }) : P.make);
