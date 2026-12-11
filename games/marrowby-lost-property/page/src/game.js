@@ -288,7 +288,7 @@ PZ.config.guard(function main() {
       hs.hidden = true;
       const d = att(h('section', 'hs cd'), { 'aria-label': title }), from = D.activeElement;
       d.at = Date.now();
-      d.end = (v) => { const had = d.contains(D.activeElement); d.remove(); if (cardCur == d) cardCur = null; pad(); had && from && from.isConnected && from.focus(); res(v); };
+      d.end = (v) => { const had = d.contains(D.activeElement); d.remove(); if (cardCur == d) cardCur = null; pad(); had && from && from.isConnected && from.focus({ preventScroll: true }); res(v); }; // focus back without a scroll: the board stays under the finger
       d.append(h('h2', 'k', title), body, h('div', 'pz-acts', btn(T.skipStory, '', () => d.end('s')), btn(T.continue, 'is-primary', () => d.end('g'))));
       cardCur = d; E.toolbar.append(d); ro.observe(d); PZ.input.announce(spoken);
     }).then((v) => v == 's' && skip(1));

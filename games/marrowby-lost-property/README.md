@@ -137,7 +137,8 @@ Constants: `GEN` (generator version 1), `SPEC`, `RUNGS`, `HOOK`, `KEYS`, `VERB`,
 ## What is safe to remix, and what protects it
 
 Safe to remix:
-- **`text.*`**: every word the player reads. `SPEC` checks lengths, keeps required placeholders and requires fixed-size arrays (`ordinals` 6, `numbers` 7, `days`/`daysShort` 7, `months`/`monthsShort` 12). Translators can change everything, including `facts`, `np` and the date format.
+- **`text.*`**: every word the player reads. `SPEC` checks lengths, keeps required placeholders and requires fixed-size arrays (`ordinals` 6, `numbers` 7, `days`/`daysShort` 7, `months`/`monthsShort` 12). Translators can change everything, including `facts`, `np` and the date format. The page's engine block carries the legend for SPEC's notation (search `SPEC: CONFIG.text`); a new `text` key needs a line in SPEC, or the check drops it.
+  - **Core's words** (`text.shell`, `input`, `save`, `story`): a misspelt key is a warning with "did you mean"; a word that is a function in core (such as `story.of`) must stay a function, or the page stops with a named fault. A `text.np.labels` key that matches no label in any shift is a warning.
   - **`text.ui`**: buttons and labels ≤ 18 characters; sentences ≤ 90. `shiftLocked` keeps `{n}`, `endKicker` keeps `{label}`, `carried` keeps `{yourLine}`, `{line}` and `{noted}`. `practise` is a link label (≤ 30).
   - **`text.hints`**: `where`, `why`, `rel` and `known` must never name a hook. `SPEC` rejects `{hook}`, `{hooks}` or "hook 3" there: "CONFIG.text.hints where.only names a hook (…). Fix: point to the line or the value; Show which names the cells." `rel.directLeft` and `rel.leftOf` keep `{X}` and `{Y}`; `known.*` keeps `{X}`.
   - **`text.sceneAlt`**: `dawn`, `keep` (the kept lamp), `window` (`{name}`), `empty`.

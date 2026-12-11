@@ -1,0 +1,2053 @@
+{
+ "page": "/home/user/puzzle/games/crossing-notes/page/index.html",
+ "out": "/home/user/puzzle/games/crossing-notes/page/review/round-3/evidence",
+ "when": "2026-12-11T04:07:20.857Z",
+ "runs": {
+  "build-page": {
+   "exit": 0,
+   "verdict": null,
+   "fails": null,
+   "stderr": []
+  },
+  "check-page": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  },
+  "name-lint": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  },
+  "engine-test": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  },
+  "matrix": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "win": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "critic": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "reduced": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "w320": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": [],
+   "stderr": []
+  },
+  "meta-check": {
+   "exit": 0,
+   "verdict": "PASS",
+   "fails": 0,
+   "stderr": []
+  }
+ },
+ "shots": {
+  "matrix": [
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-360.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-390.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-1240.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-360.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-390.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-1240.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-360.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-390.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-1240.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-360.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-390.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-1240.png",
+   "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-step-after-tap.png"
+  ],
+  "win": [
+   "/opt/frame-emulator/run/look-D8FCV7/win-owner-light-390.png",
+   "/opt/frame-emulator/run/look-D8FCV7/win-anon-light-390.png",
+   "/opt/frame-emulator/run/look-D8FCV7/win-owner-step-win.png",
+   "/opt/frame-emulator/run/look-D8FCV7/win-owner-step-after-copy.png",
+   "/opt/frame-emulator/run/look-D8FCV7/win-anon-step-win.png",
+   "/opt/frame-emulator/run/look-D8FCV7/win-anon-step-after-copy.png"
+  ],
+  "critic": [
+   "/opt/frame-emulator/run/look-gB3C86/critic-owner-light-390.png",
+   "/opt/frame-emulator/run/look-gB3C86/critic-owner-step-greyscale.png",
+   "/opt/frame-emulator/run/look-gB3C86/critic-owner-step-forced-colors.png"
+  ],
+  "reduced": [
+   "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-light-390.png",
+   "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-dark-390.png",
+   "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-step-win.png",
+   "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-step-after-copy.png"
+  ],
+  "w320": [
+   "/opt/frame-emulator/run/look-ObNobe/w320-anon-light-320.png"
+  ]
+ },
+ "checks": [
+  {
+   "n": 1,
+   "star": true,
+   "lens": "C",
+   "name": "single self-contained file, doctype, no thumb.png",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: file starts with <!DOCTYPE html>"
+   ]
+  },
+  {
+   "n": 2,
+   "star": true,
+   "lens": "C",
+   "name": "no network beyond a pinned Google Fonts sheet",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: no external script, stylesheet (Google Fonts excepted), remote image or @import; no fetch/XHR/WebSocket outside the core"
+   ]
+  },
+  {
+   "n": 3,
+   "star": true,
+   "lens": "C",
+   "name": "no alert/confirm/prompt/open; audio+clipboard only in gestures",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: no alert/confirm/prompt/window.open/network/Math.random outside the core"
+   ]
+  },
+  {
+   "n": 4,
+   "star": true,
+   "lens": "P",
+   "name": "zero capabilities: anon plays to the win and shares",
+   "status": "PASS",
+   "evidence": [
+    "PASS: win run: owner and anon played to the win through real clicks, result card open, Copy clicked, no errors"
+   ]
+  },
+  {
+   "n": 5,
+   "star": true,
+   "lens": "C",
+   "name": "render first: ready <= 1 s, input before capabilities",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: ready 278-656 ms"
+   ]
+  },
+  {
+   "n": 6,
+   "star": false,
+   "lens": "C",
+   "name": "storage via PZ.state.store; says where progress lives",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 7,
+   "star": true,
+   "lens": "C",
+   "name": "hash payloads <= 120 chars, safe alphabet",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 8,
+   "star": false,
+   "lens": "C",
+   "name": "gallery edition declares no capabilities",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 9,
+   "star": true,
+   "lens": "C",
+   "name": "deterministic: no Math.random, GEN in seeds, goldens",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: config, pz-core and engine load in node:vm with the Math.random tripwire armed",
+    "PASS: engine-test: selfTest: the same entries and seed give the same layout (puzzle \"morning-boat\")",
+    "PASS: engine-test: selfTest: 4 golden layouts match (PZ.rng.create)",
+    "PASS: engine-test: selfTest output identical across 2 fresh contexts (determinism)"
+   ]
+  },
+  {
+   "n": 10,
+   "star": true,
+   "lens": "C",
+   "name": "coined title + same-day trademark search logged",
+   "status": "OWED",
+   "evidence": [
+    "INFO: name-lint: a clean lint is not clearance: search the title the same day in USPTO and TMview (classes 9/16/28/41/42) and log it"
+   ]
+  },
+  {
+   "n": 11,
+   "star": true,
+   "lens": "C",
+   "name": "no third-party names on any surface",
+   "status": "PASS",
+   "evidence": [
+    "PASS: name-lint: no third-party names on 15 surface(s)"
+   ]
+  },
+  {
+   "n": 12,
+   "star": true,
+   "lens": "A",
+   "name": "look-trap review; \"name that game\"",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 13,
+   "star": true,
+   "lens": "C",
+   "name": "inlined code permissive with notices",
+   "status": "PASS",
+   "evidence": [
+    "PASS: name-lint: no copyleft/NC licence in /*! */ notices; Tatham notice rule held"
+   ]
+  },
+  {
+   "n": 14,
+   "star": false,
+   "lens": "C",
+   "name": "data provenance: word lists, quotes, fonts",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 15,
+   "star": false,
+   "lens": "C",
+   "name": "Credits panel inside the file",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: \"Credits\" text present (verify it lists every third-party item with licence)"
+   ]
+  },
+  {
+   "n": 16,
+   "star": false,
+   "lens": "C",
+   "name": "no health/brain claims, scarcity, lead generation",
+   "status": "PASS",
+   "evidence": [
+    "PASS: name-lint: no health/brain/IQ claim, fake scarcity or email field"
+   ]
+  },
+  {
+   "n": 17,
+   "star": true,
+   "lens": "C",
+   "name": "every shipped/stored/doc puzzle proved unique",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: puzzle \"morning-boat\" builds a valid crossword (9x9 phone, friendly, 2 crossings per entry)",
+    "PASS: engine-test: selfTest: puzzle \"morning-boat\" clues: none empty, none over 92 characters, none giving the answer away",
+    "PASS: engine-test: selfTest: puzzle \"tea-hatch\" builds a valid crossword (7x10 phone, friendly, 2.22 crossings per entry)",
+    "PASS: engine-test: selfTest: puzzle \"tea-hatch\" clues: none empty, none over 92 characters, none giving the answer away",
+    "PASS: engine-test: selfTest: puzzle \"left-on-bench\" builds a valid crossword (10x10 phone, friendly, 2.22 crossings per entry)",
+    "PASS: engine-test: selfTest: puzzle \"left-on-bench\" clues: none empty, none over 92 characters, none giving the answer away",
+    "PASS: engine-test: selfTest: puzzle \"night-crossing\" builds a valid crossword (9x10 phone, friendly, 2.22 crossings per entry)",
+    "PASS: engine-test: selfTest: puzzle \"night-crossing\" clues: none empty, none over 92 characters, none giving the answer away",
+    "PASS: engine-test: selfTest: puzzle \"market-day\" builds a valid crossword (10x9 phone, friendly, 2.22 crossings per entry)",
+    "PASS: engine-test: selfTest: puzzle \"market-day\" clues: none empty, none over 92 characters, none giving the answer away",
+    "PASS: engine-test: selfTest: puzzle \"high-water\" builds a valid crossword (9x11 phone, friendly, 2 crossings per entry)",
+    "PASS: engine-test: selfTest: puzzle \"high-water\" clues: none empty, none over 92 characters, none giving the answer away",
+    "PASS: engine-test: selfTest: typing the answer solves puzzle 0; Reveal is marked as help"
+   ]
+  },
+  {
+   "n": 18,
+   "star": true,
+   "lens": "C",
+   "name": "no guessing at stated tier; two-sided grade",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 19,
+   "star": true,
+   "lens": "C",
+   "name": "live generation p95 <= 50 ms; stored fallback",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: engine-test: selfTest took 37 ms, 38 ms in node"
+   ]
+  },
+  {
+   "n": 20,
+   "star": true,
+   "lens": "C",
+   "name": "dailies on local date; year sweep incl. 2027 DST",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: every local date of 2027 has one posted week, moving on only on Mondays, never back (DST dates included) (365/365)"
+   ]
+  },
+  {
+   "n": 21,
+   "star": false,
+   "lens": "P",
+   "name": "win accepts every valid solution; rechecked after undo/import",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 22,
+   "star": false,
+   "lens": "P",
+   "name": "save -> reload -> identical state",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 23,
+   "star": true,
+   "lens": "C",
+   "name": "check() on load; error box with Copy for Claude; concrete fixes",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: fault \"text replaced by a number\": CONFIG.text must be an object. It is 5.",
+    "PASS: engine-test: fault \"text missing\": CONFIG.text is missing. It must be an object.",
+    "PASS: engine-test: fault \"misspelt top-level key\": CONFIG.theem is not a setting this game reads. Did you mean \"theme\"?",
+    "PASS: engine-test: fault \"lang not a language code\": CONFIG.lang must be a language code such as \"en\" or \"es\". It is \"English language\".",
+    "PASS: engine-test: fault \"first whole-number rule far out of range\": CONFIG.rules.gen must be the whole number 1 (generator cn:g1; a new generator gets a new number). It is 99999.",
+    "PASS: engine-test: fault \"content id with spaces and capitals\": CONFIG.puzzles[0].id must be lowercase letters, digits and hyphens, 1 to 30 long. It is \"Bad Id!\".",
+    "PASS: engine-test: fault \"content entry duplicated\": CONFIG.puzzles[6].id repeats \"morning-boat\". Each one must be different.",
+    "PASS: engine-test: fault \"content entry emptied\": CONFIG.puzzles[0].id is missing. Add one, for example: id: \"morning-boat\".",
+    "PASS: engine-test: fault \"a theme colour that is not a colour\": CONFIG.theme.light has mark: \"blue-ish\". Each colour must be a colour like \"#3a7bd5\", \"oklch(0.6 0.15 250)\" or [0.6, 0.15, 250].",
+    "INFO: engine-test: 9/9 fault fixtures reported with a CONFIG path (check 23 wants >= 8 fixtures; add the content kit's own named errors in Engine.selfTest)",
+    "PASS: engine-test: selfTest: 8 broken word lists each give a named error with a fix (8/8)"
+   ]
+  },
+  {
+   "n": 24,
+   "star": false,
+   "lens": "P",
+   "name": "hints from the solver trace; wrong mark -> Check",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: Hint routes to Check when a letter is wrong",
+    "INFO: hint said: \"One letter of 1 Down is in.\""
+   ]
+  },
+  {
+   "n": 25,
+   "star": false,
+   "lens": "C",
+   "name": "par/optimum exhaustive or labelled \"target\"",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 26,
+   "star": true,
+   "lens": "P",
+   "name": "APG grid: one Tab stop, arrows, value-first names",
+   "status": "PASS",
+   "evidence": [
+    "INFO: smoke: ArrowRight focus label \"blank, 2 Down, row 2, column 4\"",
+    "PASS: keyboard: role gridcell, tab stops 1, focused \"blank, 1 Down, row 2, column 1\""
+   ]
+  },
+  {
+   "n": 27,
+   "star": false,
+   "lens": "C",
+   "name": "two live regions; each move/win announced once",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: two live regions (polite, assertive) are in the initial markup",
+    "PASS: 2 aria-live regions"
+   ]
+  },
+  {
+   "n": 28,
+   "star": true,
+   "lens": "P",
+   "name": "every drag has a tap/key alternative; Mark mode",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 29,
+   "star": true,
+   "lens": "A",
+   "name": "no colour-only cue; contrast mode",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: look at critic-owner-step-greyscale.png: every state still distinct"
+   ]
+  },
+  {
+   "n": 30,
+   "star": true,
+   "lens": "A",
+   "name": "theme.audit passes in light and dark (+0.02)",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: no PZ.theme audit warning in light or dark"
+   ]
+  },
+  {
+   "n": 31,
+   "star": false,
+   "lens": "A",
+   "name": "reduced motion honoured; in-page toggle; <= 3 flashes/s",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: reduced-motion run PASS; look at its win shot"
+   ]
+  },
+  {
+   "n": 32,
+   "star": false,
+   "lens": "A",
+   "name": "forced colours keep board and marks visible",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: look at critic-owner-step-forced-colors.png: board and marks visible"
+   ]
+  },
+  {
+   "n": 33,
+   "star": true,
+   "lens": "C",
+   "name": "axe 0 violations at start, mid, solved, dialogs",
+   "status": "PASS",
+   "evidence": [
+    "PASS: axe (WCAG 2.2 A/AA) at start: 0 violations; mid-solve, solved and dialogs still owed"
+   ]
+  },
+  {
+   "n": 34,
+   "star": false,
+   "lens": "P",
+   "name": "no default time pressure; timer/counters hideable",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: timer shown by default: false (allowed only if relaxed and hideable)"
+   ]
+  },
+  {
+   "n": 35,
+   "star": true,
+   "lens": "A",
+   "name": "board + goal line visible without scrolling at 360/390",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: board fully in view 1 s after ready in every 360/390 run"
+   ]
+  },
+  {
+   "n": 36,
+   "star": false,
+   "lens": "A",
+   "name": "works at 320 px; pinch zoom; no horizontal scroll",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: no horizontal scroll at 360/390/1240",
+    "PASS: 320 px anon: PASS; anon/light/320: ready 474 ms | frame 320,697 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0"
+   ]
+  },
+  {
+   "n": 37,
+   "star": true,
+   "lens": "A",
+   "name": "targets >= 44 px (dense exceptions tagged)",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emu matrix: no untagged target under 44 px"
+   ]
+  },
+  {
+   "n": 38,
+   "star": true,
+   "lens": "P",
+   "name": "one capture pointer listener; drags paint every cell",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 39,
+   "star": false,
+   "lens": "C",
+   "name": "letter entry: in-page keyboard, 0 editable elements",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: check-page: 0 editable element(s) in markup outside the core (letter-entry games need 0)"
+   ]
+  },
+  {
+   "n": 40,
+   "star": false,
+   "lens": "P",
+   "name": "burst-safe: 20 taps -> 20 changes",
+   "status": "PASS",
+   "evidence": [
+    "PASS: burst: 20 keys -> 20 moves (125 ms)"
+   ]
+  },
+  {
+   "n": 41,
+   "star": true,
+   "lens": "P",
+   "name": "feel budget: same-frame state, <= 100 ms feedback",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 42,
+   "star": false,
+   "lens": "P",
+   "name": "win ~2 s sequence; nothing celebrated after Reveal",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: win panel buttons [\"Close\",\"Share\",\"Make a gift\"], focus \"Share\""
+   ]
+  },
+  {
+   "n": 43,
+   "star": true,
+   "lens": "P",
+   "name": "unlimited undo/redo; Restart undoable; drag = 1 step",
+   "status": "PASS",
+   "evidence": [
+    "PASS: undo: 20 undos back to 0 moves, redo true"
+   ]
+  },
+  {
+   "n": 44,
+   "star": false,
+   "lens": "P",
+   "name": "sound/haptics defaults; mute persists",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 45,
+   "star": false,
+   "lens": "P",
+   "name": "rule highlighting on, answer checking opt-in, errors in words",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: no leak: right and wrong letters give the same progress, letters and events until Check, Hint, Reveal or the solve (0/50 differ)",
+    "INFO: hint text: \"One letter of 1 Down is in.\""
+   ]
+  },
+  {
+   "n": 46,
+   "star": false,
+   "lens": "C",
+   "name": "zero requestAnimationFrame while idle",
+   "status": "PASS",
+   "evidence": [
+    "PASS: 0 requestAnimationFrame calls in 5 s idle"
+   ]
+  },
+  {
+   "n": 47,
+   "star": true,
+   "lens": "P",
+   "name": "first puzzle < 60 s; first five learn/develop/twist/mastery",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 48,
+   "star": false,
+   "lens": "P",
+   "name": "rules <= 120 words with a validated example",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 49,
+   "star": false,
+   "lens": "P",
+   "name": "lanes start Relaxed; >= 3 honest presets",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 50,
+   "star": false,
+   "lens": "P",
+   "name": "help offered, never forced; purist toggle",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 51,
+   "star": false,
+   "lens": "P",
+   "name": "continue comes first; \"done for today\"",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 52,
+   "star": true,
+   "lens": "C",
+   "name": "page order; guide <= 40 lines/3,000 chars, 9 sections",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: REMIX GUIDE comes right after the claude:search meta",
+    "PASS: check-page: REMIX GUIDE is 32 lines (<= 40)",
+    "PASS: check-page: REMIX GUIDE is 2994 chars (<= 3,000)",
+    "PASS: check-page: REMIX GUIDE has a \"Before you finish\" checklist",
+    "PASS: check-page: page order: <title> -> claude:search -> REMIX GUIDE -> early error trap -> script#config -> script#pz-core -> script#pz-words -> script#engine -> script#game"
+   ]
+  },
+  {
+   "n": 53,
+   "star": true,
+   "lens": "C",
+   "name": "strings in CONFIG.text, theme in CONFIG.theme, PUZZLES markers",
+   "status": "PASS",
+   "evidence": [
+    "PASS: check-page: CONFIG is declared as `var CONFIG = {`",
+    "PASS: check-page: content array sits between two /*PUZZLES*/ markers",
+    "PASS: check-page: 25 content id(s) match ^[a-z0-9-]{1,30}$"
+   ]
+  },
+  {
+   "n": 54,
+   "star": true,
+   "lens": "C",
+   "name": "check() covers CONFIG; __qa errors/warnings empty",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: PZ.config.check(CONFIG, Engine.SPEC): no errors",
+    "PASS: engine-test: no warnings",
+    "PASS: emu matrix: __qa.errors and __qa.warnings empty in every run"
+   ]
+  },
+  {
+   "n": 55,
+   "star": true,
+   "lens": "C",
+   "name": "fresh-Claude remix test >= 8/10 (variants 4/5 smoke)",
+   "status": "OWED",
+   "evidence": []
+  },
+  {
+   "n": 56,
+   "star": false,
+   "lens": "C",
+   "name": "content templates ship an in-page maker",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 57,
+   "star": true,
+   "lens": "C",
+   "name": "visitor content labelled, textContent, blocklist, capped",
+   "status": "JUDGE",
+   "evidence": []
+  },
+  {
+   "n": 58,
+   "star": true,
+   "lens": "C",
+   "name": "size budget: page/core/game part",
+   "status": "WARN",
+   "evidence": [
+    "PASS: build-page --check: OK: index.html carries the current core (pz-core.inline.js, sha256:eb149a169ad1e64a) and pz-words (sha256:41c3039f848c3f07)",
+    "PASS: check-page: core banner sha256:eb149a169ad1e64a matches a recomputation (pz-core 0.2.0)",
+    "PASS: check-page: core block is byte-identical to core/dist/pz-core.inline.js",
+    "WARN: check-page: core block 159.9 KiB (fail > 160 KiB, warn > 150 KiB)",
+    "PASS: check-page: pz-words banner sha256:41c3039f848c3f07 matches a recomputation (pz-words 0.2.0)",
+    "PASS: check-page: pz-words block is byte-identical to core/dist/pz-words.inline.js",
+    "PASS: check-page: pz-words block 6.9 KiB (fail > 16 KiB, warn > 12 KiB); counted in the game part, not the core",
+    "WARN: check-page: page 297.8 KiB (fail > 300 KiB, warn > 256 KiB); gzip 102.9 KiB (recorded only)",
+    "WARN: check-page: game part (page minus core, pz-words included) 137.9 KiB (fail > 140 KiB, warn > 100 KiB)"
+   ]
+  },
+  {
+   "n": 59,
+   "star": false,
+   "lens": "C",
+   "name": "ready <= 1 s desktop; one real phone run",
+   "status": "PASS",
+   "evidence": [
+    "PASS: emulator ready max 656 ms (a real mid-range phone run is still owed)"
+   ]
+  },
+  {
+   "n": 60,
+   "star": false,
+   "lens": "C",
+   "name": "no long task > 50 ms on input",
+   "status": "OWED",
+   "evidence": []
+  },
+  {
+   "n": 61,
+   "star": false,
+   "lens": "C",
+   "name": "works offline after load",
+   "status": "OWED",
+   "evidence": []
+  },
+  {
+   "n": 62,
+   "star": true,
+   "lens": "A",
+   "name": "title 2-4 words, coined name only",
+   "status": "WARN",
+   "evidence": [
+    "PASS: check-page: <title> \"Crossing Notes\" has 2 word(s) (2-4: the coined name only)",
+    "PASS: meta-check: <title> \"Crossing Notes\" has 2 word(s) (2-4, the coined name only)",
+    "PASS: meta-check: <title> matches CONFIG.text.title",
+    "WARN: meta-check: no CONFIG.text.subtitle (or tagline/goal): the plain genre subtitle belongs in the page header"
+   ]
+  },
+  {
+   "n": 63,
+   "star": true,
+   "lens": "A",
+   "name": "claude:search after title, 2-4 sentences < 600 chars",
+   "status": "REVIEW",
+   "evidence": [
+    "PASS: check-page: claude:search comes right after <title>",
+    "PASS: check-page: claude:search is 363 chars (< 600)",
+    "PASS: check-page: claude:search has 4 sentence(s) (2-4)",
+    "PASS: meta-check: claude:search is 363 chars (< 600)",
+    "PASS: meta-check: claude:search has 4 sentence(s) (2-4)",
+    "PASS: meta-check: claude:search says what you do",
+    "PASS: meta-check: claude:search says how it looks",
+    "REVIEW: meta-check: capitalised words in claude:search: Merrin, Reach. Generic genre names only; no real people, teams, places or brands"
+   ]
+  },
+  {
+   "n": 64,
+   "star": true,
+   "lens": "A",
+   "name": "first frame is the thumbnail (light + dark)",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: meta-check: view these first-frame shots at ~400 px wide: board, title and a readable goal line; no spinner, dialog, empty state or overlay",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-390.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-1240.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-360.png",
+    "INFO: meta-check: /opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-390.png",
+    "INFO: look at the matrix load shots (light + dark, 390 + 1240) as a ~400 px card"
+   ]
+  },
+  {
+   "n": 65,
+   "star": false,
+   "lens": "A",
+   "name": "puzzle id/number + date + credit; codes rebuild",
+   "status": "PASS",
+   "evidence": [
+    "PASS: engine-test: selfTest: demo gift round-trips through its code with its layout (604 characters)",
+    "PASS: engine-test: selfTest: a code with one character changed or cut short is refused"
+   ]
+  },
+  {
+   "n": 66,
+   "star": true,
+   "lens": "P",
+   "name": "share text opt-in, spoiler-free, URL-free",
+   "status": "PASS",
+   "evidence": [
+    "PASS: share text after Copy: url false, share line shown true"
+   ]
+  },
+  {
+   "n": 67,
+   "star": false,
+   "lens": "C",
+   "name": "provenance line",
+   "status": "PASS",
+   "evidence": [
+    "PASS: meta-check: a provenance line exists in CONFIG.text"
+   ]
+  },
+  {
+   "n": 68,
+   "star": false,
+   "lens": "C",
+   "name": "description 1-2 sentences, consistent, no AI-first",
+   "status": "JUDGE",
+   "evidence": [
+    "INFO: meta-check: suggested description: \"Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach "
+   ]
+  }
+ ],
+ "raw": {
+  "build-page": {
+   "exit": 0,
+   "data": null,
+   "text": "OK: index.html carries the current core (pz-core.inline.js, sha256:eb149a169ad1e64a) and pz-words (sha256:41c3039f848c3f07)\n",
+   "stderr": []
+  },
+  "check-page": {
+   "exit": 0,
+   "data": {
+    "title": "check-page: games/crossing-notes/page/index.html",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "1",
+      "msg": "file starts with <!DOCTYPE html>"
+     },
+     {
+      "status": "PASS",
+      "ref": "62",
+      "msg": "<title> \"Crossing Notes\" has 2 word(s) (2-4: the coined name only)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search comes right after <title>"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search is 363 chars (< 600)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search has 4 sentence(s) (2-4)"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE comes right after the claude:search meta"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE is 32 lines (<= 40)"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE is 2994 chars (<= 3,000)"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "REMIX GUIDE has a \"Before you finish\" checklist"
+     },
+     {
+      "status": "PASS",
+      "ref": "52",
+      "msg": "page order: <title> -> claude:search -> REMIX GUIDE -> early error trap -> script#config -> script#pz-core -> script#pz-words -> script#engine -> script#game"
+     },
+     {
+      "status": "PASS",
+      "ref": "27",
+      "msg": "two live regions (polite, assertive) are in the initial markup"
+     },
+     {
+      "status": "PASS",
+      "ref": "53",
+      "msg": "CONFIG is declared as `var CONFIG = {`"
+     },
+     {
+      "status": "PASS",
+      "ref": "53",
+      "msg": "content array sits between two /*PUZZLES*/ markers"
+     },
+     {
+      "status": "PASS",
+      "ref": "53",
+      "msg": "25 content id(s) match ^[a-z0-9-]{1,30}$"
+     },
+     {
+      "status": "PASS",
+      "ref": "3",
+      "msg": "no alert/confirm/prompt/window.open/network/Math.random outside the core"
+     },
+     {
+      "status": "INFO",
+      "ref": "39",
+      "msg": "0 editable element(s) in markup outside the core (letter-entry games need 0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "58",
+      "msg": "core banner sha256:eb149a169ad1e64a matches a recomputation (pz-core 0.2.0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "58",
+      "msg": "core block is byte-identical to core/dist/pz-core.inline.js"
+     },
+     {
+      "status": "WARN",
+      "ref": "58",
+      "msg": "core block 159.9 KiB (fail > 160 KiB, warn > 150 KiB)"
+     },
+     {
+      "status": "PASS",
+      "ref": "58",
+      "msg": "pz-words banner sha256:41c3039f848c3f07 matches a recomputation (pz-words 0.2.0)"
+     },
+     {
+      "status": "PASS",
+      "ref": "58",
+      "msg": "pz-words block is byte-identical to core/dist/pz-words.inline.js"
+     },
+     {
+      "status": "PASS",
+      "ref": "58",
+      "msg": "pz-words block 6.9 KiB (fail > 16 KiB, warn > 12 KiB); counted in the game part, not the core"
+     },
+     {
+      "status": "WARN",
+      "ref": "58",
+      "msg": "page 297.8 KiB (fail > 300 KiB, warn > 256 KiB); gzip 102.9 KiB (recorded only)"
+     },
+     {
+      "status": "WARN",
+      "ref": "58",
+      "msg": "game part (page minus core, pz-words included) 137.9 KiB (fail > 140 KiB, warn > 100 KiB)"
+     }
+    ],
+    "fails": 0,
+    "warns": 3,
+    "reviews": 0
+   },
+   "stderr": []
+  },
+  "name-lint": {
+   "exit": 0,
+   "data": {
+    "title": "name-lint",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "11",
+      "msg": "no third-party names on 15 surface(s)"
+     },
+     {
+      "status": "INFO",
+      "ref": "10",
+      "msg": "a clean lint is not clearance: search the title the same day in USPTO and TMview (classes 9/16/28/41/42) and log it"
+     }
+    ],
+    "fails": 0,
+    "warns": 0,
+    "reviews": 0
+   },
+   "stderr": []
+  },
+  "engine-test": {
+   "exit": 0,
+   "data": {
+    "title": "engine-test",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "config, pz-core and engine load in node:vm with the Math.random tripwire armed"
+     },
+     {
+      "status": "PASS",
+      "ref": "54",
+      "msg": "PZ.config.check(CONFIG, Engine.SPEC): no errors"
+     },
+     {
+      "status": "PASS",
+      "ref": "54",
+      "msg": "no warnings"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"text replaced by a number\": CONFIG.text must be an object. It is 5."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"text missing\": CONFIG.text is missing. It must be an object."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"misspelt top-level key\": CONFIG.theem is not a setting this game reads. Did you mean \"theme\"?"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"lang not a language code\": CONFIG.lang must be a language code such as \"en\" or \"es\". It is \"English language\"."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"first whole-number rule far out of range\": CONFIG.rules.gen must be the whole number 1 (generator cn:g1; a new generator gets a new number). It is 99999."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"content id with spaces and capitals\": CONFIG.puzzles[0].id must be lowercase letters, digits and hyphens, 1 to 30 long. It is \"Bad Id!\"."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"content entry duplicated\": CONFIG.puzzles[6].id repeats \"morning-boat\". Each one must be different."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"content entry emptied\": CONFIG.puzzles[0].id is missing. Add one, for example: id: \"morning-boat\"."
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "fault \"a theme colour that is not a colour\": CONFIG.theme.light has mark: \"blue-ish\". Each colour must be a colour like \"#3a7bd5\", \"oklch(0.6 0.15 250)\" or [0.6, 0.15, 250]."
+     },
+     {
+      "status": "INFO",
+      "ref": "23",
+      "msg": "9/9 fault fixtures reported with a CONFIG path (check 23 wants >= 8 fixtures; add the content kit's own named errors in Engine.selfTest)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"morning-boat\" builds a valid crossword (9x9 phone, friendly, 2 crossings per entry)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"morning-boat\" clues: none empty, none over 92 characters, none giving the answer away"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest: the same entries and seed give the same layout (puzzle \"morning-boat\")"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"tea-hatch\" builds a valid crossword (7x10 phone, friendly, 2.22 crossings per entry)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"tea-hatch\" clues: none empty, none over 92 characters, none giving the answer away"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"left-on-bench\" builds a valid crossword (10x10 phone, friendly, 2.22 crossings per entry)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"left-on-bench\" clues: none empty, none over 92 characters, none giving the answer away"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"night-crossing\" builds a valid crossword (9x10 phone, friendly, 2.22 crossings per entry)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"night-crossing\" clues: none empty, none over 92 characters, none giving the answer away"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"market-day\" builds a valid crossword (10x9 phone, friendly, 2.22 crossings per entry)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"market-day\" clues: none empty, none over 92 characters, none giving the answer away"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"high-water\" builds a valid crossword (9x11 phone, friendly, 2 crossings per entry)"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: puzzle \"high-water\" clues: none empty, none over 92 characters, none giving the answer away"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest: 4 golden layouts match (PZ.rng.create)"
+     },
+     {
+      "status": "PASS",
+      "ref": "23",
+      "msg": "selfTest: 8 broken word lists each give a named error with a fix (8/8)"
+     },
+     {
+      "status": "PASS",
+      "ref": "65",
+      "msg": "selfTest: demo gift round-trips through its code with its layout (604 characters)"
+     },
+     {
+      "status": "PASS",
+      "ref": "65",
+      "msg": "selfTest: a code with one character changed or cut short is refused"
+     },
+     {
+      "status": "PASS",
+      "ref": "24",
+      "msg": "selfTest: Hint routes to Check when a letter is wrong"
+     },
+     {
+      "status": "PASS",
+      "ref": "17",
+      "msg": "selfTest: typing the answer solves puzzle 0; Reveal is marked as help"
+     },
+     {
+      "status": "PASS",
+      "ref": "45",
+      "msg": "selfTest: no leak: right and wrong letters give the same progress, letters and events until Check, Hint, Reveal or the solve (0/50 differ)"
+     },
+     {
+      "status": "PASS",
+      "ref": "20",
+      "msg": "selfTest: every local date of 2027 has one posted week, moving on only on Mondays, never back (DST dates included) (365/365)"
+     },
+     {
+      "status": "PASS",
+      "ref": "9",
+      "msg": "selfTest output identical across 2 fresh contexts (determinism)"
+     },
+     {
+      "status": "INFO",
+      "ref": "19",
+      "msg": "selfTest took 37 ms, 38 ms in node"
+     }
+    ],
+    "fails": 0,
+    "warns": 0,
+    "reviews": 0
+   },
+   "stderr": []
+  },
+  "matrix": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-360.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-390.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-1240.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-360.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-390.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-1240.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-360.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-390.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-1240.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-360.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-390.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-1240.png",
+     "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-step-after-tap.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-DJfNnU/report.json",
+    "runs": [
+     "owner/light/360: ready 656 ms | frame 360,752 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "owner/light/390: ready 596 ms | frame 390,752 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "owner/light/1240: ready 506 ms | frame 1240,752 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "owner/dark/360: ready 501 ms | frame 360,752 | board in view | hScroll false | small 0/84 | bg rgb(14, 13, 22) | errors 0",
+     "owner/dark/390: ready 550 ms | frame 390,752 | board in view | hScroll false | small 0/84 | bg rgb(14, 13, 22) | errors 0",
+     "owner/dark/1240: ready 520 ms | frame 1240,752 | board in view | hScroll false | small 0/84 | bg rgb(14, 13, 22) | errors 0",
+     "anon/light/360: ready 403 ms | frame 360,711 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "anon/light/390: ready 278 ms | frame 390,711 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "anon/light/1240: ready 308 ms | frame 1240,715 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "anon/dark/360: ready 319 ms | frame 360,715 | board in view | hScroll false | small 0/84 | bg rgb(14, 13, 22) | errors 0",
+     "anon/dark/390: ready 330 ms | frame 390,711 | board in view | hScroll false | small 0/84 | bg rgb(14, 13, 22) | errors 0",
+     "anon/dark/1240: ready 347 ms | frame 1240,715 | board in view | hScroll false | small 0/84 | bg rgb(14, 13, 22) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 2,
+        "before": {
+         "moves": 0,
+         "state": "playing"
+        }
+       },
+       {
+        "step": 1,
+        "ms": 104
+       },
+       {
+        "step": 2,
+        "ms": 401
+       },
+       {
+        "step": 3,
+        "ms": 2,
+        "afterTap": {
+         "moves": 0,
+         "state": "playing",
+         "focus": "blank, 1 Down, row 1, column 1"
+        }
+       },
+       {
+        "step": 4,
+        "ms": 312,
+        "afterKey": {
+         "typed": true,
+         "moves": 1
+        }
+       },
+       {
+        "step": 5,
+        "ms": 4
+       },
+       {
+        "step": 6,
+        "ms": 1,
+        "focusAfterArrow": "blank, 2 Down, row 2, column 4"
+       },
+       {
+        "step": 7,
+        "ms": 265,
+        "value": "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-step-after-tap.png"
+       },
+       {
+        "step": 8,
+        "ms": 3,
+        "checksAfterTap": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 592,
+         "hScroll": false,
+         "scrollWidth": 390,
+         "clientWidth": 390,
+         "wide": [],
+         "targets": 116,
+         "dense": 111,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid[role=grid]",
+          "top": 77,
+          "bottom": 339,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(250, 245, 235)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 413,
+      "scrollbars": "hidden (phone overlay)",
+      "pageReadyMs": 459,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.2.0\",\"gen\":1}},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 2814
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "win": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-D8FCV7/win-owner-light-390.png",
+     "/opt/frame-emulator/run/look-D8FCV7/win-anon-light-390.png",
+     "/opt/frame-emulator/run/look-D8FCV7/win-owner-step-win.png",
+     "/opt/frame-emulator/run/look-D8FCV7/win-owner-step-after-copy.png",
+     "/opt/frame-emulator/run/look-D8FCV7/win-anon-step-win.png",
+     "/opt/frame-emulator/run/look-D8FCV7/win-anon-step-after-copy.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-D8FCV7/report.json",
+    "runs": [
+     "owner/light/390: ready 516 ms | frame 390,752 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "anon/light/390: ready 413 ms | frame 390,711 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 3
+       },
+       {
+        "step": 1,
+        "ms": 1,
+        "start": {
+         "state": "playing",
+         "taps": 33
+        }
+       },
+       {
+        "step": 2,
+        "ms": 1845,
+        "tapped": 33
+       },
+       {
+        "step": 3,
+        "ms": 887
+       },
+       {
+        "step": 4,
+        "ms": 1502
+       },
+       {
+        "step": 5,
+        "ms": 276,
+        "value": "/opt/frame-emulator/run/look-D8FCV7/win-owner-step-win.png"
+       },
+       {
+        "step": 6,
+        "ms": 2,
+        "winPanel": {
+         "state": "solved",
+         "dialog": true,
+         "buttons": [
+          "Close",
+          "Share",
+          "Make a gift"
+         ],
+         "focus": "Share"
+        }
+       },
+       {
+        "step": 7,
+        "ms": 5,
+        "copyResult": "no copy button"
+       },
+       {
+        "step": 8,
+        "ms": 2,
+        "afterCopy": {
+         "shareShown": true,
+         "url": false,
+         "errors": 0
+        }
+       },
+       {
+        "step": 9,
+        "ms": 297,
+        "value": "/opt/frame-emulator/run/look-D8FCV7/win-owner-step-after-copy.png"
+       },
+       {
+        "step": 10,
+        "ms": 3,
+        "checksAtWin": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 780,
+         "hScroll": false,
+         "scrollWidth": 390,
+         "clientWidth": 390,
+         "wide": [],
+         "targets": 88,
+         "dense": 81,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid[role=grid]",
+          "top": 61,
+          "bottom": 323,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(250, 245, 235)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 440,
+      "scrollbars": "hidden (phone overlay)",
+      "pageReadyMs": 495,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":33,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.2.0\",\"gen\":1}},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 6581
+     },
+     {
+      "viewer": "anon",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 3
+       },
+       {
+        "step": 1,
+        "ms": 1,
+        "start": {
+         "state": "playing",
+         "taps": 33
+        }
+       },
+       {
+        "step": 2,
+        "ms": 2001,
+        "tapped": 33
+       },
+       {
+        "step": 3,
+        "ms": 890
+       },
+       {
+        "step": 4,
+        "ms": 1502
+       },
+       {
+        "step": 5,
+        "ms": 275,
+        "value": "/opt/frame-emulator/run/look-D8FCV7/win-anon-step-win.png"
+       },
+       {
+        "step": 6,
+        "ms": 1,
+        "winPanel": {
+         "state": "solved",
+         "dialog": true,
+         "buttons": [
+          "Close",
+          "Share",
+          "Make a gift"
+         ],
+         "focus": "Share"
+        }
+       },
+       {
+        "step": 7,
+        "ms": 5,
+        "copyResult": "no copy button"
+       },
+       {
+        "step": 8,
+        "ms": 2,
+        "afterCopy": {
+         "shareShown": true,
+         "url": false,
+         "errors": 0
+        }
+       },
+       {
+        "step": 9,
+        "ms": 275,
+        "value": "/opt/frame-emulator/run/look-D8FCV7/win-anon-step-after-copy.png"
+       },
+       {
+        "step": 10,
+        "ms": 3,
+        "checksAtWin": {
+         "frame": [
+          390,
+          551
+         ],
+         "docHeight": 766,
+         "hScroll": false,
+         "scrollWidth": 390,
+         "clientWidth": 390,
+         "wide": [],
+         "targets": 88,
+         "dense": 81,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid[role=grid]",
+          "top": 44,
+          "bottom": 269,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(250, 245, 235)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {
+       "viewer": [
+        "console: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://localhost:6160/api/account]"
+       ]
+      },
+      "viewerReadyMs": 249,
+      "scrollbars": "hidden (phone overlay)",
+      "pageReadyMs": 292,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":33,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.2.0\",\"gen\":1}},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 6515
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "critic": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-gB3C86/critic-owner-light-390.png",
+     "/opt/frame-emulator/run/look-gB3C86/critic-owner-step-greyscale.png",
+     "/opt/frame-emulator/run/look-gB3C86/critic-owner-step-forced-colors.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-gB3C86/report.json",
+    "runs": [
+     "owner/light/390: ready 534 ms | frame 390,752 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 3
+       },
+       {
+        "step": 1,
+        "ms": 1,
+        "start": {
+         "moves": 0,
+         "state": "playing"
+        }
+       },
+       {
+        "step": 2,
+        "ms": 112
+       },
+       {
+        "step": 3,
+        "ms": 3
+       },
+       {
+        "step": 4,
+        "ms": 4
+       },
+       {
+        "step": 5,
+        "ms": 2,
+        "keyboard": {
+         "role": "gridcell",
+         "label": "blank, 1 Down, row 2, column 1",
+         "tabStops": 1,
+         "cells": 81,
+         "gridLabel": "Crossword grid"
+        }
+       },
+       {
+        "step": 6,
+        "ms": 693,
+        "burst": {
+         "mode": "keys",
+         "before": 0,
+         "after": 20,
+         "delta": 20,
+         "ms": 125
+        }
+       },
+       {
+        "step": 7,
+        "ms": 1021,
+        "undoAll": {
+         "found": true,
+         "undos": 20,
+         "movesAfter": 0,
+         "canRedo": true
+        }
+       },
+       {
+        "step": 8,
+        "ms": 665,
+        "hint": {
+         "found": true,
+         "said": "One letter of 1 Down is in."
+        }
+       },
+       {
+        "step": 9,
+        "ms": 2
+       },
+       {
+        "step": 10,
+        "ms": 1501
+       },
+       {
+        "step": 11,
+        "ms": 2,
+        "value": true
+       },
+       {
+        "step": 12,
+        "ms": 279,
+        "value": "/opt/frame-emulator/run/look-gB3C86/critic-owner-step-greyscale.png"
+       },
+       {
+        "step": 13,
+        "ms": 2,
+        "value": true
+       },
+       {
+        "step": 14,
+        "ms": 3,
+        "value": true
+       },
+       {
+        "step": 15,
+        "ms": 401
+       },
+       {
+        "step": 16,
+        "ms": 278,
+        "value": "/opt/frame-emulator/run/look-gB3C86/critic-owner-step-forced-colors.png"
+       },
+       {
+        "step": 17,
+        "ms": 1,
+        "value": true
+       },
+       {
+        "step": 18,
+        "ms": 301,
+        "axe": {
+         "ran": true,
+         "violations": []
+        }
+       },
+       {
+        "step": 19,
+        "ms": 1,
+        "value": true
+       },
+       {
+        "step": 20,
+        "ms": 5003
+       },
+       {
+        "step": 21,
+        "ms": 2,
+        "rafIdle": 0
+       },
+       {
+        "step": 22,
+        "ms": 2,
+        "defaults": {
+         "timerShown": false,
+         "liveRegions": 2,
+         "dialogsOpen": 0,
+         "errors": [],
+         "warnings": []
+        }
+       },
+       {
+        "step": 23,
+        "ms": 2,
+        "checksEnd": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 592,
+         "hScroll": false,
+         "scrollWidth": 390,
+         "clientWidth": 390,
+         "wide": [],
+         "targets": 116,
+         "dense": 111,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid[role=grid]",
+          "top": 77,
+          "bottom": 339,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(250, 245, 235)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": false
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 457,
+      "scrollbars": "hidden (phone overlay)",
+      "pageReadyMs": 504,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"playing\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":1,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.2.0\",\"gen\":1}},\"data\":{\"state\":\"playing\",\"pzMode\":\"light\",\"pzMotion\":\"full\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 12050
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "reduced": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-light-390.png",
+     "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-dark-390.png",
+     "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-step-win.png",
+     "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-step-after-copy.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-NtM5aD/report.json",
+    "runs": [
+     "owner/light/390: ready 567 ms | frame 390,752 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0",
+     "owner/dark/390: ready 524 ms | frame 390,752 | board in view | hScroll false | small 0/84 | bg rgb(14, 13, 22) | errors 0"
+    ],
+    "steps": [
+     {
+      "viewer": "owner",
+      "theme": "light",
+      "width": 390,
+      "height": 640,
+      "results": [
+       {
+        "step": 0,
+        "ms": 3
+       },
+       {
+        "step": 1,
+        "ms": 1,
+        "start": {
+         "state": "playing",
+         "taps": 33
+        }
+       },
+       {
+        "step": 2,
+        "ms": 1799,
+        "tapped": 33
+       },
+       {
+        "step": 3,
+        "ms": 548
+       },
+       {
+        "step": 4,
+        "ms": 1501
+       },
+       {
+        "step": 5,
+        "ms": 272,
+        "value": "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-step-win.png"
+       },
+       {
+        "step": 6,
+        "ms": 2,
+        "winPanel": {
+         "state": "solved",
+         "dialog": true,
+         "buttons": [
+          "Close",
+          "Share",
+          "Make a gift"
+         ],
+         "focus": "Share"
+        }
+       },
+       {
+        "step": 7,
+        "ms": 5,
+        "copyResult": "no copy button"
+       },
+       {
+        "step": 8,
+        "ms": 1,
+        "afterCopy": {
+         "shareShown": true,
+         "url": false,
+         "errors": 0
+        }
+       },
+       {
+        "step": 9,
+        "ms": 276,
+        "value": "/opt/frame-emulator/run/look-NtM5aD/reduced-owner-step-after-copy.png"
+       },
+       {
+        "step": 10,
+        "ms": 2,
+        "checksAtWin": {
+         "frame": [
+          390,
+          592
+         ],
+         "docHeight": 780,
+         "hScroll": false,
+         "scrollWidth": 390,
+         "clientWidth": 390,
+         "wide": [],
+         "targets": 88,
+         "dense": 81,
+         "smallTargets": 0,
+         "small": [],
+         "board": {
+          "el": "div.pz-grid[role=grid]",
+          "top": 53,
+          "bottom": 315,
+          "inView": true
+         },
+         "theme": {
+          "dataTheme": "light",
+          "prefersDark": false,
+          "colorScheme": "light",
+          "bodyBg": "rgb(250, 245, 235)"
+         },
+         "media": {
+          "coarse": true,
+          "reducedMotion": true
+         }
+        }
+       }
+      ],
+      "log": {},
+      "viewerReadyMs": 432,
+      "scrollbars": "hidden (phone overlay)",
+      "pageReadyMs": 493,
+      "pageErrors": [],
+      "state": "{\"qa\":{\"ready\":true,\"state\":\"solved\",\"puzzleId\":\"h:1:morning-boat\",\"moves\":33,\"errors\":[],\"warnings\":[],\"caps\":{\"save\":\"device\",\"storage\":true},\"version\":{\"core\":\"0.2.0\",\"game\":\"1.2.0\",\"gen\":1}},\"data\":{\"state\":\"solved\",\"pzMode\":\"light\",\"pzMotion\":\"reduce\",\"pzColors\":\"standard\",\"ready\":\"1\",\"theme\":\"light\"}}",
+      "totalMs": 6165
+     }
+    ]
+   },
+   "stderr": []
+  },
+  "w320": {
+   "exit": 0,
+   "data": {
+    "verdict": "PASS",
+    "fails": [],
+    "warns": [],
+    "shots": [
+     "/opt/frame-emulator/run/look-ObNobe/w320-anon-light-320.png"
+    ],
+    "report": "/opt/frame-emulator/run/look-ObNobe/report.json",
+    "runs": [
+     "anon/light/320: ready 474 ms | frame 320,697 | board in view | hScroll false | small 0/84 | bg rgb(250, 245, 235) | errors 0"
+    ],
+    "steps": []
+   },
+   "stderr": []
+  },
+  "meta-check": {
+   "exit": 0,
+   "data": {
+    "title": "meta-check",
+    "rows": [
+     {
+      "status": "PASS",
+      "ref": "62",
+      "msg": "<title> \"Crossing Notes\" has 2 word(s) (2-4, the coined name only)"
+     },
+     {
+      "status": "PASS",
+      "ref": "62",
+      "msg": "<title> matches CONFIG.text.title"
+     },
+     {
+      "status": "WARN",
+      "ref": "62",
+      "msg": "no CONFIG.text.subtitle (or tagline/goal): the plain genre subtitle belongs in the page header"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search is 363 chars (< 600)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search has 4 sentence(s) (2-4)"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search says what you do"
+     },
+     {
+      "status": "PASS",
+      "ref": "63",
+      "msg": "claude:search says how it looks"
+     },
+     {
+      "status": "REVIEW",
+      "ref": "63",
+      "msg": "capitalised words in claude:search: Merrin, Reach. Generic genre names only; no real people, teams, places or brands"
+     },
+     {
+      "status": "INFO",
+      "ref": "68",
+      "msg": "suggested description: \"Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper.\""
+     },
+     {
+      "status": "PASS",
+      "ref": "67",
+      "msg": "a provenance line exists in CONFIG.text"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "view these first-frame shots at ~400 px wide: board, title and a readable goal line; no spinner, dialog, empty state or overlay"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-dark-390.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-anon-light-390.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-dark-390.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-1240.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-360.png"
+     },
+     {
+      "status": "INFO",
+      "ref": "64",
+      "msg": "/opt/frame-emulator/run/look-DJfNnU/matrix-owner-light-390.png"
+     }
+    ],
+    "fails": 0,
+    "warns": 1,
+    "reviews": 1,
+    "card": {
+     "title": "Crossing Notes",
+     "subtitle": "",
+     "claudeSearch": "Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper. Make one from your own words as a gift code to paste into any message. Plays by touch, keyboard or screen reader.",
+     "description": "Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper.",
+     "share": null
+    }
+   },
+   "stderr": []
+  }
+ }
+}
