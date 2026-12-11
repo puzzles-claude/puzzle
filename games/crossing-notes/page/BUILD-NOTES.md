@@ -73,7 +73,7 @@ their SPEC words. Headroom is 169 B, so it needs 127 B more cuts.
 
 | Id | Status | Evidence |
 |---|---|---|
-| A1 confirmed mark | done | In the word the triangle sits at 5 px/5 px in `currentColor`: ink on the wash, paper on the cursor, CanvasText in forced colours (shots `mark-*`). |
+| A1 confirmed mark | done | In the word the triangle sits at 5 px/5 px in `currentColor`: ink on the wash, paper on the cursor, CanvasText in forced colours (checked on screenshot crops, light, dark and forced colours). |
 | A2 postal violet, airmail slip | done | fill `.23 .07 290`, mark `.76 .06 290`; dark fill `.88 .03 88`, mark `.13 .04 290`; slip clue bar with the forced-colours rule. `__qa.warnings` []. |
 | A3 overflow | done | scrollHeight 630 at 1200×630, light and dark. |
 | A4 type | done | Census 1200×630: 12, 14, 15, 16, 17, 22, 64. All dialogs: 12, 14, 15, 16, 17, 22 + title. The hook is one line at 1200 (x 362–774). |
@@ -137,8 +137,8 @@ The derived dark card surface is `#1b1a25`. It is .063 from the umber and .060 f
 
 ## Round 1 (summary)
 
-Done in round 1 and still holding: P1–P5, P7–P10, P12, A2–A11, S1–S12, C1–C7 (the full table is in the round-1
-reviews). Round 2 supersedes A1 (selection now postal violet) and P11 (the offer is in). Still declined from round 1:
+Done in round 1 and still holding: P1–P5, P7–P10, P12, A2–A11, S1–S12, C1–C7 (each is judged in the round-2
+lens reports). Round 2 supersedes A1 (selection now postal violet) and P11 (the offer is in). Still declined from round 1:
 - **P6 / ★47** (a 60-second first puzzle): a genre waiver is asked for; week 1 is already the shortest note crossing.
 - **A12:** no date on the kicker, postmark or share text (bytes).
 - **C9 / round-2 C8:** no Copy for Claude in the maker (bytes; accepted by the owner).
