@@ -6,36 +6,39 @@
 <title>Marrowby Lost Property</title>
 <meta name="claude:search" content="Marrowby Lost Property is a story deduction puzzle on the night shift at a small railway station's lost-property window, under a bottle-green canopy of lamps. Read the clerk's logbook and work out which hook holds each lost thing, whose it is and where it was found; each owner signs a counterfoil, and at morning the lamps go out in the order they came. It plays by touch, mouse, keyboard or screen reader, in light and dark, with three night shifts, a practice page and a weekly casebook.">
 <!--
-REMIX GUIDE: "Marrowby Lost Property", an @puzzle story game, version 1.1.0 (core 0.2, "Last Lamp").
-Skip the core when reading ("== CORE pz-core" to "== END CORE ==", and the "== STORY pz-story" block); never edit it.
-  When you edit, use a whole CONFIG line as old_text: bare keys such as title: or text: also occur in the core.
+REMIX GUIDE: "Marrowby Lost Property", an @puzzle story game, version 1.2.0 (core 0.2).
+Skip the "== CORE pz-core" and "== STORY pz-story" blocks when reading; never edit them.
+  Edit with a whole CONFIG line as old_text: bare keys such as title: also occur in the core.
 A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.text     every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
-    text.ui: the page's buttons and labels; text.hints: the hint rungs; text.shell / input / save / story: core's
-    own words (Undo, Settings, the save line, "row 1, column 1").
-  CONFIG.theme    band (the canopy, stays dark), tile (logbook paper), ink, fill (a ringed hook), glow (morning).
+    text.ui: page buttons; text.hints: hint rungs; text.shell / input / save / story: core's own words (Undo,
+    Settings, the save line, "row 1, column 1"; keys as in the core's TEXT objects; a function stays a function).
+  CONFIG.theme    band (the canopy, stays dark), tile (paper), ink, fill (a ringed hook), glow (morning);
+    dark.well (the open line in dark): re-tint it with band.
   CONFIG.rules    hints: false removes the Hint button; timer: "shown" shows a clock.
-  CONFIG.story    the cast (each name is signed as written on its counterfoil), serial dates, the "Leave a line" prompt.
+  CONFIG.story    the cast (names are signed as written), serial dates, the "Leave a line" prompt.
   CONFIG.episodes the shifts, between the /*PUZZLES*/ markers: lines (says + facts), sets (item, owner, place), beats.
-    The engine checks on load that every line is true and the answer unique, and names the fix.
-  Endings are sealed to the answer. To change or translate one with only this file, replace its sealed: "…" with
-    text: "…" (pages split on a blank line). Keep every label in sets as written, or sealed endings stop opening.
+    On load the engine checks every line is true and the answer unique, and names any fix.
+  Endings are sealed to the answer (to read one: the comment atop CONFIG). To change one, replace
+    sealed: "…" with text: "…" (a blank line splits pages), plus its sign: { … } if it had one, or the sign line
+    goes. Keep every label in sets as written, or sealed endings stop opening.
 Recipes:
   New shift: copy an episode, change its sets and lines, keep one unit beat per hook. A unit beat with no "who"
-    is the lamp that stays lit at morning. List each set in any order except hook order (or its reverse).
-  Translate: every text value, lang, cast names, <title> and claude:search. Ids stay ASCII. Labels in sets: see Endings.
-  Quieter: story.mode "short" or "off". The puzzle plays the same; the weekly casebook has no story.
-New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date). "== GAME ==" is the page: with only this
-  file, change it through CONFIG; with the source folder, edit page/src and run assemble.mjs.
+    is the lamp that stays lit at morning. Never list a set in hook order or its reverse.
+  Translate: every text value, lang, cast names, <title>, claude:search; articles go in text.np.labels.
+    Ids stay ASCII. Sets labels: see Endings.
+  Quieter: story.mode "short" or "off". The puzzle plays the same.
+New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date). "== GAME ==" is the page,
+  names kept: find a function by name (finale, result, journal); keep its CONFIG reads.
 Keep: the core and pz-story blocks, the "marrowby" save id (pz.marrowby.*), window.__qa, the error trap,
   PZ.config.guard, the /*PUZZLES*/ markers and Engine.selfTest.
-Platform: no alert/confirm/prompt; copying starts from a click; no outside scripts (Google Fonts is the exception).
+Platform: no alert/confirm/prompt; copying starts from a click; no outside scripts (Google Fonts aside).
 Before you finish:
   1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
   2. <title> (2-4 words), text.title and claude:search (2-4 sentences, under 600 characters) describe it.
   3. No other game's name anywhere, and no "like X".
   4. This guide is still true.
-  5. If you can run the page: window.__qa.errors and window.__qa.warnings are both empty.
+  5. If you can run it: window.__qa.errors and window.__qa.warnings are both empty.
 If CONFIG has a problem, the page shows a box that names each field and its fix, with Copy for Claude.
 Progress stays in this browser; a copy starts with none. A line left for the next clerk is never shared.
 -->
@@ -45,9 +48,12 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap">
 <style>
-/* DIRECTION "Last Lamp" + "Signed For" (JUDGE.md §3). VERB+WORLD deduce at a lost-property window, night shift. MATERIAL ruled logbook
+/* DIRECTION "Last Lamp" + "Signed For". VERB+WORLD deduce at a lost-property window, night shift. MATERIAL ruled logbook
  under a bottle-green canopy. LIGHT morning: lamps go out in the order the owners came, one stays on. SOUND none. MOTION 120 ms breath,
- 110 ms lamp steps, card at 860 ms, still in play. TYPE Newsreader, Archivo, IBM Plex Mono. FORBIDDEN light that tells right from wrong */
+ 110 ms lamp steps, card at 860 ms, still in play. TYPE Newsreader, Archivo, IBM Plex Mono at 12/14/16/20/30 and the title.
+ PALETTE from CONFIG.theme: band (canopy), tile (paper), ink, fill (a ringed hook), glow (morning), dark.well (the open line in dark);
+ art colours here: --cr cream tags, --nk lamp ink, --br brass, --bu/--ha lamp light, and the "home" stamp oklch(.47 .09 165), set apart
+ from fill because the tags stay cream in both modes (re-tint it with fill). FORBIDDEN light that tells right from wrong */
 #pz-app:empty::before{content:"Loading…";display:block;padding:2rem;text-align:center}
 :root{--lab:84px;--cr:oklch(.95 .03 90);--nk:oklch(.22 .03 170);--br:oklch(.7 .08 80);--bu:oklch(.94 .05 90);--ha:oklch(.85 .1 78/.55);--m:var(--pz-ink-muted);--v:var(--pz-font-voice);--o:var(--pz-font-mono);--a:var(--pz-font)}
 .pz-root{--pz-lap:0px}
@@ -86,11 +92,13 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .tabs{display:grid;grid-template-columns:1fr 1fr}
 .tab{min-height:44px;border:0;border-bottom:3px solid #0000;background:0 0;color:var(--pz-on-band);font:600 16px var(--a);cursor:pointer}
 .tab[aria-selected=true]{border-color:var(--pz-glow)}
-.pz-cell.is-current.is-filled{outline-style:solid}
+.mb .pz-cell.is-current{outline-style:solid}
 .tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}
 .ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
 .pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}
 .pg{padding:6px 0 16px}
+.pg.on{animation:pf .15s ease-out}
+@keyframes pf{0%{opacity:0}}
 .lb{margin:0;padding:0;list-style:none}
 .lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}
 .op{background:var(--pz-well)}
@@ -136,8 +144,13 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .hs .pz-acts{justify-content:flex-start}
 .hs .pz-btn{font-size:14px}
 .pz-dlg p,.cd p{font:16px/1.45 var(--v)}
-.cd .pz-acts{justify-content:flex-end}
 .lpg{max-height:min(58svh,430px)}
+.cd{max-height:calc(50svh - 100px)}
+.cd .pz-acts{position:sticky;bottom:-10px;justify-content:flex-end;margin:0-16px -10px;padding:8px 16px 10px;background:var(--pz-surface)}
+
+/*! CORE-WORKAROUND: core's kicker (13 px) and How to play h3 (18.72 px) fall outside the type scale */
+.pz-sub{font-size:12px}
+.pz-dlg h3{font-size:16px}
 .pz-mark,.pz-toc button{font-size:16px}
 .pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}
 .pz-dlg[data-pz-dialog=win] h2{font:600 30px/1.1 var(--v)}
@@ -161,22 +174,29 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .lpg .pz-chap p,.jn div p{white-space:pre-line}
 .lr{margin:0 0 12px;padding:10px 6px 8px;border-radius:12px;background:var(--pz-band)}
 .ml{padding:0}
-.pz-dlg .pz-share{display:block;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pz-well);font:500 14px/1.5 var(--o);white-space:pre-wrap}
+.pz-dlg .pz-share{display:block;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pz-well);font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.pz-dlg [data-pz-action=copy]{min-width:8.5em}
 .lv{margin:0 0 12px}
 .lv label{display:block;margin-bottom:4px;font:italic 16px var(--v)}
 .lv div{display:flex;gap:8px}
 .lv input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--pz-edge);border-radius:10px;background:var(--pz-bg);color:inherit;font:italic 20px var(--v)}
 .nx{color:var(--m)}
 .jn .hd{font:italic 20px/1.3 var(--v)}
+.jn .yl{margin-top:12px}
 .k{margin:0 0 6px;padding:6px 10px;border-radius:4px;background:var(--pz-well)}
 .pz-dlg h2.k,.cd .k{padding:0;background:0 0;outline:0}
 .pz-copy-claude{min-height:44px;margin:.75rem 0;padding:0 1rem;border-radius:var(--pz-radius-sm,8px);font:inherit}
 .pz-copy-text{white-space:pre-wrap;user-select:all;font-size:.9rem}
 [data-pz-colors=contrast] .sky{display:none}
+[data-pz-colors=contrast] .tab[aria-selected=true]{border-color:var(--pz-on-band)}
+[data-pz-colors=contrast] .tab:focus-visible{outline-color:var(--pz-on-band)}
 @media (max-width:370px){.pz-shell{padding-inline:8px}
-.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}}
+.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}
+.cd .k{letter-spacing:.04em}
+.cf dl{grid-template-columns:auto 1fr auto 1fr}}
 @media (max-width:340px){:root{--lab:62px}}
-@media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}}
+@media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}
+.pz-dlg[data-pz-dialog=win]{max-height:min(75svh,520px)}}
 @container pz (min-width:1180px){.mb{--lab:112px;--cw:66px}
 .cn,.sky{height:100px}
 .lmp{width:18px;height:21px}
@@ -186,12 +206,16 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 .pz-tools>[data-pz-action=hint]{grid-column:4}
 .hs{position:static;grid-column:1/-1;max-height:none;border-radius:12px}
 .pz-r{position:sticky;top:0;align-self:start}
-.stp{position:static;display:inline-block;margin:8px 0 2px}}
+.stp{position:static;display:inline-block;margin:8px 0 2px}
+body:has(dialog[open][data-pz-dialog=win]) .pz-tools{visibility:hidden}}
 @media (forced-colors:active){.sky,.rg{display:none}
 .lmp,.ml i,.tag,.ml span,.nb{border:1px solid}
 .mb .is-filled::before{display:none}
 .gh,.mb .is-marked::before{border-color:CanvasText}
-.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}}
+.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}
+.tab{forced-color-adjust:none;background:Canvas;color:CanvasText;border-bottom-color:Canvas}
+.tabs .tab[aria-selected=true]{border-bottom-color:Highlight}
+.tabs .tab:focus-visible{outline-color:Highlight}}
 </style>
 </head>
 <body>
@@ -202,13 +226,16 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 <script id="config">
 /* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and PZ.story.check check every
  * field on load and name the fix. Endings are sealed to the answer: to change one with only this file, replace its
- * sealed: "…" with text: "…" (see the REMIX GUIDE). Words a player reads live here, never in engine.js. */
+ * sealed: "…" with text: "…" (see the REMIX GUIDE); a text ending keeps its sign line if you add sign: { … } to it.
+ * To read a sealed ending (spoilers), in the console: e = CONFIG.episodes[i]; r = Engine.load(e, Engine.band(
+ * CONFIG.episodes, i), CONFIG.text); PZ.story.open(<beat>.sealed, Engine.solutionKey(r.puz, r.puz.solution)).
+ * Words a player reads live here, never in engine.js. */
 var CONFIG = {
   lang: "en",
   text: {
     title: "Marrowby Lost Property",
     subtitle: "A deduction puzzle",
-    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. A solver checks every shift and makes the weekly casebook, so there is one answer and you never need to guess.",
+    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. A computer solver checks every shift and makes the weekly casebook, so there is one answer and you never need to guess.",
     rows: { item: "Item", owner: "Owner", place: "Place" },
     marks: { blank: "empty", no: "ruled out", yes: "chosen" },
     chip: "{value}, hook {hook}, {state}",
@@ -226,20 +253,20 @@ var CONFIG = {
     helpedLine: "Every item is home, with help.",
     sceneAlt: { dawn: "Morning. The lamps go out in the order the owners came.", keep: "One stays on.",
                 window: "{name} comes to the window.", empty: "The window stays empty.", out: "The last lamp goes out." },
-    ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.",
+    ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.", goalTwo: "Find each lost thing's hook and owner.",
       teach: "One tap strikes a hook out. Two taps ring it.", stuck: "Stuck? A hint shows which line to read next.",
-      restarted: "Shift restarted.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
+      restarted: "Shift restarted.", undoRestart: "Undo restart", weekDone: "Casebook done. A new one opens {date}.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
       lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
       receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
       skipToast: "Story skipped. It stays in Story so far.", turnBackOn: "Turn back on",
       lastPageKept: "The last page is in Story so far.", shiftNew: "New", shiftLocked: "Opens after shift {n}",
-      shiftDone: "Done", shiftSigned: "Signed for", openNow: "open now", yourLine: "Your line from last shift",
+      shiftDone: "Done", shiftSigned: "All home", openNow: "open now", yourLine: "Your line from last shift", myLine: "Your line for the next clerk",
       noted: "Noted.", carried: "{yourLine}: {line}. Underneath, in pencil, in Marsh's hand: {noted}",
       lineLeft: "Left on the next shift's first page.", endKicker: "Morning · {label}",
       crossings: "Crossings-out", revealAsk: "Reveal every hook? This ends the shift, with help.",
       reveal: "Reveal", keepGoing: "Keep going", night: "Night shift {n}", counterfoil: "Marrowby Halt · Lost property · No. {n}",
       found: "Found", leave: "Write it in", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
-      credits: "Credits: words and drawings by the @puzzle house. Fonts: Newsreader, Archivo, IBM Plex Mono." },
+      credits: "Credits: words and CSS art by the @puzzle house (MIT). Fonts (SIL OFL): Newsreader, Archivo, IBM Plex Mono." },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
     np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
@@ -301,8 +328,10 @@ var CONFIG = {
       places: ["waiting room", "carriage 1", "carriage 3", "footbridge", "ticket office", "car park", "platform 2", "bike shed", "café",
         "signal box", "level crossing", "luggage rack", "booking hall", "flower bed", "bus stop", "lamp post"]
     },
-    // core's own words, to translate or reword: shell (Undo, Settings, Contents…), input ("row 1, column 1"),
-    // save (the save line under the tools), story (Story so far when empty). Empty keeps core's English.
+    // core's own words, to translate or reword: shell (Undo, Settings, Contents…), input ("row 1, column 1"), save (the
+    // save line under the tools), story (Story so far when empty; struck: what a screen reader says before a crossed-out
+    // word). Keys as in PZ.shell.TEXT, PZ.input.TEXT, PZ.state.TEXT and PZ.story.TEXT (search "const TEXT"); a value
+    // that is a function there must stay a function. A misspelt key is named on load. Empty keeps core's English.
     shell: {}, input: {}, save: {}, story: {}
   },
   theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)", dark: { well: "oklch(.24 .025 165)" } },
@@ -319,7 +348,7 @@ var CONFIG = {
     after: { prompt: "Leave a line for the next clerk", keep: "device", max: 90 }
   },
   /*PUZZLES*/ episodes: [
-    { id: "three-hooks", title: "Three hooks", practice: true,
+    { id: "three-hooks", title: "Three hooks", practice: true, short: "There. You'll be fine on your own.",
       sets: { item: ["flask", "scarf", "kite"], owner: ["Ben", "Luis", "Mrs Osei"] },
       lines: [
         { id: "t1", says: "Hook 1: a scarf.", facts: [["hook", "scarf", 1]] },
@@ -395,7 +424,7 @@ var CONFIG = {
 
     { id: "suitcase", title: "The suitcase", hook: "A packed suitcase hangs at Marrowby Halt. Somebody is going somewhere.",
       sets: { item: ["suitcase", "umbrella", "library book", "bike lamp", "jar of honey"],
-              owner: ["Priya", "Noor", "June", "Ticket E", "Mr Abara"],
+              owner: ["June", "Noor", "Priya", "Ticket E", "Mr Abara"],
               place: ["waiting room", "footbridge", "signal box", "ticket machine", "cottage gate"] },
       lines: [
         { id: "l1", says: "00:20, signal box: a bike lamp, still blinking. First find, so hook 1.", facts: [["same", "bike lamp", "signal box"], ["hook", "signal box", 1]] },
@@ -3199,712 +3228,481 @@ if (typeof module !== "undefined" && module.exports) module.exports = CONFIG;
 /*! == ENGINE == Marrowby Lost Property engine 2.0.0 (GEN 1). @puzzle, MIT licence.
  * Solver, counter, generator and deduction ladder adapted from research/algorithms/deduction-and-ai-native.code.js
  * (@puzzle, MIT); every random draw comes from PZ.rng.create, never mulberry32 or Math.random. */
-var Engine = (function () {
-  'use strict';
-  const GEN = 1;
-
-  const pc = (m) => { let c = 0; for (; m; c++) m &= m - 1; return c; };
-  const hiBit = (m) => 31 - Math.clz32(m);
-  const loBit = (m) => 31 - Math.clz32(m & -m);
-  const bitsOf = (m) => { const o = []; for (let h = 0; m; h++, m >>>= 1) if (m & 1) o.push(h); return o; };
-  const one = (m) => m && !(m & (m - 1));
-
-  const HOLD = { at: (x, y, p) => x === p, notAt: (x, y, p) => x !== p, same: (x, y) => x === y, notSame: (x, y) => x !== y,
-    directLeft: (x, y) => x + 1 === y, leftOf: (x, y) => x < y, nextTo: (x, y) => Math.abs(x - y) === 1, oneBetween: (x, y) => Math.abs(x - y) === 2 };
-  const holds = (c, pos) => HOLD[c.t](pos[c.x], pos[c.y], c.p);
-  const initial = (puz) => new Array(puz.M * puz.N).fill((1 << puz.N) - 1);
-  function revise(c, dom, full) {
-    let ch = false;
-    const set = (i, m) => { if (m !== dom[i]) { dom[i] = m; ch = true; } }, X = dom[c.x], Y = dom[c.y];
-    if (!X || (c.y !== undefined && !Y)) return false;
-    const near = (m, k) => ((m << k) | (m >> k)) & full;
-    switch (c.t) {
-      case 'at': set(c.x, X & (1 << c.p)); break;
-      case 'notAt': set(c.x, X & ~(1 << c.p)); break;
-      case 'same': set(c.x, X & Y); set(c.y, X & Y); break;
-      case 'notSame': if (one(X)) set(c.y, Y & ~X); if (one(dom[c.y])) set(c.x, X & ~dom[c.y]); break;
-      case 'directLeft': set(c.x, X & (Y >> 1)); set(c.y, Y & ((dom[c.x] << 1) & full)); break;
-      case 'nextTo': set(c.x, X & near(Y, 1)); set(c.y, Y & near(dom[c.x], 1)); break;
-      case 'oneBetween': set(c.x, X & near(Y, 2)); set(c.y, Y & near(dom[c.x], 2)); break;
-      case 'leftOf': set(c.x, X & ((1 << hiBit(Y)) - 1)); if (dom[c.x]) set(c.y, Y & full & ~((1 << (loBit(dom[c.x]) + 1)) - 1)); break;
-      default: throw new Error('Engine: unknown constraint ' + c.t);
-    }
-    return ch;
-  }
-  function allDiff(a, dom, N) {
-    let ch = 0;
-    const b = a * N;
-    for (let v = 0; v < N; v++) { const m = dom[b + v]; if (one(m)) for (let w = 0; w < N; w++) if (w !== v && dom[b + w] & m) { dom[b + w] &= ~m; ch = 1; } }
-    for (let p = 0; p < N; p++) {
-      let n = 0, who = -1;
-      for (let v = 0; v < N; v++) if (dom[b + v] & (1 << p)) { n++; who = v; }
-      if (!n) return -1;
-      if (n === 1 && dom[b + who] !== 1 << p) { dom[b + who] = 1 << p; ch = 1; }
-    }
-    return ch;
-  }
-  function propagate(puz, dom) {
-    const full = (1 << puz.N) - 1;
-    for (let again = true; again;) {
-      again = false;
-      for (let a = 0; a < puz.M; a++) { const r = allDiff(a, dom, puz.N); if (r < 0) return false; if (r) again = true; }
-      for (const c of puz.clues) if (revise(c, dom, full)) again = true;
-      if (dom.some((m) => !m)) return false;
-    }
-    return true;
-  }
-  const valid = (puz, pos) => [...Array(puz.M).keys()].every((a) => new Set(pos.slice(a * puz.N, a * puz.N + puz.N)).size === puz.N) && puz.clues.every((c) => holds(c, pos));
-  function countSolutions(puz, limit = 2, cap = 50000) {
-    let count = 0, nodes = 0, aborted = false;
-    const sols = [];
-    (function rec(dom) {
-      if (count >= limit || aborted) return;
-      if (++nodes > cap) { aborted = true; return; }
-      if (!propagate(puz, dom)) return;
-      let best = -1, bc = 99;
-      for (let i = 0; i < dom.length; i++) { const k = pc(dom[i]); if (k > 1 && k < bc) { best = i; bc = k; } }
-      if (best < 0) { const pos = dom.map(loBit); if (valid(puz, pos)) { count++; sols.push(pos); } return; }
-      for (let m = dom[best]; m && count < limit && !aborted; m &= m - 1) { const d = dom.slice(); d[best] = m & -m; rec(d); }
-    })(initial(puz));
-    return { count, nodes, aborted, sols };
-  }
-
-  function tier1(puz, dom) {
-    const full = (1 << puz.N) - 1, N = puz.N;
-    for (let i = 0; i < puz.clues.length; i++) {
-      const c = puz.clues[i], d = dom.slice();
-      if ((c.t === 'at' || c.t === 'notAt') && revise(c, d, full)) return { tier: 1, rule: 'clue', clue: i, dom: d };
-    }
-    for (let a = 0; a < puz.M; a++) {
-      for (let v = 0; v < N; v++) {
-        const x = a * N + v, m = dom[x];
-        if (!one(m)) continue;
-        const d = dom.slice();
-        let hit = false;
-        for (let w = 0; w < N; w++) if (w !== v && d[a * N + w] & m) { d[a * N + w] &= ~m; hit = true; }
-        if (hit) return { tier: 1, rule: 'placed', item: x, house: loBit(m), dom: d };
-      }
-      for (let p = 0; p < N; p++) {
-        let n = 0, who = -1;
-        for (let v = 0; v < N; v++) if (dom[a * N + v] & (1 << p)) { n++; who = a * N + v; }
-        if (n === 1 && dom[who] !== 1 << p) { const d = dom.slice(); d[who] = 1 << p; return { tier: 1, rule: 'only', item: who, house: p, dom: d }; }
-      }
-    }
-    return null;
-  }
-  function tier2(puz, dom) {
-    const full = (1 << puz.N) - 1;
-    for (let i = 0; i < puz.clues.length; i++) {
-      const c = puz.clues[i], d = dom.slice();
-      if (c.t !== 'at' && c.t !== 'notAt' && revise(c, d, full)) return { tier: 2, rule: 'clue', clue: i, dom: d };
-    }
-    return null;
-  }
-  function tier3(puz, dom) {
-    for (let x = 0; x < dom.length; x++) {
-      if (pc(dom[x]) < 2) continue;
-      for (let m = dom[x]; m; m &= m - 1) {
-        const b = m & -m, d = dom.slice();
-        d[x] = b;
-        if (!propagate(puz, d)) { const o = dom.slice(); o[x] &= ~b; return { tier: 3, rule: 'whatIf', item: x, house: loBit(b), dom: o }; }
-      }
-    }
-    return null;
-  }
-  const nextDeduction = (puz, dom, maxTier = 3) => tier1(puz, dom) || (maxTier >= 2 && tier2(puz, dom)) || (maxTier >= 3 && tier3(puz, dom)) || null;
-  const done = (dom) => dom.every(one);
-  function trace(puz, dom0, maxTier = 3) {
-    let dom = dom0 || initial(puz), top = 0;
-    const steps = { 1: 0, 2: 0, 3: 0 };
-    for (let n = 0; !done(dom) && n < 2000; n++) {
-      const s = nextDeduction(puz, dom, maxTier);
-      if (!s) return { solved: false, maxTier: 4, steps, dom };
-      steps[s.tier]++; top = Math.max(top, s.tier); dom = s.dom;
-    }
-    return { solved: done(dom), maxTier: top, steps, dom };
-  }
-  const grade = (puz) => { const t = trace(puz); return { maxTier: t.solved ? t.maxTier : 4, steps: t.steps }; };
-  function gradePuzzle(puz) {
-    const g = grade(puz), s = g.steps, score = s[1] + 3 * s[2] + 12 * s[3] + (g.maxTier === 4 ? 100 : 0);
-    return { maxTier: g.maxTier, steps: s, score, label: g.maxTier >= 4 ? 'needs-search' : g.maxTier === 3 ? 'hard' : score > 60 ? 'medium' : 'easy', solvedByLogic: g.maxTier < 4 };
-  }
-
-  const WEIGHTS = { at: 1, notAt: 1, same: 4, notSame: 2, directLeft: 2, leftOf: 2, nextTo: 3, oneBetween: 1 };
-  function randomTrueClue(N, M, at, rng, w) {
-    const t = rng.weighted(w), A = () => rng.int(M), h = rng.int(N);
-    const other = (a) => { let b; do b = rng.int(M); while (b === a); return b; };
-    switch (t) {
-      case 'at': return { t, x: at[A()][h], p: h };
-      case 'notAt': { let p; do p = rng.int(N); while (p === h); return { t, x: at[A()][h], p }; }
-      case 'same': { const a = A(); return { t, x: at[a][h], y: at[other(a)][h] }; }
-      case 'notSame': { const a = A(); let k; do k = rng.int(N); while (k === h); return { t, x: at[a][h], y: at[other(a)][k] }; }
-      case 'directLeft': { const g = rng.int(N - 1); return { t, x: at[A()][g], y: at[A()][g + 1] }; }
-      case 'leftOf': { const g = rng.int(N - 1), k = g + 1 + rng.int(N - 1 - g); return { t, x: at[A()][g], y: at[A()][k] }; }
-      case 'nextTo': { const g = rng.int(N - 1), pr = [at[A()][g], at[A()][g + 1]]; if (rng.chance(0.5)) pr.reverse(); return { t, x: pr[0], y: pr[1] }; }
-      case 'oneBetween': { const g = rng.int(N - 2), pr = [at[A()][g], at[A()][g + 2]]; if (rng.chance(0.5)) pr.reverse(); return { t, x: pr[0], y: pr[1] }; }
-    }
-    return null;
-  }
-  const SYM = { same: 1, notSame: 1, nextTo: 1, oneBetween: 1 };
-  const clueKey = (c) => c.t + ':' + (c.y === undefined ? c.x + ':' + c.p : SYM[c.t] ? Math.min(c.x, c.y) + ':' + Math.max(c.x, c.y) : c.x + ':' + c.y);
-  function generateZebra(rng, o = {}) {
-    const N = o.N || 5, M = o.M || 3, maxTier = o.maxTier || 3, minTier = o.minTier || 1, w = Object.assign({}, WEIGHTS, o.weights);
-    for (let attempt = 0; attempt < (o.maxAttempts || 60); attempt++) {
-      const sol = [], at = [];
-      for (let a = 0; a < M; a++) {
-        const perm = rng.shuffle([...Array(N).keys()]);
-        at.push([]);
-        for (let v = 0; v < N; v++) { sol[a * N + v] = perm[v]; at[a][perm[v]] = a * N + v; }
-      }
-      const clues = [], keys = new Set();
-      let unique = false;
-      while (clues.length < 80) {
-        const c = randomTrueClue(N, M, at, rng, w);
-        if (!c || (c.y !== undefined && c.x === c.y) || keys.has(clueKey(c))) continue;
-        keys.add(clueKey(c)); clues.push(c);
-        if (countSolutions({ N, M, clues }, 2).count === 1) { unique = true; break; }
-      }
-      if (!unique || grade({ N, M, clues }).maxTier > maxTier) continue;
-      const keep = clues.map(() => true);
-      for (const i of rng.shuffle([...clues.keys()])) {
-        keep[i] = false;
-        const t = { N, M, clues: clues.filter((_, j) => keep[j]) };
-        if (countSolutions(t, 2).count !== 1 || grade(t).maxTier > maxTier) keep[i] = true;
-      }
-      const puz = { N, M, clues: clues.filter((_, j) => keep[j]), solution: sol, attempt };
-      puz.grade = grade(puz);
-      if (puz.grade.maxTier >= minTier) return puz;
-    }
-    throw new Error('Engine.generateZebra: no case within the attempt limit');
-  }
-
-  const KEYS = ['item', 'owner', 'place'];
-  const VERB = { hook: 'at', notHook: 'notAt', same: 'same', notSame: 'notSame', before: 'leftOf', rightBefore: 'directLeft', nextTo: 'nextTo', oneBetween: 'oneBetween' };
-  const VERB_OF = Object.fromEntries(Object.entries(VERB).map(([k, v]) => [v, k]));
-  const ID = /^[a-z0-9-]{1,30}$/;
-  function near(s, list) {
-    let best = '', bd = 3;
-    const a = String(s).toLowerCase();
-    for (const c of list) {
-      const b = String(c).toLowerCase();
-      if (Math.abs(a.length - b.length) > 2) continue;
-      let row = [...Array(b.length + 1).keys()];
-      for (let i = 1; i <= a.length; i++) {
-        const nx = [i];
-        for (let j = 1; j <= b.length; j++) nx[j] = Math.min(row[j] + 1, nx[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
-        row = nx;
-      }
-      if (row[b.length] < bd && row[b.length] * 2 <= Math.max(a.length, b.length)) { best = c; bd = row[b.length]; }
-    }
-    return best;
-  }
-  const mean = (s, list, lead = ' Fix: did you mean ') => (near(s, list) ? lead + JSON.stringify(near(s, list)) + '?' : '');
-  function compile(ep) {
-    const problems = [], bad = (path, msg) => problems.push({ path, msg }), sets = (ep && ep.sets) || {};
-    if (!Array.isArray(sets.item) || !Array.isArray(sets.owner)) { bad('.sets', 'needs an item list and an owner list.'); return { puz: null, problems }; }
-    const keys = KEYS.filter((k) => Array.isArray(sets[k])), N = sets.item.length, ix = new Map();
-    if (N < 3 || N > 6) bad('.sets.item', 'has ' + N + ' values; a shift has 3 to 6 hooks.');
-    keys.forEach((k, a) => {
-      if (sets[k].length !== N) return bad('.sets.' + k, 'has ' + sets[k].length + ' values but sets.item has ' + N + '. Fix: give every list the same number of values.');
-      sets[k].forEach((l, v) => {
-        const key = String(l).trim().toLowerCase();
-        if (!key) bad('.sets.' + k + '[' + v + ']', 'is empty.');
-        else if (ix.has(key)) bad('.sets.' + k + '[' + v + ']', 'repeats ' + JSON.stringify(l) + '. Fix: give every value its own name.');
-        else ix.set(key, a * N + v);
-      });
-    });
-    if (problems.length) return { puz: null, problems };
-    const values = keys.map((k) => sets[k].slice()), labels = [].concat(...values), clues = [], lines = [];
-    const who = (l) => ix.get(String(l).trim().toLowerCase());
-    (ep.lines || []).forEach((ln, li) => {
-      const L = { id: ln.id, n: li + 1, says: ln.says, colour: !!ln.colour, clues: [] };
-      lines.push(L);
-      (ln.facts || []).forEach((f, fi) => {
-        const at = '.lines[' + li + '].facts[' + fi + ']', t = Array.isArray(f) && VERB[f[0]];
-        if (!Array.isArray(f) || f.length !== 3) return bad(at, 'must look like ["same", "umbrella", "waiting room"] or ["hook", "umbrella", 1].');
-        if (!t) return bad(at, 'uses ' + JSON.stringify(f[0]) + ', which is not a fact this logbook knows. Fix: use one of ' + Object.keys(VERB).join(', ') + '.' + mean(f[0], Object.keys(VERB), ' Did you mean '));
-        const x = who(f[1]), y = who(f[2]), c = { t, x, line: li, fact: fi }, ab = (q) => JSON.stringify(q) + ', which is not in this shift\'s sets.' + (mean(q, labels) || ' Fix: use a label from sets, spelled the same.');
-        if (x === undefined) return bad(at, 'names ' + ab(f[1]));
-        if (t === 'at' || t === 'notAt') {
-          if (!Number.isInteger(f[2]) || f[2] < 1 || f[2] > N) return bad(at, 'names hook ' + JSON.stringify(f[2]) + '; this shift has hooks 1 to ' + N + '.');
-          c.p = f[2] - 1;
-        } else {
-          if (y === undefined) return bad(at, 'names ' + ab(f[2]));
-          if (x === y) return bad(at, 'names ' + JSON.stringify(f[1]) + ' twice. Fix: a fact links two different values.');
-          if ((t === 'same' || t === 'notSame') && Math.floor(x / N) === Math.floor(y / N)) return bad(at, 'links two values from the same list, which can never share a hook. Fix: link values from different lists.');
-          c.y = y;
-        }
-        L.clues.push(clues.length);
-        clues.push(c);
-      });
-    });
-    if (!lines.length) bad('.lines', 'is empty. Fix: add logbook lines with facts.');
-    return { puz: problems.length ? null : { id: ep.id, N, M: keys.length, keys, values, clues, lines, np: ep.np || {} }, problems };
-  }
-  const withClues = (puz, keep) => Object.assign({}, puz, { clues: puz.clues.filter((c) => keep(c.line)) });
-  function conflict(puz) {
-    const keep = puz.lines.map((L) => L.clues.length > 0);
-    for (let li = 0; li < keep.length; li++) if (keep[li]) { keep[li] = false; if (countSolutions(withClues(puz, (l) => keep[l]), 1).count > 0) keep[li] = true; }
-    return puz.lines.filter((_, i) => keep[i]);
-  }
-  function prove(puz, band = [2, 2]) {
-    const c = countSolutions(puz, 2), out = { count: c.aborted ? -1 : c.count, sols: c.sols };
-    if (c.aborted || c.count !== 1) return out;
-    const g = grade(puz);
-    Object.assign(out, { solution: c.sols[0], tier: g.maxTier, steps: g.steps, inBand: g.maxTier >= band[0] && g.maxTier <= band[1] });
-    out.twoSided = g.maxTier <= 1 || !trace(puz, null, g.maxTier - 1).solved;
-    out.essential = puz.lines.map((L, li) => (L.clues.length ? countSolutions(withClues(puz, (l) => l !== li), 2).count > 1 : null));
-    out.needed = out.essential.map((e, li) => (e === null ? null : e || grade(withClues(puz, (l) => l !== li)).maxTier > band[1]));
-    return out;
-  }
-  function band(eps, i) {
-    if (eps[i] && eps[i].practice) return [1, 2];
-    return eps.slice(0, i + 1).filter((e) => !e.practice).length <= 3 ? [2, 2] : [2, 3];
-  }
-  function suggest(puz, text, sols, max) {
-    const s0 = sols[0], tries = s0.map((h, x) => x).filter((x) => sols.length < 2 || sols[1][x] !== s0[x]);
-    const say = (x) => sentence(factText(puz, { t: 'at', x, p: s0[x] }, text));
-    for (const x of tries) { const t = Object.assign({}, puz, { clues: puz.clues.concat([{ t: 'at', x, p: s0[x] }]) }); if (countSolutions(t, 2).count === 1 && grade(t).maxTier <= max) return say(x); }
-    return tries.length ? say(tries[0]) : '';
-  }
-  function load(ep, bnd = [2, 2], text) {
-    const { puz, problems } = compile(ep);
-    if (!puz) return { ok: false, problems, message: problems[0].msg };
-    const p = prove(puz, bnd), r = { ok: false, puz, proof: p, problems };
-    const fix = (sols) => { const s = text ? suggest(puz, text, sols, bnd[1]) : ''; return ' Fix: add a line' + (s ? ' such as ' + JSON.stringify(s) : ' that names a hook'); };
-    if (p.count === -1) r.message = 'could not be checked within the search limit. Fix: add a line that names a hook.';
-    else if (p.count === 0) {
-      const ls = conflict(puz).map((L) => L.id || 'line ' + L.n);
-      r.message = 'has no solution: ' + (ls.length < 2 ? 'the lines contradict each other.' : 'lines ' + ls.slice(0, -1).join(', ') + ' and ' + ls[ls.length - 1] + ' cannot ' + (ls.length === 2 ? 'both' : 'all') + ' be true.') + ' Fix: reread those lines; one of them says something you did not mean.';
-    } else if (p.count > 1) r.message = 'has 2 solutions.' + fix(p.sols) + '.';
-    else if (p.tier > bnd[1]) r.message = (p.tier === 4 ? 'needs a guess: no chain of single steps solves it.' : 'is graded T' + p.tier + '; this shift allows T' + bnd[1] + '.') + fix([p.solution]) + ' or replace one that only narrows things down.';
-    else { r.ok = true; puz.solution = p.solution; }
-    return r;
-  }
-
-  const MARK = { blank: 0, no: 1, yes: 2 };
-  const newState = (puz) => ({ n: puz.N, m: puz.M, marks: new Array(puz.M * puz.N * puz.N).fill(0) });
-  function apply(s, act) {
-    if (!s || !act || !Array.isArray(s.marks)) return null;
-    const { n, m } = s, ok = (k, lim) => Number.isInteger(k) && k >= 0 && k < lim;
-    if (!ok(act.a, m) || !ok(act.v, n) || !ok(act.h, n)) return null;
-    const x = act.a * n + act.v, i = x * n + act.h, cur = s.marks[i];
-    const to = act.type === 'cycle' ? (cur + 1) % 3 : act.type === 'set' ? (typeof act.mark === 'string' ? MARK[act.mark] : act.mark) : -1;
-    if (to !== 0 && to !== 1 && to !== 2) return null;
-    if (to === cur) return s;
-    const marks = s.marks.slice();
-    marks[i] = to;
-    if (to === 2) for (let k = 0; k < n; k++) {
-      const j = (act.a * n + k) * n + act.h;
-      if (k !== act.v && marks[j] === 2) marks[j] = 0;
-      if (k !== act.h && marks[x * n + k] === 2) marks[x * n + k] = 0;
-    }
-    return { n, m, marks };
-  }
-  const isSolved = (puz, s) => puz.solution.every((h, x) => s.marks[x * s.n + h] === 2);
-  function hookState(puz, s, h) {
-    let right = true;
-    for (let a = 0; a < puz.M; a++) {
-      let v = 0;
-      while (v < s.n && s.marks[(a * s.n + v) * s.n + h] !== 2) v++;
-      if (v === s.n) return 'open';
-      if (puz.solution[a * puz.N + v] !== h) right = false;
-    }
-    return right ? 'right' : 'wrong';
-  }
-  function events(puz, before, after) {
-    const out = [], N = puz.N;
-    let r0 = 0, r1 = 0;
-    for (let h = 0; h < N; h++) {
-      const b = hookState(puz, before, h), c = hookState(puz, after, h);
-      r0 += b === 'right'; r1 += c === 'right';
-      if (c !== b && c !== 'open') out.push({ on: c === 'right' ? 'unit' : 'mistake', key: 'hook-' + (h + 1) });
-    }
-    for (const q of [0.25, 0.5, 0.75]) if (r0 / N < q && r1 / N >= q) out.push({ on: 'progress', key: String(q) });
-    if (isSolved(puz, after) && !isSolved(puz, before)) out.push({ on: 'solved' });
-    return out;
-  }
-  const label = (puz, x) => puz.values[Math.floor(x / puz.N)][x % puz.N];
-  const rowKey = (puz, x) => puz.keys[Math.floor(x / puz.N)];
-  const chipLabel = (puz, s, a, v, h, text) => fmt(text.chip, { value: puz.values[a][v], hook: h + 1, state: text.marks[['blank', 'no', 'yes'][s.marks[(a * puz.N + v) * puz.N + h]]] });
-  const lineValues = (puz, i) => [...new Set(puz.lines[i].clues.flatMap((k) => [puz.clues[k].x, puz.clues[k].y]).filter((x) => x !== undefined))].sort((p, r) => p - r);
-
-  const fmt = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o[k] === undefined ? m : o[k]));
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const sentence = (s) => cap(s) + '.';
-  const bare = (l) => /\d/.test(l) || /^[A-Z]/.test(l);
-  function np(puz, x, text, role) {
-    const l = label(puz, x), T = text.np, k = rowKey(puz, x), own = puz.np[l] || (T.labels && T.labels[l]);
-    const base = own || (bare(l) ? l : fmt(T.article, { label: l }));
-    if (k === 'owner' && !own) return fmt(T.owner, { label: l });
-    return k === 'place' && role === 'subject' ? fmt(T.placeSubject, { np: base, label: l }) : base;
-  }
-  const name = (puz, x, text) => { const l = label(puz, x); return rowKey(puz, x) === 'owner' ? l : puz.np[l] || (bare(l) ? l : fmt(text.np.article, { label: l })); };
-  function factText(puz, c, text) {
-    const F = text.facts, S = (x) => np(puz, x, text, 'subject');
-    if (c.y === undefined) return fmt(F[c.t], { X: S(c.x), o: text.ordinals[c.p], p: c.p + 1 });
-    if (c.t === 'same' || c.t === 'notSame') {
-      const u = Math.min(c.x, c.y), w = Math.max(c.x, c.y);
-      return fmt(F[c.t][rowKey(puz, u) + '-' + rowKey(puz, w)], { A: S(u), B: np(puz, w, text, 'object') });
-    }
-    return fmt(F[c.t], { X: S(c.x), Y: S(c.y) });
-  }
-  const list = (hs, L, join) => { const n = hs.map((h) => h + 1); return n.length < 2 ? String(n[0]) : n.slice(0, -1).join(L.sep) + join + n[n.length - 1]; };
-  function knownDom(puz, s) {
-    const N = puz.N, dom = initial(puz);
-    for (let x = 0; x < dom.length; x++) for (let h = 0; h < N; h++) if (s.marks[x * N + h] === 1) dom[x] &= ~(1 << h);
-    for (let x = 0; x < dom.length; x++) for (let h = 0; h < N; h++) if (s.marks[x * N + h] === 2) {
-      const a = Math.floor(x / N);
-      for (let w = 0; w < N; w++) dom[a * N + w] &= ~(1 << h);
-      dom[x] = 1 << h;
-    }
-    return dom;
-  }
-  function mistakes(puz, s) {
-    const out = [], N = puz.N;
-    puz.solution.forEach((t, x) => { for (let h = 0; h < N; h++) { const k = s.marks[x * N + h]; if ((k === 2 && t !== h) || (k === 1 && t === h)) out.push({ a: Math.floor(x / N), v: x % N, h, mark: k }); } });
-    return out;
-  }
-  function check(puz, s, text) {
-    const w = mistakes(puz, s), C = text.hints.check;
-    return { count: w.length, cells: w, text: fmt(w.length ? (w.length === 1 ? C.one : C.some) : C.none, { n: w.length }) };
-  }
-  const reveal = (puz, s) => puz.solution.map((h, x) => ({ type: 'set', a: Math.floor(x / puz.N), v: x % puz.N, h, mark: 2 })).filter((q) => s.marks[(q.a * puz.N + q.v) * puz.N + q.h] !== 2);
-  function groups(cells) {
-    const out = [];
-    for (const c of cells) { const g = out.find((q) => q.a === c.a && q.v === c.v && q.mark === c.mark); if (g) g.hs.push(c.h); else out.push({ a: c.a, v: c.v, mark: c.mark, hs: [c.h] }); }
-    return out;
-  }
-  function cellText(puz, cells, text, move) {
-    const H = text.hints;
-    return groups(cells).map((g) => {
-      const X = name(puz, g.a * puz.N + g.v, text), k = move ? ['blank', 'no', 'yes'][g.mark] : '', T = move ? H.move : H;
-      return g.hs.length === 1 ? fmt(move ? T[k] : T.cell, { X, hook: g.hs[0] + 1 }) : fmt(move ? T[k + 'Many'] : T.cells, { X, hooks: list(g.hs, H.list, H.list.and) });
-    }).join(H.list.cells);
-  }
-  function hint(puz, s, text) {
-    const H = text.hints, N = puz.N, full = (1 << N) - 1, X = (x) => np(puz, x, text, 'subject');
-    const pack = (r, cells, acts, what) => Object.assign(r, { where: cap(r.where), why: cap(r.why), which: { cells, text: fmt(H.which, { cells: cellText(puz, cells, text) }) }, what: { actions: acts, text: fmt(what, { moves: cellText(puz, acts, text, true) }) } });
-    if (isSolved(puz, s)) return { kind: 'solved', where: H.solved };
-    const wrong = mistakes(puz, s);
-    if (wrong.length) return pack({ kind: 'mistake', tier: 0, line: null, where: H.where.mistake, why: H.why.mistake }, wrong, wrong.map((c) => ({ type: 'set', a: c.a, v: c.v, h: c.h, mark: 0 })), H.what.mistake);
-    const dom = knownDom(puz, s);
-    let step = null;
-    for (let x = 0; x < dom.length && !step; x++) if (one(dom[x]) && s.marks[x * N + loBit(dom[x])] !== 2) step = { tier: 1, rule: 'choose', item: x, house: loBit(dom[x]), dom: dom.slice() };
-    step = step || nextDeduction(puz, dom, 3);
-    if (!step) {
-      const x = puz.solution.findIndex((h, i) => s.marks[i * N + h] !== 2), q = { type: 'set', a: Math.floor(x / N), v: x % N, h: puz.solution[x], mark: 2 };
-      return pack({ kind: 'stuck', tier: 4, line: null, where: H.where.stuck, why: H.why.stuck }, [q], [q], H.what.step);
-    }
-    if (step.rule === 'clue') {
-      const c = puz.clues[step.clue], first = [c.x, c.y].find((x) => x !== undefined && step.dom[x] !== dom[x]), d = dom.slice();
-      d[first] = step.dom[first];
-      step = Object.assign({}, step, { dom: d, item: first });
-    }
-    const acts = [];
-    if (step.rule === 'choose') acts.push({ type: 'set', a: Math.floor(step.item / N), v: step.item % N, h: step.house, mark: 2 });
-    else step.dom.forEach((m, x) => {
-      if (m === dom[x]) return;
-      const a = Math.floor(x / N), v = x % N;
-      if (one(m)) acts.push({ type: 'set', a, v, h: loBit(m), mark: 2 });
-      else for (const h of bitsOf(dom[x] & ~m)) if (!s.marks[x * N + h]) acts.push({ type: 'set', a, v, h, mark: 1 });
-    });
-    const r = { kind: 'step', tier: step.tier, rule: step.rule, line: null, lineId: null, withHelp: true };
-    if (step.rule === 'clue') {
-      const c = puz.clues[step.clue], L = puz.lines[c.line], main = step.item, other = c.y === undefined ? undefined : main === c.x ? c.y : c.x;
-      const o = { line: L.n, fact: factText(puz, c, text), rel: fmt(H.rel[c.t] || '', { X: X(c.x), Y: c.y === undefined ? '' : X(c.y) }) };
-      const alone = other === undefined || dom[other] === full || (() => { const d = dom.slice(); d[other] = full; revise(c, d, full); return (d[main] & dom[main]) === step.dom[main]; })();
-      if (!alone) o.known = fmt(one(dom[other]) ? H.known.placed : H.known.narrowed, { X: X(other) });
-      Object.assign(r, { line: L.n, lineId: L.id, where: fmt(H.where.clue, o), why: fmt(c.t === 'at' ? H.why.at : alone ? H.why.clue : H.why.known, o) });
-    } else {
-      const x = step.item, o = { X: step.rule === 'choose' ? name(puz, x, text) : X(x), row: text.rows[rowKey(puz, x)].toLowerCase() };
-      Object.assign(r, { where: fmt(H.where[step.rule], o), why: fmt(H.why[step.rule], o) });
-      if (step.rule === 'whatIf') return pack(r, [{ a: Math.floor(x / N), v: x % N, h: step.house, mark: 1 }], acts, H.what.step);
-    }
-    return pack(r, acts.map((q) => ({ a: q.a, v: q.v, h: q.h, mark: q.mark })), acts, H.what.step);
-  }
-  const HOOK = /\bhooks? \d/i;
-  const RUNGS = Object.freeze(['where', 'why', 'which', 'what', 'check', 'reveal']);
-  function shareLine(text, o) {
-    const S = text.share, t = Math.max(0, Math.floor((o.ms || 0) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p2 = (n) => String(n).padStart(2, '0');
-    const help = o.revealed ? S.help.revealed : !o.hints ? S.help.none : o.hints === 1 ? S.help.one : fmt(S.help.some, { n: o.hints });
-    const count = text.numbers[o.total] || o.total;
-    return fmt(S.line, { title: text.title, label: o.label, time: (h ? h + ':' + p2(m) : m) + ':' + p2(t % 60), help, home: fmt(o.home === o.total ? S.home.all : S.home.some, { n: o.home, count }) });
-  }
-
-  function rowFault(blocks) {
-    for (let a = 0; a < blocks.length; a++) {
-      const b = blocks[a], N = b.length, on = (f) => b.filter((h, r) => h === f(r)).length, j = blocks.findIndex((c) => c.join() === b.join());
-      const line = (s) => new Set(b.map((h, r) => (h - s * r + N * N) % N)).size === 1;
-      const why = on((r) => r) > 1 ? 'hook order' : on((r) => N - 1 - r) > 1 ? 'reverse hook order' : N > 3 && (line(1) || line(-1)) ? 'a shifted diagonal' : j < a ? 'the same order as sets.' + KEYS[j] : '';
-      if (why) return [a, why];
-    }
-    return null;
-  }
-  const blocksOf = (puz, pos) => [...Array(puz.M).keys()].map((a) => pos.slice(a * puz.N, (a + 1) * puz.N));
-  const RANK = { at: 0, same: 1, notAt: 2, notSame: 3, directLeft: 4, leftOf: 5, nextTo: 6, oneBetween: 7 };
-  function casebook(rng, text, o = {}) {
-    const N = o.size || 5, P = text.casebook, values = [rng.sample(P.items, N), rng.sample(P.owners, N), rng.sample(P.places, N)];
-    const z = generateZebra(rng, { N, M: 3, maxTier: o.tier || 2, minTier: o.tier || 2 }), puz = { N, M: 3, keys: KEYS, values, np: {} };
-    const order = z.clues.map((c, i) => [c, i]).sort((p, q) => RANK[p[0].t] - RANK[q[0].t] || p[0].x - q[0].x || (p[0].y || 0) - (q[0].y || 0) || p[1] - q[1]);
-    const fact = (c) => [VERB_OF[c.t], label(puz, c.x), c.y === undefined ? c.p + 1 : label(puz, c.y)], blocks = [], shown = [];
-    for (let a = 0; a < 3; a++) {
-      let rows = [...Array(N).keys()];
-      for (let t = 0; t < 60 && rowFault(blocks.concat([rows.map((v) => z.solution[a * N + v])])); t++) rows = rng.shuffle(rows.slice());
-      blocks.push(rows.map((v) => z.solution[a * N + v])); shown.push(rows.map((v) => values[a][v]));
-    }
-    return { id: 'casebook-' + String(o.week || 'x').toLowerCase(), title: fmt(P.title, { week: o.week ? +String(o.week).split('W')[1] : '' }), generated: true,
-      sets: { item: shown[0], owner: shown[1], place: shown[2] },
-      lines: order.map(([c], i) => ({ id: 'l' + (i + 1), says: sentence(factText(puz, c, text)), facts: [fact(c)] })) };
-  }
-
-  function civil(z) {
-    z += 719468;
-    const era = Math.floor(z / 146097), doe = z - era * 146097, yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
-    const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153), mo = mp + (mp < 10 ? 3 : -9);
-    return [yoe + era * 400 + (mo <= 2), mo, doy - Math.floor((153 * mp + 2) / 5) + 1];
-  }
-  function dayNum(key) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key));
-    if (!m) return null;
-    const [Y, Mo, D] = [+m[1], +m[2], +m[3]], y = Y - (Mo <= 2), era = Math.floor(y / 400), yoe = y - era * 400;
-    const z = era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + Math.floor((153 * (Mo + (Mo > 2 ? -3 : 9)) + 2) / 5) + D - 1 - 719468;
-    return civil(z).join() === [Y, Mo, D].join() ? z : null;
-  }
-  const keyOf = (z) => civil(z).map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-');
-  const weekday = (z) => (((z + 4) % 7) + 7) % 7;
-  function weekKey(day) {
-    const z = dayNum(day);
-    if (z === null) throw new RangeError('Engine.weekKey: need a real YYYY-MM-DD day (got ' + day + ')');
-    const thu = z - ((weekday(z) + 6) % 7) + 3, y = civil(thu)[0];
-    return y + '-W' + String(Math.floor((thu - dayNum(y + '-01-01')) / 7) + 1).padStart(2, '0');
-  }
-  const serialDate = (serial, i) => keyOf(dayNum(serial.start) + i * serial.every);
-  const serialIndex = (serial, day, count) => Math.max(0, Math.min(count - 1, Math.floor((dayNum(day) - dayNum(serial.start)) / serial.every)));
-  const formatDate = (key, text, short) => { const z = dayNum(key), D = text.dates, c = civil(z); return fmt(D.format, { day: D[short ? 'daysShort' : 'days'][weekday(z)], d: c[2], month: D[short ? 'monthsShort' : 'months'][c[1] - 1] }); };
-  function shifts(cfg, day, done = {}) {
-    const S = cfg.story && cfg.story.serial, T = cfg.text, U = T.ui;
-    let k = 0, prev = true;
-    return cfg.episodes.map((ep) => {
-      const n = ep.practice ? 0 : ++k, date = S && n > 1 ? serialDate(S, n - 1) : null, dated = !date || dayNum(day) >= dayNum(date);
-      const state = done[ep.id] ? 'done' : ep.practice || (dated && prev) ? 'open' : 'waiting';
-      if (n) prev = !!done[ep.id];
-      return { id: ep.id, n, practice: !n, state, date, note: state === 'done' ? (n ? U.shiftSigned : U.shiftDone) : state === 'open' ? U.shiftNew : dated ? fmt(U.shiftLocked, { n: n - 1 }) : formatDate(date, T, true) };
-    });
-  }
-
-  const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const solutionKey = (puz, pos) => [...Array(puz.N).keys()].map((h) => [h + 1].concat(pos.map((p, x) => (p === h ? norm(label(puz, x)) : null)).filter(Boolean)).join(':')).join('|');
-  const sealKey = (puz, s) => (isSolved(puz, s) ? solutionKey(puz, puz.solution) : null);
-
-  const solved = new WeakMap();
-  function solutionOf(ep) {
-    if (!solved.has(ep)) { const { puz } = compile(ep), c = puz && countSolutions(puz, 2); solved.set(ep, c && c.count === 1 ? { puz, pos: c.sols[0] } : null); }
-    return solved.get(ep);
-  }
-  const labelsOf = (ep) => KEYS.flatMap((k) => (ep && ep.sets && ep.sets[k]) || []);
-  const storyOpts = Object.freeze({
-    content: 'episodes',
-    triggers: Object.freeze(['start', 'unit', 'progress', 'mistake', 'hint', 'idle', 'solved', 'revealed', 'return']),
-    keys: (ep, on) => (on === 'unit' ? ((ep.sets && ep.sets.item) || []).map((_, h) => 'hook-' + (h + 1)) : []),
-    labels: labelsOf,
-    reveals: (ep, key) => {
-      const s = typeof ep === 'object' && ep && solutionOf(ep), h = +String(key).slice(5) - 1;
-      return s ? s.pos.map((p, x) => (p === h ? label(s.puz, x) : '')).filter(Boolean) : labelsOf(ep);
-    },
-  });
-
-  const has = (t, l) => new RegExp('(^|[^a-z0-9])' + String(l).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])').test(String(t).toLowerCase());
-  const q = JSON.stringify;
-  function lint(cfg) {
-    const out = [], O = (cfg.text && cfg.text.ordinals) || [];
-    (cfg.episodes || []).forEach((ep, i) => {
-      const P = 'CONFIG.episodes[' + i + ']', N = ep.sets && Array.isArray(ep.sets.item) ? ep.sets.item.length : 0;
-      (ep.lines || []).forEach((ln, li) => {
-        const t = String(ln.says), lp = P + '.lines[' + li + '].says';
-        if (t.split('~~').length % 2 === 0) out.push(lp + ' has an unclosed ~~. Fix: write a crossed-out word as ~~word~~.');
-        for (const f of ln.facts || []) for (const v of [f[1], f[2]]) {
-          const said = typeof v === 'number' ? has(t, v) || (O[v - 1] && has(t, O[v - 1])) || (v === N && has(t, 'last')) : typeof v !== 'string' || has(t, v) || has(t, v.split(' ').pop());
-          if (!said) out.push(lp + ' does not mention ' + (typeof v === 'number' ? 'hook ' + v : q(v)) + ', which its facts name. Fix: name it in the line, or check the fact.');
-        }
-      });
-      for (const m of String(ep.next || '').match(/\{\w+\}/g) || []) if (m !== '{date}') out.push(P + '.next uses ' + m + '. Fix: the only placeholder here is {date}.');
-      const b = band(cfg.episodes, i), r = load(ep, b);
-      if (!r.ok) return;
-      const rf = rowFault(blocksOf(r.puz, r.puz.solution));
-      if (rf) out.push(P + '.sets.' + KEYS[rf[0]] + ' is listed in ' + rf[1] + ', so the Hooks page shows the answer without the logbook. Fix: list its values in another order.');
-      if (r.proof.tier < b[0]) out.push(P + ' is graded T' + r.proof.tier + '; this shift expects T' + b[0] + '. Fix: remove a line it does not need, or accept an easy shift.');
-      r.proof.needed.forEach((nd, li) => { if (nd === false && !ep.lines[li].colour) out.push(P + '.lines[' + li + '] is not needed: without it the shift still has one solution in its band. Fix: remove it, or add colour: true to keep it as colour.'); });
-    });
-    return out;
-  }
-
-  const TEXT = {
-    title: 40, subtitle: '?80', rule: 600, rungs: { where: 18, why: 18, which: 18, what: 18, check: 18, reveal: 18 },
-    rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', line: '20 n',
-    skipStory: 18, continue: 18, journal: 30, storyMenu: 18, storyModes: { full: 18, short: 18, off: 18 },
-    sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120, out: 90 },
-    ui: { logbook: 18, hooks: 18, goal: 45, teach: 90, stuck: 90, restarted: 60, hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
-      receivedBy: 18, sign: 18, notYet: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
-      shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, noted: 90, carried: '120 yourLine line noted',
-      lineLeft: 90, endKicker: '60 label', crossings: 18, revealAsk: 90, reveal: 18, keepGoing: 18, night: '30 n', counterfoil: '60 n',
-      found: 18, leave: 18, shifts: 18, stats: 18, restart: 18, time: 18, hints: 18, credits: 120 },
-    ordinals: '#6x40', numbers: '#7x12', np: { article: '30 label', owner: '30 label', placeSubject: 40, labels: null },
-    facts: { at: '80 X o', notAt: '80 X o', same: { 'item-owner': '80 A B', 'item-place': '80 A B', 'owner-place': '80 A B' },
-      notSame: { 'item-owner': '80 A B', 'item-place': '80 A B', 'owner-place': '80 A B' }, directLeft: '80 X Y', leftOf: '80 X Y', nextTo: '80 X Y', oneBetween: '80 X Y' },
-    hints: {
-      where: { clue: '60 line', only: '60 row', choose: '60 X', placed: '60 X', whatIf: '60 X', mistake: 90, stuck: 90 },
-      why: { clue: '140 line fact rel', at: '140 line fact', known: '140 line fact known rel', only: '140 row', choose: '140 X', placed: '140 X row', whatIf: '140 X', mistake: 140, stuck: 140 },
-      rel: { same: 60, notSame: 60, directLeft: '60 X Y', leftOf: '60 X Y', nextTo: 60, oneBetween: 60, notAt: '60 X' }, known: { placed: '60 X', narrowed: '60 X' },
-      which: '200 cells', cell: '60 X hook', cells: '60 X hooks', move: { yes: '60 X hook', no: '60 X hook', blank: '60 X hook', noMany: '60 X hooks', blankMany: '60 X hooks' },
-      what: { step: '200 moves', mistake: '200 moves' }, check: { none: 90, one: 90, some: '90 n' }, reveal: 90, solved: 90, list: { sep: 5, and: 8, cells: 5 },
-    },
-    share: { line: '120 title label time help home', shift: '30 n', casebook: '30 week', help: { none: 30, one: 30, some: '30 n', revealed: 30 }, home: { all: '40 count', some: '40 n count' } },
-    dates: { format: '40 day d month', days: '#7x20', months: '#12x20', daysShort: '#7x12', monthsShort: '#12x12' },
-    casebook: { title: '40 week', subtitle: 90, items: '#0x30', owners: '#0x30', places: '#0x30' },
-    shell: null, input: null, save: null, story: null,
-  };
-  function specOf(t) {
-    if (t === null) return { type: 'object', default: {} };
-    if (typeof t === 'object') { const props = {}; for (const k in t) props[k] = specOf(t[k]); return { type: 'object', required: true, props }; }
-    const [head, ...keep] = String(t).split(' ');
-    if (head[0] === '#') { const [n, len] = head.slice(1).split('x').map(Number); return { type: 'array', required: true, min: n || 1, max: n || 40, items: { type: 'string', min: 1, max: len } }; }
-    const r = { type: 'string', required: true, min: head[0] === '?' ? 0 : 1, max: +head.replace('?', '') };
-    if (keep.length) r.check = (v) => { const miss = keep.filter((k) => !v.includes('{' + k + '}')); return miss.length ? 'must keep ' + miss.map((k) => '{' + k + '}').join(' and ') + '.' : undefined; };
-    return r;
-  }
-  const findFact = (f, root) => {
-    for (let i = 0; i < root.episodes.length; i++) for (let l = 0; l < (root.episodes[i].lines || []).length; l++) { const k = (root.episodes[i].lines[l].facts || []).indexOf(f); if (k >= 0) return [i, l, k]; }
-    return null;
-  };
-  const strings = (min, max, n) => ({ type: 'array', required: true, min, max, unique: true, items: { type: 'string', min: 1, max: n } });
-  const TEXT_SPEC = specOf(TEXT), C = { type: 'color' };
-  TEXT_SPEC.props.hints.check = (H) => {
-    for (const g of ['where', 'why', 'rel', 'known']) for (const k in H[g]) if (/\{hooks?\}/.test(H[g][k]) || HOOK.test(H[g][k])) return g + '.' + k + ' names a hook (' + q(H[g][k]) + '). Fix: point to the line or the value; Show which names the cells.';
-    return undefined;
-  };
-  const SPEC = Object.freeze({
-    lang: { type: 'string', default: 'en', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$', hint: 'a language code such as "en" or "es"' },
-    text: TEXT_SPEC,
-    theme: { type: 'object', default: {}, props: { band: C, tile: C, ink: C, fill: C, glow: C, light: { type: 'object' }, dark: { type: 'object' },
-      hue: { type: 'number', min: 0, max: 360 }, ground: { type: 'string', enum: ['tint', 'white', 'field'] }, radius: { type: 'int', min: 0, max: 30 }, font: { type: 'string', max: 40 } },
-    check(t) {
-      for (const md of ['light', 'dark']) for (const [k, v] of Object.entries((t && t[md]) || {})) {
-        if (typeof v === 'string' && !/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) && !/^(rgb|hsl|oklch)a?\(/i.test(v)) return md + '.' + k + ' is ' + q(v) + ', which is not a colour. Fix: use a hex colour such as "#2f6f6a".';
-      }
-      return undefined;
-    } },
-    rules: { type: 'object', default: {}, props: {
-      gen: { type: 'int', default: GEN, min: 1, max: 999 }, hints: { type: 'bool', default: true }, timer: { type: 'string', default: 'hidden', enum: ['hidden', 'shown'] },
-      casebook: { type: 'object', default: {}, props: { size: { type: 'int', default: 5, min: 4, max: 6 }, tier: { type: 'int', default: 2, min: 2, max: 3 } } },
-    } },
-    story: { type: 'object' },
-    episodes: { type: 'array', required: true, min: 1, max: 60, unique: 'id', items: { type: 'object', props: {
-      id: { type: 'string', required: true, pattern: ID.source, hint: 'lowercase letters, digits and hyphens, 1 to 30 long', example: 'seed-tray' },
-      title: { type: 'string', required: true, min: 1, max: 40, example: 'The seed tray' },
-      practice: { type: 'bool' }, hook: { type: 'string' }, short: { type: 'string' }, recap: { type: 'string' }, next: { type: 'string' }, np: { type: 'object' },
-      sets: { type: 'object', required: true, props: { item: strings(3, 6, 30), owner: strings(3, 6, 30), place: Object.assign(strings(3, 6, 30), { required: false }) } },
-      lines: { type: 'array', required: true, min: 1, max: 16, unique: 'id', items: { type: 'object', props: {
-        id: { type: 'string', required: true, pattern: ID.source, hint: 'lowercase letters, digits and hyphens', example: 'l1' },
-        says: { type: 'string', required: true, min: 1, max: 92 }, colour: { type: 'bool' },
-        facts: { type: 'array', required: true, min: 0, max: 2, items: { type: 'array', check(f, root) {
-          const at = findFact(f, root), pr = at && compile(root.episodes[at[0]]).problems.find((p) => p.path === '.lines[' + at[1] + '].facts[' + at[2] + ']');
-          return pr ? pr.msg : undefined;
-        } } },
-      } } },
-      beats: { type: 'array' },
-    }, check(ep, root) {
-      const c = compile(ep), own = c.problems.find((p) => !/^\.lines\[\d+\]\.facts/.test(p.path));
-      if (own) return own.path.slice(1) + ' ' + own.msg;
-      if (c.problems.length) return undefined;
-      const r = load(ep, band(root.episodes, root.episodes.indexOf(ep)), root.text);
-      return r.ok ? undefined : r.message;
-    } } },
-  });
-
-  const GOLDEN = { weeks: ['2027-W05', '2027-W06', '2027-W07', '2027-W30', '2028-W01'], hash: 751894542 };
-  const goldenHash = (PZ) => PZ.rng.hash(q(GOLDEN.weeks.map((w) => {
-    const z = generateZebra(PZ.rng.create(PZ.rng.seed('marrowby', GEN, 'golden', w)), { N: 5, M: 3, maxTier: 2, minTier: 2 });
-    return [z.solution, z.clues.map((c) => [c.t, c.x, c.y === undefined ? -1 : c.y, c.p === undefined ? -1 : c.p])];
-  })));
-  const casebookFor = (PZ, cfg, week) => casebook(PZ.rng.create(PZ.rng.seed('marrowby', cfg.rules.gen, 'casebook', week)), cfg.text, { week, size: cfg.rules.casebook.size, tier: cfg.rules.casebook.tier });
-  function solveByHints(puz, text, limit = 400) {
-    let s = newState(puz), n = 0, named = '';
-    for (; n < limit && !isSolved(puz, s); n++) {
-      const h = hint(puz, s, text);
-      if (!named && HOOK.test(h.where + ' ' + h.why)) named = h.where + ' ' + h.why;
-      for (const a of h.what.actions) s = apply(s, a) || s;
-    }
-    return { solved: isSolved(puz, s), hints: n, named };
-  }
-  function selfTest(cfg, PZ) {
-    const out = [], ok = (ref, name, pass, detail) => out.push({ ref, name, ok: !!pass, detail: detail === undefined ? undefined : String(detail) }), eps = cfg.episodes;
-    let lines = 0, wide = '';
-    const span = (puz, tag) => puz.lines.forEach((L, i) => { const k = lineValues(puz, i).length; lines++; if ((k < 1 || k > 3) && !wide) wide = tag + ' line ' + L.n + ': ' + k; });
-    eps.forEach((ep, i) => {
-      const b = band(eps, i), r = load(ep, b, cfg.text), p = r.proof, P = 'episode "' + ep.id + '"';
-      ok(17, P + ' has exactly one solution', p && p.count === 1, r.message || 'count 1');
-      if (!p || p.count !== 1) return;
-      ok(18, P + ' is in its band (T' + b.join('-T') + ') and two-sided', p.inBand && p.twoSided, 'T' + p.tier + ', steps ' + q(p.steps));
-      const rf = rowFault(blocksOf(r.puz, p.solution || r.puz.solution));
-      ok(17, P + ': the row order gives nothing away (no block in hook order or reverse hook order)', !rf, rf ? 'sets.' + KEYS[rf[0]] + ' is in ' + rf[1] : r.puz.M + ' blocks');
-      ok(17, P + ' needs every line', p.needed.every((nd, li) => nd !== false || ep.lines[li].colour), p.needed.map(Number).join(''));
-      ok(24, P + ' maps every fact to its logbook line', r.puz.clues.every((c, k) => r.puz.lines[c.line].clues.includes(k)) && r.puz.clues.length === ep.lines.reduce((s, l) => s + l.facts.length, 0), r.puz.clues.length + ' facts on ' + ep.lines.length + ' lines');
-      const sh = solveByHints(r.puz, cfg.text), s0 = newState(r.puz), w = apply(s0, { type: 'set', a: 0, v: 0, h: (r.puz.solution[0] + 1) % r.puz.N, mark: 2 });
-      ok(24, P + ': a hint-following player solves it from empty', sh.solved, sh.hints + ' hints');
-      ok(24, P + ': Where and Why never name a hook', !sh.named, sh.named || 'none of ' + sh.hints);
-      ok(9, P + ': a wrong mark routes the hint to the mistake rung', hint(r.puz, w, cfg.text).kind === 'mistake');
-      ok(9, P + ': the sealed key needs the solved board', sealKey(r.puz, s0) === null && sealKey(r.puz, w) === null);
-      span(r.puz, ep.id);
-    });
-    const ln = lint(cfg);
-    ok(54, 'content lint: no warnings', !ln.length, ln.slice(0, 2).join(' | ') || '0');
-    const sig = (c) => q(c.episodes.map((ep, i) => { const r = load(ep, band(c.episodes, i)); return r.ok && [r.puz.clues, r.puz.solution]; }));
-    ok(19, 'story never reaches the solver: identical puzzles in full, short and off', ['full', 'short', 'off'].every((m) => sig(Object.assign({}, cfg, { story: Object.assign({}, cfg.story, { mode: m }), episodes: eps.map((e) => Object.assign({}, e, { beats: [] })) })) === sig(cfg)));
-    if (PZ.story && cfg.story) {
-      const sc = PZ.story.check(cfg, storyOpts), ep0 = eps.findIndex((e) => !e.practice);
-      ok(54, 'story: PZ.story.check(CONFIG, Engine.storyOpts) finds no errors or warnings', !sc.errors.length && !sc.warnings.length, sc.errors.concat(sc.warnings).slice(0, 3).join(' | ') || 'mode ' + sc.mode);
-      const c = JSON.parse(q({ story: cfg.story, episodes: eps.slice(0, ep0 + 1) }));
-      c.episodes[ep0].beats.push({ id: 'zz', on: 'unit', key: 'hook-9', text: 'x' });
-      ok(20, 'story: a unit key past the last hook is named, and the story plays off', PZ.story.check(c, storyOpts).errors.some((m) => /"hook-9" is not a unit of this puzzle/.test(m)));
-    }
-    const h = goldenHash(PZ), T = cfg.rules.casebook.tier, n = 24;
-    ok(9, 'generator goldens (PZ.rng.create, GEN ' + GEN + ')', h === GOLDEN.hash, 'hash ' + h);
-    ok(9, 'casebook: the same week gives the same case', q(casebookFor(PZ, cfg, '2027-W05')) === q(casebookFor(PZ, cfg, '2027-W05')));
-    let good = 0, named = '';
-    for (let k = 0; k < n; k++) {
-      const r = load(casebookFor(PZ, cfg, 'self-' + k), [T, T], cfg.text), sh = r.ok && solveByHints(r.puz, cfg.text);
-      good += !!(r.ok && r.proof.twoSided && sh.solved && !sh.named && !rowFault(blocksOf(r.puz, r.puz.solution)));
-      named = named || (sh && sh.named);
-      if (r.ok) span(r.puz, 'week self-' + k);
-    }
-    ok(17, n + ' generated casebook weeks: unique, T' + T + ', two-sided, hint-solvable, no hook named in Where or Why, rows in no giveaway order', good === n, good + '/' + n + (named ? '; ' + named : ''));
-    ok(24, 'lineValues: every logbook line of the shifts and ' + n + ' weeks names 1 to 3 values', !wide, wide || lines + ' lines');
-    ok(20, 'calendar: ISO weeks and serial dates', weekKey('2027-01-27') === '2027-W04' && weekKey('2026-12-31') === '2026-W53' && weekKey('2027-01-04') === '2027-W01' && serialDate({ start: '2027-01-27', every: 14 }, 1) === '2027-02-10' && dayNum('2027-02-29') === null);
-    const S = eps.filter((e) => !e.practice), at = (day, k) => shifts(cfg, day, Object.fromEntries(S.slice(0, k).map((e) => [e.id, true]))).filter((e) => !e.practice).map((e) => e.state).join();
-    ok(20, 'shifts: shift 1 is open on every date; a later shift opens on its date once the one before is done', at('1970-01-02', 0).startsWith('open') && (S.length < 2 || (at('2999-01-01', 0).startsWith('open,waiting') && at('2999-01-01', 1).startsWith('done,open') && (!cfg.story || !cfg.story.serial || at('1970-01-02', 1).startsWith('done,waiting')))), at('1970-01-02', 0));
-    return out;
-  }
-
-  return Object.freeze({
-    GEN, KEYS, VERB, MARK, RUNGS, HOOK, SPEC, GOLDEN, storyOpts,
-    countSolutions, propagate, nextDeduction, trace, grade, gradePuzzle, generateZebra, holds, initial,
-    compile, prove, load, band, lint, newState, apply, isSolved, hookState, events, chipLabel, knownDom, mistakes, lineValues,
-    hint, check, reveal, factText, shareLine, casebook, generate: casebook, casebookFor, solveByHints,
-    weekKey, dayNum, serialDate, serialIndex, shifts, formatDate, solutionKey, sealKey, selfTest, goldenHash, rowFault, blocksOf,
-  });
-})();
-if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
+var Engine=function(){"use strict";const GEN=1;const pc=m=>{let c=0;for(;m;c++)m&=m-1;return c};const hiBit=m=>31-Math.clz32(m)
+;const loBit=m=>31-Math.clz32(m&-m);const bitsOf=m=>{const o=[];for(let h=0;m;h++,m>>>=1)if(m&1)o.push(h);return o};const one=m=>m&&!(m&m-1);const HOLD={
+at:(x,y,p)=>x===p,notAt:(x,y,p)=>x!==p,same:(x,y)=>x===y,notSame:(x,y)=>x!==y,directLeft:(x,y)=>x+1===y,leftOf:(x,y)=>x<y,nextTo:(x,y)=>Math.abs(x-y)===1,
+oneBetween:(x,y)=>Math.abs(x-y)===2};const holds=(c,pos)=>HOLD[c.t](pos[c.x],pos[c.y],c.p);const initial=puz=>new Array(puz.M*puz.N).fill((1<<puz.N)-1)
+;function revise(c,dom,full){let ch=false;const set=(i,m)=>{if(m!==dom[i]){dom[i]=m;ch=true}},X=dom[c.x],Y=dom[c.y];if(!X||c.y!==undefined&&!Y)return false
+;const near=(m,k)=>(m<<k|m>>k)&full;switch(c.t){case"at":set(c.x,X&1<<c.p);break;case"notAt":set(c.x,X&~(1<<c.p));break;case"same":set(c.x,X&Y);set(c.y,X&Y)
+;break;case"notSame":if(one(X))set(c.y,Y&~X);if(one(dom[c.y]))set(c.x,X&~dom[c.y]);break;case"directLeft":set(c.x,X&Y>>1);set(c.y,Y&(dom[c.x]<<1&full));break
+;case"nextTo":set(c.x,X&near(Y,1));set(c.y,Y&near(dom[c.x],1));break;case"oneBetween":set(c.x,X&near(Y,2));set(c.y,Y&near(dom[c.x],2));break;case"leftOf":
+set(c.x,X&(1<<hiBit(Y))-1);if(dom[c.x])set(c.y,Y&full&~((1<<loBit(dom[c.x])+1)-1));break;default:throw new Error("Engine: unknown constraint "+c.t)}return ch}
+function allDiff(a,dom,N){let ch=0;const b=a*N;for(let v=0;v<N;v++){const m=dom[b+v];if(one(m))for(let w=0;w<N;w++)if(w!==v&&dom[b+w]&m){dom[b+w]&=~m;ch=1}}
+for(let p=0;p<N;p++){let n=0,who=-1;for(let v=0;v<N;v++)if(dom[b+v]&1<<p){n++;who=v}if(!n)return-1;if(n===1&&dom[b+who]!==1<<p){dom[b+who]=1<<p;ch=1}}return ch}
+function propagate(puz,dom){const full=(1<<puz.N)-1;for(let again=true;again;){again=false;for(let a=0;a<puz.M;a++){const r=allDiff(a,dom,puz.N)
+;if(r<0)return false;if(r)again=true}for(const c of puz.clues)if(revise(c,dom,full))again=true;if(dom.some(m=>!m))return false}return true}
+const valid=(puz,pos)=>[...Array(puz.M).keys()].every(a=>new Set(pos.slice(a*puz.N,a*puz.N+puz.N)).size===puz.N)&&puz.clues.every(c=>holds(c,pos))
+;function countSolutions(puz,limit=2,cap=5e4){let count=0,nodes=0,aborted=false;const sols=[];(function rec(dom){if(count>=limit||aborted)return
+;if(++nodes>cap){aborted=true;return}if(!propagate(puz,dom))return;let best=-1,bc=99;for(let i=0;i<dom.length;i++){const k=pc(dom[i]);if(k>1&&k<bc){best=i;bc=k}
+}if(best<0){const pos=dom.map(loBit);if(valid(puz,pos)){count++;sols.push(pos)}return}for(let m=dom[best];m&&count<limit&&!aborted;m&=m-1){const d=dom.slice()
+;d[best]=m&-m;rec(d)}})(initial(puz));return{count,nodes,aborted,sols}}function tier1(puz,dom){const full=(1<<puz.N)-1,N=puz.N
+;for(let i=0;i<puz.clues.length;i++){const c=puz.clues[i],d=dom.slice();if((c.t==="at"||c.t==="notAt")&&revise(c,d,full))return{tier:1,rule:"clue",clue:i,dom:d}
+}for(let a=0;a<puz.M;a++){for(let v=0;v<N;v++){const x=a*N+v,m=dom[x];if(!one(m))continue;const d=dom.slice();let hit=false
+;for(let w=0;w<N;w++)if(w!==v&&d[a*N+w]&m){d[a*N+w]&=~m;hit=true}if(hit)return{tier:1,rule:"placed",item:x,house:loBit(m),dom:d}}for(let p=0;p<N;p++){
+let n=0,who=-1;for(let v=0;v<N;v++)if(dom[a*N+v]&1<<p){n++;who=a*N+v}if(n===1&&dom[who]!==1<<p){const d=dom.slice();d[who]=1<<p;return{tier:1,rule:"only",
+item:who,house:p,dom:d}}}}return null}function tier2(puz,dom){const full=(1<<puz.N)-1;for(let i=0;i<puz.clues.length;i++){const c=puz.clues[i],d=dom.slice()
+;if(c.t!=="at"&&c.t!=="notAt"&&revise(c,d,full))return{tier:2,rule:"clue",clue:i,dom:d}}return null}function tier3(puz,dom){for(let x=0;x<dom.length;x++){
+if(pc(dom[x])<2)continue;for(let m=dom[x];m;m&=m-1){const b=m&-m,d=dom.slice();d[x]=b;if(!propagate(puz,d)){const o=dom.slice();o[x]&=~b;return{tier:3,
+rule:"whatIf",item:x,house:loBit(b),dom:o}}}}return null}
+const nextDeduction=(puz,dom,maxTier=3)=>tier1(puz,dom)||maxTier>=2&&tier2(puz,dom)||maxTier>=3&&tier3(puz,dom)||null;const done=dom=>dom.every(one)
+;function trace(puz,dom0,maxTier=3){let dom=dom0||initial(puz),top=0;const steps={1:0,2:0,3:0};for(let n=0;!done(dom)&&n<2e3;n++){
+const s=nextDeduction(puz,dom,maxTier);if(!s)return{solved:false,maxTier:4,steps,dom};steps[s.tier]++;top=Math.max(top,s.tier);dom=s.dom}return{
+solved:done(dom),maxTier:top,steps,dom}}const grade=puz=>{const t=trace(puz);return{maxTier:t.solved?t.maxTier:4,steps:t.steps}};function gradePuzzle(puz){
+const g=grade(puz),s=g.steps,score=s[1]+3*s[2]+12*s[3]+(g.maxTier===4?100:0);return{maxTier:g.maxTier,steps:s,score,
+label:g.maxTier>=4?"needs-search":g.maxTier===3?"hard":score>60?"medium":"easy",solvedByLogic:g.maxTier<4}}const WEIGHTS={at:1,notAt:1,same:4,notSame:2,
+directLeft:2,leftOf:2,nextTo:3,oneBetween:1};function randomTrueClue(N,M,at,rng,w){const t=rng.weighted(w),A=()=>rng.int(M),h=rng.int(N);const other=a=>{let b
+;do{b=rng.int(M)}while(b===a);return b};switch(t){case"at":return{t,x:at[A()][h],p:h};case"notAt":{let p;do{p=rng.int(N)}while(p===h);return{t,x:at[A()][h],p}}
+case"same":{const a=A();return{t,x:at[a][h],y:at[other(a)][h]}}case"notSame":{const a=A();let k;do{k=rng.int(N)}while(k===h);return{t,x:at[a][h],
+y:at[other(a)][k]}}case"directLeft":{const g=rng.int(N-1);return{t,x:at[A()][g],y:at[A()][g+1]}}case"leftOf":{const g=rng.int(N-1),k=g+1+rng.int(N-1-g);return{
+t,x:at[A()][g],y:at[A()][k]}}case"nextTo":{const g=rng.int(N-1),pr=[at[A()][g],at[A()][g+1]];if(rng.chance(.5))pr.reverse();return{t,x:pr[0],y:pr[1]}}
+case"oneBetween":{const g=rng.int(N-2),pr=[at[A()][g],at[A()][g+2]];if(rng.chance(.5))pr.reverse();return{t,x:pr[0],y:pr[1]}}}return null}const SYM={same:1,
+notSame:1,nextTo:1,oneBetween:1};const clueKey=c=>c.t+":"+(c.y===undefined?c.x+":"+c.p:SYM[c.t]?Math.min(c.x,c.y)+":"+Math.max(c.x,c.y):c.x+":"+c.y)
+;function generateZebra(rng,o={}){const N=o.N||5,M=o.M||3,maxTier=o.maxTier||3,minTier=o.minTier||1,w=Object.assign({},WEIGHTS,o.weights)
+;for(let attempt=0;attempt<(o.maxAttempts||60);attempt++){const sol=[],at=[];for(let a=0;a<M;a++){const perm=rng.shuffle([...Array(N).keys()]);at.push([])
+;for(let v=0;v<N;v++){sol[a*N+v]=perm[v];at[a][perm[v]]=a*N+v}}const clues=[],keys=new Set;let unique=false;while(clues.length<80){
+const c=randomTrueClue(N,M,at,rng,w);if(!c||c.y!==undefined&&c.x===c.y||keys.has(clueKey(c)))continue;keys.add(clueKey(c));clues.push(c);if(countSolutions({N,M,
+clues},2).count===1){unique=true;break}}if(!unique||grade({N,M,clues}).maxTier>maxTier)continue;const keep=clues.map(()=>true)
+;for(const i of rng.shuffle([...clues.keys()])){keep[i]=false;const t={N,M,clues:clues.filter((_,j)=>keep[j])}
+;if(countSolutions(t,2).count!==1||grade(t).maxTier>maxTier)keep[i]=true}const puz={N,M,clues:clues.filter((_,j)=>keep[j]),solution:sol,attempt}
+;puz.grade=grade(puz);if(puz.grade.maxTier>=minTier)return puz}throw new Error("Engine.generateZebra: no case within the attempt limit")}
+const KEYS=["item","owner","place"];const VERB={hook:"at",notHook:"notAt",same:"same",notSame:"notSame",before:"leftOf",rightBefore:"directLeft",
+nextTo:"nextTo",oneBetween:"oneBetween"};const VERB_OF=Object.fromEntries(Object.entries(VERB).map(([k,v])=>[v,k]));const ID=/^[a-z0-9-]{1,30}$/
+;function near(s,list){let best="",bd=3;const a=String(s).toLowerCase();for(const c of list){const b=String(c).toLowerCase()
+;if(Math.abs(a.length-b.length)>2)continue;let row=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const nx=[i]
+;for(let j=1;j<=b.length;j++)nx[j]=Math.min(row[j]+1,nx[j-1]+1,row[j-1]+(a[i-1]!==b[j-1]));row=nx}
+if(row[b.length]<bd&&row[b.length]*2<=Math.max(a.length,b.length)){best=c;bd=row[b.length]}}return best}
+const mean=(s,list,lead=" Fix: did you mean ")=>near(s,list)?lead+JSON.stringify(near(s,list))+"?":"";function compile(ep){
+const problems=[],bad=(path,msg)=>problems.push({path,msg}),sets=ep&&ep.sets||{};if(!Array.isArray(sets.item)||!Array.isArray(sets.owner)){
+bad(".sets","needs an item list and an owner list.");return{puz:null,problems}}const keys=KEYS.filter(k=>Array.isArray(sets[k])),N=sets.item.length,ix=new Map
+;if(N<3||N>6)bad(".sets.item","has "+N+" values; a shift has 3 to 6 hooks.");keys.forEach((k,a)=>{
+if(sets[k].length!==N)return bad(".sets."+k,"has "+sets[k].length+" values but sets.item has "+N+". Fix: give every list the same number of values.")
+;sets[k].forEach((l,v)=>{const key=String(l).trim().toLowerCase()
+;if(!key)bad(".sets."+k+"["+v+"]","is empty.");else if(ix.has(key))bad(".sets."+k+"["+v+"]","repeats "+JSON.stringify(l)+". Fix: give every value its own name.");else ix.set(key,a*N+v)
+})});if(problems.length)return{puz:null,problems};const values=keys.map(k=>sets[k].slice()),labels=[].concat(...values),clues=[],lines=[]
+;const who=l=>ix.get(String(l).trim().toLowerCase());(ep.lines||[]).forEach((ln,li)=>{const L={id:ln.id,n:li+1,says:ln.says,colour:!!ln.colour,clues:[]}
+;lines.push(L);(ln.facts||[]).forEach((f,fi)=>{const at=".lines["+li+"].facts["+fi+"]",t=Array.isArray(f)&&VERB[f[0]]
+;if(!Array.isArray(f)||f.length!==3)return bad(at,'must look like ["same", "umbrella", "waiting room"] or ["hook", "umbrella", 1].')
+;if(!t)return bad(at,"uses "+JSON.stringify(f[0])+", which is not a fact this logbook knows. Fix: use one of "+Object.keys(VERB).join(", ")+"."+mean(f[0],Object.keys(VERB)," Did you mean "))
+;const x=who(f[1]),y=who(f[2]),c={t,x,line:li,fact:fi
+},ab=q=>JSON.stringify(q)+", which is not in this shift's sets."+(mean(q,labels)||" Fix: use a label from sets, spelled the same.")
+;if(x===undefined)return bad(at,"names "+ab(f[1]));if(t==="at"||t==="notAt"){
+if(!Number.isInteger(f[2])||f[2]<1||f[2]>N)return bad(at,"names hook "+JSON.stringify(f[2])+"; this shift has hooks 1 to "+N+".");c.p=f[2]-1}else{
+if(y===undefined)return bad(at,"names "+ab(f[2]));if(x===y)return bad(at,"names "+JSON.stringify(f[1])+" twice. Fix: a fact links two different values.")
+;if((t==="same"||t==="notSame")&&Math.floor(x/N)===Math.floor(y/N))return bad(at,"links two values from the same list, which can never share a hook. Fix: link values from different lists.")
+;c.y=y}L.clues.push(clues.length);clues.push(c)})});if(!lines.length)bad(".lines","is empty. Fix: add logbook lines with facts.");return{
+puz:problems.length?null:{id:ep.id,N,M:keys.length,keys,values,clues,lines,np:ep.np||{}},problems}}const withClues=(puz,keep)=>Object.assign({},puz,{
+clues:puz.clues.filter(c=>keep(c.line))});function conflict(puz){const keep=puz.lines.map(L=>L.clues.length>0);for(let li=0;li<keep.length;li++)if(keep[li]){
+keep[li]=false;if(countSolutions(withClues(puz,l=>keep[l]),1).count>0)keep[li]=true}return puz.lines.filter((_,i)=>keep[i])}function prove(puz,band=[2,2]){
+const c=countSolutions(puz,2),out={count:c.aborted?-1:c.count,sols:c.sols};if(c.aborted||c.count!==1)return out;const g=grade(puz);Object.assign(out,{
+solution:c.sols[0],tier:g.maxTier,steps:g.steps,inBand:g.maxTier>=band[0]&&g.maxTier<=band[1]});out.twoSided=g.maxTier<=1||!trace(puz,null,g.maxTier-1).solved
+;out.essential=puz.lines.map((L,li)=>L.clues.length?countSolutions(withClues(puz,l=>l!==li),2).count>1:null)
+;out.needed=out.essential.map((e,li)=>e===null?null:e||grade(withClues(puz,l=>l!==li)).maxTier>band[1]);return out}function band(eps,i){
+if(eps[i]&&eps[i].practice)return[1,2];return eps.slice(0,i+1).filter(e=>!e.practice).length<=3?[2,2]:[2,3]}function suggest(puz,text,sols,max){
+const s0=sols[0],tries=s0.map((h,x)=>x).filter(x=>sols.length<2||sols[1][x]!==s0[x]);const say=x=>sentence(factText(puz,{t:"at",x,p:s0[x]},text))
+;for(const x of tries){const t=Object.assign({},puz,{clues:puz.clues.concat([{t:"at",x,p:s0[x]}])})
+;if(countSolutions(t,2).count===1&&grade(t).maxTier<=max)return say(x)}return tries.length?say(tries[0]):""}function load(ep,bnd=[2,2],text){
+const{puz,problems}=compile(ep);if(!puz)return{ok:false,problems,message:problems[0].msg};const p=prove(puz,bnd),r={ok:false,puz,proof:p,problems}
+;const fix=sols=>{const s=text?suggest(puz,text,sols,bnd[1]):"";return" Fix: add a line"+(s?" such as "+JSON.stringify(s):" that names a hook")}
+;if(p.count===-1)r.message="could not be checked within the search limit. Fix: add a line that names a hook.";else if(p.count===0){
+const ls=conflict(puz).map(L=>L.id||"line "+L.n)
+;r.message="has no solution: "+(ls.length<2?"the lines contradict each other.":"lines "+ls.slice(0,-1).join(", ")+" and "+ls[ls.length-1]+" cannot "+(ls.length===2?"both":"all")+" be true.")+" Fix: reread those lines; one of them says something you did not mean."
+}else if(p.count>1)r.message="has 2 solutions."+fix(p.sols)+".";else if(p.tier>bnd[1])r.message=(p.tier===4?"needs a guess: no chain of single steps solves it.":"is graded T"+p.tier+"; this shift allows T"+bnd[1]+".")+fix([p.solution])+" or replace one that only narrows things down.";else{
+r.ok=true;puz.solution=p.solution}return r}const MARK={blank:0,no:1,yes:2};const newState=puz=>({n:puz.N,m:puz.M,marks:new Array(puz.M*puz.N*puz.N).fill(0)})
+;function apply(s,act){if(!s||!act||!Array.isArray(s.marks))return null;const{n,m}=s,ok=(k,lim)=>Number.isInteger(k)&&k>=0&&k<lim
+;if(!ok(act.a,m)||!ok(act.v,n)||!ok(act.h,n))return null;const x=act.a*n+act.v,i=x*n+act.h,cur=s.marks[i]
+;const to=act.type==="cycle"?(cur+1)%3:act.type==="set"?typeof act.mark==="string"?MARK[act.mark]:act.mark:-1;if(to!==0&&to!==1&&to!==2)return null
+;if(to===cur)return s;const marks=s.marks.slice();marks[i]=to;if(to===2)for(let k=0;k<n;k++){const j=(act.a*n+k)*n+act.h;if(k!==act.v&&marks[j]===2)marks[j]=0
+;if(k!==act.h&&marks[x*n+k]===2)marks[x*n+k]=0}return{n,m,marks}}const isSolved=(puz,s)=>puz.solution.every((h,x)=>s.marks[x*s.n+h]===2)
+;function hookState(puz,s,h){let right=true;for(let a=0;a<puz.M;a++){let v=0;while(v<s.n&&s.marks[(a*s.n+v)*s.n+h]!==2)v++;if(v===s.n)return"open"
+;if(puz.solution[a*puz.N+v]!==h)right=false}return right?"right":"wrong"}function events(puz,before,after){const out=[],N=puz.N;let r0=0,r1=0
+;for(let h=0;h<N;h++){const b=hookState(puz,before,h),c=hookState(puz,after,h);r0+=b==="right";r1+=c==="right";if(c!==b&&c!=="open")out.push({
+on:c==="right"?"unit":"mistake",key:"hook-"+(h+1)})}for(const q of[.25,.5,.75])if(r0/N<q&&r1/N>=q)out.push({on:"progress",key:String(q)})
+;if(isSolved(puz,after)&&!isSolved(puz,before))out.push({on:"solved"});return out}const label=(puz,x)=>puz.values[Math.floor(x/puz.N)][x%puz.N]
+;const rowKey=(puz,x)=>puz.keys[Math.floor(x/puz.N)];const chipLabel=(puz,s,a,v,h,text)=>fmt(text.chip,{value:puz.values[a][v],hook:h+1,
+state:text.marks[["blank","no","yes"][s.marks[(a*puz.N+v)*puz.N+h]]]})
+;const lineValues=(puz,i)=>[...new Set(puz.lines[i].clues.flatMap(k=>[puz.clues[k].x,puz.clues[k].y]).filter(x=>x!==undefined))].sort((p,r)=>p-r)
+;const fmt=(t,o)=>String(t).replace(/\{(\w+)\}/g,(m,k)=>o[k]===undefined?m:o[k]);const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);const sentence=s=>cap(s)+"."
+;const bare=l=>/\d/.test(l)||/^[A-Z]/.test(l);function np(puz,x,text,role){const l=label(puz,x),T=text.np,k=rowKey(puz,x),own=puz.np[l]||T.labels&&T.labels[l]
+;const base=own||(bare(l)?l:fmt(T.article,{label:l}));if(k==="owner"&&!own)return fmt(T.owner,{label:l})
+;return k==="place"&&role==="subject"?fmt(T.placeSubject,{np:base,label:l}):base}const name=(puz,x,text)=>{const l=label(puz,x)
+;return rowKey(puz,x)==="owner"?l:puz.np[l]||(bare(l)?l:fmt(text.np.article,{label:l}))};function factText(puz,c,text){
+const F=text.facts,S=x=>np(puz,x,text,"subject");if(c.y===undefined)return fmt(F[c.t],{X:S(c.x),o:text.ordinals[c.p],p:c.p+1})
+;if(c.t==="same"||c.t==="notSame"){const u=Math.min(c.x,c.y),w=Math.max(c.x,c.y);return fmt(F[c.t][rowKey(puz,u)+"-"+rowKey(puz,w)],{A:S(u),
+B:np(puz,w,text,"object")})}return fmt(F[c.t],{X:S(c.x),Y:S(c.y)})}const list=(hs,L,join)=>{const n=hs.map(h=>h+1)
+;return n.length<2?String(n[0]):n.slice(0,-1).join(L.sep)+join+n[n.length-1]};function knownDom(puz,s){const N=puz.N,dom=initial(puz)
+;for(let x=0;x<dom.length;x++)for(let h=0;h<N;h++)if(s.marks[x*N+h]===1)dom[x]&=~(1<<h);for(let x=0;x<dom.length;x++)for(let h=0;h<N;h++)if(s.marks[x*N+h]===2){
+const a=Math.floor(x/N);for(let w=0;w<N;w++)dom[a*N+w]&=~(1<<h);dom[x]=1<<h}return dom}function mistakes(puz,s){const out=[],N=puz.N
+;puz.solution.forEach((t,x)=>{for(let h=0;h<N;h++){const k=s.marks[x*N+h];if(k===2&&t!==h||k===1&&t===h)out.push({a:Math.floor(x/N),v:x%N,h,mark:k})}})
+;return out}function check(puz,s,text){const w=mistakes(puz,s),C=text.hints.check;return{count:w.length,cells:w,
+text:fmt(w.length?w.length===1?C.one:C.some:C.none,{n:w.length})}}const reveal=(puz,s)=>puz.solution.map((h,x)=>({type:"set",a:Math.floor(x/puz.N),v:x%puz.N,h,
+mark:2})).filter(q=>s.marks[(q.a*puz.N+q.v)*puz.N+q.h]!==2);function groups(cells){const out=[];for(const c of cells){
+const g=out.find(q=>q.a===c.a&&q.v===c.v&&q.mark===c.mark);if(g)g.hs.push(c.h);else out.push({a:c.a,v:c.v,mark:c.mark,hs:[c.h]})}return out}
+function cellText(puz,cells,text,move){const H=text.hints;return groups(cells).map(g=>{
+const X=name(puz,g.a*puz.N+g.v,text),k=move?["blank","no","yes"][g.mark]:"",T=move?H.move:H;return g.hs.length===1?fmt(move?T[k]:T.cell,{X,hook:g.hs[0]+1
+}):fmt(move?T[k+"Many"]:T.cells,{X,hooks:list(g.hs,H.list,H.list.and)})}).join(H.list.cells)}function hint(puz,s,text){
+const H=text.hints,N=puz.N,full=(1<<N)-1,X=x=>np(puz,x,text,"subject");const pack=(r,cells,acts,what)=>Object.assign(r,{where:cap(r.where),why:cap(r.why),
+which:{cells,text:fmt(H.which,{cells:cellText(puz,cells,text)})},what:{actions:acts,text:fmt(what,{moves:cellText(puz,acts,text,true)})}})
+;if(isSolved(puz,s))return{kind:"solved",where:H.solved};const wrong=mistakes(puz,s);if(wrong.length)return pack({kind:"mistake",tier:0,line:null,
+where:H.where.mistake,why:H.why.mistake},wrong,wrong.map(c=>({type:"set",a:c.a,v:c.v,h:c.h,mark:0})),H.what.mistake);const dom=knownDom(puz,s);let step=null
+;for(let x=0;x<dom.length&&!step;x++)if(one(dom[x])&&s.marks[x*N+loBit(dom[x])]!==2)step={tier:1,rule:"choose",item:x,house:loBit(dom[x]),dom:dom.slice()}
+;step=step||nextDeduction(puz,dom,3);if(!step){const x=puz.solution.findIndex((h,i)=>s.marks[i*N+h]!==2),q={type:"set",a:Math.floor(x/N),v:x%N,
+h:puz.solution[x],mark:2};return pack({kind:"stuck",tier:4,line:null,where:H.where.stuck,why:H.why.stuck},[q],[q],H.what.step)}if(step.rule==="clue"){
+const c=puz.clues[step.clue],first=[c.x,c.y].find(x=>x!==undefined&&step.dom[x]!==dom[x]),d=dom.slice();d[first]=step.dom[first];step=Object.assign({},step,{
+dom:d,item:first})}const acts=[];if(step.rule==="choose")acts.push({type:"set",a:Math.floor(step.item/N),v:step.item%N,h:step.house,mark:2
+});else step.dom.forEach((m,x)=>{if(m===dom[x])return;const a=Math.floor(x/N),v=x%N;if(one(m))acts.push({type:"set",a,v,h:loBit(m),mark:2
+});else for(const h of bitsOf(dom[x]&~m))if(!s.marks[x*N+h])acts.push({type:"set",a,v,h,mark:1})});const r={kind:"step",tier:step.tier,rule:step.rule,line:null,
+lineId:null,withHelp:true};if(step.rule==="clue"){
+const c=puz.clues[step.clue],L=puz.lines[c.line],main=step.item,other=c.y===undefined?undefined:main===c.x?c.y:c.x;const o={line:L.n,fact:factText(puz,c,text),
+rel:fmt(H.rel[c.t]||"",{X:X(c.x),Y:c.y===undefined?"":X(c.y)})};const alone=other===undefined||dom[other]===full||(()=>{const d=dom.slice();d[other]=full
+;revise(c,d,full);return(d[main]&dom[main])===step.dom[main]})();if(!alone)o.known=fmt(one(dom[other])?H.known.placed:H.known.narrowed,{X:X(other)})
+;Object.assign(r,{line:L.n,lineId:L.id,where:fmt(H.where.clue,o),why:fmt(c.t==="at"?H.why.at:alone?H.why.clue:H.why.known,o)})}else{const x=step.item,o={
+X:step.rule==="choose"?name(puz,x,text):X(x),row:text.rows[rowKey(puz,x)].toLowerCase()};Object.assign(r,{where:fmt(H.where[step.rule],o),
+why:fmt(H.why[step.rule],o)});if(step.rule==="whatIf")return pack(r,[{a:Math.floor(x/N),v:x%N,h:step.house,mark:1}],acts,H.what.step)}
+return pack(r,acts.map(q=>({a:q.a,v:q.v,h:q.h,mark:q.mark})),acts,H.what.step)}const HOOK=/\bhooks? \d/i
+;const RUNGS=Object.freeze(["where","why","which","what","check","reveal"]);function shareLine(text,o){
+const S=text.share,t=Math.max(0,Math.floor((o.ms||0)/1e3)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,p2=n=>String(n).padStart(2,"0")
+;const help=o.revealed?S.help.revealed:!o.hints?S.help.none:o.hints===1?S.help.one:fmt(S.help.some,{n:o.hints});const count=text.numbers[o.total]||o.total
+;return fmt(S.line,{title:text.title,label:o.label,time:(h?h+":"+p2(m):m)+":"+p2(t%60),help,home:fmt(o.home===o.total?S.home.all:S.home.some,{n:o.home,count})})
+}function rowFault(blocks){for(let a=0;a<blocks.length;a++){
+const b=blocks[a],N=b.length,on=f=>b.filter((h,r)=>h===f(r)).length,j=blocks.findIndex(c=>c.join()===b.join())
+;const line=s=>new Set(b.map((h,r)=>(h-s*r+N*N)%N)).size===1
+;const why=on(r=>r)>1?"hook order":on(r=>N-1-r)>1?"reverse hook order":N>3&&(line(1)||line(-1))?"a shifted diagonal":j<a?"the same order as sets."+KEYS[j]:""
+;if(why)return[a,why]}return null}const blocksOf=(puz,pos)=>[...Array(puz.M).keys()].map(a=>pos.slice(a*puz.N,(a+1)*puz.N));const RANK={at:0,same:1,notAt:2,
+notSame:3,directLeft:4,leftOf:5,nextTo:6,oneBetween:7};function casebook(rng,text,o={}){
+const N=o.size||5,P=text.casebook,values=[rng.sample(P.items,N),rng.sample(P.owners,N),rng.sample(P.places,N)];const z=generateZebra(rng,{N,M:3,
+maxTier:o.tier||2,minTier:o.tier||2}),puz={N,M:3,keys:KEYS,values,np:{}}
+;const order=z.clues.map((c,i)=>[c,i]).sort((p,q)=>RANK[p[0].t]-RANK[q[0].t]||p[0].x-q[0].x||(p[0].y||0)-(q[0].y||0)||p[1]-q[1])
+;const fact=c=>[VERB_OF[c.t],label(puz,c.x),c.y===undefined?c.p+1:label(puz,c.y)],blocks=[],shown=[];for(let a=0;a<3;a++){let rows=[...Array(N).keys()]
+;for(let t=0;t<60&&rowFault(blocks.concat([rows.map(v=>z.solution[a*N+v])]));t++)rows=rng.shuffle(rows.slice());blocks.push(rows.map(v=>z.solution[a*N+v]))
+;shown.push(rows.map(v=>values[a][v]))}return{id:"casebook-"+String(o.week||"x").toLowerCase(),title:fmt(P.title,{week:o.week?+String(o.week).split("W")[1]:""
+}),generated:true,sets:{item:shown[0],owner:shown[1],place:shown[2]},lines:order.map(([c],i)=>({id:"l"+(i+1),says:sentence(factText(puz,c,text)),facts:[fact(c)]
+}))}}function civil(z){z+=719468
+;const era=Math.floor(z/146097),doe=z-era*146097,yoe=Math.floor((doe-Math.floor(doe/1460)+Math.floor(doe/36524)-Math.floor(doe/146096))/365)
+;const doy=doe-(365*yoe+Math.floor(yoe/4)-Math.floor(yoe/100)),mp=Math.floor((5*doy+2)/153),mo=mp+(mp<10?3:-9)
+;return[yoe+era*400+(mo<=2),mo,doy-Math.floor((153*mp+2)/5)+1]}function dayNum(key){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key));if(!m)return null
+;const[Y,Mo,D]=[+m[1],+m[2],+m[3]],y=Y-(Mo<=2),era=Math.floor(y/400),yoe=y-era*400
+;const z=era*146097+yoe*365+Math.floor(yoe/4)-Math.floor(yoe/100)+Math.floor((153*(Mo+(Mo>2?-3:9))+2)/5)+D-1-719468
+;return civil(z).join()===[Y,Mo,D].join()?z:null}const keyOf=z=>civil(z).map((n,i)=>String(n).padStart(i?2:4,"0")).join("-");const weekday=z=>((z+4)%7+7)%7
+;function weekKey(day){const z=dayNum(day);if(z===null)throw new RangeError("Engine.weekKey: need a real YYYY-MM-DD day (got "+day+")")
+;const thu=z-(weekday(z)+6)%7+3,y=civil(thu)[0];return y+"-W"+String(Math.floor((thu-dayNum(y+"-01-01"))/7)+1).padStart(2,"0")}
+const serialDate=(serial,i)=>keyOf(dayNum(serial.start)+i*serial.every)
+;const serialIndex=(serial,day,count)=>Math.max(0,Math.min(count-1,Math.floor((dayNum(day)-dayNum(serial.start))/serial.every)))
+;const formatDate=(key,text,short)=>{const z=dayNum(key),D=text.dates,c=civil(z);return fmt(D.format,{day:D[short?"daysShort":"days"][weekday(z)],d:c[2],
+month:D[short?"monthsShort":"months"][c[1]-1]})};function shifts(cfg,day,done={}){const S=cfg.story&&cfg.story.serial,T=cfg.text,U=T.ui;let k=0,prev=true
+;return cfg.episodes.map(ep=>{const n=ep.practice?0:++k,date=S&&n>1?serialDate(S,n-1):null,dated=!date||dayNum(day)>=dayNum(date)
+;const state=done[ep.id]?"done":ep.practice||dated&&prev?"open":"waiting";if(n)prev=!!done[ep.id];return{id:ep.id,n,practice:!n,state,date,
+note:state==="done"?n?U.shiftSigned:U.shiftDone:state==="open"?U.shiftNew:dated?fmt(U.shiftLocked,{n:n-1}):formatDate(date,T,true)}})}
+const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"")
+;const solutionKey=(puz,pos)=>[...Array(puz.N).keys()].map(h=>[h+1].concat(pos.map((p,x)=>p===h?norm(label(puz,x)):null).filter(Boolean)).join(":")).join("|")
+;const sealKey=(puz,s)=>isSolved(puz,s)?solutionKey(puz,puz.solution):null;const solved=new WeakMap;function solutionOf(ep){if(!solved.has(ep)){
+const{puz}=compile(ep),c=puz&&countSolutions(puz,2);solved.set(ep,c&&c.count===1?{puz,pos:c.sols[0]}:null)}return solved.get(ep)}
+const labelsOf=ep=>KEYS.flatMap(k=>ep&&ep.sets&&ep.sets[k]||[]);const storyOpts=Object.freeze({content:"episodes",
+triggers:Object.freeze(["start","unit","progress","mistake","hint","idle","solved","revealed","return"]),
+keys:(ep,on)=>on==="unit"?(ep.sets&&ep.sets.item||[]).map((_,h)=>"hook-"+(h+1)):[],labels:labelsOf,reveals:(ep,key)=>{
+const s=typeof ep==="object"&&ep&&solutionOf(ep),h=+String(key).slice(5)-1;return s?s.pos.map((p,x)=>p===h?label(s.puz,x):"").filter(Boolean):labelsOf(ep)}})
+;const has=(t,l)=>new RegExp("(^|[^a-z0-9])"+String(l).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])").test(String(t).toLowerCase())
+;const q=JSON.stringify;function lint(cfg){const out=[],O=cfg.text&&cfg.text.ordinals||[];(cfg.episodes||[]).forEach((ep,i)=>{
+const P="CONFIG.episodes["+i+"]",N=ep.sets&&Array.isArray(ep.sets.item)?ep.sets.item.length:0;(ep.lines||[]).forEach((ln,li)=>{
+const t=String(ln.says),lp=P+".lines["+li+"].says";if(t.split("~~").length%2===0)out.push(lp+" has an unclosed ~~. Fix: write a crossed-out word as ~~word~~.")
+;for(const f of ln.facts||[])for(const v of[f[1],f[2]]){
+const said=typeof v==="number"?has(t,v)||O[v-1]&&has(t,O[v-1])||v===N&&has(t,"last"):typeof v!=="string"||has(t,v)||has(t,v.split(" ").pop())
+;if(!said)out.push(lp+" does not mention "+(typeof v==="number"?"hook "+v:q(v))+", which its facts name. Fix: name it in the line, or check the fact.")}})
+;for(const m of String(ep.next||"").match(/\{\w+\}/g)||[])if(m!=="{date}")out.push(P+".next uses "+m+". Fix: the only placeholder here is {date}.")
+;const b=band(cfg.episodes,i),r=load(ep,b);if(!r.ok)return;const rf=rowFault(blocksOf(r.puz,r.puz.solution))
+;if(rf)out.push(P+".sets."+KEYS[rf[0]]+" is listed in "+rf[1]+", so the Hooks page shows the answer without the logbook. Fix: list its values in another order.")
+;if(r.proof.tier<b[0])out.push(P+" is graded T"+r.proof.tier+"; this shift expects T"+b[0]+". Fix: remove a line it does not need, or accept an easy shift.")
+;r.proof.needed.forEach((nd,li)=>{
+if(nd===false&&!ep.lines[li].colour)out.push(P+".lines["+li+"] is not needed: without it the shift still has one solution in its band. Fix: remove it, or add colour: true to keep it as colour.")
+})});return out}const TEXT={title:40,subtitle:"?80",rule:600,rungs:{where:18,why:18,which:18,what:18,check:18,reveal:18},rows:{item:20,owner:20,place:20},
+marks:{blank:20,no:20,yes:20},chip:"60 value hook state",line:"20 n",skipStory:18,continue:18,journal:30,storyMenu:18,storyModes:{full:18,short:18,off:18},
+sealedWait:60,windowEmpty:90,winTitle:40,winLine:90,helpedLine:90,sceneAlt:{dawn:120,keep:90,window:"120 name",empty:120,out:90},ui:{logbook:18,hooks:18,
+goal:45,goalTwo:45,teach:90,stuck:90,restarted:60,undoRestart:18,weekDone:"90 date",hintButton:30,practise:18,backToShift:18,sealed:18,lastPage:18,turnPage:18,
+closeBook:18,receivedBy:18,sign:18,notYet:18,you:18,returned:18,skipToast:90,turnBackOn:18,lastPageKept:90,shiftNew:18,shiftLocked:"30 n",shiftDone:18,
+shiftSigned:18,openNow:18,yourLine:90,myLine:40,noted:90,carried:"120 yourLine line noted",lineLeft:90,endKicker:"60 label",crossings:18,revealAsk:90,reveal:18,
+keepGoing:18,night:"30 n",counterfoil:"60 n",found:18,leave:18,shifts:18,stats:18,restart:18,time:18,hints:18,credits:120},ordinals:"#6x40",numbers:"#7x12",np:{
+article:"30 label",owner:"30 label",placeSubject:40,labels:null},facts:{at:"80 X o",notAt:"80 X o",same:{"item-owner":"80 A B","item-place":"80 A B",
+"owner-place":"80 A B"},notSame:{"item-owner":"80 A B","item-place":"80 A B","owner-place":"80 A B"},directLeft:"80 X Y",leftOf:"80 X Y",nextTo:"80 X Y",
+oneBetween:"80 X Y"},hints:{where:{clue:"60 line",only:"60 row",choose:"60 X",placed:"60 X",whatIf:"60 X",mistake:90,stuck:90},why:{clue:"140 line fact rel",
+at:"140 line fact",known:"140 line fact known rel",only:"140 row",choose:"140 X",placed:"140 X row",whatIf:"140 X",mistake:140,stuck:140},rel:{same:60,
+notSame:60,directLeft:"60 X Y",leftOf:"60 X Y",nextTo:60,oneBetween:60,notAt:"60 X"},known:{placed:"60 X",narrowed:"60 X"},which:"200 cells",cell:"60 X hook",
+cells:"60 X hooks",move:{yes:"60 X hook",no:"60 X hook",blank:"60 X hook",noMany:"60 X hooks",blankMany:"60 X hooks"},what:{step:"200 moves",mistake:"200 moves"
+},check:{none:90,one:90,some:"90 n"},reveal:90,solved:90,list:{sep:5,and:8,cells:5}},share:{line:"120 title label time help home",shift:"30 n",
+casebook:"30 week",help:{none:30,one:30,some:"30 n",revealed:30},home:{all:"40 count",some:"40 n count"}},dates:{format:"40 day d month",days:"#7x20",
+months:"#12x20",daysShort:"#7x12",monthsShort:"#12x12"},casebook:{title:"40 week",subtitle:90,items:"#0x30",owners:"#0x30",places:"#0x30"},shell:null,
+input:null,save:null,story:null};function specOf(t){if(t===null)return{type:"object",default:{}};if(typeof t==="object"){const props={}
+;for(const k in t)props[k]=specOf(t[k]);return{type:"object",required:true,props}}const[head,...keep]=String(t).split(" ");if(head[0]==="#"){
+const[n,len]=head.slice(1).split("x").map(Number);return{type:"array",required:true,min:n||1,max:n||40,items:{type:"string",min:1,max:len}}}const r={
+type:"string",required:true,min:head[0]==="?"?0:1,max:+head.replace("?","")};if(keep.length)r.check=v=>{const miss=keep.filter(k=>!v.includes("{"+k+"}"))
+;return miss.length?"must keep "+miss.map(k=>"{"+k+"}").join(" and ")+".":undefined};return r}const findFact=(f,root)=>{
+for(let i=0;i<root.episodes.length;i++)for(let l=0;l<(root.episodes[i].lines||[]).length;l++){const k=(root.episodes[i].lines[l].facts||[]).indexOf(f)
+;if(k>=0)return[i,l,k]}return null};const strings=(min,max,n)=>({type:"array",required:true,min,max,unique:true,items:{type:"string",min:1,max:n}})
+;const TEXT_SPEC=specOf(TEXT),C={type:"color"};TEXT_SPEC.props.hints.check=H=>{
+for(const g of["where","why","rel","known"])for(const k in H[g])if(/\{hooks?\}/.test(H[g][k])||HOOK.test(H[g][k]))return g+"."+k+" names a hook ("+q(H[g][k])+"). Fix: point to the line or the value; Show which names the cells."
+;return undefined};const SPEC=Object.freeze({lang:{type:"string",default:"en",pattern:"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+hint:'a language code such as "en" or "es"'},text:TEXT_SPEC,theme:{type:"object",default:{},props:{band:C,tile:C,ink:C,fill:C,glow:C,light:{type:"object"},
+dark:{type:"object"},hue:{type:"number",min:0,max:360},ground:{type:"string",enum:["tint","white","field"]},radius:{type:"int",min:0,max:30},font:{
+type:"string",max:40}},check(t){for(const md of["light","dark"])for(const[k,v]of Object.entries(t&&t[md]||{})){
+if(typeof v==="string"&&!/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)&&!/^(rgb|hsl|oklch)a?\(/i.test(v))return md+"."+k+" is "+q(v)+', which is not a colour. Fix: use a hex colour such as "#2f6f6a".'
+}return undefined}},rules:{type:"object",default:{},props:{gen:{type:"int",default:GEN,min:1,max:999},hints:{type:"bool",default:true},timer:{type:"string",
+default:"hidden",enum:["hidden","shown"]},casebook:{type:"object",default:{},props:{size:{type:"int",default:5,min:4,max:6},tier:{type:"int",default:2,min:2,
+max:3}}}}},story:{type:"object"},episodes:{type:"array",required:true,min:1,max:60,unique:"id",items:{type:"object",props:{id:{type:"string",required:true,
+pattern:ID.source,hint:"lowercase letters, digits and hyphens, 1 to 30 long",example:"seed-tray"},title:{type:"string",required:true,min:1,max:40,
+example:"The seed tray"},practice:{type:"bool"},hook:{type:"string"},short:{type:"string"},recap:{type:"string"},next:{type:"string"},np:{type:"object"},sets:{
+type:"object",required:true,props:{item:strings(3,6,30),owner:strings(3,6,30),place:Object.assign(strings(3,6,30),{required:false})}},lines:{type:"array",
+required:true,min:1,max:16,unique:"id",items:{type:"object",props:{id:{type:"string",required:true,pattern:ID.source,
+hint:"lowercase letters, digits and hyphens",example:"l1"},says:{type:"string",required:true,min:1,max:92},colour:{type:"bool"},facts:{type:"array",
+required:true,min:0,max:2,items:{type:"array",check(f,root){
+const at=findFact(f,root),pr=at&&compile(root.episodes[at[0]]).problems.find(p=>p.path===".lines["+at[1]+"].facts["+at[2]+"]");return pr?pr.msg:undefined}}}}}},
+beats:{type:"array"}},check(ep,root){const c=compile(ep),own=c.problems.find(p=>!/^\.lines\[\d+\]\.facts/.test(p.path))
+;if(own)return own.path.slice(1)+" "+own.msg;if(c.problems.length)return undefined;const r=load(ep,band(root.episodes,root.episodes.indexOf(ep)),root.text)
+;return r.ok?undefined:r.message}}}});const GOLDEN={weeks:["2027-W05","2027-W06","2027-W07","2027-W30","2028-W01"],hash:751894542}
+;const goldenHash=PZ=>PZ.rng.hash(q(GOLDEN.weeks.map(w=>{const z=generateZebra(PZ.rng.create(PZ.rng.seed("marrowby",GEN,"golden",w)),{N:5,M:3,maxTier:2,
+minTier:2});return[z.solution,z.clues.map(c=>[c.t,c.x,c.y===undefined?-1:c.y,c.p===undefined?-1:c.p])]})))
+;const casebookFor=(PZ,cfg,week)=>casebook(PZ.rng.create(PZ.rng.seed("marrowby",cfg.rules.gen,"casebook",week)),cfg.text,{week,size:cfg.rules.casebook.size,
+tier:cfg.rules.casebook.tier});function solveByHints(puz,text,limit=400){let s=newState(puz),n=0,named="";for(;n<limit&&!isSolved(puz,s);n++){
+const h=hint(puz,s,text);if(!named&&HOOK.test(h.where+" "+h.why))named=h.where+" "+h.why;for(const a of h.what.actions)s=apply(s,a)||s}return{
+solved:isSolved(puz,s),hints:n,named}}function selfTest(cfg,PZ){const out=[],ok=(ref,name,pass,detail)=>out.push({ref,name,ok:!!pass,
+detail:detail===undefined?undefined:String(detail)}),eps=cfg.episodes;let lines=0,wide="";const span=(puz,tag)=>puz.lines.forEach((L,i)=>{
+const k=lineValues(puz,i).length;lines++;if((k<1||k>3)&&!wide)wide=tag+" line "+L.n+": "+k});eps.forEach((ep,i)=>{
+const b=band(eps,i),r=load(ep,b,cfg.text),p=r.proof,P='episode "'+ep.id+'"';ok(17,P+" has exactly one solution",p&&p.count===1,r.message||"count 1")
+;if(!p||p.count!==1)return;ok(18,P+" is in its band (T"+b.join("-T")+") and two-sided",p.inBand&&p.twoSided,"T"+p.tier+", steps "+q(p.steps))
+;const rf=rowFault(blocksOf(r.puz,p.solution||r.puz.solution))
+;ok(17,P+": the row order gives nothing away (no block in hook order or reverse hook order)",!rf,rf?"sets."+KEYS[rf[0]]+" is in "+rf[1]:r.puz.M+" blocks")
+;ok(17,P+" needs every line",p.needed.every((nd,li)=>nd!==false||ep.lines[li].colour),p.needed.map(Number).join(""))
+;ok(24,P+" maps every fact to its logbook line",r.puz.clues.every((c,k)=>r.puz.lines[c.line].clues.includes(k))&&r.puz.clues.length===ep.lines.reduce((s,l)=>s+l.facts.length,0),r.puz.clues.length+" facts on "+ep.lines.length+" lines")
+;const sh=solveByHints(r.puz,cfg.text),s0=newState(r.puz),w=apply(s0,{type:"set",a:0,v:0,h:(r.puz.solution[0]+1)%r.puz.N,mark:2})
+;ok(24,P+": a hint-following player solves it from empty",sh.solved,sh.hints+" hints")
+;ok(24,P+": Where and Why never name a hook",!sh.named,sh.named||"none of "+sh.hints)
+;ok(9,P+": a wrong mark routes the hint to the mistake rung",hint(r.puz,w,cfg.text).kind==="mistake")
+;ok(9,P+": the sealed key needs the solved board",sealKey(r.puz,s0)===null&&sealKey(r.puz,w)===null);span(r.puz,ep.id)});const ln=lint(cfg)
+;ok(54,"content lint: no warnings",!ln.length,ln.slice(0,2).join(" | ")||"0");const sig=c=>q(c.episodes.map((ep,i)=>{const r=load(ep,band(c.episodes,i))
+;return r.ok&&[r.puz.clues,r.puz.solution]}))
+;ok(19,"story never reaches the solver: identical puzzles in full, short and off",["full","short","off"].every(m=>sig(Object.assign({},cfg,{
+story:Object.assign({},cfg.story,{mode:m}),episodes:eps.map(e=>Object.assign({},e,{beats:[]}))}))===sig(cfg)));if(PZ.story&&cfg.story){
+const sc=PZ.story.check(cfg,storyOpts),ep0=eps.findIndex(e=>!e.practice)
+;ok(54,"story: PZ.story.check(CONFIG, Engine.storyOpts) finds no errors or warnings",!sc.errors.length&&!sc.warnings.length,sc.errors.concat(sc.warnings).slice(0,3).join(" | ")||"mode "+sc.mode)
+;const c=JSON.parse(q({story:cfg.story,episodes:eps.slice(0,ep0+1)}));c.episodes[ep0].beats.push({id:"zz",on:"unit",key:"hook-9",text:"x"})
+;ok(20,"story: a unit key past the last hook is named, and the story plays off",PZ.story.check(c,storyOpts).errors.some(m=>/"hook-9" is not a unit of this puzzle/.test(m)))
+}const h=goldenHash(PZ),T=cfg.rules.casebook.tier,n=24;ok(9,"generator goldens (PZ.rng.create, GEN "+GEN+")",h===GOLDEN.hash,"hash "+h)
+;ok(9,"casebook: the same week gives the same case",q(casebookFor(PZ,cfg,"2027-W05"))===q(casebookFor(PZ,cfg,"2027-W05")));let good=0,named=""
+;for(let k=0;k<n;k++){const r=load(casebookFor(PZ,cfg,"self-"+k),[T,T],cfg.text),sh=r.ok&&solveByHints(r.puz,cfg.text)
+;good+=!!(r.ok&&r.proof.twoSided&&sh.solved&&!sh.named&&!rowFault(blocksOf(r.puz,r.puz.solution)));named=named||sh&&sh.named;if(r.ok)span(r.puz,"week self-"+k)}
+ok(17,n+" generated casebook weeks: unique, T"+T+", two-sided, hint-solvable, no hook named in Where or Why, rows in no giveaway order",good===n,good+"/"+n+(named?"; "+named:""))
+;ok(24,"lineValues: every logbook line of the shifts and "+n+" weeks names 1 to 3 values",!wide,wide||lines+" lines")
+;ok(20,"calendar: ISO weeks and serial dates",weekKey("2027-01-27")==="2027-W04"&&weekKey("2026-12-31")==="2026-W53"&&weekKey("2027-01-04")==="2027-W01"&&serialDate({
+start:"2027-01-27",every:14},1)==="2027-02-10"&&dayNum("2027-02-29")===null)
+;const S=eps.filter(e=>!e.practice),at=(day,k)=>shifts(cfg,day,Object.fromEntries(S.slice(0,k).map(e=>[e.id,true]))).filter(e=>!e.practice).map(e=>e.state).join()
+;ok(20,"shifts: shift 1 is open on every date; a later shift opens on its date once the one before is done",at("1970-01-02",0).startsWith("open")&&(S.length<2||at("2999-01-01",0).startsWith("open,waiting")&&at("2999-01-01",1).startsWith("done,open")&&(!cfg.story||!cfg.story.serial||at("1970-01-02",1).startsWith("done,waiting"))),at("1970-01-02",0))
+;return out}return Object.freeze({GEN,KEYS,VERB,MARK,RUNGS,HOOK,SPEC,GOLDEN,storyOpts,countSolutions,propagate,nextDeduction,trace,grade,gradePuzzle,
+generateZebra,holds,initial,compile,prove,load,band,lint,newState,apply,isSolved,hookState,events,chipLabel,knownDom,mistakes,lineValues,hint,check,reveal,
+factText,shareLine,casebook,generate:casebook,casebookFor,solveByHints,weekKey,dayNum,serialDate,serialIndex,shifts,formatDate,solutionKey,sealKey,selfTest,
+goldenHash,rowFault,blocksOf})}();if(typeof module!=="undefined"&&module.exports)module.exports=Engine;
 </script>
 
 <script id="game">
 /*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
- * CONFIG. CORE-WORKAROUNDs for core 0.2.0, each marked where it is: the toolbar landmark; the sealed ending opened in
- * Short mode; feel.solve's cardAt cap; .is-out in the CSS; story.after.max; the journal's sign line; the Story so far count. */
-PZ.config.guard(()=>{"use strict";let e="marrowby",t=document,n=window,s=Engine,o=PZ.story,a=PZ.feel,i=PZ.config,r=PZ.shell.TEXT,l=i.load(CONFIG,s.SPEC,{title:CONFIG.text&&CONFIG.text.title,app:e,story:s.storyOpts}),c=l.text,d=c.ui,p=l.episodes,u=l.story,h=l.rules,f={...r,...c.shell,actions:{...r.actions,...c.shell.actions}},m=(e,t)=>e.replace(/\{(\w+)\}/g,(e,n)=>n in t?t[n]:e),b=(e,n,...s)=>{let o=t.createElement(e);return n&&(o.className=n),o.append(...s.filter(e=>e)),o},y=(e,t,n)=>{let s=b("button","pz-btn "+t,e);return s.type="button",s.onclick=n,s},g=e=>(e.setAttribute("aria-hidden",!0),e),v=(e,t)=>{for(let n in t)e.setAttribute(n,t[n]);return e},k=e=>[...Array(e).keys()],w=()=>PZ.rng.daily.key(),x=()=>s.weekKey(w()),C=PZ.state.prefs(e,{...PZ.state.PREFS,hints:!0}),E=PZ.state.store({app:e,text:c.save}),S=a.timer();t.documentElement.lang=l.lang,i.qa({version:{game:"1.1.0",gen:h.gen}}),PZ.theme.init({prefs:C,seed:e,theme:l.theme}),a.init({prefs:C});let z=o?o.check(l,s.storyOpts).errors:[];if(z.length)return i.fail(z,{app:e,title:c.title});let P=!!o,T=p.find(e=>e.practice);let q,L,A,O,N,Z,I,j,B,F,G,M,D,K,H,X,V,W,$,R,J,Y,Q,U,_,ee=[];let te=new Set,ne=new Set,se=[],oe=new Map,ae=PZ.shell.init({title:c.title,prefs:C,store:E,text:c.shell,timer:"shown"==h.timer?S:null,toolbar:h.hints?["undo","redo","hint"]:["undo","redo"],settings:[..."shown"==h.timer?["timer"]:[],"motion","colors","story",...h.hints?[{name:"hints",label:d.hintButton}]:[]],menu:()=>{let e=G&&G.journalItem(),t=Ye(),n=[...p,t].filter(e=>e&&ot(e)).map(e=>{let t=q.b[e.id],n=e.sets.item.length;return s.shareLine(c,{label:tt(e),ms:t.ms,hints:0|t.h,revealed:!!t.rv,home:n,total:n})}),a=e&&e.note.replace(/\d+$/,e=>e-(A.beats||[]).some(e=>"revealed"==e.on));return[{label:f.help,run:ae.help},{label:c.journal,note:a,run:qt},d.shifts,...Ue().map(e=>({label:e.n?et(Qe(e.id)):d.practise,note:e.note,off:"waiting"==e.state,run:()=>bt(Qe(e.id))})),t&&{label:t.title,note:ot(t)?d.shiftDone:"",run:()=>bt(t)},{label:d.stats,run:()=>re({title:d.stats,body:n.length?n:c.story.empty||o.TEXT.empty})},{label:f.settings,run:ae.settings},{label:d.restart,off:D||!j.moves,run:()=>{j.restart(),je(d.restarted,f.actions.undo,()=>j.undo())}}]},colophon:d.credits,help:{body:b("div","",b("p","",c.rule),T&&y(d.practise,"",e=>{e.target.closest("dialog").close(),bt(T)})),controls:{values:["x","o"],commands:{undo:1},text:c.input}},on:{undo:()=>D||j.undo(),redo:()=>D||j.redo(),hint:()=>St()}}),{els:ie,dialog:re,announce:le}=ae,[ce,...de]=c.title.split(" ");ie.title.replaceChildren(b("span","nb",ce)," ",b("span","lt",de.join(" ")));let pe=b("div","mb"),ue=g(b("i","sky")),he=b("div","cs"),fe=b("p","rail"),me=v(b("div","tabs"),{role:"tablist"}),be=b("section","pg"),ye=b("section","pg"),ge=b("ol","lb"),ve=b("div"),ke=b("p","seal",d.sealed),we=b("p","ll",d.lastPage),xe=g(b("div","sl",ke,we)),Ce=[d.logbook,d.hooks].map((e,t)=>{let n=v(b("button","tab",e),{type:"button",id:"t"+t,role:"tab","aria-controls":"p"+t});return n.onclick=()=>Oe(t),n.onkeydown=e=>{/Arrow[LR]/.test(e.key)&&(e.preventDefault(),Oe(1-t,1))},v([be,ye][t],{id:"p"+t,role:"tabpanel","aria-labelledby":"t"+t}),n});me.append(...Ce),be.append(ve,ge,xe),pe.append(b("div","top",b("div","cn",ue,b("div","ct",fe),he),me),be,ye),ie.stage.append(pe);let Ee=v(b("section","hs"),{"aria-label":f.actions.hint}),Se=b("p","ht"),ze=b("p","pc"),Pe=y("","is-primary",()=>St());Ee.hidden=!0,Ee.append(Se,ze,b("div","pz-acts",y(c.rungs.check,"",zt),y(c.rungs.reveal,"",()=>{ae.ask(d.revealAsk,{ok:d.reveal,cancel:d.keepGoing}).then(e=>{e&&!D&&(L.rv=1,Ee.hidden=!0,K=1,j.dispatch({type:"batch",actions:s.reveal(N,j.state)}),K=0)})}),Pe,y(f.close,"",()=>Ee.hidden=!0)));let Te=ie.status.parentNode,qe=ie.toolbar.querySelector("[data-pz-action=hint]");ie.toolbar.insertBefore(Te,qe),ie.toolbar.append(Ee),"group"==ie.toolbar.getAttribute("role")&&ie.toolbar.setAttribute("role","region");let Le=()=>h.hints&&C.get("hints"),Ae=()=>{qe&&(qe.hidden=!C.get("hints")),Le()||(Ee.hidden=!0)};function Oe(e,t){Ce.forEach((t,n)=>{t.setAttribute("aria-selected",n==e),t.tabIndex=n==e?0:-1}),be.classList.toggle("on",!e),ye.classList.toggle("on",!!e),t&&Ce[e].focus(),Ne()}C.subscribe(e=>"hints"==e&&Ae()),Ae();let Ne=()=>{t.querySelectorAll("[data-pz-board]").forEach(e=>e.removeAttribute("data-pz-board"));let e=ye.classList.contains("on")?ye.querySelector("[role=grid]"):be.querySelector(".rw");e&&e.setAttribute("data-pz-board","")},Ze=(e,t)=>{le(t?e+" "+t:e),t&&ie.status.replaceChildren(e+" ",b("i","pc",t))},Ie=()=>Te.querySelectorAll(".chip").forEach(e=>e.remove()),je=(e,t,n,s)=>{null!=e&&Ze(e),Ie();let o=y(t,"chip",()=>{o.remove(),n()});return ie.status.after(o),s||setTimeout(()=>o.remove(),1e4),o},Be=(e,t)=>j.state.marks[e*Z+t],Fe=e=>e/Z|0,Ge=e=>N.values[Fe(e)][e%Z],Me=e=>k(Z).map(t=>e*Z+t),De=e=>(e.a*Z+e.v)*Z+e.h,Ke=e=>m(c.line,{n:e}),He=(e,t)=>Ge(Me(e).find(e=>N.solution[e]===t)),Xe=()=>ee.forEach(e=>e.refresh());function Ve(e,t,n,o){let a=PZ.input.grid(e,{rows:t.length,cols:Z,label:n,prefs:C,values:["x","o","X","O"],globalKeys:o,text:c.input,cell:(e,n)=>{let o=t[e],a=Be(o,n),i=o*Z+n;return{text:""+(n+1),spoken:s.chipLabel(N,j.state,Fe(o),o%Z,n,c),filled:a>1,marked:1==a,bad:ne.has(i),cls:te.has(i)?"is-hint":""}},onAction:(e,n,s,o)=>{let a=t[e],i={type:"set",a:Fe(a),v:a%Z,h:n,mark:"clear"==s?0:"secondary"==s?+(1!=Be(a,n)):/x/i.test(o)?1:2};"primary"==s&&(i.type="cycle"),D||j.dispatch(i)},commands:{undo:()=>D||j.undo(),redo:()=>D||j.redo(),hint:()=>(St(),""),help:()=>(ae.help(),"")}});return ee.push(a),a}let We=e=>{let t=b("div");return[b("div","rw",g(b("ul","lab",...e.map(e=>b("li","",Ge(e))))),t),t]};function $e(){Xe();let e=0;se.forEach((t,n)=>{let o=e=>Me(e).filter(e=>Be(e,n)>1).map(Ge)[0]||"",a="right"==s.hookState(N,j.state,n);e+=a,t.it.textContent=o(0),t.ow.textContent=D&&n==M&&(1==L.sg?d.you:L.sn)||o(1),t.tg.className="tag"+(a?" home":"")+(a&&n==M?" nw":"")}),fe.textContent=m(c.share.home[e==Z?"all":"some"],{n:c.numbers[e]||e,count:c.numbers[Z]||Z})}function Re(e,t){let n=ge.children[e];if(t&&ge.querySelectorAll(".pin").forEach(e=>e.classList.remove("pin")),oe.has(e))return t?n.classList.add("pin"):(e=>{let t=ge.children[e],n=oe.get(e);for(t.firstChild.setAttribute("aria-expanded",!1),t.className="",ee.splice(ee.indexOf(n),1),n.destroy(),oe.delete(e);t.childNodes.length>1;)t.lastChild.remove();Ne()})(e);let o=s.lineValues(N,e),[a,i]=We(o);n.firstChild.setAttribute("aria-expanded",!0),n.className="op"+(t?" pin":""),n.append(a),oe.set(e,Ve(i,o,Ke(e+1))),Ne(),e||D||j.moves||n.append(b("p","tch",d.teach))}let Je=e=>/^casebook-/.test(e.id),Ye=()=>{if(!J||J.w!=x()){let e=null;try{e=s.casebookFor(PZ,l,x())}catch(e){i.qa().warnings.push("Casebook "+x()+" could not be made: "+e.message+" Fix: check CONFIG.text.casebook and rules.casebook.")}J={w:x(),e}}return J.e},Qe=e=>p.find(t=>t.id==e)||Ye(),Ue=()=>s.shifts(l,w(),at()),_e=e=>p.filter(e=>!e.practice).indexOf(e)+1,et=e=>m(d.night,{n:_e(e)})+" · "+e.title,tt=(e=A)=>Je(e)?m(c.share.casebook,{week:+x().split("W")[1]}):e.practice?e.title:m(c.share.shift,{n:_e(e)}),nt=(e,t)=>(e.beats||[]).find(e=>"unit"==e.on&&e.key=="hook-"+(t+1)),st=e=>(u&&u.cast||[]).find(t=>t.id==e)?.name||"",ot=e=>(q.b[e.id]||{}).d,at=()=>{let e={};return p.forEach(t=>ot(t)&&(e[t.id]=1)),e},it=t=>o.run({story:u,item:t,app:e,prefs:C,ok:P,shell:ae,show:wt,text:c.story}),rt=(e,t,n)=>G?G.fire(e,t,n).catch(()=>[]):Promise.resolve([]),lt=()=>G?G.mode():"off";function ct(){let e=_e(A),t=Ue(),n=!Je(A)&&Ye(),s=t.find(t=>t.n&&(A.practice||Je(A)?(e=>"open"==e.state&&!ot(Qe(e.id)))(t):"open"==t.state&&t.n==e+1));return A.practice?O||Qe((s||t.find(e=>e.n)||{}).id):s?Qe(s.id):n&&!ot(n)?n:null}let dt=e=>A.practice?d.backToShift:Je(e)?e.title:m(d.night,{n:_e(e)}),pt=e=>{let t=_e(e),n=e.next&&u&&u.serial&&t&&s.serialDate(u.serial,t);return n?m(e.next,{date:w()>=n?d.openNow:s.formatDate(n,c)}):""};function ut(e){R&&R.stop(),Y&&Y.end("g"),clearTimeout(Q),
-e.practice&&A&&!A.practice&&(O=A),A=e,q.e=e.id,L=q.b[e.id]=q.b[e.id]||{o:[]};let t=p.indexOf(e),n=s.load(e,t<0?[2,h.casebook.tier]:s.band(p,t),c);if(!n.ok)throw Error("CONFIG.episodes["+t+"] "+n.message);N=n.puz,Z=N.N,I=N.M,pe.style.setProperty("--n",Z),G=P&&t>=0?it(e):null,M=-1,G&&!e.practice&&k(Z).forEach(t=>{let n=nt(e,t);n&&!n.who&&(M=t)}),F&&F(),j=PZ.state.history(s.apply,s.newState(N)),j.replay(L.m||[],L.r||[]),B=j.state,D=!!L.d&&s.isSolved(N,B),H=null,te.clear(),ne.clear(),Ee.hidden=!0,V=$=0,S.restore(L.t||null),ee.forEach(e=>e.destroy()),ee=[],oe.clear(),se.length=0,he.replaceChildren(...k(Z).map(e=>{let t={hl:b("i","hl"),it:b("span"),ow:b("span"),rg:b("i","rg")};return t.tg=b("div","tag",b("b","",""+(e+1)),t.it,t.ow,t.rg),se.push(t),g(b("div","col",b("b","lmp",t.hl),t.tg))})),[ue,ke,we].forEach(e=>e.classList.remove("is-on","is-out")),xe.hidden=!(e.beats||[]).some(e=>e.sealed),ge.replaceChildren(...e.lines.map((e,t)=>{let n=v(b("button","ln",b("span","no",b("span","pz-sr",Ke(t+1)+": "),g(b("span","",""+(t+1)))),b("span","tx",...o.prose(e.says).firstChild.childNodes)),{type:"button","aria-expanded":!1});return n.onclick=()=>Re(t),b("li","",n)}));let r=p[t-1],l=G&&r&&!r.practice&&"full"==G.mode()&&q.ln[r.id];if(ve.replaceChildren(l?b("p","carry",b("span","pz-sr",m(d.carried,{yourLine:d.yourLine,line:l.replace(/[.!?]+$/,""),noted:d.noted})),g(b("span","hd",l)),g(b("span","nt",d.noted))):""),ye.replaceChildren(...k(I).map(e=>{let t=Me(e),[n,s]=We(t),o=c.rows[N.keys[e]];return s.id="g"+e,Ve(s,t,o,!e),b("div","blk",b("h2","",o),n)})),ie.header.querySelector(".pz-sub").textContent=(c.subtitle?c.subtitle+" · ":"")+tt(e),ae.setHook(e.hook||(Je(e)?c.casebook.subtitle:"")),F=j.subscribe(yt),ae.bindHistory(D?null:j),ht(),Oe(0),Re(0),$e(),Ie(),ae.setStatus(D?pt(e):j.moves?"":d.goal),U=null,D){let e=ct();e&&je(null,dt(e),()=>bt(e),1)}else j.moves||e.practice||!T||ot(T)||(U=je(null,d.practise,()=>bt(T),1));D?(a.still(e=>Pt(e,lt())),Tt()):(S.start(),kt()),i.qa(Object.assign({puzzleId:e.id,size:{rows:I*Z,cols:Z},moves:j.moves},i.qa().ready?{state:D?"solved":"playing"}:{}))}let ht=()=>{ae.setEnabled("hint",!D),D&&["undo","redo"].forEach(e=>ae.setEnabled(e,!1))},ft=()=>(j&&Object.assign(L,{m:j.log(),r:j.redoLog(),t:S.toJSON()}),q),mt=()=>E.save(ft()),bt=e=>{e&&(ut(e),mt(),n.scrollTo(0,0))};function yt(e,r){let l=B;if(B=e,te.clear(),(ne.size||_)&&ae.setStatus(""),_&&Ie(),_=0,ne.clear(),H=null,$e(),kt(),"do"==r||"redo"==r){S.input(),U&&(U.remove(),U=null),e.marks.forEach((e,t)=>{l.marks[t]>1&&e<2&&(L.x=1+(0|L.x))});let r=[],h=K;for(let t of s.events(N,l,e)){if("unit"==t.on){let e=t.key.slice(5)-1;if(L.o.includes(e)||L.o.push(e),h)continue}"mistake"==t.on&&(Le()?je(c.windowEmpty,c.rungs.check,()=>{Ee.hidden=!1,zt()}):Ze(c.windowEmpty)),"solved"!=t.on&&r.push(rt(t.on,t.key))}V||gt(),s.isSolved(N,e)&&Promise.all(r).then(()=>(async e=>{if(D)return;D=1,Ee.hidden=!0,clearTimeout(Q),Ie(),ae.bindHistory(null),ht(),i.qa({moves:j.moves}),Object.assign(L,{d:1,ms:S.complete(),e:w(),k:s.sealKey(N,j.state)});let r=lt(),l=e?"revealed":"solved",h=(A.beats||[]).find(e=>e.on==l);let f=0;let x=Promise.resolve(h&&(h.sealed?o.open(h.sealed,L.k):h)).catch(()=>null).finally(()=>f=1);rt(l,null,{unlock:L.k}),mt(),Ze(c.sceneAlt.dawn+(M>=0&&"off"!=r?" "+c.sceneAlt.keep:""));let C=setTimeout(()=>f||Ze(c.sealedWait),810);
-/*! CORE-WORKAROUND: feel.solve caps cardAt at 800; the card is due at 860 */e?a.still(e=>Pt(e,r)):await a.solve(e=>Pt(e,r),{breath:120,cardAt:800,hold:420})||PZ.theme.reducedMotion()||await new Promise(e=>setTimeout(e,60));let E=await x,z="off"!=r&&E&&E.sign,P=!q.sk&&G&&("full"==r?E&&E.text.split(/\n\s*\n/):"short"==r&&A.short&&[A.short]);if(clearTimeout(C),z&&z.name&&(L.sn=z.name),P){n.scrollTo(0,ie.header.offsetHeight);for(let e=0;e<P.length;e++){let t=o.chapter(P[e]),n=e==P.length-1,s=n&&z&&z.player;n&&z&&t.append(b("p","sg"+(s?" bl":""),b("small","",d.receivedBy),b("span","hd",s?"":z.name)));let a=0;let i=await xt(d.lastPage,t,n?s?[[d.notYet,0],[d.sign,1,1]]:[[d.closeBook,"c",1]]:[[d.turnPage,"t",1]],"lpg",s&&(e=>e.addEventListener("click",e=>{let n=e.target.closest(".is-primary"),s=t.lastChild;n&&!a&&(a=1,e.stopPropagation(),s.className="sg",s.lastChild.append(b("span","w",d.you)),le(d.receivedBy+" "+d.you),n.previousElementSibling.remove(),n.textContent=d.closeBook)},!0)));if(s&&(L.sg=+(1===i||a)),null==i)break}}Tt(1),mt(),(e=>{let n=(()=>{let e=s.newState(N);let t=[0],n=(e,t)=>"batch"==t.type?t.actions.reduce(n,e):"restart"==t.type?s.newState(N):s.apply(e,t)||e;for(let s of j.log())e=n(e,s),t.push(e.marks.filter(e=>e).length);let o=Math.max(...t)||1;return t.map(e=>e/o)})(),o=g(b("div","lr")),i=p.indexOf(A),r=ct(),l=pt(A),h=s.shareLine(c,{label:tt(),ms:L.ms,hints:0|L.h,revealed:!!L.rv,home:Z,total:Z});o.style.setProperty("--n",Z),k(Z).forEach(t=>{let n=nt(A,t);o.append(b("span","ml"+("off"==e||!n||n.who||L.sn?" out":""),b("i"),b("span","",n?n.who?st(n.who):1==L.sg?d.you:L.sn:He(1,t))))}),ae.win({kicker:m(d.endKicker,{label:tt()}),title:c.winTitle,line:L.hp||L.rv?c.helpedLine:c.winLine,body:b("div","",o,G&&q.sk&&"off"!=e&&!A.practice&&b("p","pz-note",d.lastPageKept)),curve:n,stats:[[d.time,a.formatTime(L.ms)],[d.hints,0|L.h],[d.crossings,0|L.x]].map(([e,t])=>({label:e,value:""+t})),share:{text:h+"\n"+PZ.shell.shareCurve(n,{width:10}),alt:h}});let f=t.body.lastElementChild,w=f.querySelector(".pz-share"),x=f.querySelector(".pz-acts"),C=f.querySelector(".pz-curve");if(C&&f.querySelector(".pz-stats").after(C),f.querySelector("[data-pz-action=copy]").classList.add("is-primary"),"full"==e&&u.after&&p[i+1]&&!A.practice){let e=Math.min(u.after.max||90,90),t=v(b("input"),{id:"lv",maxlength:e,autocomplete:"off"}),n=b("div","lv",v(b("label","",u.after.prompt),{for:"lv"}),b("div","",t,y(d.leave,"",()=>{q.ln[A.id]=t.value.trim().slice(0,e),mt(),n.replaceChildren(b("p","pz-note",d.lineLeft))})));t.value=q.ln[A.id]||"",w.before(n)}l&&w.before(b("p","nx",l)),x.append(y(c.journal,"",qt)),r&&x.append(y(dt(r),"",()=>{f.close(),bt(r)}))})(r)})(h))}mt()}function gt(){$=1,clearTimeout(W),W=setTimeout(()=>{$=0,V=1,D||rt("start")},700)}n.addEventListener("pointerdown",()=>$&&clearTimeout(W),!0),n.addEventListener("pointerup",()=>$&&gt(),!0);let vt=-1e9;function kt(){clearTimeout(Q),!D&&Le()&&(0|L.so)<3&&(Q=setTimeout(()=>{if(D||!Ee.hidden||Y)return kt();vt=Date.now(),_=1,L.so=1+(0|L.so),mt(),je(d.stuck,f.actions.hint,St)},Math.max(9e4,vt+12e4-Date.now())))}function wt(e){if(/^(solved|revealed)$/.test(e.on))return;if("inline"==e.kind)return"hint"==e.on?void(ze.textContent=e.text):"mistake"==e.on?Ze(c.windowEmpty,e.text):Ze(e.text);if(q.sk)return;let t="unit"==e.on?e.key.slice(5)-1:-1,n=st(e.who),s=b("div","cf"),a=p[p.indexOf(A)-1],i=a&&q.b[a.id],r=t<0?"":n?m(c.sceneAlt.window,{name:n}):c.sceneAlt.empty;t>=0?s.append(b("p","sc pz-sr",r),b("dl","",b("dt","",c.rows.item),b("dd","",He(0,t)),I>2&&b("dt","",d.found),I>2&&b("dd","",He(2,t))),b("p","sg"+(n?"":" bl"),b("small","",d.receivedBy),b("span","hd",n)),n?b("b","stp",d.returned):""):i&&a.recap&&!a.practice&&i.e<w()&&s.append(b("p","rc",a.recap)),s.append(o.prose(e.text));let l=t>=0?m(d.counterfoil,{n:t+1}):n||A.title;return((e,t,n)=>new Promise(s=>{Ee.hidden=!0;let o=v(b("section","hs cd"),{"aria-label":e});o.end=e=>{o.remove(),Y==o&&(Y=null),s(e)},o.append(b("h2","k",e),t,b("div","pz-acts",y(c.skipStory,"",()=>o.end("s")),y(c.continue,"is-primary",()=>o.end("g")))),o.onkeydown=e=>"Escape"==e.key&&o.end("g"),Y=o,ie.toolbar.append(o),PZ.input.announce(n)}).then(e=>"s"==e&&Ct(1)))(l,s,[l,r,e.text.replace(/~~/g,"")].filter(Boolean).join(". "))}function xt(e,n,s,o,a){let i=re({title:e,body:n,sheet:1,actions:s.map(([e,t,n])=>({label:e,value:t,primary:n}))}),r=t.body.lastElementChild,l=r.querySelector("h2");return r.classList.add(o),l.className="k",l.tabIndex=-1,l.focus(),a&&a(r),i}function Ct(e){q.sk=e,mt(),e&&je(d.skipToast,d.turnBackOn,()=>Ct(0))}let Et=["where","why","which","what"];function St(){if(D||!Le())return;if(Y&&Y.end("g"),Ee.hidden&&H)return void(Ee.hidden=!1);if(Ee.hidden=!1,!H||X>3){if(H=s.hint(N,j.state,c),X=0,ze.textContent="","solved"==H.kind)return;L.h=1+(0|L.h),rt("hint")}let e=Et[X++],t=H;"where"==e&&t.line&&(Oe(0),Re(t.line-1,1),ge.children[t.line-1].scrollIntoView({block:"nearest"})),"which"==e&&(t.which.cells.forEach(e=>te.add(De(e))),Xe()),Se.textContent=t[e].text||t[e],"what"==e&&(L.hp=1,j.dispatch({type:"batch",actions:t.what.actions}),H=t),Pe.textContent=c.rungs[Et[X]||"where"],le(Se.textContent),mt()}function zt(){let e=s.check(N,j.state,c);e.cells.forEach(e=>ne.add(De(e))),Xe(),le(Se.textContent=e.text)}function Pt(e,t){e.expose([ue],{dur:700}),e.douse(L.o.concat(k(Z)).filter((e,n,s)=>s.indexOf(e)==n&&("off"==t||e!=M)).map(e=>se[e].hl),{step:110,dur:300,delay:60}),M>=0&&"off"!=t&&e.ignite([se[M].rg],{from:"scale(.9)",dur:260,delay:400}),e.douse([ke],{dur:240,delay:440}),e.ignite([we],{from:"none",dur:200,delay:480})}function Tt(e){let t=M>=0&&L.sn&&se[M].hl;t&&!t.classList.contains("is-out")&&(e?(a.light.douse([t],{dur:300}),Ze(c.sceneAlt.out)):t.classList.add("is-out")),$e()}async function qt(){let e=b("div","jn");for(let t of p){let n=q.b[t.id]||{},s=P?it(t).seen():[],a=n.d&&(t.beats||[]).find(e=>e.on==(n.rv?"revealed":"solved"));if(a&&!s.includes(a.id)&&s.push(a.id),s.length){e.append(b("h3","k",t.practice?t.title:et(t))),n.d&&t.recap&&e.append(b("p","rc",t.recap));for(let a of s){let s=(t.beats||[]).find(e=>e.id==a),i=s&&(s.sealed?await o.open(s.sealed,n.k).catch(()=>null):s),r=i&&i.sign;if(i&&(e.append(s.sealed?o.prose(i.text):b("p","",i.log||i.text)),r&&r.player)){let s=n.sg?b("p","hd",r.log):b("p","sg bl",b("small","",d.receivedBy),b("span","hd"),y(d.sign,"",()=>{n.sg=1,mt(),s.replaceWith(b("p","hd",r.log)),t==A&&$e()}));e.append(s)}}q.ln[t.id]&&e.append(b("p","hd",q.ln[t.id]))}}e.firstChild||e.append(b("p","pz-note",c.story.empty||o.TEXT.empty));let t=b("fieldset","",b("legend","",c.storyMenu));return["full","short","off"].forEach(e=>{let n=v(b("input"),{type:"radio",name:"sm"});n.checked=!q.sk&&C.get("story")==e,n.onchange=()=>{C.set("story",e),q.sk&&Ct(0)},t.append(b("label","pz-opt",n,c.storyModes[e]))}),e.append(t,q.sk?y(d.turnBackOn,"",e=>{Ct(0),e.target.remove()}):""),re({title:c.journal,body:e})}i.qa({answer:()=>{if(!N||D)return[];let e={...j.state,marks:j.state.marks.slice()},t=[["#t1",1]];let n=G&&"full"==G.mode()&&!q.sk;for(let o of s.reveal(N,j.state)){let a=(o.a*Z+o.v)*Z+o.h,i=s.hookState(N,e,o.h);t.push(["#g"+o.a+" [role=row]:nth-child("+(o.v+1)+") [role=gridcell]:nth-child("+(o.h+1)+")",(o.mark-e.marks[a]+3)%3]),e.marks[a]=o.mark,n&&"right"!=i&&"right"==s.hookState(N,e,o.h)&&(A.beats||[]).some(e=>"unit"==e.on&&e.key=="hook-"+(o.h+1))&&(t.push([".cd .pz-acts .pz-btn:not(.is-primary)",1]),n=0)}return t}}),PZ.state.boot({store:E,start:e=>{q=e&&e.b?e:{b:{}},q.ln=q.ln||{};let t=Ue().find(e=>e.id==q.e&&"waiting"!=e.state),n=Ye();ut(t?Qe(t.id):n&&q.e==n.id?n:p.find(e=>!e.practice)||p[0]);let o=N.lines[0].clues.map(e=>N.clues[e]).find(e=>"at"==e.t);!e&&o&&(R=a.demo(e=>{let t=oe.get(0),n=g(b("i","gh"));return t?(t.cellEl(s.lineValues(N,0).indexOf(o.x),o.p).append(n),e.ignite([n],{from:"scale(.6)",dur:700}),()=>n.remove()):()=>{}},{after:5e3,times:2}))},snapshot:ft}),i.ready(D?"solved":"playing"),setTimeout(()=>{
-let e=i.qa().warnings;e.push(...s.lint(l)),p.forEach((t,n)=>{let a=s.load(t,s.band(p,n),c);a.ok&&(t.beats||[]).forEach((t,i)=>t.sealed&&o.open(t.sealed,s.solutionKey(a.puz,a.puz.solution)).catch(()=>e.push("CONFIG.episodes["+n+"].beats["+i+'].sealed no longer opens with this shift\'s answer (a label in sets changed). Fix: put the old words back, or replace sealed: "…" with text: "…".')))})},1500)}),(()=>{let e=document.querySelector('[data-pz-fail="overlay"]');if(!e||e.querySelector(".pz-copy-claude"))return;let t="Please fix these problems in my puzzle page (they are in CONFIG at the top of the file):\n"+[...e.querySelectorAll("li")].map(e=>"- "+e.textContent.trim()).join("\n"),n=document.createElement("button"),s=document.createElement("pre");n.type="button",n.className="pz-copy-claude",n.textContent="Copy for Claude",s.className="pz-copy-text",s.hidden=!0,s.textContent=t,n.addEventListener("click",()=>{let e=()=>{s.hidden=!1,n.textContent="Select the text below and copy it"};try{navigator.clipboard.writeText(t).then(()=>{n.textContent="Copied"},e)}catch(t){e()}}),(e.querySelector("ul")||e).after(n,s)})();
+ * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug), by where they sit: `sign` on a plain-text ending
+ * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode and
+ * feel.solve's cardAt cap; result: story.after.max; journal: the sign line; contents: the Story so far count (0.2.0
+ * only); the styles: .is-out, the kicker and How to play h3 sizes. Also for core: Y.chapter takes no words. */
+PZ.config.guard(function main(){"use strict";const APP="marrowby",D=document,W=window,En=Engine,Y=PZ.story,F=PZ.feel,P=PZ.config,C=PZ.shell.TEXT;const SG={}
+;(CONFIG.episodes||[]).forEach(e=>e&&(e.beats||[]).forEach(b=>{if(b&&b.text!=null&&b.sign){SG[e.id+"/"+b.id]=b.sign;delete b.sign}}))
+;const cfg=P.load(CONFIG,En.SPEC,{title:CONFIG.text&&CONFIG.text.title,app:APP,story:En.storyOpts})
+;const T=cfg.text,U=T.ui,EPS=cfg.episodes,ST=cfg.story,R=cfg.rules;const X={...C,...T.shell,actions:{...C.actions,...T.shell.actions}};const YT=Y?{...Y.TEXT,
+...T.story}:{};const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>k in o?o[k]:m);const h=(t,c,...k)=>{const e=D.createElement(t);if(c)e.className=c
+;e.append(...k.filter(x=>x));return e};const btn=(t,c,f)=>{const b=h("button","pz-btn "+c,t);b.type="button";b.onclick=f;return b}
+;const hide=e=>(e.setAttribute("aria-hidden",true),e);const att=(e,o)=>{for(const k in o)e.setAttribute(k,o[k]);return e}
+;const keys=n=>[...Array(n).keys()],today=()=>PZ.rng.daily.key(),week=()=>En.weekKey(today());const prefs=PZ.state.prefs(APP,{...PZ.state.PREFS,hints:true
+}),store=PZ.state.store({app:APP,text:T.save}),timer=F.timer();D.documentElement.lang=cfg.lang;P.qa({version:{game:"1.2.0",gen:R.gen}});PZ.theme.init({prefs,
+seed:APP,theme:cfg.theme});F.init({prefs});const se=Y?Y.check(cfg,En.storyOpts).errors:[];if(se.length){const q=P.qa().errors
+;se.forEach(m=>q.includes(m)&&q.splice(q.indexOf(m),1));return P.fail(se,{app:APP,title:T.title})}
+[["shell",C],["input",PZ.input.TEXT],["save",PZ.state.TEXT],["story",Y&&Y.TEXT]].forEach(([k,ref])=>{const chk=(o,r,p)=>{
+for(const x in o)if(!(x in r))P.qa().warnings.push("CONFIG.text."+p+x+" is not one of core's words, so it changes nothing."+(P.near(x,Object.keys(r)).replace(" Did"," Fix: did")||" Fix: delete it."));else if(o[x]&&r[x]&&typeof r[x]=="object"&&typeof o[x]=="object")chk(o[x],r[x],p+x+".")
+};ref&&chk(T[k]||{},ref,k+".")});const storyOk=!!Y,pr=EPS.find(x=>x.practice)
+;let S,B,ep,back,puz,N,M,hist,prev,unsub,tale,kept,done,rvl,grids=[],hint,rung,begun,st,armed,demo,cb,cardCur,stall,pf,stuck,won,last,ud=[]
+;const hc=new Set,bad=new Set,cols=[],opened=new Map;const shell=PZ.shell.init({title:T.title,prefs,store,text:T.shell,timer:R.timer=="shown"?timer:null,
+toolbar:R.hints?["undo","redo","hint"]:["undo","redo"],settings:[...R.timer=="shown"?["timer"]:[],"motion","colors","story",...R.hints?[{name:"hints",
+label:U.hintButton}]:[]],menu:contents,colophon:U.credits,help:{body:h("div","",h("p","",T.rule),pr&&btn(U.practise,"",e=>{e.target.closest("dialog").close()
+;go(pr)})),controls:{values:["x","o"],commands:{undo:1},text:T.input}},on:{undo:()=>done||won||hist.undo(),redo:()=>done||won||hist.redo(),hint:()=>hintStep()}
+});const{els:E,dialog,announce}=shell,[w1,...w2]=T.title.split(" ");E.title.replaceChildren(h("span","nb",w1)," ",h("span","lt",w2.join(" ")))
+;const mb=h("div","mb"),sky=hide(h("i","sky")),cs=h("div","cs"),rail=h("p","rail"),tabs=att(h("div","tabs"),{role:"tablist"})
+;const pl=h("section","pg"),ph=h("section","pg"),lb=h("ol","lb"),carry=h("div"),seal=h("p","seal",U.sealed),ll=h("p","ll",U.lastPage),sl=hide(h("div","sl",seal,ll))
+;const tb=[U.logbook,U.hooks].map((t,k)=>{const b=att(h("button","tab",t),{type:"button",id:"t"+k,role:"tab","aria-controls":"p"+k});b.onclick=()=>tab(k)
+;b.onkeydown=e=>{if(/Arrow[LR]/.test(e.key)){e.preventDefault();tab(1-k,1)}};att([pl,ph][k],{id:"p"+k,role:"tabpanel","aria-labelledby":"t"+k});return b})
+;tabs.append(...tb);pl.append(carry,lb,sl);mb.append(h("div","top",h("div","cn",sky,h("div","ct",rail),cs),tabs),pl,ph);E.stage.append(mb)
+;const hs=att(h("section","hs"),{"aria-label":X.actions.hint}),ht=h("p","ht"),hp=h("p","pc"),nx=btn(T.rungs.where,"is-primary",()=>hintStep());hs.hidden=true
+;hs.append(ht,hp,h("div","pz-acts",btn(T.rungs.check,"",checkMarks),btn(T.rungs.reveal,"",askReveal),nx,btn(X.close,"",()=>hs.hidden=true)));const pad=()=>{
+const s=cardCur||!hs.hidden&&hs,v=s&&getComputedStyle(s).position=="absolute"?s.offsetHeight+"px":"";mb.style.paddingBottom==v||(mb.style.paddingBottom=v)
+},ro=new ResizeObserver(()=>requestAnimationFrame(pad));ro.observe(hs);const cap=E.status.parentNode,hintB=E.toolbar.querySelector("[data-pz-action=hint]")
+;E.toolbar.insertBefore(cap,hintB);E.toolbar.append(hs);if(E.toolbar.getAttribute("role")=="group")E.toolbar.setAttribute("role","region")
+;const hintsOn=()=>R.hints&&prefs.get("hints");const showHint=()=>{if(hintB)hintB.hidden=!prefs.get("hints");if(!hintsOn())hs.hidden=true}
+;prefs.subscribe(k=>k=="hints"&&showHint());showHint();function tab(k,f){tb.forEach((b,i)=>{b.setAttribute("aria-selected",i==k);b.tabIndex=i==k?0:-1})
+;pl.classList.toggle("on",!k);ph.classList.toggle("on",!!k);f&&tb[k].focus();bd()}const bd=()=>{
+D.querySelectorAll("[data-pz-board]").forEach(e=>e.removeAttribute("data-pz-board"))
+;const e=ph.classList.contains("on")?ph.querySelector("[role=grid]"):pl.querySelector(".rw");e&&e.setAttribute("data-pz-board","")};const say=(t,it)=>{
+announce(it?t+" "+it:t);it&&E.status.replaceChildren(t+" ",h("i","pc",it))};const unchip=()=>cap.querySelectorAll(".chip").forEach(c=>c.remove())
+;const chip=(t,l,f,keep)=>{if(t!=null)say(t);unchip();const b=btn(l,"chip",()=>{b.remove();f()});E.status.after(b);keep||setTimeout(()=>b.remove(),1e4);return b
+};const mark=(x,k)=>hist.state.marks[x*N+k],row=x=>x/N|0,lab=x=>puz.values[row(x)][x%N],vals=a=>keys(N).map(v=>a*N+v)
+;const cid=c=>(c.a*N+c.v)*N+c.h,lineName=n=>fmt(T.line,{n});const at=(a,k)=>lab(vals(a).find(x=>puz.solution[x]===k)),refresh=()=>grids.forEach(g=>g.refresh())
+;function grid(host,xs,label,gk){const g=PZ.input.grid(host,{rows:xs.length,cols:N,label,prefs,values:["x","o","X","O"],globalKeys:gk,text:T.input,cell:(r,c)=>{
+const x=xs[r],m=mark(x,c),k=x*N+c;return{text:""+(c+1),spoken:En.chipLabel(puz,hist.state,row(x),x%N,c,T),filled:m>1,marked:m==1,bad:bad.has(k),
+cls:hc.has(k)?"is-hint":""}},onAction:(r,c,n,v)=>{const x=xs[r],q={type:"set",a:row(x),v:x%N,h:c,
+mark:n=="clear"?0:n=="secondary"?+(mark(x,c)!=1):/x/i.test(v)?1:2};if(n=="primary")q.type="cycle";done||won||hist.dispatch(q)},commands:{
+undo:()=>done||won||hist.undo(),redo:()=>done||won||hist.redo(),hint:()=>(hintStep(),""),help:()=>(shell.help(),"")}});grids.push(g);return g}const rows=xs=>{
+const host=h("div");return[h("div","rw",hide(h("ul","lab",...xs.map(x=>h("li","",lab(x))))),host),host]};function draw(){refresh();let home=0
+;cols.forEach((c,k)=>{const pick=a=>vals(a).filter(x=>mark(x,k)>1).map(lab)[0]||"",ok=En.hookState(puz,hist.state,k)=="right";home+=ok;c.it.textContent=pick(0)
+;c.ow.textContent=done&&k==kept&&(B.sg==1?U.you:B.sn)||pick(1);c.tg.className="tag"+(ok?" home":"")+(ok&&k==kept?" nw":"")})
+;rail.textContent=fmt(T.share.home[home==N?"all":"some"],{n:T.numbers[home]||home,count:T.numbers[N]||N})}function openLine(i,pin){const li=lb.children[i]
+;if(pin)lb.querySelectorAll(".pin").forEach(x=>x.classList.remove("pin"));if(opened.has(i))return pin?li.classList.add("pin"):closeLine(i)
+;const xs=En.lineValues(puz,i),[rw,host]=rows(xs);li.firstChild.setAttribute("aria-expanded",true);li.className="op"+(pin?" pin":"");li.append(rw)
+;opened.set(i,grid(host,xs,lineName(i+1)));bd();if(!i&&!done&&!hist.moves)li.append(h("p","tch",U.teach))}function closeLine(i){
+const li=lb.children[i],g=opened.get(i);li.firstChild.setAttribute("aria-expanded",false);li.className="";grids.splice(grids.indexOf(g),1);g.destroy()
+;opened.delete(i);while(li.childNodes.length>1)li.lastChild.remove();bd()}const isCase=e=>/^casebook-/.test(e.id);const caseEp=()=>{if(!cb||cb.w!=week()){
+let e=null;try{e=En.casebookFor(PZ,cfg,week())}catch(x){const n=R.casebook.size,few=["items","owners","places"].filter(k=>T.casebook[k].length<n)
+;P.qa().warnings.push("Casebook "+week()+" could not be made: "+(few.length?"CONFIG.text.casebook."+few.join(", ")+" needs at least "+n+" entries (rules.casebook.size). Fix: add more, or lower rules.casebook.size.":x.message+" Fix: check CONFIG.text.casebook and rules.casebook."))
+}cb={w:week(),e}}return cb.e};const epOf=id=>EPS.find(e=>e.id==id)||caseEp(),sh=()=>En.shifts(cfg,today(),doneMap())
+;const no=e=>EPS.filter(x=>!x.practice).indexOf(e)+1,night=e=>fmt(U.night,{n:no(e)})+" · "+e.title;const label=(e=ep)=>isCase(e)?fmt(T.share.casebook,{
+week:+week().split("W")[1]}):e.practice?e.title:fmt(T.share.shift,{n:no(e)});const unitOf=(e,k)=>(e.beats||[]).find(b=>b.on=="unit"&&b.key=="hook-"+(k+1))
+;const who=id=>(ST&&ST.cast||[]).find(c=>c.id==id)?.name||"";const isDone=e=>(S.b[e.id]||{}).d,doneMap=()=>{const o={};EPS.forEach(e=>isDone(e)&&(o[e.id]=1))
+;return o};const runFor=e=>Y.run({story:ST,item:e,app:APP,prefs,ok:storyOk,shell,show,text:T.story})
+;const tell=(on,k,o)=>tale?tale.fire(on,k,o).catch(()=>[]):Promise.resolve([]),mode=()=>tale?tale.mode():"off";function nextEp(){
+const n=no(ep),L=sh(),fresh=s=>s.state=="open"&&!isDone(epOf(s.id)),c=!isCase(ep)&&caseEp()
+;const o=L.find(s=>s.n&&(ep.practice||isCase(ep)?fresh(s):s.state=="open"&&s.n==n+1))
+;return ep.practice?back||epOf((o||L.find(s=>s.n)||{}).id):o?epOf(o.id):c&&!isDone(c)?c:null}
+const nextName=e=>ep.practice?U.backToShift:isCase(e)?e.title:fmt(U.night,{n:no(e)});const monday=()=>En.serialDate({start:today(),every:1
+},(8-new Date(today()+"T12:00:00Z").getUTCDay())%7||7);const nextLine=e=>{const n=no(e),dt=e.next&&ST&&ST.serial&&n&&En.serialDate(ST.serial,n)
+;return dt?fmt(e.next,{date:today()>=dt?U.openNow:En.formatDate(dt,T)}):isCase(e)?fmt(U.weekDone,{date:En.formatDate(monday(),T)}):""};function openEp(e){
+demo&&demo.stop();cardCur&&cardCur.end("g");clearTimeout(stall);if(e.practice&&ep&&!ep.practice)back=ep;ep=e;S.e=e.id;B=S.b[e.id]=S.b[e.id]||{o:[]}
+;const i=EPS.indexOf(e),r=En.load(e,i<0?[2,R.casebook.tier]:En.band(EPS,i),T);if(!r.ok)throw Error("CONFIG.episodes["+i+"] "+r.message);puz=r.puz;N=puz.N
+;M=puz.M;mb.style.setProperty("--n",N);tale=storyOk&&i>=0?runFor(e):null;kept=-1;if(tale&&!e.practice)keys(N).forEach(k=>{const u=unitOf(e,k)
+;if(u&&!u.who)kept=k});unsub&&unsub();hist=PZ.state.history(En.apply,En.newState(puz));hist.replay(B.m||[],B.r||[]);prev=hist.state
+;done=!!B.d&&En.isSolved(puz,prev);won=0;last=null;ud=[];hint=null;hc.clear();bad.clear();hs.hidden=true;begun=armed=0;timer.restore(B.t||null)
+;grids.forEach(g=>g.destroy());grids=[];opened.clear();cols.length=0;cs.replaceChildren(...keys(N).map(k=>{const c={hl:h("i","hl"),it:h("span"),ow:h("span"),
+rg:h("i","rg")};c.tg=h("div","tag",h("b","",""+(k+1)),c.it,c.ow,c.rg);cols.push(c);return hide(h("div","col",h("b","lmp",c.hl),c.tg))}))
+;[sky,seal,ll].forEach(x=>x.classList.remove("is-on","is-out"));sl.hidden=!(e.beats||[]).some(b=>b.sealed);lb.replaceChildren(...e.lines.map((L,n)=>{
+const b=att(h("button","ln",h("span","no",h("span","pz-sr",lineName(n+1)+": "),hide(h("span","",""+(n+1)))),h("span","tx",...Y.prose(L.says,YT).firstChild.childNodes)),{
+type:"button","aria-expanded":false});b.onclick=()=>openLine(n);return h("li","",b)}))
+;const pv=EPS[i-1],line=tale&&pv&&!pv.practice&&tale.mode()=="full"&&S.ln[pv.id];carry.replaceChildren(line?h("p","carry",h("span","pz-sr",fmt(U.carried,{
+yourLine:U.yourLine,line:line.replace(/[.!?]+$/,""),noted:U.noted})),hide(h("span","hd",line)),hide(h("span","nt",U.noted))):"")
+;ph.replaceChildren(...keys(M).map(a=>{const xs=vals(a),[rw,host]=rows(xs),t=T.rows[puz.keys[a]];host.id="g"+a;grid(host,xs,t,!a)
+;return h("div","blk",h("h2","",t),rw)}));E.header.querySelector(".pz-sub").textContent=(T.subtitle?T.subtitle+" · ":"")+label(e)
+;shell.setHook(e.hook||(isCase(e)?T.casebook.subtitle:""));unsub=hist.subscribe(onChange);shell.bindHistory(done?null:hist);lock();tab(0);openLine(0);draw()
+;unchip();shell.setStatus(done?nextLine(e):hist.moves?"":M<3&&U.goalTwo||U.goal);pf=null;if(done){const n=nextEp();n&&chip(null,nextName(n),()=>go(n),1)
+}else if(!hist.moves&&!e.practice&&pr&&!isDone(pr))pf=chip(null,U.practise,()=>go(pr),1);if(done){F.still(L=>morning(L,mode()));after()}else{timer.start()
+;rest()}P.qa(Object.assign({puzzleId:e.id,size:{rows:M*N,cols:N},moves:hist.moves},P.qa().ready?{state:done?"solved":"playing"}:{}))}const lock=()=>{
+const f=done||won;shell.setEnabled("hint",!f);f&&["undo","redo"].forEach(a=>shell.setEnabled(a,false))};const snapshot=()=>{hist&&Object.assign(B,{m:hist.log(),
+r:hist.redoLog(),t:timer.toJSON()});return S};const save=()=>store.save(snapshot()),go=e=>{if(e){openEp(e);save();W.scrollTo(0,0)}};function onChange(s,why){
+const was=prev;prev=s;hc.clear();(bad.size||stuck)&&shell.setStatus("");stuck&&unchip();stuck=0;bad.clear();hint=null;draw();rest();if(why=="undo"){
+const t=Date.now();ud=ud.filter(x=>t-x<3e4).concat(t);if(ud.length>5&&t-offered>12e4){ud=[];offer()}}if(why=="do"||why=="redo"){timer.input();pf&&(pf.remove(),
+pf=null);s.marks.forEach((m,k)=>{if(was.marks[k]>1&&m<2)B.x=(B.x|0)+1});const ps=[],rv=rvl,evs=En.events(puz,was,s),un=evs.filter(e=>e.on=="unit")
+;if(cardCur&&(un.length||Date.now()-cardCur.at>1500))cardCur.end("g");if(un.length)last=un[un.length-1].key;if(evs.length&&!begun&&!rv){clearTimeout(st);armed=0
+;begun=1;ps.push(tell("start"))}for(const ev of evs){if(ev.on=="unit"){const k=ev.key.slice(5)-1;B.o.includes(k)||B.o.push(k);if(rv)continue}
+if(ev.on=="mistake")hintsOn()?chip(T.windowEmpty,T.rungs.check,()=>{hs.hidden=false;checkMarks()}):say(T.windowEmpty)
+;if(ev.on!="solved")ps.push(tell(ev.on,ev.key))}begun||arm();if(En.isSolved(puz,s)){won=1;hs.hidden=true;clearTimeout(stall);shell.bindHistory(null);lock()
+;Promise.all(ps).then(()=>finale(rv))}}save()}function arm(){armed=1;clearTimeout(st);st=setTimeout(()=>{armed=0;begun=1;done||tell("start")},700)}
+W.addEventListener("pointerdown",()=>armed&&clearTimeout(st),true);W.addEventListener("pointerup",()=>armed&&arm(),true);let offered=-1e9;function offer(){
+if(done||won||!hintsOn()||(B.so|0)>2||!hs.hidden||cardCur)return 0;offered=Date.now();stuck=1;B.so=(B.so|0)+1;save();chip(U.stuck,X.actions.hint,hintStep)
+;return 1}function rest(){clearTimeout(stall);if(!done&&hintsOn()&&(B.so|0)<3)stall=setTimeout(()=>offer()||rest(),Math.max(9e4,offered+12e4-Date.now()))}
+function show(b){if(/^(solved|revealed)$/.test(b.on)||b.on=="unit"&&b.key!=last)return
+;if(b.kind=="inline")return b.on=="hint"?void(hp.textContent=b.text):b.on=="mistake"?say(T.windowEmpty,b.text):say(b.text);if(S.sk)return
+;const k=b.on=="unit"?b.key.slice(5)-1:-1,nm=who(b.who),body=h("div","cf"),pv=EPS[EPS.indexOf(ep)-1],q=pv&&S.b[pv.id]
+;const scene=k<0?"":nm?fmt(T.sceneAlt.window,{name:nm}):T.sceneAlt.empty
+;if(k>=0)body.append(h("p","sc pz-sr",scene),h("dl","",h("dt","",T.rows.item),h("dd","",at(0,k)),M>2&&h("dt","",U.found),M>2&&h("dd","",at(2,k))),h("p","sg"+(nm?"":" bl"),h("small","",U.receivedBy),h("span","hd",nm)),nm?h("b","stp",U.returned):"");else if(q&&pv.recap&&!pv.practice&&q.e<today())body.append(h("p","rc",pv.recap))
+;body.append(Y.prose(b.text,YT));const title=k>=0?fmt(U.counterfoil,{n:k+1}):nm||ep.title
+;return card(title,body,[title,scene.replace(/\.$/,""),b.text.replace(/~~/g,"")].filter(Boolean).join(". "))}function card(title,body,spoken){
+return new Promise(res=>{hs.hidden=true;const d=att(h("section","hs cd"),{"aria-label":title}),from=D.activeElement;d.at=Date.now();d.end=v=>{
+const had=d.contains(D.activeElement);d.remove();if(cardCur==d)cardCur=null;pad();had&&from&&from.isConnected&&from.focus();res(v)}
+;d.append(h("h2","k",title),body,h("div","pz-acts",btn(T.skipStory,"",()=>d.end("s")),btn(T.continue,"is-primary",()=>d.end("g"))));cardCur=d
+;E.toolbar.append(d);ro.observe(d);PZ.input.announce(spoken)}).then(v=>v=="s"&&skip(1))}function sheet(title,body,acts,c,f){const p=dialog({title,body,sheet:1,
+actions:acts.map(([label,value,primary])=>({label,value,primary}))}),d=D.body.lastElementChild,t=d.querySelector("h2");d.classList.add(c);t.className="k"
+;t.tabIndex=-1;t.focus();f&&f(d);return p}function skip(on){S.sk=on;save();on&&chip(U.skipToast,U.turnBackOn,()=>skip(0))}D.addEventListener("keydown",e=>{
+if(e.key=="Escape"&&cardCur&&!D.querySelector("dialog[open]")){e.preventDefault();cardCur.end("g")}},true);const RUNG=["where","why","which","what"]
+;function hintStep(){if(done||won||!hintsOn())return;cardCur&&cardCur.end("g");if(hs.hidden&&hint)return void(hs.hidden=false);hs.hidden=false
+;if(!hint||rung>3){hint=En.hint(puz,hist.state,T);rung=0;hp.textContent="";if(hint.kind=="solved")return;B.h=(B.h|0)+1;tell("hint")}const r=RUNG[rung++],q=hint
+;if(r=="where"&&q.line){tab(0);openLine(q.line-1,1);lb.children[q.line-1].scrollIntoView({block:"nearest"})}if(r=="which"){
+q.which.cells.forEach(c=>hc.add(cid(c)));refresh()}ht.textContent=q[r].text||q[r];if(r=="what"){B.hp=1;hist.dispatch({type:"batch",actions:q.what.actions})
+;hint=q}nx.textContent=T.rungs[RUNG[rung]||"where"];PZ.input.announce(ht.textContent);save()}function checkMarks(){const r=En.check(puz,hist.state,T)
+;r.cells.forEach(c=>bad.add(cid(c)));refresh();hint||(nx.textContent=T.rungs.where);PZ.input.announce(ht.textContent=r.text)}function askReveal(){
+shell.ask(U.revealAsk,{ok:U.reveal,cancel:U.keepGoing}).then(y=>{if(!y||done||won)return;B.rv=1;hs.hidden=true;rvl=1;hist.dispatch({type:"batch",
+actions:En.reveal(puz,hist.state)});rvl=0})}function morning(L,m){L.expose([sky],{dur:700})
+;L.douse(B.o.concat(keys(N)).filter((k,i,a)=>a.indexOf(k)==i&&(m=="off"||k!=kept)).map(k=>cols[k].hl),{step:110,dur:300,delay:60})
+;if(kept>=0&&m!="off")L.ignite([cols[kept].rg],{from:"scale(.9)",dur:260,delay:400});L.douse([seal],{dur:240,delay:440});L.ignite([ll],{from:"none",dur:200,
+delay:480})}function after(live){const l=kept>=0&&B.sn&&cols[kept].hl;if(l&&!l.classList.contains("is-out")){if(live){F.light.douse([l],{dur:300})
+;say(T.sceneAlt.out)}else l.classList.add("is-out")}draw()}async function finale(rev){if(done||!En.isSolved(puz,hist.state))return;done=1;hs.hidden=true
+;clearTimeout(stall);unchip();shell.bindHistory(null);lock();P.qa({moves:hist.moves});Object.assign(B,{d:1,ms:timer.complete(),e:today(),
+k:En.sealKey(puz,hist.state)});const m=mode(),on=rev?"revealed":"solved",eb=(ep.beats||[]).find(x=>x.on==on);let got=0
+;const op=Promise.resolve(eb&&(eb.sealed?Y.open(eb.sealed,B.k):eb)).catch(()=>null).finally(()=>got=1);tell(on,null,{unlock:B.k});save()
+;say(T.sceneAlt.dawn+(kept>=0&&m!="off"?" "+T.sceneAlt.keep:""));const wait=setTimeout(()=>got||say(T.sealedWait),810);
+/*! CORE-WORKAROUND: feel.solve caps cardAt at 800; the card is due at 860 */if(rev)F.still(L=>morning(L,m));else if(!await F.solve(L=>morning(L,m),{breath:120,
+cardAt:800,hold:420})&&!PZ.theme.reducedMotion())await new Promise(r=>setTimeout(r,60))
+;const pay=await op,sg=m!="off"&&pay&&(pay.sign||SG[ep.id+"/"+eb.id]),pages=!S.sk&&tale&&(m=="full"?pay&&pay.text.split(/\n\s*\n/):m=="short"&&ep.short&&[ep.short])
+;clearTimeout(wait);if(sg&&sg.name)B.sn=sg.name;if(pages){W.scrollTo(0,E.header.offsetHeight);for(let i=0;i<pages.length;i++){
+const body=Y.chapter(pages[i]),end=i==pages.length-1,me=end&&sg&&sg.player
+;if(end&&sg)body.append(h("p","sg"+(me?" bl":""),h("small","",U.receivedBy),h("span","hd",me?"":sg.name)));let signed=0
+;const v=await sheet(U.lastPage,body,!end?[[U.turnPage,"t",1]]:me?[[U.notYet,0],[U.sign,1,1]]:[[U.closeBook,"c",1]],"lpg",me&&(d=>d.addEventListener("click",ev=>{
+const b=ev.target.closest(".is-primary"),s=body.lastChild;if(!b||signed)return;signed=B.sg=1;draw();ev.stopPropagation();s.className="sg"
+;s.lastChild.append(h("span","w",U.you));announce(U.receivedBy+" "+U.you);b.previousElementSibling.remove();b.textContent=U.closeBook},true)))
+;if(me)B.sg=+(v===1||signed);if(v==null)break}}after(1);save();result(m,sg)}function curve(){let s=En.newState(puz)
+;const c=[0],ap=(q,a)=>a.type=="batch"?a.actions.reduce(ap,q):a.type=="restart"?En.newState(puz):En.apply(q,a)||q;for(const a of hist.log()){s=ap(s,a)
+;c.push(s.marks.filter(x=>x).length)}const top=Math.max(...c)||1;return c.map(v=>v/top)}function result(m,sg){
+const c=curve(),lr=hide(h("div","lr")),i=EPS.indexOf(ep),nxt=nextEp(),nl=nextLine(ep),line=En.shareLine(T,{label:label(),ms:B.ms,hints:B.h|0,revealed:!!B.rv,
+home:N,total:N});lr.style.setProperty("--n",N);keys(N).forEach(k=>{const u=unitOf(ep,k)
+;lr.append(h("span","ml"+(m=="off"||!u||u.who||B.sn?" out":""),h("i"),h("span","",u?u.who?who(u.who):B.sg==1?U.you:B.sn:at(1,k))))});shell.win({
+kicker:fmt(U.endKicker,{label:label()}),title:T.winTitle,line:B.hp||B.rv?T.helpedLine:T.winLine,
+body:h("div","",lr,tale&&m!="off"&&!ep.practice&&(S.sk||sg&&sg.player&&B.sg!=1)&&h("p","pz-note",U.lastPageKept)),curve:c,
+stats:[[U.time,F.formatTime(B.ms)],[U.hints,B.h|0],[U.crossings,B.x|0]].map(([label,v])=>({label,value:""+v})),share:{text:line+"\n"+PZ.shell.shareCurve(c,{
+width:10}),alt:line}});const d=D.body.lastElementChild,pre=d.querySelector(".pz-share"),row=d.querySelector(".pz-acts"),cv=d.querySelector(".pz-curve")
+;cv&&d.querySelector(".pz-stats").after(cv);d.querySelector("[data-pz-action=copy]").classList.add("is-primary")
+;if(m=="full"&&ST.after&&EPS[i+1]&&!ep.practice){const mx=Math.min(ST.after.max||90,90);const inp=att(h("input"),{id:"lv",maxlength:mx,autocomplete:"off"
+}),f=h("div","lv",att(h("label","",ST.after.prompt),{for:"lv"}),h("div","",inp,btn(U.leave,"",()=>{S.ln[ep.id]=inp.value.trim().slice(0,mx);save()
+;f.replaceChildren(h("p","pz-note",U.lineLeft))})));inp.value=S.ln[ep.id]||"";pre.before(f)}nl&&pre.before(h("p","nx",nl));row.append(btn(T.journal,"",journal))
+;nxt&&row.append(btn(nextName(nxt),"",()=>{d.close();go(nxt)}));const me=ep;d.addEventListener("close",()=>{if(ep!=me)return;unchip();shell.setStatus(nl)
+;nxt&&chip(null,nextName(nxt),()=>go(nxt),1)},{once:true})}async function journal(){const body=h("div","jn");for(const e of EPS){
+const q=S.b[e.id]||{},seen=storyOk?runFor(e).seen():[],end=q.d&&(e.beats||[]).find(x=>x.on==(q.rv?"revealed":"solved"))
+;if(end&&!seen.includes(end.id))seen.push(end.id);if(!seen.length)continue;body.append(h("h3","k",e.practice?e.title:night(e)))
+;q.d&&e.recap&&body.append(h("p","rc",e.recap));for(const id of seen){
+const b=(e.beats||[]).find(x=>x.id==id),p=b&&(b.sealed?await Y.open(b.sealed,q.k).catch(()=>null):b),sg=p&&(p.sign||SG[e.id+"/"+b.id]);if(!p)continue
+;body.append(b.sealed?Y.prose(p.text,YT):h("p","",p.log||p.text));if(sg&&sg.player){
+const w=q.sg?h("p","hd",sg.log):h("p","sg bl",h("small","",U.receivedBy),h("span","hd"),btn(U.sign,"",()=>{q.sg=1;save();w.replaceWith(h("p","hd",sg.log))
+;e==ep&&draw()}));body.append(w)}}S.ln[e.id]&&body.append(h("p","hd yl",h("span","pz-sr",U.myLine+": "),S.ln[e.id]))}
+body.firstChild||body.append(h("p","pz-note",T.story.empty||Y.TEXT.empty));const fs=h("fieldset","",h("legend","",T.storyMenu))
+;["full","short","off"].forEach(v=>{const r=att(h("input"),{type:"radio",name:"sm"});r.checked=!S.sk&&prefs.get("story")==v;r.onchange=()=>{prefs.set("story",v)
+;S.sk&&skip(0)};fs.append(h("label","pz-opt",r,T.storyModes[v]))});body.append(fs,S.sk?btn(U.turnBackOn,"",e=>{skip(0);e.target.remove()}):"");return dialog({
+title:T.journal,body})}function contents(){const j=tale&&tale.journalItem(),c=caseEp(),L=[...EPS,c].filter(e=>e&&isDone(e)).map(e=>{
+const q=S.b[e.id],n=e.sets.item.length;return En.shareLine(T,{label:label(e),ms:q.ms,hints:q.h|0,revealed:!!q.rv,home:n,total:n})})
+;const note=j&&(Y.version=="0.2.0"?j.note.replace(/\d+$/,n=>n-(ep.beats||[]).some(b=>b.on=="revealed")):j.note);return[{label:X.help,run:shell.help},{
+label:T.journal,note,run:journal},U.shifts,...sh().map(s=>({label:s.n?night(epOf(s.id)):EPS.some(e=>!e.practice&&isDone(e))?pr.title:U.practise,note:s.note,
+off:s.state=="waiting",run:()=>go(epOf(s.id))})),c&&{label:c.title,note:isDone(c)?U.shiftDone:"",run:()=>go(c)},{label:U.stats,run:()=>dialog({title:U.stats,
+body:L.length?L:T.story.empty||Y.TEXT.empty})},{label:X.settings,run:shell.settings},{label:U.restart,off:done||won||!hist.moves,run:()=>{hist.restart()
+;chip(U.restarted,U.undoRestart,()=>hist.undo())}}]}P.qa({answer:()=>{if(!puz||done||won)return[];const st={...hist.state,marks:hist.state.marks.slice()
+},out=[["#t1",1]];let cf=tale&&tale.mode()=="full"&&!S.sk;for(const q of En.reveal(puz,hist.state)){const x=(q.a*N+q.v)*N+q.h,was=En.hookState(puz,st,q.h)
+;out.push(["#g"+q.a+" [role=row]:nth-child("+(q.v+1)+") [role=gridcell]:nth-child("+(q.h+1)+")",(q.mark-st.marks[x]+3)%3]);st.marks[x]=q.mark
+;if(cf&&was!="right"&&En.hookState(puz,st,q.h)=="right"&&(ep.beats||[]).some(b=>b.on=="unit"&&b.key=="hook-"+(q.h+1)))out.push([".cd .pz-acts .pz-btn:not(.is-primary)",1]),
+cf=0}return out}});function start(saved){S=saved&&saved.b?saved:{b:{}};S.ln=S.ln||{};const want=sh().find(s=>s.id==S.e&&s.state!="waiting"),c=caseEp()
+;openEp(want?epOf(want.id):c&&S.e==c.id?c:EPS.find(e=>!e.practice)||EPS[0]);const k=puz.lines[0].clues.map(i=>puz.clues[i]).find(q=>q.t=="at")
+;if(!saved&&k)demo=F.demo(L=>{const g0=opened.get(0),g=hide(h("i","gh"));if(!g0)return()=>{};g0.cellEl(En.lineValues(puz,0).indexOf(k.x),k.p).append(g)
+;L.ignite([g],{from:"scale(.6)",dur:700});return()=>g.remove()},{after:5e3,times:2})}PZ.state.boot({store,start,snapshot});P.ready(done?"solved":"playing")
+;setTimeout(()=>{const qw=P.qa().warnings;qw.push(...En.lint(cfg))
+;ST&&ST.after&&ST.after.max>90&&qw.push("CONFIG.story.after.max is "+ST.after.max+"; the page keeps lines to 90 characters. Fix: set it to 90 or less.")
+;EPS.forEach((e,i)=>{const r=En.load(e,En.band(EPS,i),T)
+;r.ok&&(e.beats||[]).forEach((b,j)=>b.sealed&&Y.open(b.sealed,En.solutionKey(r.puz,r.puz.solution)).catch(()=>qw.push("CONFIG.episodes["+i+"].beats["+j+'].sealed no longer opens with this shift\'s answer (a label in sets changed). Fix: put the old words back, or replace sealed: "…" with text: "…".')))
+})},0)});(function copyForClaude(){const box=document.querySelector('[data-pz-fail="overlay"]');if(!box||box.querySelector(".pz-copy-claude"))return
+;const items=[...box.querySelectorAll("li")].map(li=>"- "+li.textContent.trim())
+;const text="Please fix these problems in my puzzle page (they are in CONFIG at the top of the file):\n"+items.join("\n")
+;const btn=document.createElement("button"),note=document.createElement("pre");btn.type="button";btn.className="pz-copy-claude"
+;btn.textContent="Copy for Claude";note.className="pz-copy-text";note.hidden=true;note.textContent=text;btn.addEventListener("click",()=>{const shown=()=>{
+note.hidden=false;btn.textContent="Select the text below and copy it"};try{navigator.clipboard.writeText(text).then(()=>{btn.textContent="Copied"},shown)
+}catch(e){shown()}});(box.querySelector("ul")||box).after(btn,note)})();
 </script>
 </body>
 </html>

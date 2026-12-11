@@ -227,8 +227,8 @@ sec('Play rules and story runner');
   const S = (day, done) => Engine.shifts(CONFIG, day, done).filter((e) => !e.practice).map((e) => e.state + ':' + e.note).join(' / ');
   ok(S('2026-12-10', {}) === 'open:New / waiting:Wed 10 Feb / waiting:Wed 24 Feb', 'shifts on 2026-12-10: shift 1 open; shift 2 shows "Wed 10 Feb"', S('2026-12-10', {}));
   ok(S('2027-02-11', {}) === 'open:New / waiting:Opens after shift 1 / waiting:Wed 24 Feb', 'shifts on 2027-02-11, shift 1 unsolved: shift 2 shows "Opens after shift 1"', S('2027-02-11', {}));
-  ok(S('2027-02-11', { 'seed-tray': true }) === 'done:Signed for / open:New / waiting:Wed 24 Feb' && S('2027-03-01', { 'seed-tray': true }) === 'done:Signed for / open:New / waiting:Opens after shift 2', 'shifts: done is "Signed for"; shift 2 opens once its date has come and shift 1 is done', S('2027-03-01', { 'seed-tray': true }));
-  ok(S('2030-01-01', { 'seed-tray': true, 'sun-hat': true, suitcase: true }) === 'done:Signed for / done:Signed for / done:Signed for' && Engine.shifts(CONFIG, '2026-12-10', {})[0].state === 'open' && Engine.shifts(CONFIG, '2026-12-10', { 'three-hooks': true })[0].note === 'Done', 'shifts: practice is always open and reads "Done" when done');
+  ok(S('2027-02-11', { 'seed-tray': true }) === 'done:All home / open:New / waiting:Wed 24 Feb' && S('2027-03-01', { 'seed-tray': true }) === 'done:All home / open:New / waiting:Opens after shift 2', 'shifts: done is "All home"; shift 2 opens once its date has come and shift 1 is done', S('2027-03-01', { 'seed-tray': true }));
+  ok(S('2030-01-01', { 'seed-tray': true, 'sun-hat': true, suitcase: true }) === 'done:All home / done:All home / done:All home' && Engine.shifts(CONFIG, '2026-12-10', {})[0].state === 'open' && Engine.shifts(CONFIG, '2026-12-10', { 'three-hooks': true })[0].note === 'Done', 'shifts: practice is always open and reads "Done" when done');
   ok(Engine.shareLine(TEXT, { label: 'Shift 1', ms: 582000, hints: 0, home: 5, total: 5 }) === 'Marrowby Lost Property · Shift 1 · 9:42 · no hints · all five home', 'share line matches the brief');
 }
 

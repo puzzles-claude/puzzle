@@ -60,8 +60,9 @@ PZ.config.guard(function main() {
   const hs = att(h('section', 'hs'), { 'aria-label': X.actions.hint }), ht = h('p', 'ht'), hp = h('p', 'pc'), nx = btn(T.rungs.where, 'is-primary', () => hintStep());
   hs.hidden = true; hs.append(ht, hp, h('div', 'pz-acts', btn(T.rungs.check, '', checkMarks), btn(T.rungs.reveal, '', askReveal), nx, btn(X.close, '', () => (hs.hidden = true))));
   const pad = () => { // room after the board for an open card or hint sheet on a phone, so every row can scroll above it
-    const s = cardCur || (!hs.hidden && hs); mb.style.paddingBottom = s && getComputedStyle(s).position == 'absolute' ? s.offsetHeight + 'px' : '';
-  }, ro = new ResizeObserver(pad);
+    const s = cardCur || (!hs.hidden && hs), v = s && getComputedStyle(s).position == 'absolute' ? s.offsetHeight + 'px' : '';
+    mb.style.paddingBottom == v || (mb.style.paddingBottom = v);
+  }, ro = new ResizeObserver(() => requestAnimationFrame(pad)); // next frame: a scrollbar the padding adds never loops the observer
   ro.observe(hs);
   const cap = E.status.parentNode, hintB = E.toolbar.querySelector('[data-pz-action=hint]');
   E.toolbar.insertBefore(cap, hintB); E.toolbar.append(hs); // footer: Undo, Redo, the caption, Hint
@@ -152,7 +153,7 @@ PZ.config.guard(function main() {
     return ep.practice ? back || epOf((o || L.find((s) => s.n) || {}).id) : o ? epOf(o.id) : c && !isDone(c) ? c : null;
   }
   const nextName = (e) => (ep.practice ? U.backToShift : isCase(e) ? e.title : fmt(U.night, { n: no(e) }));
-  const monday = () => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return d.toISOString().slice(0, 10); };
+  const monday = () => En.serialDate({ start: today(), every: 1 }, (8 - new Date(today() + 'T12:00:00Z').getUTCDay()) % 7 || 7); // the next Monday's day key
   const nextLine = (e) => { // the next shift's date, or for a finished casebook the Monday a new one opens
     const n = no(e), dt = e.next && ST && ST.serial && n && En.serialDate(ST.serial, n);
     return dt ? fmt(e.next, { date: today() >= dt ? U.openNow : En.formatDate(dt, T) }) : isCase(e) ? fmt(U.weekDone, { date: En.formatDate(monday(), T) }) : '';
