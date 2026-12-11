@@ -319,7 +319,7 @@ const colorsOf = (J) => J.items.map((i) => i.c);
 const snapshot = () => jars.map(colorsOf);
 
 /* ---------- audio ---------- */
-let ac = null, master = null;
+let ac = null, master = null, noiseBuf = null;
 function audioInit() {
   try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
   if (ac) { if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } return; }

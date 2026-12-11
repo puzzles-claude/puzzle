@@ -298,7 +298,7 @@ let topH = 76, botH = 190;
 try { level = Math.max(1, parseInt(localStorage.getItem('triopop.level'), 10) || 1); muted = localStorage.getItem('triopop.muted') === '1'; } catch (e) { /* storage blocked */ }
 
 /* ---------- audio ---------- */
-let ac = null, master = null;
+let ac = null, master = null, noiseBuf = null;
 function audioInit() {
   try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
   if (ac) { if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } return; }

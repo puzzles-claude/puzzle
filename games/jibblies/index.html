@@ -278,7 +278,7 @@ let muted = false;
 try { best = +localStorage.getItem('jibblies.best') || 0; muted = localStorage.getItem('jibblies.muted') === '1'; } catch (e) { /* storage may be blocked */ }
 
 /* ---------- audio ---------- */
-let ac = null, master = null;
+let ac = null, master = null, noiseBuf = null;
 function audioInit() {
   try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
   if (ac) { if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } return; }
