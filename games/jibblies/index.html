@@ -90,7 +90,19 @@
   .final { font-size: 68px; font-weight: 900; line-height: 1.1; margin-top: 8px; color: #be185d; }
   .card p { margin: 4px 0 20px; font-weight: 800; font-size: 17px; color: #5b21b6; }
 
+
+  .coach { position: fixed; z-index: 3; transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 28px)); box-sizing: border-box;
+    background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 18px; font-weight: 800; font-size: 18px; line-height: 1.3; text-align: center;
+    box-shadow: 0 6px 0 rgba(0,0,0,.18), 0 16px 34px rgba(0,0,0,.35); pointer-events: none; }
+  .coach.in { animation: coachIn .35s cubic-bezier(.3,1.6,.5,1); }
+  .coach b, .steps b { color: #db2777; }
+  @keyframes coachIn { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+  .icon.help { left: max(12px, env(safe-area-inset-left)); right: auto; font: inherit; font-weight: 900; font-size: 24px; line-height: 1; }
+  .steps { text-align: left; margin: 14px 0 22px; padding-left: 1.4em; font-weight: 700; font-size: 17px; line-height: 1.35; color: var(--ink); max-width: 22em; }
+  .steps li { margin: 8px 0; }
+
   @media (prefers-reduced-motion: reduce) {
+    .coach.in { animation: none; }
     .logo span, .big { animation: none; }
     .card { animation-duration: .01s; }
   }
@@ -130,6 +142,15 @@
   </div>
 </div>
 
+<button id="help" class="icon help" type="button" aria-label="How to play">?</button>
+<div id="helpCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <h2 id="helpTitle">How to play</h2>
+    <ol id="steps" class="steps"></ol>
+    <button id="helpOk" class="big" type="button">Got it!</button>
+  </div>
+</div>
+<div id="coach" class="coach" hidden></div>
 <div id="live" class="sr" aria-live="polite"></div>
 
 <script>
@@ -150,8 +171,21 @@ const CONFIG = {
   theme: { deep: [0.10, 0.04, 0.26], mid: [0.45, 0.18, 0.88], glowA: [0.98, 0.38, 0.78], glowB: [0.22, 0.62, 1.0] },
   messages: {
     double: 'Double!', triple: 'Triple!', mega: 'Mega pop!', ultra: 'ULTRA!',
-    combo: 'Combo ×', allClear: 'All clear!', newBest: 'New best!', over: 'Out of room!', dragMe: 'Drag me!'
-  }
+    combo: 'Combo ×', allClear: 'All clear!', newBest: 'New best!', over: 'Out of room!',
+    tutDrag: 'Drag the <b>yellow</b> block into the <b>gap</b> at the bottom!',
+    tutAgain: 'Nice! Now fill the <b>gap</b> at the bottom to make the row <b>POP</b>!',
+    tutPop: '<b>POP!</b> A full row or column pops and scores points.',
+    tutKeep: 'Keep going! The game ends when no block fits.',
+    tutHow: 'Fill a whole <b>row</b> or <b>column</b> to make it <b>POP</b>!',
+    hintPop: 'Drag this block where the hand goes to <b>POP</b> a line!',
+    hintTry: 'Not sure? Drag this block where the hand goes.'
+  },
+  idleHint: 9,   // seconds without a move before the hand shows a good spot
+  help: [
+    '<b>Drag</b> a block from the tray onto the board.',
+    'Fill a whole <b>row</b> or <b>column</b> to make it <b>POP</b> and score.',
+    'No room for any block? <b>Game over</b>. Try to beat your best!'
+  ]
 };
 /* ==================================================================================== */
 
@@ -426,6 +460,7 @@ function layout() {
   buildPanel();
   hintTarget = null;
   bgResize();
+  if (typeof placeCoach === 'function') placeCoach();
 }
 function buildPanel() {
   const pad = cell * 0.26;
@@ -504,6 +539,7 @@ function computeSnap(p, r, c) {
 function place(p, r0, c0) {
   p.used = true;
   hasDragged = true;
+  hintTarget = null; lastAct = time; idleCoached = false;
   const placed = [];
   for (const [r, c] of p.shape.cells) {
     const i = (r0 + r) * N + c0 + c;
@@ -536,7 +572,9 @@ function place(p, r0, c0) {
     sinceClear++;
     if (sinceClear >= 3) combo = 0;
   }
-  if (tray.every((t) => t.used)) deal(); else refreshFits();
+  const allUsed = tray.every((t) => t.used);
+  if (tut === 1) tutStep(L, allUsed);
+  if (allUsed) deal(); else refreshFits();
   checkBest();
   announce(said + ' Score ' + score + '.');
   if (!tray.some((t) => !t.used && t.fits)) gameOver();
@@ -648,7 +686,8 @@ function startGame() {
   $('score').textContent = '0';
   $('best').textContent = best;
   tray = [null, null, null];
-  deal();
+  hideCoach(); hintTarget = null; lastAct = time; idleCoached = false; tut = 0;
+  if (tutDone) deal(); else setupTutorial();
   state = 'play';
   hud.hidden = false; titleTop.hidden = true; titleBottom.hidden = true;
   try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); }
@@ -657,6 +696,7 @@ function startGame() {
 function gameOver() {
   state = 'over';
   drag = null; kb = null; snap = null;
+  hideCoach();
   SND.over();
   announce(M.over + ' Final score ' + score + '.');
   setTimeout(() => {
@@ -698,6 +738,104 @@ muteBtn.addEventListener('click', () => {
 });
 syncMute();
 
+
+/* ---------- coach bubble, hand pointer and help card ---------- */
+const coachEl = $('coach');
+let coachTimer = 0;
+function coach(html, ms) {
+  coachEl.innerHTML = html;
+  coachEl.hidden = false;
+  coachEl.classList.remove('in'); void coachEl.offsetWidth; coachEl.classList.add('in');
+  placeCoach();
+  clearTimeout(coachTimer);
+  if (ms) coachTimer = setTimeout(hideCoach, ms);
+  announce(coachEl.textContent);
+  onCoach();
+}
+function hideCoach() { clearTimeout(coachTimer); if (!coachEl.hidden) { coachEl.hidden = true; onCoach(); } }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function drawHand(x, y, press, alpha, size) {
+  const s = size / 60;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (press > 0.6) {
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, size * (0.22 + (press - 0.6) * 0.9), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.translate(x, y + size * 0.05 * press);
+  ctx.rotate(-0.3);
+  ctx.scale(s * (1 - press * 0.08), s * (1 - press * 0.08));
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  rr(ctx, -15, 28, 42, 42, 15); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-17, 46, 8, 14, -0.55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  rr(ctx, -9, 0, 18, 48, 9); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, 38); ctx.lineTo(9, 48); ctx.moveTo(18, 40); ctx.lineTo(18, 50); ctx.stroke();
+  ctx.restore();
+}
+(function buildHelp() {
+  const ol = $('steps');
+  CONFIG.help.forEach((line) => { const li = document.createElement('li'); li.innerHTML = line; ol.appendChild(li); });
+})();
+function openHelp() { $('helpCard').hidden = false; $('helpOk').focus(); }
+function closeHelp() { $('helpCard').hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
+$('help').addEventListener('click', () => { audioInit(); openHelp(); });
+$('helpOk').addEventListener('click', closeHelp);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('helpCard').hidden) { closeHelp(); e.preventDefault(); } });
+
+/* ---------- first-game tutorial + smarter hint ---------- */
+let tut = 0, tutDone = false, tutMoves = 0, lastAct = 0, idleCoached = false;
+try { tutDone = localStorage.getItem('jibblies.tut') === '1'; } catch (e) { /* ignore */ }
+function saveTut() { tutDone = true; try { localStorage.setItem('jibblies.tut', '1'); } catch (e) { /* ignore */ } }
+function onCoach() { /* the bubble floats over the board, nothing to re-layout */ }
+function placeCoach() {
+  if (coachEl.hidden) return;
+  coachEl.style.left = (bx + B / 2) + 'px';
+  coachEl.style.top = (by + cell * 0.3) + 'px';
+  coachEl.style.maxWidth = Math.min(440, B * 0.94) + 'px';
+}
+const shapeOf = (cells) => SHAPES.find((s) => JSON.stringify(s.cells) === JSON.stringify(norm(cells)));
+function setupTutorial() {
+  tut = 1; tutMoves = 0;
+  for (let c = 0; c < N; c++) if (c < 2 || c > 4) grid[(N - 1) * N + c] = newCell(COLORS[[0, 4, 3, 5, 6, 1, 0, 4][c]]);
+  const mk = (cells, color, slot) => ({ shape: shapeOf(cells), color: COLORS[color], slot, used: false, born: time + slot * 0.09, ret: null, fits: true });
+  tray = [mk([[0, 0], [0, 1], [0, 2]], 2, 0), mk([[0, 0], [0, 1], [1, 0], [1, 1]], 5, 1), mk([[0, 0]], 4, 2)];
+  refreshFits();
+  hintTarget = null;
+  SND.deal();
+  setTimeout(() => { if (tut === 1 && state === 'play') coach(M.tutDrag); }, 350);
+}
+function tutStep(L, allUsed) {
+  if (L) {
+    tut = 2; saveTut();
+    coach(M.tutPop, 3600);
+    setTimeout(() => { if (tut === 2) { tut = 0; if (state === 'play') coach(M.tutKeep, 4200); } }, 3700);
+    return;
+  }
+  tutMoves++;
+  refreshFits();
+  hintTarget = null;
+  const h = allUsed ? null : hintPick();
+  if (tutMoves < 3 && h && h.lines) coach(M.tutAgain);
+  else { tut = 0; saveTut(); coach(M.tutHow, 4500); }
+}
+function hintPick() {
+  let bestS = -Infinity, out = null;
+  for (const p of tray) {
+    if (!p || p.used || !p.fits || time < p.born + 0.4) continue;
+    for (let r = 0; r <= N - p.shape.h; r++) for (let c = 0; c <= N - p.shape.wd; c++) {
+      const s = computeSnap(p, r, c);
+      if (!s.ok) continue;
+      const lines = s.rows.length + s.cols.length;
+      const sc = lines * 100 - Math.abs(r + p.shape.h / 2 - N / 2) - Math.abs(c + p.shape.wd / 2 - N / 2);
+      if (sc > bestS) { bestS = sc; out = { p, r, c, lines }; }
+    }
+  }
+  return out;
+}
+
 /* ---------- input ---------- */
 function slotAt(x, y) {
   for (const p of tray) {
@@ -723,7 +861,8 @@ cv.addEventListener('pointerdown', (e) => {
   const touch = e.pointerType === 'touch';
   drag = { p, id: e.pointerId, px: e.clientX, py: e.clientY, t0: time, cs0: tp.cs,
     ax: p.shape.wd / 2, ay: touch ? p.shape.h + 1.2 : p.shape.h / 2, s: 0, v: RM ? 0 : -6 };
-  hasDragged = true;
+  hasDragged = true; lastAct = time; idleCoached = false;
+  if (tut !== 1) hideCoach();
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   cv.style.cursor = 'grabbing';
   SND.pick();
@@ -768,7 +907,8 @@ function updateDragSnap() {
 }
 function kbSelect(p) {
   kb = { p, r: Math.max(0, Math.floor((N - p.shape.h) / 2)), c: Math.max(0, Math.floor((N - p.shape.wd) / 2)) };
-  hasDragged = true;
+  hasDragged = true; lastAct = time; idleCoached = false;
+  if (tut !== 1) hideCoach();
   SND.pick();
 }
 window.addEventListener('keydown', (e) => {
@@ -847,6 +987,11 @@ function update(dt) {
     if (si > lastShownInt && prev < score && !RM && Math.round(prev) === lastShownInt) { scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); }
     lastShownInt = si;
   }
+  if (state === 'play' && tut === 0 && hasDragged && !idleCoached && !drag && !kb && time - lastAct > CONFIG.idleHint && $('helpCard').hidden) {
+    idleCoached = true;
+    if (!hintTarget || hintTarget.p.used) hintTarget = hintPick();
+    if (hintTarget) coach(hintTarget.lines ? M.hintPop : M.hintTry, 5000);
+  }
   if (time - lookT > 3 && !drag) {
     lookX = bx + B / 2 + Math.cos(time * 0.6) * B * 0.6;
     lookY = by + B / 2 + Math.sin(time * 0.9) * B * 0.4;
@@ -922,7 +1067,7 @@ function render() {
   }
 
   if (state === 'play' || state === 'over') drawTray();
-  if (state === 'play' && !hasDragged) drawHint();
+  if (state === 'play' && !drag && !kb && (tut === 1 || !hasDragged || time - lastAct > CONFIG.idleHint)) drawHint();
 
   if (drag) {
     const p = drag.p;
@@ -1035,45 +1180,41 @@ function drawTray() {
   }
 }
 function drawHint() {
-  const p = tray.find((t) => t && !t.used && t.fits && time >= t.born + 0.4);
-  if (!p) return;
-  if (!hintTarget || hintTarget.p !== p) {
-    let bestD = Infinity, tgt = null;
-    for (let r = 0; r <= N - p.shape.h; r++) for (let c = 0; c <= N - p.shape.wd; c++) {
-      if (!canPlace(p.shape, r, c)) continue;
-      const d = Math.abs(r + p.shape.h / 2 - N / 2) + Math.abs(c + p.shape.wd / 2 - N / 2);
-      if (d < bestD) { bestD = d; tgt = { r, c }; }
-    }
-    if (!tgt) return;
-    hintTarget = { p, x: bx + (tgt.c + p.shape.wd / 2) * cell, y: by + (tgt.r + p.shape.h / 2) * cell };
-  }
-  const tp = trayPos(p);
+  if (!hintTarget || hintTarget.p.used) hintTarget = hintPick();
+  const h = hintTarget;
+  if (!h) return;
+  const p = h.p, tp = trayPos(p);
   const sx = tp.x + p.shape.wd * tp.cs / 2, sy = tp.y + p.shape.h * tp.cs / 2;
-  const T = 2.4, u = (time % T) / T;
-  let x = sx, y = sy, a = 1, press = 0;
-  if (RM) { a = 0.9; press = 0; }
-  else if (u < 0.15) { a = u / 0.15; press = u / 0.15; }
-  else if (u < 0.7) { const k = easeInOut((u - 0.15) / 0.55); x = lerp(sx, hintTarget.x, k); y = lerp(sy, hintTarget.y, k); press = 1; }
-  else if (u < 0.85) { x = hintTarget.x; y = hintTarget.y; press = 1 - (u - 0.7) / 0.15; }
-  else { x = hintTarget.x; y = hintTarget.y; a = 1 - (u - 0.85) / 0.15; }
+  const tx = bx + (h.c + p.shape.wd / 2) * cell, ty = by + (h.r + p.shape.h / 2) * cell;
+  const pulse = RM ? 0.6 : 0.5 + 0.5 * Math.sin(time * 6);
   ctx.save();
-  ctx.globalAlpha = a * 0.92;
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x, y, cell * (0.55 - press * 0.15), 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  ctx.beginPath(); ctx.arc(x, y, cell * 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 + 0.45 * pulse) + ')'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
+  ctx.lineDashOffset = RM ? 0 : -time * 30;
+  ctx.fillStyle = 'rgba(255,255,255,' + (0.06 + 0.1 * pulse) + ')';
+  for (const [dr, dc] of p.shape.cells) {
+    rr(ctx, bx + (h.c + dc) * cell + cell * 0.08, by + (h.r + dr) * cell + cell * 0.08, cell * 0.84, cell * 0.84, cell * 0.24);
+    ctx.fill(); ctx.stroke();
+  }
   ctx.restore();
-  const s = slots[p.slot];
-  const px = Math.max(13, Math.min(18, cell * 0.32));
-  ctx.font = fontPx(px);
-  const label = M.dragMe, w = ctx.measureText(label).width + px * 1.4, h = px * 1.9;
-  const lx = clamp(s.x + s.w / 2 - w / 2, 6, W - w - 6);
-  const ly = land ? s.y - h * 0.35 : s.y - h - 4;
-  const bobY = RM ? 0 : Math.sin(time * 4) * 3;
-  ctx.fillStyle = '#fff';
-  rr(ctx, lx, ly + bobY, w, h, h / 2); ctx.fill();
-  ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, lx + w / 2, ly + bobY + h / 2 + 1);
+  let x = sx, y = sy, a = 1, press = 0, g = 0;
+  if (RM) { const atT = (time % 2.4) > 1.2; x = atT ? tx : sx; y = atT ? ty : sy; press = 1; g = atT ? 1 : 0; }
+  else {
+    const T = 2.6, u = (time % T) / T;
+    if (u < 0.15) { a = u / 0.15; press = u / 0.15; }
+    else if (u < 0.7) { g = easeInOut((u - 0.15) / 0.55); x = lerp(sx, tx, g); y = lerp(sy, ty, g); press = 1; }
+    else if (u < 0.85) { x = tx; y = ty; press = 1 - (u - 0.7) / 0.15; g = 1; }
+    else { x = tx; y = ty; a = 1 - (u - 0.85) / 0.15; g = 1; }
+  }
+  if (press > 0.3 && (RM ? g === 1 : true) && a > 0.05) {
+    const cs = lerp(tp.cs, cell, g);
+    ctx.save();
+    ctx.globalAlpha = a * 0.62;
+    for (const [dr, dc] of p.shape.cells) {
+      drawJelly(x - p.shape.wd * cs / 2 + dc * cs + cs * 0.05, y - p.shape.h * cs / 2 + dr * cs + cs * 0.05, cs * 0.9, p.color, { mood: 'excited' });
+    }
+    ctx.restore();
+  }
+  drawHand(x, y, press, a, Math.max(44, cell * 1.05));
 }
 
 /* ---------- animated background (WebGL, with a CSS gradient fallback) ---------- */
@@ -1172,7 +1313,8 @@ if (location.hash === '#test') {
     fill: (idxs) => { idxs.forEach((i, k) => { grid[i] = newCell(COLORS[k % COLORS.length]); }); refreshFits(); },
     clear: () => { grid = new Array(N * N).fill(null); refreshFits(); },
     setTray: (list) => { list.forEach((cells, i) => { const shp = SHAPES.find((s) => JSON.stringify(s.cells) === JSON.stringify(norm(cells))); tray[i] = { shape: shp, color: COLORS[i], slot: i, used: false, born: time - 1, ret: null, fits: true }; }); refreshFits(); },
-    geom: () => ({ bx, by, cell, B, slots })
+    geom: () => ({ bx, by, cell, B, slots }),
+    tut: () => tut, coach: () => (coachEl.hidden ? '' : coachEl.textContent), hint: () => hintTarget && { slot: hintTarget.p.slot, r: hintTarget.r, c: hintTarget.c, lines: hintTarget.lines }
   };
 }
 
