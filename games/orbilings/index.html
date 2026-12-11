@@ -276,7 +276,7 @@ const CONFIG = {
     retryText: 'Give it another go. Every try uses the same launch order.',
     shrink: 'Beam 4 away', more: '+5 launches', undo: 'Undo', retry: 'Try again', next: 'Next', replay: 'Replay', map: 'Map',
     lastText: 'Every sector of the galaxy is glowing. The Orbilings throw you a starry party!',
-    tut1: '<b>Drag</b> to aim at the <b>Pip</b>, then let go!',
+    tut1: '<b>Drag</b> to turn the ship toward the <b>Pip</b>, then let go!',
     tut2: 'Now launch the <b>Fizz</b> at the other <b>Fizz</b>!',
     tut3: 'Two of a kind <b>merge</b>! Two Zooms make a <b>Luna</b>.',
     danger: 'Careful! Orbilings are past the <b>dashed line</b>!',
@@ -289,7 +289,7 @@ const CONFIG = {
     tip_nova: 'The last star! Line them up: two Sunnies make a <b>Nova</b>.'
   },
   help: [
-    '<b>Drag</b> around the ring to aim the ship, then <b>let go</b> to launch.',
+    '<b>Drag</b> to turn the ship around the ring, then <b>let go</b> to launch. A quick <b>tap</b> launches right there.',
     'Two of the <b>same Orbiling</b> that touch <b>merge</b> into a bigger one.',
     'Finish the <b>goals</b> at the top before you run out of <b>launches</b>.',
     'Keep everyone inside the <b>dashed line</b>. Stuck? Tap the <b>bulb</b>.'
@@ -346,15 +346,21 @@ function announce(t) { const el = $('live'); el.textContent = ''; setTimeout(() 
 /* ---------- audio ---------- */
 let ac = null, master = null, noiseBuf = null;
 function audioInit() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+  if (ac) { if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } return; }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     master = ac.createGain(); master.gain.value = 0.4; master.connect(ac.destination);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, ac.sampleRate); s.connect(ac.destination); s.start(0);
+    if (ac.state !== 'running') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
   } catch (e) { ac = null; }
 }
+/* phones only allow sound after a finished tap: wake the audio on every tap, click or key */
+['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, () => audioInit(), { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } });
 function tone(freq, dur, type, vol, slideTo, when) {
   if (!ac || muted) return;
   const t = ac.currentTime + (when || 0);
@@ -937,7 +943,7 @@ function updatePlay(dt) {
   while (subT >= 1 / 180 && k < 9) { phStep(bodies, 1 / 180, ev); subT -= 1 / 180; k++; }
   if (k >= 9) subT = 0;
   if (ev.length) handleEvents(ev);
-  aim += angDiff(aim, aimT) * Math.min(1, dt * 16);
+  aim += angDiff(aim, aimT) * Math.min(1, dt * 11);
   if (ready > 0) { ready -= dt; if (ready <= 0 && tut) tutStep(); }
   if (shake > 0) shake = Math.max(0, shake - dt);
   if (state !== 'play') return;
@@ -1700,7 +1706,9 @@ const LOGO = [['#ff7ac8', '#a3266b'], ['#ffd23f', '#b88a00'], ['#6fd6ff', '#1f6f
   document.title = CONFIG.title + ' — ' + CONFIG.tagline;
 })();
 
-/* ---------- input: drag to aim, let go to launch; drag the map ---------- */
+/* ---------- input: drag anywhere to turn the ship (calm and relative), let go to launch; a quick tap aims there and launches ---------- */
+const DRAG_GAIN = 0.7;
+let drag0 = null;
 function aimTo(x, y) {
   const dx = x - CX, dy = y - CY;
   if (Math.hypot(dx, dy) < 6) return;
@@ -1712,9 +1720,8 @@ cv.addEventListener('pointerdown', (e) => {
     if (ended) return;
     lastAct = time;
     dragging = true;
+    drag0 = { x: e.clientX, y: e.clientY, t: performance.now(), a: Math.atan2(e.clientY - CY, e.clientX - CX), moved: 0 };
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-    aimTo(e.clientX, e.clientY);
-    if (hint && !hint.tut) hint = null;
   } else if (state === 'map') {
     mapDrag = { y0: e.clientY, x0: e.clientX, m0: mapY, moved: 0, ly: e.clientY, lt: performance.now(), v: 0 };
     mapV = 0; mapTarget = null;
@@ -1722,7 +1729,16 @@ cv.addEventListener('pointerdown', (e) => {
   }
 });
 cv.addEventListener('pointermove', (e) => {
-  if (state === 'play' && dragging) { aimTo(e.clientX, e.clientY); lastAct = time; }
+  if (state === 'play' && dragging && drag0) {
+    const x = e.clientX, y = e.clientY, a = Math.atan2(y - CY, x - CX), r = Math.hypot(x - CX, y - CY);
+    drag0.moved = Math.max(drag0.moved, Math.hypot(x - drag0.x, y - drag0.y));
+    if (drag0.moved >= 6 && r > 14) {
+      /* the ship moves by the distance the finger travels around the middle, so touches near the centre stay calm */
+      aimT += angDiff(drag0.a, a) * clamp(r / (RP * 1.1), 0.12, 1) * DRAG_GAIN;
+      if (hint && !hint.tut) hint = null;
+    }
+    drag0.a = a; lastAct = time;
+  }
   else if (state === 'map' && mapDrag) {
     const dy = e.clientY - mapDrag.y0;
     mapDrag.moved = Math.max(mapDrag.moved, Math.abs(dy), Math.abs(e.clientX - mapDrag.x0));
@@ -1734,7 +1750,11 @@ cv.addEventListener('pointermove', (e) => {
 function endPointer(e, cancel) {
   if (state === 'play' && dragging) {
     dragging = false;
-    if (!cancel) { aimTo(e.clientX, e.clientY); launch(); }
+    const d = drag0; drag0 = null;
+    if (!cancel && d) {
+      if (d.moved < 10 && performance.now() - d.t < 400) { aimTo(e.clientX, e.clientY); aim = aimT; }
+      launch();
+    }
   } else if (state === 'map' && mapDrag) {
     const d = mapDrag; mapDrag = null;
     if (!cancel && d.moved < 8) tapMap(e.clientX, e.clientY);
@@ -1818,7 +1838,7 @@ if (location.hash === '#test') {
     save: () => JSON.parse(JSON.stringify(save)), unlockTo: (n) => { save.unlocked = n; persist(); },
     tut: () => tut, coach: () => (coachEl.hidden ? '' : coachEl.textContent), undo: () => undo(), undos: () => undos,
     crowd: () => { [[0.45, 14], [0.66, 20], [0.86, 27]].forEach(([r, n]) => { for (let k = 0; k < n; k++) { const a = (k + r) / n * Math.PI * 2; bodies.push(mkBody(0, Math.cos(a) * r, Math.sin(a) * r, 'junk')); } }); },
-    danger: () => dangerT, held: () => heldT(), mapY: () => mapY, shipT: () => shipT,
+    danger: () => dangerT, aimNow: () => aimT, audio: () => (ac ? ac.state : 'none'), held: () => heldT(), mapY: () => mapY, shipT: () => shipT,
     view: () => ({ CX, CY, RP }), nodeXY: (n) => ({ x: nodes[n - 1].x, y: nodes[n - 1].y - mapY }),
     gen: (n) => { const t0 = performance.now(); genCache.delete(n); const d = genLevel(n); return { ms: Math.round(performance.now() - t0), n: d.bodies.length }; }
   };
