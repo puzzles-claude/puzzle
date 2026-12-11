@@ -1,6 +1,5 @@
-/* == CONFIG == Lantern Beds: everything a remixer may change. The engine reads it through Engine.SPEC, so
- * PZ.config.check(CONFIG, Engine.SPEC) names any mistake with its path and a fix. Words the page shows live in text;
- * {name} slots are filled in during play and must stay. Gardens go between the PUZZLES markers. */
+/* == CONFIG == Lantern Beds: everything a remixer may change. The page checks it on open and names any mistake
+ * with its path and a fix. Words live in text; keep each {slot}. Gardens go between the PUZZLES markers. */
 var CONFIG = {
   lang: "en", // language of the page, for <html lang>
   text: {
@@ -83,6 +82,30 @@ var CONFIG = {
       setReach: "Show each lantern's reach",
       loupeTip: "Small squares: hold one to see it up close.",
       howTo: "A lantern's light covers its row, its column, its bed and the eight squares around it. No other lantern may stand in that light.",
+      noHints: "no hints",
+      oneHint: "1 hint",
+      manyHints: "{n} hints",
+      alt: "{title}, {kicker}: solved in {time} with {hints}.",
+      altTally: "Morning count: {tally}.",
+      comeIn: "The moths come in.",
+      statTime: "Time",
+      statLanterns: "Lanterns",
+      statHints: "Hints",
+      move: "{verb}: {mark} at {cell}",
+      keys: "Keys: arrows move, Space sets a lantern, X a dot, Backspace clears, H gives a hint.",
+      week: "This week",
+      practice: "Practice gardens",
+      check: "Check my marks",
+      reveal: "Show the answer",
+      revealAsk: "Show every lantern? This garden will not count as solved.",
+      logPage: "Night {n} of {total}",
+      earlier: "Earlier weeks",
+      later: "Later weeks",
+      setLetters: "Bed letters",
+      dayDone: "lit",
+      badCode: "That garden link is broken, so here is tonight's garden.",
+      made: "How these are made: every garden is generated in your browser from a seed and checked by a solver, so each has exactly one answer.",
+      credits: "Credits: game and code by @puzzle (MIT). Fonts: Fraunces, Newsreader and Archivo (SIL Open Font License) from Google Fonts. No outside images, sounds or word lists.",
     },
     shell: {}, // overrides for PZ.shell.TEXT
     input: {}, // overrides for PZ.input.TEXT
@@ -95,7 +118,7 @@ var CONFIG = {
     fill: "oklch(.29 .035 290)", // the lantern plate
     glow: "oklch(.88 .09 292)", // the light: halos, meter
     ground: "tint", // "tint", "white" or "field"
-    // bed tints region-1..4 (engine tint k is region-(k+1)): primrose, rosebay, fern, heather; keys quoted
+    // bed tints (keys quoted): primrose, rosebay, fern, heather
     light: { "region-1": "#eee5ae", "region-2": "#eec1d3", "region-3": "#cce2b7", "region-4": "#cfc0e2" },
     dark: { "region-1": "#554e25", "region-2": "#5b3546", "region-3": "#394f2d", "region-4": "#413754" },
     radius: 10, // corner roundness in px, 0-30
@@ -120,14 +143,13 @@ var CONFIG = {
     symbol: "lantern", // lantern, star, bauble, flower, shell or moon
     teamFeatures: false, // gallery edition: no shared features
   },
-  // The Moth Book, not "story" (that key adds PZ.story to the page). The puzzle never reads it.
-  notebook: { // optional. mode: "full", "short" or "off"
+  notebook: { // Gran's moth book (not "story": that key adds PZ.story). mode: "full", "short" or "off"
     mode: "short",
     hook: "One lantern to every row, column and bed. The moths will come.",
     solved: "Every bed is lit. The garden settles.",
     helped: "Every bed is lit, with a little help. The garden settles.",
-    // One per daily, in order: a with the board, b at the solve, a + " " + b <= 90 characters. tally (optional,
-    // <= 24) is the morning count and the moths at the solve. 35 = five weeks; note 1 falls on a Monday (dailyStart).
+    // One per daily night, in order: a under the title, b at the solve, a + b <= 90 characters. tally (optional,
+    // <= 24): the morning count and the moths at the solve. 35 = five weeks from a Monday (dailyStart).
     notes: [
       { id: "heart-and-darts", a: "Gran's trap out on the lawn, her book on my knee.", b: "Six Heart and Darts. Her regulars.", tally: "8 moths, 3 kinds" },
       { id: "peach-blossom", a: "Still and cool. Hardly moth weather.", b: "One Peach Blossom, perfect. Worth the lanterns.", tally: "4 moths, 3 kinds" },
@@ -166,10 +188,8 @@ var CONFIG = {
       { id: "clifden-nonpareil", a: "Last night before the trap goes in.", b: "A Clifden Nonpareil. Gran would pretend not to mind.", tally: "21 moths, 10 kinds" },
     ],
   },
-  // Hand-made gardens: the five wordless tutorials, played in order before the dailies. beds: one letter per bed (a-j),
-  // rows separated by "/". givens (optional): "*" a lantern already lit, "x" a dot, "." open. tier: the level it must
-  // grade at (1 single, 2 confine). The engine refuses a garden with no answer, two answers or a guess, and says how
-  // to fix it. In play, beds are renamed A, B, C ... in reading order.
+  // The five tutorials, played first. beds: a letter per bed (a-j), rows split by "/". givens (optional): "*" lit,
+  // "x" a dot, "." open. tier: 1 or 2. A garden with no answer, two answers or a guess is refused, with a fix.
   puzzles: /*PUZZLES*/[
     { id: "first-light", name: "First light", beds: "abbb/aabb/ccdd/ccdd", givens: "..*./*.../...*/....", tier: 1 },
     { id: "lone-bed", name: "Lone bed", beds: "aaaaa/aabbb/acccc/ccccd/ccedd", tier: 1 },

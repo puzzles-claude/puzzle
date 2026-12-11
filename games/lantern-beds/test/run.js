@@ -259,7 +259,7 @@ function goldenBoard(Eng, R, seed) {
     info(`theme: ink on beds light ${inkOn('light').map((x) => x.toFixed(1)).join('/')}, dark ${inkOn('dark').map((x) => x.toFixed(1)).join('/')}; glow ${pal.inputs.glow}; dark fill ${pal.dark.fill}`);
     // E4: every J8 key is in Engine.TEXT.ui, one line each, and the shipped words fill their slots
     const ui = CONFIG.text.ui, keys = Object.keys(E.TEXT.ui);
-    ok(keys.length === 30 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 30 keys', keys.length);
+    ok(keys.length === 54 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 54 keys (30 from J8, 24 the page added)', keys.length);
     const filled = [E.fill(ui.meter, { lit: 4, n: 7 }), E.fill(ui.kickerDaily, { n: 4, lane: CONFIG.text.lanes.standard }), E.fill(ui.kickerTutorial, { name: 'First light', i: 1, count: 5 }),
       E.fill(ui.morningTally, { tally: CONFIG.notebook.notes[3].tally }), E.fill(ui.logColophon, { done: 4, total: 35 }), E.fill(ui.kickerCode, { size: '9×9' })];
     ok(filled.join('|') === "4 of 7 lanterns|Night 4 · Warm night|First light · 1 of 5|Morning: 24 moths, 11 kinds|Trap: Gran's, since 1974 · Book: ink and pencil · Nights: 4 of 35|A friend's garden · 9×9", 'E4: the UI templates fill as the brief shows them', filled.join(' | '));

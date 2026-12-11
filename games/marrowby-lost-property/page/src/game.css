@@ -1,0 +1,74 @@
+/* DIRECTION "Last Lamp" + "Signed For" (JUDGE.md §3). VERB+WORLD deduce at a lost-property window, night shift. MATERIAL ruled logbook
+ under a bottle-green canopy. LIGHT morning: lamps go out in the order the owners came, one stays on. SOUND none. MOTION 120 ms breath,
+ 110 ms lamp steps, card at 860 ms, still in play. TYPE Newsreader, Archivo, IBM Plex Mono. FORBIDDEN light that tells right from wrong */
+#pz-app:empty::before{content:"Loading…";display:block;padding:2rem;text-align:center}
+:root{--lab:84px;--cr:oklch(.95 .03 90);--nk:oklch(.22 .03 170);--br:oklch(.7 .08 80);--bu:oklch(.94 .05 90);--ha:oklch(.85 .1 78/.55);--m:var(--pz-ink-muted);--v:var(--pz-font-voice);--o:var(--pz-font-mono);--a:var(--pz-font)}
+.pz-root{--pz-lap:0px}.pz-band{padding-bottom:12px}.pz-hook{font-size:16px;margin-top:6px}
+.pz-head h1{display:flex;flex-direction:column;align-items:center;max-width:none;font:600 clamp(44px,12vw,84px)/1 var(--v);text-transform:none}
+.nb{padding:2px 22px 6px;border-radius:7px;background:var(--cr);color:var(--nk);box-shadow:inset 0 0 0 3px var(--cr),inset 0 0 0 5px var(--nk),0 8px 18px -8px #000a}
+.lt{margin-top:7px;font:600 13px/1 var(--a);letter-spacing:.24em;text-transform:uppercase;color:var(--pz-on-band-2)}
+/* the canopy: lamps hang over the board's columns (the same 3 px padding and gap as the grid) */
+.mb{--n:5}.cn,.pg,.tabs{max-width:calc(var(--lab) + var(--n)*55px + 7px);margin-inline:auto}
+.top{position:sticky;top:0;z-index:5;margin:0 -16px;padding:0 16px;background:var(--pz-band);color:var(--pz-on-band-2)}
+.cn,.rw{display:grid;grid-template-columns:var(--lab) minmax(0,1fr);gap:4px}
+.cn{height:88px}
+.sky{position:absolute;inset:0 0 auto;height:88px;background:linear-gradient(var(--pz-glow),var(--pz-band) 90%);opacity:0}.sky.is-on{opacity:.9}
+.ct{position:relative;display:flex;align-items:flex-end;padding-bottom:6px}
+.rail{margin:2px 0 0;font:600 12px/1.15 var(--a);color:var(--pz-on-band)}
+.cs,.lr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:0 3px}
+.col,.ml{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:11px}.col::before{content:"";position:absolute;top:0;height:11px;border-left:1px solid var(--br)}
+.lmp,.ml i{position:relative;width:14px;height:16px;border-radius:3px 3px 7px 7px;background:color-mix(in oklab,var(--nk) 70%,#0000);box-shadow:0 0 0 1px var(--br)}
+.hl{position:absolute;inset:0;border-radius:inherit}.hl,.ml:not(.out) i{background:var(--bu);box-shadow:0 0 16px 8px var(--ha)}
+.tag,.ml span{position:relative;box-sizing:border-box;width:100%;padding:2px;border-radius:3px;background:var(--cr);color:var(--nk);text-align:center;font:500 12px/14px var(--a);font-stretch:75%}
+.tag>*,.ml span{display:block;min-height:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tag b{font:500 12px/14px var(--o)}
+.home::before,.home::after{content:"";position:absolute;border:2px solid oklch(.47 .09 165)}.nw::before{border-style:dashed}
+.home::before{top:-1px;right:-1px;width:14px;height:14px;border-radius:50%}.home::after{top:2px;right:2px;width:7px;height:4px;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.rg{position:absolute;inset:-4px;border:2px solid var(--bu);border-radius:6px;box-shadow:0 0 10px var(--ha);opacity:0}.rg.is-on,.gh.is-on{opacity:1}/*! CORE-WORKAROUND: feel adds .is-out only from fx/idle/shake; douse needs it */.is-out{opacity:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr}.tab{min-height:44px;border:0;border-bottom:3px solid #0000;background:none;color:var(--pz-on-band);font:600 16px var(--a);cursor:pointer}
+.tab[aria-selected=true]{border-color:var(--pz-glow)}.tab:focus-visible,.ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
+.pg:not(.on){display:none}.pg{padding:6px 0 16px}
+/* the logbook: numbered lines; the open one has a well and its rows under it */
+.lb{margin:0;padding:0;list-style:none}.lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}.op{background:var(--pz-well)}.lb .rw{padding:0 0 10px}
+.ln{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:9px 4px;border:0;background:none;color:inherit;text-align:left;font:16px/1.4 var(--v);cursor:pointer}
+.no{font:500 13px/22px var(--o);color:var(--m)}.pin .ln{box-shadow:inset 4px 0 var(--pz-focus)}.pin .tx,.lab .pin{background:linear-gradient(#0000 55%,var(--pz-mark) 0)}
+.lab{display:grid;grid-auto-rows:1fr;gap:3px;margin:0;padding:3px 0;list-style:none}.lab .pin{box-shadow:inset -4px 0 var(--pz-focus)}
+.lab li{display:flex;align-items:center;justify-content:flex-end;padding-right:2px;text-align:right;font:600 13px/1.1 var(--a);font-stretch:85%;overflow:hidden;overflow-wrap:anywhere}
+.blk h2{margin:12px 0 2px calc(var(--lab) + 7px);font:700 12px/1.2 var(--a);letter-spacing:.14em;text-transform:uppercase;color:var(--m)}
+/* the board: blank digit, struck (well and slash), ringed (a 34 px disk); core draws focus, hint and press */
+.mb .pz-grid{--pz-cell-max:999px;--pz-gap:3px;padding:3px;background:none;box-shadow:none}
+.mb .pz-cell{border:1px solid var(--pz-edge);border-radius:8px;background:var(--pz-cell);color:var(--m);font:500 20px/1 var(--o);box-shadow:none}
+.mb .is-marked{background:var(--pz-well)}.mb .is-filled{color:var(--pz-on-fill)}.mb .is-bad{border:2px dashed var(--pz-bad)}
+.mb .is-marked::before,.mb .is-filled::before{content:"";position:absolute}.mb .is-marked::before{left:16%;right:16%;border-top:2px solid var(--pz-ink);transform:rotate(-45deg)}
+.mb .is-filled::before{width:34px;height:34px;border-radius:50%;background:var(--pz-fill)}
+.gh{position:absolute;inset:3px;border:3px dashed var(--pz-fill);border-radius:50%;opacity:0;pointer-events:none}
+.sl{display:grid;margin-top:14px}.sl>*{grid-area:1/1;margin:0;padding:12px;text-align:center}
+.sl .seal{border-radius:6px;background:var(--pz-band);color:var(--pz-on-band)}.ll:not(.is-on){opacity:0}.ll{font:italic 16px var(--v)}
+.carry{position:relative;margin:0;padding:8px 70px 8px 32px}.carry .hd{font-size:20px}.nt{position:absolute;right:4px;top:12px;transform:rotate(-5deg)}
+/* the footer: Undo, a three-line caption, Hint; the hint sheet rises from it and never reflows the page */
+.pz-tools{position:sticky;bottom:0;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;margin:8px -16px 0;padding:8px 16px;background:var(--pz-surface);box-shadow:0 -1px var(--pz-line)}
+.pz-tools>.pz-btn{flex-direction:column;gap:0;min-width:54px;padding:0 6px;font-size:12px}.pz-tools .pz-lbl,.pz-dlg .pz-lbl{display:inline}
+.pz-tools .pz-cap{grid-area:auto;gap:6px;min-height:51px;margin:0;font-size:13px;line-height:1.3}.pz-cap p{-webkit-line-clamp:3}
+.pc,.nt{font:italic 16px/1.3 var(--v);color:var(--m)}.pz-cap .pc,.nt{font-size:13px}.chip{min-height:44px;padding:0 10px;font-size:13px}
+.hs{position:absolute;left:0;right:0;bottom:100%;max-height:40svh;overflow:auto;padding:14px 16px 10px;border-radius:16px 16px 0 0;background:var(--pz-surface);box-shadow:0 -14px 24px -18px #000a,0 0 0 1px var(--pz-line)}
+.hs[hidden]{display:none}.ht{margin:0 0 6px;font:16px/1.4 var(--v)}.hs .pc{margin:0 0 8px}.hs .pz-acts{justify-content:flex-start}.hs .pz-btn{font-size:13px}
+/* the sheets: counterfoils (signed with the cast name, stamped), the last page, the result card */
+.pz-dlg p{font:16px/1.45 var(--v)}.cfd,.lpg{max-height:min(58svh,430px)}
+.k,.pz-dlg>.pz-kick,.seal,.sg small,.stp{font:500 12px/1.4 var(--o);letter-spacing:.12em;text-transform:uppercase;color:var(--m)}
+.cf{position:relative}.sc,.rc{font-style:italic;color:var(--m)}.sc{margin:0}.cf dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}.cf dt{color:var(--m)}.cf dd{margin:0;font-weight:650}
+.sg{display:flex;align-items:flex-end;gap:10px;margin:8px 0}.sg small{padding-bottom:6px}
+.hd{font:italic 30px/1.1 var(--v)}.sg .hd{flex:1;min-height:36px;border-bottom:1.5px solid var(--m)}.bl .hd{border-bottom-style:dashed}
+.w{display:inline-block;animation:wr calc(var(--pz-dur)*3) ease-out}@keyframes wr{0%{clip-path:inset(0 100% 0 0)}}
+.stp{position:absolute;right:4px;top:30px;padding:4px 8px;border:3px double;border-radius:6px;color:var(--pz-ok);font-size:13px;transform:rotate(-9deg)}
+.lpg .pz-chap{padding-left:14px;border-left:3px double var(--pz-rule)}.lpg .pz-chap p{font-size:20px}
+.lr{margin:0 0 12px;padding:10px 6px 8px;border-radius:12px;background:var(--pz-band)}.ml{padding:0}
+.pz-dlg .pz-share{display:block;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pz-well);font:500 13px/1.5 var(--o);white-space:pre-wrap}
+.lv{margin:0 0 12px}.lv label{display:block;margin-bottom:4px;font:italic 16px var(--v)}.lv div{display:flex;gap:8px}
+.lv input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--pz-edge);border-radius:10px;background:var(--pz-bg);color:inherit;font:italic 20px var(--v)}
+.nx{color:var(--m)}.jn b{font:600 13px var(--a)}.k{margin:0 0 6px;padding:6px 10px;border-radius:4px;background:var(--pz-well)}.pz-dlg h2.k{padding:0;background:none;outline:0}
+[data-pz-colors=contrast] .sky{display:none}
+@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}}@media (max-width:340px){:root{--lab:62px}}
+@media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}}
+/* wide: C2 defaults (the bespoke 1240 columns were cut for bytes, JUDGE §3.15); the footer stops being sticky */
+@container pz (min-width:1180px){.top{max-width:calc(var(--lab) + var(--n)*55px + 39px);margin:0 auto;border-radius:0 0 14px 14px}.pz-tools{position:static;margin:0;background:none;box-shadow:none}.hs{position:static;grid-column:1/-1;max-height:none;border-radius:12px}}
+@media (forced-colors:active){.sky,.rg{display:none}.lmp,.ml i,.tag,.ml span,.nb{border:1px solid}.mb .is-filled::before{display:none}
+ .gh,.mb .is-marked::before{border-color:CanvasText}.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}}

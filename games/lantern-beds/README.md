@@ -191,7 +191,7 @@ night first (JUDGE.md 3.11 step 4, a page feature; the progression lint below co
 
 | field | safe to change | notes |
 |---|---|---|
-| `text.*` | yes, all of it | every player word. `{slots}` must stay: "CONFIG.text.hint.single must keep {spot}." `text.rule` at most 120 words. Hint sentences should stay under 140 characters. `text.lanes` needs a name for every lane. `text.ui` holds the page's own 30 keys (buttons, kickers, the card, Gran's list, settings, the offer, the loupe tip, How to play), each one line in `Engine.TEXT.ui` with its slots: `meter` {lit} {n}, `kickerDaily` {n} {lane}, `kickerPreview` and `kickerPractice` {lane}, `kickerTutorial` {name} {i} {count}, `kickerCode` {size}, `morningTally` {tally}, `logColophon` {done} {total}. A new UI key goes in `Engine.TEXT.ui` too. |
+| `text.*` | yes, all of it | every player word. `{slots}` must stay: "CONFIG.text.hint.single must keep {spot}." `text.rule` at most 120 words. Hint sentences should stay under 140 characters. `text.lanes` needs a name for every lane. `text.ui` holds the page's own 54 keys (buttons, kickers, the card and its share alt text, Gran's list, settings, the offer, the loupe tip, How to play, credits), each one line in `Engine.TEXT.ui` with its slots: `meter` {lit} {n}, `kickerDaily` {n} {lane}, `kickerPreview` and `kickerPractice` {lane}, `kickerTutorial` {name} {i} {count}, `kickerCode` {size}, `morningTally` {tally}, `logColophon` {done} {total}, `manyHints` {n}, `alt` {title} {kicker} {time} {hints}, `altTally` {tally}, `move` {verb} {mark} {cell}, `logPage` {n} {total}. A new UI key goes in `Engine.TEXT.ui` too. |
 | `theme.*` | yes | core 0.2's five world inputs `band`, `tile`, `ink`, `fill`, `glow` as `"#rrggbb"` or `"oklch(L C h)"`; dark mode derives from them. `light` / `dark` take an input or a `PZ.theme.TOKENS` name exactly as core reads it, so the bed tints are `"region-1"`..`"region-4"` (quoted; `region1` is refused with that fix). `hue` 0–360 (only when there is no band), `ground`, `radius` 0–30, `font` one family name or "". The shipped world is night umber and actinic violet (JUDGE.md 3.2); core gives it 0 notes and a clean audit with `regions: 4` (H). |
 | `rules.archiveDays`, `daily`, `hints`, `checking`, `timer`, `bedLetters`, `maker`, `symbol`, `teamFeatures` | yes | page switches; the engine never reads them |
 | `rules.week` | yes | any non-practice lane per weekday |
@@ -247,7 +247,7 @@ Quality results (H, `test/run.js`):
 - Words: the 35 Moth Book notes of JUDGE.md 3.12 J9 (longest 89 characters with both halves), each with a tally
   "N moths, K kinds" (singular at 1, K ≤ N, ≤ 24 characters); the longest result card (kicker, "Morning: {tally}", a,
   b) is 29 words, 143 characters (cap 60 words); present tense, British spelling, no exclamation marks, no emoji;
-  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 30 UI keys included) and on the engine comments.
+  `name-lint.mjs --text` PASS (0 fail, 0 warn) on all CONFIG words (the 54 UI keys included) and on the engine comments.
 - Theme: core's palette with the shipped inputs and `regions: 4` gives 0 notes and a clean audit in all four sets; ink
   on the bed tints is 10.2–13.7:1 light and 7.3–9.7:1 dark; core keeps the four tints exactly as given.
 - `engine-test.mjs` on a scratch page (config, `core/dist/pz-core.js`, engine): PASS, 0 fail, 0 warn; 9/9 fault

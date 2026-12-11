@@ -1,0 +1,33 @@
+<!--
+REMIX GUIDE: "Marrowby Lost Property", an @puzzle story game, version 1.0.0 (core 0.2, "Last Lamp").
+Skip the core when reading ("== CORE pz-core" to "== END CORE ==", and the "== STORY pz-story" block); never edit it.
+  When you edit, use a whole CONFIG line as old_text: bare keys such as title: or text: also occur in the core.
+A usual remix changes only CONFIG (search "== CONFIG =="):
+  CONFIG.text     every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
+    text.ui holds the page's buttons and labels; text.hints the four hint rungs.
+  CONFIG.theme    band (the canopy, stays dark), tile (logbook paper), ink, fill (a ringed hook), glow (morning).
+    Core derives light, dark and high contrast, and moves a colour that would be hard to read.
+  CONFIG.story    the cast (each name is signed as written on its counterfoil), serial dates, the "Leave a line" prompt.
+  CONFIG.episodes the shifts, between the /*PUZZLES*/ markers: lines (says + facts), sets (item, owner, place), beats.
+    The engine checks on load that every line is true and the answer unique, and names the fix.
+  Endings are sealed: they open only from the solved board. Write them in authoring/endings.js of the source
+    folder and run authoring/seal.js; a changed label in sets re-keys them.
+Recipes:
+  New shift: copy an episode, change its sets and lines, keep one unit beat per hook. A unit beat with no "who"
+    is the lamp that stays lit at morning.
+  Translate: every text value, lang, cast names, <title> and claude:search. Ids stay ASCII.
+  Quieter: story.mode "short" or "off". The puzzle plays the same; the weekly casebook has no story.
+New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date). "== GAME ==" ships minified: edit
+  page/src/game.js and game.css in the source folder, then run page/src/assemble.mjs.
+Keep: the core and pz-story blocks, APP = "marrowby" (saves are pz.marrowby.*), window.__qa, the error trap,
+  PZ.config.guard, the /*PUZZLES*/ markers and Engine.selfTest.
+Platform: no alert/confirm/prompt; copying starts from a click; no outside scripts (Google Fonts is the exception).
+Before you finish:
+  1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
+  2. <title> (2-4 words), text.title and claude:search (2-4 sentences, under 600 characters) describe it.
+  3. No other game's name anywhere, and no "like X".
+  4. This guide is still true.
+  5. If you can run the page: window.__qa.errors and window.__qa.warnings are both empty.
+If CONFIG has a problem, the page shows a box that names each field and its fix.
+Progress stays in this browser; a copy starts with none. A line left for the next clerk is never shared.
+-->
