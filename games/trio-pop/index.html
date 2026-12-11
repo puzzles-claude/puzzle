@@ -97,7 +97,21 @@
   .stars { font-size: 44px; letter-spacing: 6px; margin: 6px 0 0; color: #ffb703; text-shadow: 0 3px 0 #c2410c; }
   .card p { margin: 8px 0 20px; font-weight: 800; font-size: 17px; color: #831843; }
 
+
+  .coach { position: fixed; z-index: 3; transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 28px)); box-sizing: border-box;
+    background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 18px; font-weight: 800; font-size: 18px; line-height: 1.3; text-align: center;
+    box-shadow: 0 6px 0 rgba(0,0,0,.18), 0 16px 34px rgba(0,0,0,.35); pointer-events: none; }
+  .coach.in { animation: coachIn .35s cubic-bezier(.3,1.6,.5,1); }
+  .coach b, .steps b { color: #db2777; }
+  @keyframes coachIn { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+  .icon.help { left: max(12px, env(safe-area-inset-left)); right: auto; font: inherit; font-weight: 900; font-size: 24px; line-height: 1; }
+  .steps { text-align: left; margin: 14px 0 22px; padding-left: 1.4em; font-weight: 700; font-size: 17px; line-height: 1.35; color: var(--ink); max-width: 22em; }
+  .steps li { margin: 8px 0; }
+
+  .tool.nudge .ic { animation: nudge .9s ease-in-out 3; background: linear-gradient(#ffe066, #ffb703); color: var(--ink); }
+  @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
   @media (prefers-reduced-motion: reduce) {
+    .coach.in, .tool.nudge .ic { animation: none; }
     .logo span, .big { animation: none; }
     .card { animation-duration: .01s; }
   }
@@ -139,6 +153,15 @@
   </div>
 </div>
 
+<button id="help" class="icon help" type="button" aria-label="How to play">?</button>
+<div id="helpCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <h2 id="helpTitle">How to play</h2>
+    <ol id="steps" class="steps"></ol>
+    <button id="helpOk" class="big" type="button">Got it!</button>
+  </div>
+</div>
+<div id="coach" class="coach" hidden></div>
 <div id="live" class="sr" aria-live="polite"></div>
 
 <script>
@@ -162,8 +185,24 @@ const CONFIG = {
   theme: { deep: [0.16, 0.04, 0.26], mid: [0.86, 0.36, 0.58], glowA: [1.0, 0.86, 0.4], glowB: [0.45, 0.85, 1.0] },
   messages: {
     level: 'Level', win: 'Pile cleared!', next: 'Next level', lose: 'Tray full!', retry: 'Try again',
-    rescue: 'Undo 3 tiles', loseText: 'So close! Undo a few tiles or try again.', trio: 'Pop!'
-  }
+    rescue: 'Undo 3 tiles', loseText: 'So close! Undo a few tiles or try again.', trio: 'Pop!',
+    tut1: 'Tap a <b>bright</b> jelly to send it to the tray below. <b>Sleepy</b> ones are covered.',
+    tut2: 'Now find two more <b>{c}</b> jellies. Three in the tray go <b>POP!</b>',
+    tut2b: 'One more <b>{c}</b> jelly makes them <b>POP!</b>',
+    tutDig: 'Tap a bright jelly to uncover the ones below!',
+    tutDone: '<b>POP!</b> Clear the whole pile, and don’t let the tray’s <b>7</b> spots fill up!',
+    covered: 'That jelly is <b>sleeping</b> under others. Tap a <b>bright</b> one on top!',
+    careful: 'Careful! The tray has only <b>7</b> spots. Make threes to clear it.',
+    hint3: 'Tap the wiggling <b>{c}</b> jelly to make three: <b>POP!</b>',
+    hint2: 'You have <b>{c}</b> in the tray. Tap the wiggling one to collect more!',
+    hintFree: 'Three <b>{c}</b> jellies are free. Start with the wiggling one!',
+    hintDig: 'Tap the wiggling jelly to uncover more tiles.'
+  },
+  help: [
+    '<b>Tap</b> a bright jelly on top of the pile to send it to the tray.',
+    'Get <b>three</b> of the same jelly in the tray and they <b>POP!</b>',
+    'Clear the whole pile to win. If all <b>7</b> tray spots fill up, you lose!'
+  ]
 };
 /* ==================================================================================== */
 
@@ -421,12 +460,13 @@ function layout() {
     logo.style.fontSize = Math.min(topH * 0.5, W / 6.4) + 'px';
     $('how').hidden = botH < 140;
   } else {
-    topH = 76;
+    topH = 76 + coachSpace;
     botH = slot * 1.35 + 104;
   }
   trayX = (W - slot * TRAY - slot * 0.4) / 2;
   trayY = H - botH + 8;
   bar.style.top = (trayY + slot * 1.35 + 14) + 'px';
+  if (typeof placeCoach === 'function') placeCoach();
   if (!tiles.length) return;
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxZ = 0;
   for (const t of tiles) { minX = Math.min(minX, t.gx); maxX = Math.max(maxX, t.gx + 1); minY = Math.min(minY, t.gy); maxY = Math.max(maxY, t.gy + 1.1); maxZ = Math.max(maxZ, t.z); }
@@ -453,6 +493,8 @@ function loadLevel(lv, dropIn) {
   tiles = makeTiles(genLevel(lv));
   tray = []; vtray = []; history = []; popping = []; events = [];
   undos = CONFIG.undosPerLevel; rescueUsed = false; hintId = -1; focusIdx = 0;
+  hideCoach(); tut = 0; acted();
+  if (!tutDone) events.push({ t: time + (RM ? 0.5 : 1.4), fn: tutBegin });
   layout();
   let k = 0;
   const order = tiles.slice().sort((a, b) => a.z - b.z || a.gy - b.gy || a.gx - b.gx);
@@ -484,7 +526,8 @@ function startPlay() {
 function pick(t) {
   if (state !== 'play' || !t || !isFree(t)) return;
   if (vtray.length >= TRAY) { SND.bad(); return; }
-  hintId = -1;
+  hintId = -1; acted(); $('hint').classList.remove('nudge');
+  if (coachKind === 'hint' || coachKind === 'why') hideCoach();
   // insert after the last tile of the same kind
   let at = tray.length;
   for (let i = tray.length - 1; i >= 0; i--) if (tray[i].kind === t.kind) { at = i + 1; break; }
@@ -511,7 +554,9 @@ function pick(t) {
     events.push({ t: landAt + 0.25, fn: lose });
   } else if (tray.length >= TRAY - 2) {
     events.push({ t: landAt, fn: () => SND.warn() });
+    if (!warnedTray && !tut) { warnedTray = true; events.push({ t: landAt, fn: () => { if (state === 'play') talk('why', M.careful, 4500); } }); }
   }
+  if (tut && same.length < 3) tutAfterPick();
   events.push({ t: landAt, fn: () => { t.s = RM ? 0.05 : 0.25; SND.land(); } });
   updateHUD();
   announce('Picked ' + KINDS[t.kind].name + '. Tray ' + tray.length + ' of ' + TRAY + '.');
@@ -523,6 +568,7 @@ function popTrio(trio) {
   burst(cx, cy, trio[0].kind, RM ? 10 : 34);
   texts.push({ text: M.trio, x: cx, y: cy - slot * 0.7, t: 0 });
   SND.pop(trio[0].kind % 4); buzz([12, 30, 12]);
+  if (tut && state === 'play') { tut = 0; saveTut(); talk('tut', M.tutDone, 5500); }
   updateHUD();
 }
 function undo() {
@@ -532,9 +578,10 @@ function undo() {
   if (t.where !== 'tray') return;
   undos--;
   returnTile(t);
-  SND.undo();
+  SND.undo(); acted();
   updateHUD();
   announce('Undone.');
+  if (tut === 2) tutAfterPick();
 }
 function returnTile(t) {
   tray.splice(tray.indexOf(t), 1);
@@ -545,7 +592,7 @@ function returnTile(t) {
   t.px = p.x; t.py = p.y;
 }
 function win() {
-  state = 'won'; hintId = -1;
+  state = 'won'; hintId = -1; tut = 0; hideCoach();
   confetti(RM ? 40 : 200);
   SND.win(); buzz([20, 40, 20, 40, 40]);
   try { localStorage.setItem('triopop.level', String(level + 1)); } catch (e) { /* ignore */ }
@@ -558,7 +605,7 @@ function win() {
   }, RM ? 400 : 1300);
 }
 function lose() {
-  state = 'lost'; hintId = -1;
+  state = 'lost'; hintId = -1; tut = 0; hideCoach();
   SND.lose(); buzz([40, 60, 40]);
   updateHUD();
   announce(M.lose);
@@ -609,8 +656,9 @@ function showHint() {
   }
   if (!best) return;
   hintId = best.id; hintT = time;
-  SND.tap(0);
-  announce('Try the ' + KINDS[best.kind].name + ' tile.');
+  SND.tap(0); acted(); $('hint').classList.remove('nudge');
+  const msg = score >= 100 ? M.hint3 : score >= 80 || score === 40 ? M.hint2 : score >= 60 ? M.hintFree : M.hintDig;
+  talk('hint', msg.replace('{c}', kindName(best.kind)), 8000);
 }
 
 /* ---------- effects ---------- */
@@ -631,6 +679,111 @@ function confetti(n) {
   }
 }
 
+
+/* ---------- coach bubble, hand pointer and help card ---------- */
+const coachEl = $('coach');
+let coachTimer = 0;
+function coach(html, ms) {
+  coachEl.innerHTML = html;
+  coachEl.hidden = false;
+  coachEl.classList.remove('in'); void coachEl.offsetWidth; coachEl.classList.add('in');
+  placeCoach();
+  clearTimeout(coachTimer);
+  if (ms) coachTimer = setTimeout(hideCoach, ms);
+  announce(coachEl.textContent);
+  onCoach();
+}
+function hideCoach() { clearTimeout(coachTimer); if (!coachEl.hidden) { coachEl.hidden = true; onCoach(); } }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function drawHand(x, y, press, alpha, size) {
+  const s = size / 60;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (press > 0.6) {
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, size * (0.22 + (press - 0.6) * 0.9), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.translate(x, y + size * 0.05 * press);
+  ctx.rotate(-0.3);
+  ctx.scale(s * (1 - press * 0.08), s * (1 - press * 0.08));
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  rr(ctx, -15, 28, 42, 42, 15); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-17, 46, 8, 14, -0.55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  rr(ctx, -9, 0, 18, 48, 9); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, 38); ctx.lineTo(9, 48); ctx.moveTo(18, 40); ctx.lineTo(18, 50); ctx.stroke();
+  ctx.restore();
+}
+(function buildHelp() {
+  const ol = $('steps');
+  CONFIG.help.forEach((line) => { const li = document.createElement('li'); li.innerHTML = line; ol.appendChild(li); });
+})();
+function openHelp() { $('helpCard').hidden = false; $('helpOk').focus(); }
+function closeHelp() { $('helpCard').hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
+$('help').addEventListener('click', () => { audioInit(); openHelp(); });
+$('helpOk').addEventListener('click', closeHelp);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('helpCard').hidden) { closeHelp(); e.preventDefault(); } });
+
+/* ---------- first-game tutorial, explanations and a clearer hint ---------- */
+let tut = 0, tutDone = false, tutKind = -1, explainN = 0, lastAct = 0, idleNudged = false, coachKind = '', coachSpace = 0, warnedTray = false;
+try { tutDone = localStorage.getItem('triopop.tut') === '1'; } catch (e) { /* ignore */ }
+function saveTut() { tutDone = true; try { localStorage.setItem('triopop.tut', '1'); } catch (e) { /* ignore */ } }
+function coachTop() { return hud.hidden ? 70 : hud.getBoundingClientRect().bottom + 8; }
+function placeCoach() {
+  if (coachEl.hidden) return;
+  coachEl.style.left = (W / 2) + 'px';
+  coachEl.style.top = coachTop() + 'px';
+  coachEl.style.maxWidth = Math.min(440, W - 28) + 'px';
+}
+function onCoach() {
+  placeCoach();
+  const want = coachEl.hidden ? 0 : Math.max(coachSpace, coachTop() + coachEl.offsetHeight + 10 - 76);
+  if (Math.abs(want - coachSpace) > 4) { coachSpace = want; if (state !== 'title') layout(); }
+}
+function talk(kind, html, ms) { coachKind = kind; coach(html, ms); }
+function acted() { lastAct = time; idleNudged = false; }
+function explain(msg) { if (explainN++ < 4) talk('why', msg, 3800); }
+const kindName = (k) => esc(KINDS[k].name);
+function tutTile() {
+  const free = tiles.filter(isFree);
+  if (!free.length) return null;
+  if (tut === 2 && tutKind >= 0) { const t = free.find((x) => x.kind === tutKind); if (t) return t; }
+  const cnt = {};
+  free.forEach((x) => { cnt[x.kind] = (cnt[x.kind] || 0) + 1; });
+  let best = free[0];
+  free.forEach((x) => { if (cnt[x.kind] > cnt[best.kind]) best = x; });
+  return best;
+}
+function tutCoach() {
+  if (!tut || state !== 'play') return;
+  if (tut === 1) { talk('tut', M.tut1); return; }
+  const n = tray.filter((x) => x.kind === tutKind).length;
+  talk('tut', tutKind < 0 ? M.tutDig : (n >= 2 ? M.tut2b : M.tut2).replace('{c}', kindName(tutKind)));
+}
+function tutBegin() {
+  if (tutDone || tut || state !== 'play') return;
+  tut = 1; tutKind = -1; tutCoach();
+}
+function tutAfterPick() {
+  tut = 2;
+  const freeKinds = new Set(tiles.filter(isFree).map((x) => x.kind));
+  let best = -1, bn = 0;
+  for (const x of tray) {
+    const n = tray.filter((y) => y.kind === x.kind).length;
+    if (freeKinds.has(x.kind) && n >= bn) { bn = n; best = x.kind; }
+  }
+  tutKind = best;
+  tutCoach();
+}
+function handOn(t, a) {
+  const p = tilePos(t);
+  const u = RM ? 0.45 : (time % 1.2) / 1.2;
+  const press = u < 0.35 ? u / 0.35 : u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45;
+  drawHand(p.x + p.s * 0.58, p.y + p.s * 0.55 + (1 - press) * p.s * 0.4, press, a == null ? 1 : a, Math.max(44, p.s * 0.95));
+}
+
 /* ---------- input ---------- */
 function drawOrder() { return tiles.filter((t) => t.where === 'board').sort((a, b) => a.z - b.z || a.gy - b.gy || a.gx - b.gx); }
 function tileAt(x, y) {
@@ -648,7 +801,12 @@ cv.addEventListener('pointerdown', (e) => {
   kbUsed = false;
   const t = tileAt(e.clientX, e.clientY);
   if (!t) return;
-  if (!isFree(t)) { t.s = -0.12; SND.bad(); return; }
+  if (!isFree(t)) {
+    t.s = -0.12; SND.bad();
+    if (tut) { talk('tut', M.covered); setTimeout(() => { if (tut && coachEl.innerHTML === M.covered) tutCoach(); }, 3000); }
+    else explain(M.covered);
+    return;
+  }
   pick(t);
 });
 cv.addEventListener('pointermove', (e) => {
@@ -710,6 +868,10 @@ function announce(msg) { $('live').textContent = msg; }
 /* ---------- update ---------- */
 function update(dt) {
   events = events.filter((ev) => { if (time >= ev.t) { ev.fn(); return false; } return true; });
+  if (state === 'play' && !tut && !idleNudged && time - lastAct > (level <= 3 ? 10 : 20) && $('helpCard').hidden) {
+    idleNudged = true;
+    if (level <= 3) showHint(); else $('hint').classList.add('nudge');
+  }
   const K = 320, D = 15;
   const ease = 1 - Math.exp(-dt * 16);
   for (const t of tiles) {
@@ -759,13 +921,14 @@ function render() {
   const free = new Set(tiles.filter(isFree).map((t) => t.id));
   const fs = kbUsed && state === 'play' ? freeSorted() : [];
   const focusT = fs.length ? fs[clamp(focusIdx, 0, fs.length - 1)] : null;
+  const tutT = state === 'play' && tut ? tutTile() : null;
   for (const t of drawOrder()) {
     const p = tilePos(t);
     if (p.wait && t.fly && t.fly.ease === 'out') continue;
     const hov = t.id === hoverId || (focusT && focusT.id === t.id);
     const lift = hov && free.has(t.id) && !RM ? -T * 0.06 : 0;
     const breathe = RM || !free.has(t.id) ? 0 : Math.sin(time * 2.2 + t.ph) * 0.012;
-    const hinted = t.id === hintId && time - hintT < 6;
+    const hinted = (t.id === hintId && time - hintT < 8) || (tutT && tutT.id === t.id);
     const wob = hinted && !RM ? Math.sin(time * 14) * 0.08 : 0;
     drawTile(t, p.x, p.y + lift, p.s, { dim: t.dim, sx: 1 + t.s * 0.5 + breathe, sy: 1 - t.s + breathe, rot: wob, mood: hov || hinted ? 'excited' : 'happy', blink: time < t.blinkUntil, sleep: t.dim > 0.6 });
     if (hinted) {
@@ -784,6 +947,8 @@ function render() {
     const danger = tray.length >= TRAY - 1 && !RM ? Math.sin(time * 18) * 0.03 : 0;
     drawTile(t, p.x, p.y, p.s, { sx: 1 + t.s * 0.5, sy: 1 - t.s, rot: danger, mood: t.leaving ? 'excited' : 'happy', blink: time < t.blinkUntil });
   }
+  if (tutT) handOn(tutT);
+  else if (state === 'play' && hintId >= 0 && tiles[hintId] && tiles[hintId].where === 'board' && time - hintT < 8) handOn(tiles[hintId], clamp((8 - (time - hintT)) / 0.5, 0, 1));
   for (const p of popping) {
     const u = clamp((time - p.t0) / 0.32, 0, 1);
     const x = lerp(p.x, p.tx, easeOutCubic(Math.min(1, u * 2)));
@@ -933,6 +1098,8 @@ if (location.hash === '#test') {
     state: () => state, level: () => level, tray: () => tray.map((t) => t.kind), left: boardLeft,
     free: () => tiles.filter(isFree).map((t) => ({ id: t.id, kind: t.kind })),
     pick: (id) => pick(tiles[id]), undo, showHint,
+    tut: () => ({ tut, kind: tutKind, tile: tut ? (tutTile() || {}).id : -1 }), coach: () => (coachEl.hidden ? '' : coachEl.textContent),
+    tileBox: (id) => { const p = tilePos(tiles[id]); return { x: p.x, y: p.y, s: p.s }; }, covered: () => { const t = tiles.find((x) => x.where === 'board' && !isFree(x)); return t ? t.id : -1; },
     solveOrder: () => { const s = genLevel(level); return s; }
   };
 }
