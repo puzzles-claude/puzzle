@@ -135,7 +135,7 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-chip{display:flex;margin:8px auto 0;box-shadow:0 6px 16px -8px #0008}
 .pz-band>.cn-chip{position:absolute;left:8px;top:6px;z-index:2;margin:0}
-.pz-clue{margin:2px auto}
+.pz-clue{margin:0 auto}
 .pz-clue-t{min-height:48px;padding:4px 10px;font:italic 16px/17px var(--cn-v)}
 .cn-long .pz-clue-t{font-size:14px;line-height:16px}
 .pz-clue-t b{font:500 12px/14px var(--cn-m);letter-spacing:.06em;font-style:normal}
@@ -3300,7 +3300,7 @@ wrap.append(halo, sheet); sheet.append(front); front.append(lit);
 front.setAttribute('data-pz-dense', '');
 X.stage.append(wrap, cross, mk);
 const pen = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' }));
-const kb = h('div', { class: 'cn-kb', 'data-pz-dense': true }), after = h('div', 'cn-after'), dock = h('div', 'cn-dock', cap, kb, after);
+const kb = h('div', { class: 'cn-kb', 'data-pz-dense': true }), after = h('div', 'cn-after'), dock = h('div', { class: 'cn-dock', role: 'region', 'aria-label': U.keysText.letters }, cap, kb, after);
 X.controls.append(h('div', 'cn-pb', btn([pen, P.make], 'is-primary', () => maker())), dock);
 const clue = PZ.words.cluebar(kb, { onPrev: () => step({ type: 'prev' }), onNext: () => step({ type: 'next' }), onTurn: () => step({ type: 'toggle' }), text: U.keysText });
 PZ.words.keyboard(kb, { onKey: (c) => step(E.softKey(c)), onDelete: () => step({ type: 'backspace' }), text: U.keysText });
@@ -3671,7 +3671,7 @@ function opener() {
    const code = E.encodeGift(R, { ...g, layout: r.layout }).code;
    err.textContent = ''; ta.blur(); ta.hidden = clr.hidden = true; chip.hidden = false; env.hidden = false; env.textContent = '';
    env.append(h('p', 'cn-to', g.to ? say(U.to, { name: g.to }) : g.title), h('p', {}, say(U.envMeta, { title: g.title || T.title, n: g.entries.length, from: g.from || U.someone })),
-    code !== demoC() && h('p', 'cn-hint', U.visitor), btn(U.unfold, 'is-primary', () => { pick = code; box.closest('dialog').close(); }));
+    code !== demoC() ? h('p', 'cn-hint', U.visitor) : '', btn(U.unfold, 'is-primary', () => { pick = code; box.closest('dialog').close(); }));
    env.lastChild.focus();
   } else {
    env.hidden = true;
@@ -3758,7 +3758,7 @@ function lint(errs, u) {
  for (const l of li) l.lastChild.textContent = '';
  let top = '';
  for (const x of errs) {
-  if (x.code === 'messageEmpty' && !sawBack) continue; // not before the Back tab
+  if (!sawBack && (x.code === 'messageEmpty' || !u.length)) continue; // no red on a fresh maker; the note only after the Back tab
   const r = x.j != null && u[x.j] && li[u[x.j][1]]; if (r) r.lastChild.textContent = r.lastChild.textContent || msg(x); else top = top || msg(x);
  }
  F.err.textContent = top;

@@ -1,99 +1,150 @@
 # Marrowby Lost Property: build notes
 
-d1 "Last Lamp" plus D3 "Signed For", on core 0.2.0 and pz-story. Source: `page/src` (`assemble.mjs` builds the page; needs terser@5 and csso@5).
+This is d1 "Last Lamp" plus D3 "Signed For", on core 0.2.0 and pz-story. The source is in `page/src`. `assemble.mjs` builds the page and needs terser@5 and csso@5.
 
-## Sizes (in the page)
-- pz-core: 160.0 KiB.
-- pz-story: 23.3 KiB.
-- Engine: 46.8 KiB.
-- CONFIG: 25.6 KiB (25.2 before my `text.ui` keys; the brief's cap is 24.2).
-- Page frame: 4.7 KiB.
-- **UI: 24.6 KiB** (css 9.1, js 15.5) against a **22 KiB hard cap**.
-- **Game part: 124.89 KiB ≤ 125** (about 110 B spare).
-- Page: 284.9 KiB.
+## Sizes (round 1)
 
-I made the brief's cuts in order:
-1. Bespoke 1240 columns: cut. C2 defaults are used, and the canopy hangs from the band as a slab.
-2. Cottage and valance: cut.
-3. Perforation art: cut.
-4. Journal grouping: kept, because it is about 50 B and cutting it would not reach the cap.
-5. Lamp glyphs: never built.
+| Block | KiB |
+|---|---|
+| core | 159.9 |
+| pz-story | 23.2 |
+| engine | 48.3 |
+| CONFIG | 25.8 (cap 27) |
+| UI | 30.5 (js 20.2, css 10.3) |
+| frame | 5.2 |
+| **Game part** | **133.0** (target 135, hard cap 137) |
+| **Page** | **292.9** (gzip 101.0) |
 
-The rest is never-cut. The UI ships minified to fit; `/*!` comments keep the header, direction card and CORE-WORKAROUND notes.
+The UI is minified. A readable game.js (`assemble.mjs --readable`) puts the game part at about 141 KiB, which is over the hard cap. The CSS ships readable, one rule per line.
 
-## Checks
-- check-page: **0 FAIL, 4 WARN**.
-  - core 159.9 KiB: core's size.
-  - pz-story 23.2 KiB: a fixed block.
-  - page 284.9 KiB: under 300.
-  - game part 124.9 KiB: inside the brief's 125.
-- meta-check: 0/0. name-lint: 0/0. engine-test: 0/0.
-- `test/run.js`: **226/226**.
-- axe-core 4 in the emulator: **0 violations**. Surfaces: first frame in light and dark, start card, hint, Hooks, last page, result, Story so far, Contents.
+## Checks on the final build
 
-## Emulator (ports 6121/6122; window set to 1400×1100 first)
+- check-page: 0 FAIL, 4 WARN. The warnings are size bands only.
+- meta-check, name-lint, engine-test: 0/0. Engine-test ran 9/9 fault fixtures and selfTest's 46 rows.
+- Full `test/run.js` with Chromium: **232/232**. The goldens are the same in node and in headless Chromium.
+- `seal.js --check`: 6 ok, 0 problems. Every sealed ending opens.
+- Emulator matrix (owner and anon, light and dark, 360/390/1240): **PASS**. In all 12 runs the board is in view, there are 0 errors and no horizontal scroll, and ready time is 300–780 ms.
+- `assets/qa-steps-win.js` as owner and anon: **PASS**. The run reaches "All home", Copy works, the share shows and there are 0 errors.
+- axe-core 4: 0 violations on 12 surfaces. They are the first frame (light and dark), start card, hint, Hooks, counterfoil, both last pages, result, Story so far, Contents and Settings.
+- Tours A–I (fake dates, every story path, reduced motion, forced colours, keyboard): `__qa.errors` and `warnings` are empty. Tours that reload log the harness's "(frame gone)".
 
-**Matrix:** owner and anon × light and dark × 360/390/1240.
-- 0 errors, no horizontal scroll, 0 targets under 44 px.
-- Ready in 317–545 ms.
-- Tap and arrow keys work.
-- Only #35 fails (see deviations).
+## Round 1 fixes
 
-**Tour A** (anon, real clicks, full solve):
-- The start card comes 700 ms after the first mark; nothing shows at 500 ms. Focus goes to the heading, then back to the cell.
-- Hint rungs work. Four counterfoils appear.
-- **Card at 878 ms.**
-- Four lamps out; Ticket E's stays lit.
-- The result doesn't cover the canopy; focus goes to Copy. The share names no one.
-- **Idle 7 s: 0 rAF, 0 animations.**
+P = playtester, A = art director, S = story editor, C = compliance.
 
-**Tour B** (owner, fake dates):
-- Skip story gives the toast, chip and journal; "Turn back on" works.
-- Carry-over shows from load.
-- Recap and Short ending work.
-- Shift 3: a tap skips to the card at once. The lamp is out and the tag reads "O. Marsh".
-- Casebook, practice and Statistics work.
+### Playtester
 
-**Tour C** (1240, reduced motion): card at 438 ms, 0 animations.
+**P1, done.**
+- No authored block is in hook order, reverse hook order or a shifted diagonal.
+- `Engine.rowFault` backs a selfTest row, a lint warning and a "Row order" test.
+- Casebook rows are reshuffled until they pass; 24 of 24 weeks pass.
+- The goldens changed only in the casebook titles and row order.
 
-**Tour D:**
-- Unlocks: on 2026-12-10, shift 2 reads "Wed 10 Feb". On 2027-02-11 with shift 1 unsolved, it reads "Opens after shift 1".
-- "Sign for it" inks "you" on the line and announces it, then closes at 856 ms.
-- The tag, lamp row and journal follow, and survive a reload.
+**P2, done.**
 
-**Tours E and F:**
-- Forced colours in light and dark: blank, struck and ringed cells all read; lit lamps are filled.
-- axe passes; a keyboard-only mark works.
+**P3, done.** Lines open and close on their own. A probe moved 0 px for lines 2, 3 and 7 at 390×844 and 360×640.
 
-**Shots:** `page/shots/` (74 PNGs; I looked at each). The contact sheet is `page/shots/contact.png` (0.6 MB).
+**P4, done.**
+- Shift 1 is easier: line 8 is cut and two lines now give hooks directly. It is graded 36, against 64 for the sun hat.
+- "Practise first" is on the first frame.
+- Cards are non-modal.
 
-## Deviations
-1. **UI over its cap and shipped minified** (above). The guide sends remixers to `page/src`.
-2. **Harness #35:**
-   - It fails at 360 and 390 and warns at 1240.
-   - It measures `main.pz-stage`, which holds the canopy and the whole logbook by design; the brief puts lines 4–8 below the fold.
-   - Line 1's 10 cells are in view: 411–509 px with the footer at 573 (360×640).
-   - The sticky canopy needs page scroll, so I kept the DOM.
-3. **320 px:** cells are 41 px in the emulator, because of its 15 px scrollbar. They are about 44 px with overlay scrollbars.
-4. **No sound block** (bytes), so there is no chime and no Sound setting.
-5. Core's "Copy result" label and its 150 ms dialog entry stand in for "Share" and the 180 ms crossfade.
-6. **`story.js` and the `engine.js` SPEC:**
-   - Added `text.ui` keys: `reveal`, `keepGoing`, `night`, `counterfoil`, `found`, `leave`, `shifts`, `stats`, `restart`, `time`, `hints`, `credits`, plus their limits.
-   - `credits` carries the provenance ("solver-checked").
-   - Behaviour is unchanged and the tests pass.
-7. **Sign beat:** "you" is inked by a clip-path reveal (instant with reduced motion), then the page closes after 800 ms (acceptance #8).
-8. **Core's toolbar** gets `role=region`, because axe flags it as outside every landmark.
+**P5, done.** The goal shows from load, and the teach line sits under line 1 from the first frame.
 
-## Core workarounds (marked `CORE-WORKAROUND`)
-- `feel.solve` caps `cardAt` at 800 ms; the page adds 60 ms.
-- feel's `.is-out` CSS is injected only by `fx`, `idle` or `shake`; the game CSS defines it.
-- pz-story ignores `story.after.max`; the input is capped at 90.
-- pz-story's journal drops `sign`; the page keeps the sign line.
-- Short mode never opens the sealed beat; the page opens it in every mode to read `sign`.
-- The toolbar landmark.
+**P6, done.** Redo works from a button, Ctrl+Y and Ctrl+Shift+Z.
+
+**P7, done.** On a reload the caption shows the next line, with a chip to the next puzzle. Serial dates are kept (JUDGE #10).
+
+**P8, done.**
+
+**P9, done.**
+- A 90-second stall offers a hint, at most once every 2 minutes and three times a shift.
+- A setting hides the Hint button, and then no hint is offered.
+
+**P10, changed.** Counterfoils are non-modal cards rather than light-dismiss dialogs.
+
+**P11, done.**
+
+**P12, done.** (a) follows S3.
+
+**Playtester nits:**
+- The focus ring on ringed cells is solid. Done.
+- The radio buttons are unchecked while the story is skipped. Done.
+- The line-8 order went with line 8. Done.
+- The curve: done.
+- The practice note: done.
+- Declined: core's 800 ms Enter guard (core), and hiding Crossings-out (it is the game's own count).
+
+### Art director
+
+**A1–A8, done.**
+- A2: six type sizes, 14 px minimum for instructions.
+- A3: kicker "A deduction puzzle · Shift 1".
+- A4: 449 px column, 66 px cells, bigger lamps; the side column stays in view.
+- A5: the kept lamp measures 3.4–3.8:1 against the morning sky.
+- A6: the curve is scaled to its peak and placed after the figures.
+- A8: `data-pz-board` marks the board in view.
+
+**Art director nits:**
+- The "Turn back on" chip now sits on one line. Done.
+- "Casebook, week 50". Done.
+- claude:search wording. Done.
+- Declined: tag truncation (five tags at 360 cannot hold "violin case" at 12 px; the full names are in the rows), Shifts lamp glyphs (bytes), the forced-colours corner (core) and design-language.md (outside this folder).
+
+### Story editor
+
+**S1–S12, done.**
+- S1: Sign keeps the page open, and the sign-offs are on their own lines (resealed).
+- S10: "Received by O. Marsh", then the last lamp goes out with "The last lamp goes out.".
+
+**Story editor nits:**
+- "none of five home": done.
+- Marsh is named in the recap: done.
+- The practice page has no seal line: done.
+- In Short mode the journal keeps the signature: done.
+- Declined:
+  - Leave a line on shift 3: there is no next shift to read it.
+  - The teach-line verbs: they describe the look.
+  - The serial start: the owner's call.
+
+### Compliance
+
+**C1–C7, C11, C12: done.**
+- C3: `text.shell`, `input`, `save` and `story` override core's words.
+- C4: Copy for Claude, story faults included.
+- C5: an idle lint and sealed-ending check write warnings.
+- C6: the hints, timer and `after.max` settings are wired; the dead keys are deleted.
+- C7: the guide works with the page alone. The `/*! == ENGINE ==` marker survives the build.
+
+**C8, changed.** The owner re-based the cap. The UI stays minified (see Sizes).
+
+**C9, changed.** Per the owner's ruling, the provenance moved into How to play.
+
+**C10, changed.** `__qa.answer()` is `[selector, taps]`.
+- It opens Hooks first.
+- In Full story it taps Skip story on the first counterfoil, so the generic run reaches the result.
+
+**Compliance nits:**
+- An unknown label now gets a "Fix:". Done.
+- Declined:
+  - the ` · ` joiner;
+  - "Loading…" (the template's);
+  - art colours in the theme (bytes);
+  - `ui.carried` naming Marsh;
+  - the second ReferenceError in the syntax box (core guard).
+
+## Core workarounds
+
+Each one is marked `CORE-WORKAROUND`, and all are listed in the GAME banner, for filing against core:
+1. The toolbar is `role=group` outside any landmark. The page makes it a region.
+2. Short mode never opens the sealed beat. The page opens it to read `sign`.
+3. `feel.solve` caps `cardAt` at 800 ms. The page adds 60 ms.
+4. feel's `.is-out` CSS is injected only by some effects. The game CSS defines it.
+5. `story.after.max` is unchecked. The page caps it at 90.
+6. The journal drops `sign`. The page keeps the sign line.
+7. The Story so far count includes the Reveal ending. The page subtracts it.
 
 ## Known gaps
-- Fake-date reloads in tours B and D log "(frame gone)". `__qa.errors` stays empty.
-- When the story is skipped, the sign line is offered in Story so far only after "Not yet".
-- I did not run Short mode on shift 3; it uses the same `sign.name` path as Full.
-- About 110 B of game-part headroom. Next levers: the guide's last lines, the font preconnects, the "Loading…" rule.
+
+- At 1240 the result sheet overlaps the canopy's right 30 px. It does not cover cells or lamps.
+- At 320 px the cells are 41 px. That width is not required.
