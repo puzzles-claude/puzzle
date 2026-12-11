@@ -86,7 +86,12 @@ const CLEAR_IN_FRAME = async () => { try { localStorage.clear(); sessionStorage.
         // the cross-origin artifact frame is made after the emulateMedia above and misses reduced motion (forced colours and
         // the colour scheme reach it): apply it again now. The page's first paint ran without it; play from here on is reduced.
         if (CFG.reducedMotion) await page.emulateMedia({ colorScheme: mode.system, reducedMotion: "reduce" });
-        if (width < CFG.touchBelow) { try { await (await page.context().newCDPSession(artifact)).send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }); } catch (e) { run.touch = "off: " + cut(e.message, 100); } }
+        if (width < CFG.touchBelow) {
+          // phone widths: touch, and overlay scrollbars as on a phone (a desktop classic scrollbar takes 15 px of a 320 frame
+          // and shrinks every cell below 44 px, a harness artefact; Marrowby round 3)
+          let s; try { s = await page.context().newCDPSession(artifact); await s.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }); } catch (e) { run.touch = "off: " + cut(e.message, 100); }
+          try { if (s) { await s.send("Emulation.setScrollbarsHidden", { hidden: true }); run.scrollbars = "hidden (phone overlay)"; } } catch (e) { run.scrollbars = "classic: " + cut(e.message, 100); }
+        }
         try { await artifact.waitForFunction(READY, null, { timeout: CFG.readyTimeout }); run.pageReadyMs = Date.now() - t; } catch { run.pageReadyMs = "timeout"; }
         await page.waitForTimeout(CFG.settleMs);
         return artifact;
