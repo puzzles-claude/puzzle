@@ -582,15 +582,16 @@ function sizes() {
   const both = { raw: e.raw + s.raw, gz: zlib.gzipSync(Buffer.concat([fs.readFileSync(path.join(ROOT, 'engine.js')), fs.readFileSync(path.join(ROOT, 'story.js'))]), { level: 9 }).length };
   info('engine.js ' + e.raw + ' B raw / ' + e.gz + ' B gzip; story.js ' + s.raw + ' B raw / ' + s.gz + ' B gzip; together ' + both.raw + ' B (' + (both.raw / 1024).toFixed(1) + ' KiB) raw / ' + both.gz + ' B gzip');
   // JUDGE.md §3.15 (re-based by the owner, 2026-12-11): the game part is page/index.html minus the pz-core block, as
-  // check-page measures it: at most 137 KiB (target 135); CONFIG as the page inlines it (stripInline) at most 27 KiB.
+  // check-page measures it: at most 137 KiB (target 135); the page's CONFIG block, comments and all, at most 27 KiB.
   const strip = require(path.join(REPO, 'core', 'build.js')).stripInline, K = (n) => (n / 1024).toFixed(2);
   const se = Buffer.byteLength(strip(fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8'))), ss = Buffer.byteLength(strip(fs.readFileSync(path.join(ROOT, 'story.js'), 'utf8')));
   const pg = fs.readFileSync(path.join(ROOT, 'page', 'index.html'), 'utf8'), m = /<script\b[^>]*\bid=["']pz-core["'][^>]*>/i.exec(pg);
   const core = m ? pg.indexOf('</script>', m.index + m[0].length) - (m.index + m[0].length) : 0, page = Buffer.byteLength(pg);
   const part = page - (m ? Buffer.byteLength(pg.slice(m.index + m[0].length, m.index + m[0].length + core)) : 0);
-  info('inline-stripped: engine ' + K(se) + ' KiB; CONFIG ' + K(ss) + ' KiB; page ' + page + ' B (' + K(page) + ' KiB)');
+  const cm = /<script\b[^>]*\bid=["']config["'][^>]*>/i.exec(pg), cfgB = cm ? Buffer.byteLength(pg.slice(cm.index + cm[0].length, pg.indexOf('</script>', cm.index))) : Infinity;
+  info('inline-stripped: engine ' + K(se) + ' KiB, CONFIG ' + K(ss) + ' KiB; page ' + page + ' B (' + K(page) + ' KiB)');
   ok(part <= 137 * 1024, 'game part (page/index.html minus pz-core) within 137 KiB' + (part > 135 * 1024 ? ' (WARN: over the 135 KiB target)' : ''), K(part) + ' KiB');
-  ok(ss <= 27 * 1024, 'CONFIG within 27 KiB', K(ss) + ' KiB');
+  ok(cfgB <= 27 * 1024, 'the CONFIG block within 27 KiB', cfgB + ' B (' + K(cfgB) + ' KiB)');
   ok(page <= 300 * 1024, 'page within 300 KiB (307,200 B)', page + ' B');
   ok(both.raw <= 140 * 1024, 'engine + story within the @puzzle game-part budget (fail > 140 KiB, warn > 100 KiB)', (both.raw / 1024).toFixed(1) + ' KiB' + (both.raw > 100 * 1024 ? ' WARN' : ''));
   return { engine: e, story: s, both, stripped: { engine: se, story: ss } };
