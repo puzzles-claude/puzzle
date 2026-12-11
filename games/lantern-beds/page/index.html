@@ -143,7 +143,6 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .lb-quiet :is(.pz-meter,.pz-cap,.pz-tools,.pz-ctrl,.pz-side,footer){visibility:hidden;opacity:0}
 .pz-cap{min-height:2.8em}
 .pz-tools{gap:6px;flex-wrap:nowrap}
-@container pz (max-width:379px){.pz-tools{gap:4px}.lb-seg label{padding:0 6px;gap:4px}}
 @container pz (max-width:339px){.pz-tools{flex-wrap:wrap}}
 .lb-seg{display:flex;margin:0;padding:3px;border:0;border-radius:14px;background:var(--pz-well);min-width:0}
 .lb-seg label{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 9px;border-radius:11px;font-weight:650;cursor:pointer}
@@ -153,6 +152,7 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .lb-sw{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--pz-region-1);color:var(--pz-ink)}
 .lb-sw svg{width:72%;height:80%}
 .lb-sw.dot{width:8px;height:8px;margin:0 4px;border-radius:50%;background:var(--pz-ink)}
+@container pz (max-width:379px){.pz-tools{gap:4px}.lb-seg label{padding:0 6px;gap:4px}.lb-sw.dot{margin:0 2px}} /* Dot clear of Hint */
 .pz-dlg [data-pz-action=copy][data-pz-text] svg{display:none}
 .pz-dlg [data-pz-action=copy][data-pz-text]::after{content:"";width:7px;height:13px;margin-top:-4px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:40deg} /* CORE-WORKAROUND: core's "Copied" is hidden; a tick */
 
