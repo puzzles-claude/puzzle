@@ -131,18 +131,114 @@ P = playtester, A = art director, S = story editor, C = compliance.
   - `ui.carried` naming Marsh;
   - the second ReferenceError in the syntax box (core guard).
 
+## Round 2 fixes
+
+P = playtester, A = art director, S = story editor, C = compliance. Measurements are from tours J and K, the remix copies and the offline run (scratch `r2/`).
+
+### The owner's rulings
+
+- **Caps in KiB.** The page is 298,236 B, under 307,200 B. `test/run.js` now gates on the page itself: game part ≤ 137 KiB (it warns above 135), CONFIG block ≤ 27 KiB, page ≤ 300 KiB. JUDGE §3.15 has the re-based line.
+- **Names kept.** See Sizes. `grep -c "function finale" index.html` gives 1. The REMIX GUIDE no longer points at `page/src` or `assemble.mjs`.
+- **One story-card model** (P1, P2, P4, P5, S1, S2, S3):
+  - Keyboard. The card's own key handler is gone. Escape closes the card from anywhere unless a dialog is open. Tab from the board walks Undo → Redo → Hint → Skip story → Go on, and Shift+Tab walks back. Enter on Go on closes the card, and focus returns to the cell it came from.
+  - One card at a time. A newer counterfoil closes the older one, which stays in Story so far, and the newer one is read out. Tour J tapped on without closing anything: at most one card at a time, each read in turn. A card up for 1.6 s closed on the next mark. An older counterfoil still waiting in the story queue is not shown.
+  - The start card first. It is told before the first story event. In a fast solve with no pause, the first card is "The seed tray".
+  - After the solve, Undo, Redo and Hint are off, taps, Enter and Ctrl+Z change nothing, and `__qa.answer()` is empty. Only the final hook's card stands before the morning. `finale` rechecks the board.
+  - Small screens. The card's actions are sticky, and phone cards are capped at `50svh − 100px`. At 360×640 Go on is in view on the start card and on every counterfoil. Card plus footer is 45.2% and 48.6% of the height.
+  - The page gets bottom padding equal to an open card or hint sheet. At the page's end the last Place cell sits above the card (254 vs 295 at 360×640) and above the Check sheet (475 vs 515 at 390×844). The padding is set a frame later, so the observer never loops.
+- **Sign for it** (S6, P7). Tag 5 reads "you" the moment the player signs. A plain-text ending keeps its `sign: { … }`: the page lifts it before `PZ.config.load`, a CORE-WORKAROUND. A copy with dawn-1 as plain text shows Received by and Sign for it, with no warnings. The CONFIG header and the guide say how to read a sealed ending and how to keep the sign line.
+- **Art musts** (A1–A5): see Art director.
+- **Compliance 1–4**: see Compliance. The Story so far count fix only runs on pz-story 0.2.0.
+
+### Playtester
+
+- **P1–P2, P4–P5:** done; see the card model above.
+- **P3, done.** The Check sheet's primary button reads "Show me where" from the start. axe finds no violations in the open sheet.
+- **P6, done.** On a finished casebook, the caption reads "Casebook done. A new one opens {date}." (`ui.weekDone`), on a reload too. Closing any result card puts the next line and its chip in the caption at once.
+- **P7, done.**
+- **P8, done.** The practice's goal reads "Find each lost thing's hook and owner." (`ui.goalTwo`).
+- **Nits:**
+  - The hint text is announced, not written into the caption under the sheet. Done.
+  - "Undo restart". Done.
+  - The undo burst: 6 undos in 30 s offer a hint, under the same 2-minute spacing and per-shift cap. Done.
+  - Focus after Go on: done (P1).
+
+### Art director
+
+- **A1, done.** In High contrast (which core also sets under `prefers-contrast: more`), the selected tab's underline and the focus ring use `--pz-on-band`. The underline is rgb(244,252,249) on rgb(0,55,40).
+- **A2, done.** In forced colours the tabs keep their own colours. The unselected underline is Canvas, the selected one Highlight, and the focus ring Highlight, in light and dark.
+- **A3, done.** The type census is 12/14/16/20/30 plus the title. Core's kicker is 12 px and the How to play h3 16 px, marked `/*! CORE-WORKAROUND */` in the styles.
+- **A4, done.** On phones the result sheet is `min(75svh, 520px)`. At 360×640 the lamp row (285–342) and the figures (354–399) sit above the actions (514).
+- **A5, done.** The cursor ring is solid on every board cell. Only `.is-bad` is dashed.
+- **A6, done.** Tabs fade in over 150 ms, and nothing is left running 250 ms later. Reduced motion turns it off.
+- **A7, done.** At 1240 the tools hide while the result panel is open and come back when it closes.
+- **Nits:**
+  - The direction card drops the JUDGE reference. It now has a PALETTE line and says the home stamp stays fixed for the cream tags. Done.
+  - The Copy button has a min-width, so "Copied" no longer moves the row. Done.
+  - On phones the hint sheet's four buttons sit two by two, so Close no longer wraps alone. Done.
+  - Declined:
+    - A muted struck digit in dark: it would push the digit's contrast toward the limit, and the slash already carries the state.
+    - Bigger phone lamps: at 360×640 the teach line ends 3 px above the footer, so the canopy cannot grow.
+    - The Contents "Shifts" heading and the date wrap: core's markup.
+    - `--lab:58px` at 320: the labels need the width, and 320 is not required.
+    - The empty left third at 1240: ruling 10.
+
+### Story editor
+
+- **S1–S3, done** (the card model). In a fast solve the start card is first, at most one card waits, and the journal holds dawn-1.
+- **S4, done.** Shift 3's owners are now June, Noor, Priya, Ticket E, Mr Abara.
+  - Line 3 opens Noor over Priya.
+  - `Engine.lint` returns `[]` and `rowFault` returns null.
+  - The solution key is unchanged, so every seal opens (`seal.js --check`: 6 ok).
+  - The goldens match byte for byte.
+- **S5, done.** `ui.shiftSigned` reads "All home". The run.js test now expects it.
+- **S6, done.**
+- **Nits:**
+  - No double full stop in spoken counterfoils. Done.
+  - After "Not yet" the result says the last page is in Story so far. Done.
+  - The player's line in Story so far has a hidden "Your line for the next clerk:" label and a 12 px gap. Done.
+  - The practice row is titled "Three hooks" once a night shift is done. Done.
+  - "A computer solver checks every shift". Done.
+  - Left as they are: the Ticket E titles (the owner's call) and the practice ending's kicker (harmless).
+
+### Compliance
+
+- **C1, done.** The share block uses the system monospace. Offline after load, a full shift and the casebook make 0 requests.
+- **C2, done.** The remix check runs at 0 ms. The parasol copy has both "sealed no longer opens" warnings 150 ms after ready. The shipped page has none.
+- **C3, done.** `Y.prose` gets `{ ...PZ.story.TEXT, ...text.story }`. The `struck: "tachado:"` copy reads "tachado: ". The CONFIG comment explains `struck`.
+- **C4, done.** A misspelt key in `text.shell`, `input`, `save` or `story` is a warning with "Fix: did you mean …" (5 of 5 in the typo copy). The CONFIG comment names the core TEXT objects and says a function stays a function.
+- **C5, done.** Names-kept build; the guide's GAME line is page-only.
+- **C6, done.** The CONFIG header has the console snippet that reads a sealed ending. The guide says to keep `sign: { … }` beside a plain-text ending. Sign on a plain-text ending works (see Sign for it).
+- **C7, done.** The practice has `short:`, so story mode "short" gives no warning.
+- **C8, done.** The count fix only runs on pz-story 0.2.0.
+- **C9, done.** The guide has a `dark.well` line.
+- **C10, done.** `test/run.js` gates on page/index.html. JUDGE §3.15, §3.16 #10 and §3.17 #14 use the re-based caps.
+- **C11, done.** The 3-item copy says "CONFIG.text.casebook.items needs at least 5 entries (rules.casebook.size)".
+- **Nits:**
+  - The engine.js SPEC comment and the README now say a story fault shows the fault box. Done.
+  - The GAME banner names where each CORE-WORKAROUND sits by function, because line comments do not survive the build. Done.
+  - Story faults are listed once in `__qa.errors`. Done.
+  - The credits name the licences: MIT and SIL OFL. Done.
+  - The Translate recipe covers functions and articles. Done.
+  - `story.after.max` above 90 now warns. Done.
+  - Declined: the syntax box's second ReferenceError (core guard).
+- **Also fixed:** monday() no longer uses `toISOString` (check-page #20); it counts days with `Engine.serialDate`.
+
 ## Core workarounds
 
-Each one is marked `CORE-WORKAROUND`, and all are listed in the GAME banner, for filing against core:
+Each one is marked `CORE-WORKAROUND` in page/src, and the GAME banner lists them by the function they sit in, for filing against core:
 1. The toolbar is `role=group` outside any landmark. The page makes it a region.
 2. Short mode never opens the sealed beat. The page opens it to read `sign`.
 3. `feel.solve` caps `cardAt` at 800 ms. The page adds 60 ms.
 4. feel's `.is-out` CSS is injected only by some effects. The game CSS defines it.
 5. `story.after.max` is unchecked. The page caps it at 90.
 6. The journal drops `sign`. The page keeps the sign line.
-7. The Story so far count includes the Reveal ending. The page subtracts it.
+7. The Story so far count includes the Reveal ending. The page subtracts it, on pz-story 0.2.0 only.
+8. `sign` is allowed only inside a sealed ending. The page lifts it from a plain-text ending before load.
+9. Core's kicker is 13 px and the How to play h3 is 18.72 px, outside the type scale. The styles set 12 and 16.
+10. Not worked around: `Y.chapter` takes no words, so the chapter text cannot be translated through CONFIG.
 
 ## Known gaps
 
-- At 1240 the result sheet overlaps the canopy's right 30 px. It does not cover cells or lamps.
+- At 1240 the result sheet overlaps the canopy's right 30 px. It does not cover cells or lamps. The tools beside it hide while it is open.
 - At 320 px the cells are 41 px. That width is not required.
