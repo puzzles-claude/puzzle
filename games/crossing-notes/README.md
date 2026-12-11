@@ -166,7 +166,7 @@ s = Engine.apply(s, { type: 'letter', i: 24, ch: 'B' });
 - `mistake`, `hint`.
 - `solved` or `revealed`. Typing the last letter gives exactly `[{ on: 'solved' }]`.
 
-`start` and `idle` come from the page clock. `Engine.TRIGGERS` lists all eight.
+`start` and `idle` come from the page clock. `Engine.TRIGGERS` lists all eight. The page reads unit, solved and revealed, so CONFIG beats take only those three (1.2.1).
 
 ### 1.4 Cursor and keyboards (kept outside the undo history)
 
@@ -231,14 +231,13 @@ The ladder works in this order:
 
 ```js
 const wk = Engine.weekly(PZ.rng, CONFIG.puzzles.length, PZ.rng.daily.key(new Date()), CONFIG.rules.firstWeek);
-// { week: 8, monday: '2027-02-01', index: 0, repeat: true }
+// { week: 8, monday: '2027-02-01', index: 5 }
 ```
 
-- **Weeks.** Weeks run Monday to Sunday on the viewer's **local** date. Week *n* shows puzzle *n-1*. Before `firstWeek`, the page shows puzzle 0.
-- **Repeats.** After the list runs out, seeded cycles repeat it, flagged `repeat: true`. The same crossing never appears two weeks running, including at cycle boundaries.
-- **The page's arc (round 1).** The page does not show repeats. It caps `week` at the number of puzzles and gives each player the earliest posted week they have not solved, so nobody skips a note. "Go to week {n}" and the journal keep earlier weeks reachable. When all are solved the status reads "That's every crossing so far.", and any replay is labelled "From the archive". No "Week 7" ever shows.
-- **H, 2027 sweep.** Every 2027 date gives one crossing that changes only on Mondays.
-- **H, ten-year check.** Over ten years there is no back-to-back repeat.
+- **Weeks.** Weeks run Monday to Sunday on the viewer's **local** date. Week *n* shows puzzle *n-1*. Before `firstWeek`, it is week 1.
+- **No repeats (1.2.1).** `index` is `min(week - 1, count - 1)`: the list is never shuffled or repeated. The seeded weekly cycles of 1.0–1.2.0 are gone, because the page never showed them.
+- **The page's arc.** It caps `week` at the number of puzzles and gives each player the earliest posted week they have not solved, so nobody skips a note. A late starter's card offers "Go to week {n}" until they have caught up, then "Make a gift". When all are solved the status reads "That's every crossing so far.", and a replay (Start again on a solved week) shows "From the archive" in the status line. No "Week 7" ever shows.
+- **H, 2027 sweep.** Every 2027 date gives one posted week that moves on only on Mondays and never goes back.
 - **H, time zones.** A child-process sweep over 6 time zones (UTC, New York, London, Lord Howe, Chatham, Kolkata) at every hour around the DST changes passes 2,190 checks per zone.
 
 ### 1.7 Visitor text, lint and gifts
@@ -269,7 +268,7 @@ Characters are counted as graphemes.
 - **Never truncates.** Anything over a cap is a named error: `titleLong`, `toLong`, `fromLong`, `messageLong`, `messageEmpty`, `lines`, `count`, `long`, `repeat`, `link`, `blocked`, plus the answer and clue errors.
 - **Links.** A web address anywhere is an error, because gifts carry no links.
 - **Contact details.** Email addresses and phone numbers give a `pii` **warning** when making a gift: anyone with the code can read it.
-- **Blocklist.** `blocklist` is a list of words the page refuses, matched on whole words after folding. **No list ships** (see Open issues).
+- **Blocklist.** `blocklist` is a list of words the page refuses, matched on whole words after folding. The page ships `rules.blocklist`; the engine has no list of its own.
 
 Gift codes are covered in section 4.
 
@@ -295,10 +294,10 @@ Gift codes are covered in section 4.
   - the hint route to Check;
   - typing to solve, and reveal reading as `revealed`;
   - **no leak** (ref 45): from 50 seeded part-filled states of puzzle 0, a right and a wrong letter in the same square give the same `progress`, `letters` and `events`;
-  - the 2027 weekly sweep.
+  - the 2027 weekly sweep (one posted week per date, moving on only on Mondays, never back).
 
   **H**: it takes 12–13 ms in Node, 18 ms in Chromium and 62 ms at 4× throttle. The output is identical across runs.
-- **Constants:** `VERSION` (`'1.2.0'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`, `TRIGGERS`.
+- **Constants:** `VERSION` (`'1.2.1'`), `GEN`, `LANES`, `CAPS`, `DEFAULTS`, `TRIGGERS`.
 - **Utilities:** `fold`, `hash32` (xmur3, the same as `PZ.rng.hash`), `seedFor`, `numberGrid`, `entryAt`, `say`.
 - **Test-only:** `encodeRaw` is an unchecked packer. Pages must not use it.
 
@@ -368,7 +367,7 @@ const band = Engine.friendliness(out.layout);                                   
 | Field | Safe to change? | Notes |
 |---|---|---|
 | `text.*` | Yes | Keep each `{placeholder}`. The SPEC names any that go missing. `text.shell`, `text.input` and `text.save` are passed through to the core. `text.page` holds the page's own lines: the gift wrap sentence, copy results, Check results, the solve status, "How it works", the two gift buttons (18 characters at most) and the journal label. |
-| `theme.*` | Yes | The five world inputs `band`, `tile`, `ink`, `fill`, `glow` (`#rrggbb`, `oklch(L C h)` or `[L, C, h]`), `hue`, `ground`, `light` / `dark` (an input or a `PZ.theme.TOKENS` name per mode), `radius` and `font`. |
+| `theme.*` | Yes | The five world inputs `band`, `tile`, `ink`, `fill`, `glow` (`#rrggbb`, `oklch(L C h)` or `[L, C, h]`), `ground`, `light` / `dark` (an input or a `PZ.theme.TOKENS` name per mode), `radius` and `font`. |
 | `story.*`, `puzzles[i].hook`, `.note`, `.beats` | Yes | The puzzle never reads them. `story.mode: "off"` removes the story and leaves the puzzles unchanged. A note is at most 60 words, and a note plus its solved (or revealed) beat at most 80. A card beat is at most 60 words; an inline beat is at most 90 characters. A `unit` beat fires only when Check, Hint or Reveal confirms its word. |
 | `puzzles[i].entries[j].clue` | Yes | The lint runs: a giveaway is an error, and anything over `rules.clueBar` is a warning. |
 | `puzzles[i].entries[j].answer` | Yes | The grid is rebuilt, and any problem is a named error at that path. Changing answers changes the grid. |
@@ -376,7 +375,7 @@ const band = Engine.friendliness(out.layout);                                   
 | `demoGift` | Yes | The SPEC checks it as a real gift: it is sanitized and built. |
 | `shareUrl` | Yes | Empty, or an `https://` address. |
 | `puzzles[i].title` | Yes | At most 40 characters. |
-| Adding puzzles | Yes, **at the end** | The weekly schedule is by index. Appending keeps every past week. Inserting or reordering changes what past and future weeks show. More puzzles also reshuffle future archive repeats. |
+| Adding puzzles | Yes, **at the end** | The weekly schedule is by index. Appending keeps every past week. Inserting or reordering changes what past and future weeks show. |
 | `puzzles[i].id` | Care | It is part of the save key, so changing it loses players' saved progress on that week. It may only use `a-z0-9-` and may not be a reserved name. |
 | `puzzles[i].layoutSeed`, `.layout`, `rules.phoneGrid`, `rules.maxLane` | Care | These change the grid. `layout` freezes a grid as a string; delete it to rebuild from the entries. |
 | `rules.firstWeek` | Care | It must be a Monday, and moving it shifts the whole schedule. |
@@ -583,6 +582,10 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 
 1.2.0 changes no rule, layout, code or seed. It drops SPEC entries for CONFIG fields the page never read: `cast[].role`, the story beats' `who`, `text.ui` `forClaude`/`forClaudeText`/`forClaudeDone`, `lane`/`relaxed`/`standard`/`expert`, `offer` and `postmark`, `text.page.howItWorks` and `text.gift.empty`. `content.js` drops the same fields, and `test/run.js` pins the new first-frame line (`inline`). The goldens are unchanged, so `goldens.json` keeps its `"engine": "1.1.0"` label.
 
+### 7.3 1.2.1 (round 2): the weekly schedule and SPEC
+
+`weekly()` drops the seeded repeat cycles: `index` is `min(week - 1, count - 1)` and there is no `repeat` flag. selfTest #20 now checks that the posted week moves on only on Mondays and never goes back. The SPEC drops CONFIG inputs the page never read: beat triggers other than unit, solved and revealed, the beats' `who` and `alt`, and story mode `"full"`. `content.js` drops `theme.hue` (core uses the five world inputs). `text.ui` gains `offer`. No layout, code or seed changes; the goldens are unchanged.
+
 **Adding a SPEC line.** A new CONFIG text key needs its name in the matching `textGroup('…')` list in `engine.js`, or the page names it as unknown on open. Write it as `name`, or `name:a:b` when the text must keep `{a}` and `{b}`. A new rule is one entry beside a sibling, such as `clueBar: { type: 'int', …}`. Add the value to `content.js`, then run `test/run.js --quick`. On the page the ENGINE block is minified: find the sibling by its text and add the entry beside it, as the REMIX GUIDE says.
 ---
 
@@ -598,7 +601,7 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 - No leak: a right and a wrong letter look the same to every count and event until Check, Hint, Reveal or the solve.
 - Hostile codes come out inert or are refused.
 - Impossible lists name the word and never suggest a bigger grid.
-- The weekly schedule changes only on local Mondays and never repeats two weeks running.
+- The posted week changes only on local Mondays and never goes back.
 - `selfTest` passes in under 1 s.
 - The cursor model follows the conventions listed in section 1.4.
 
@@ -619,7 +622,7 @@ Confidence: **H** for these machines. **M** that 4× throttle stands in for a mi
 ## 9. Open issues
 
 1. **Size is over target.** The pack is 103.7 KiB raw against a 45 KiB target (34.5 KiB gzip). A minified engine is 52.8 KB. Reaching 45 KiB would mean dropping features, such as the hint ladder, the gift codec or `selfTest`, or splitting the maker out of the solver.
-2. **No blocklist data.** The `blocklist` hook works and is tested, but the repo has no word list. Candidates, still unchecked, are an MIT-licensed profanity list or the CC BY 4.0 "naughty words" list. Either needs a review for false positives on names before use.
+2. **Blocklist data.** The `blocklist` hook works and is tested. The page ships its own short `rules.blocklist`; the engine has no list of its own. Candidates, still unchecked, are an MIT-licensed profanity list or the CC BY 4.0 "naughty words" list. Either needs a review for false positives on names before use.
 3. **Phone box.** gap-1 recommends 10×12, and other research mentions 11×11. Both are supported through `rules.phoneGrid`, and the house pack is friendly in both. The emulator should decide.
 4. **Main-thread fallback.** Without a Worker, `offThread` runs `buildSteps` in 8 ms slices. One search restart can still block for about 50 ms at 1×, or about 230 ms at 4×, on impossible lists. Finer yields inside `dfsSearch` would fix this, but would change nothing in the results.
 5. **Search phase differs from gap-1.** The port fixes a signed-key bug in the gap-1 transposition table. Greedy layouts are identical. Some search-phase layouts differ, and the fixed version solves more lists (101 against 95 of 300). The goldens are made from this engine.

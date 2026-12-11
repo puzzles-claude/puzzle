@@ -192,12 +192,12 @@ function goldenBoard(Eng, R, seed) {
       ['ambiguous garden', (c) => { c.puzzles[1].beds = 'aabb/aabb/ccdd/ccdd'; delete c.puzzles[1].tier; }, 'CONFIG.puzzles[1].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b.'],
       ['garden with no solution', (c) => { c.puzzles[1].beds = 'abcc/dccc/cccc/cccc'; }, /^CONFIG\.puzzles\[1\]\.beds has no solution\. /],
       ['tier that does not match', (c) => { c.puzzles[4].tier = 3; }, /^CONFIG\.puzzles\[4\]\.beds is graded T2, outside T3\. .* Or set tier: 2\.$/],
-      ['garden repeated turned round', (c) => { c.puzzles.push({ id: 'again', name: 'Again', beds: 'bbba/bbaa/ddcc/ddcc' }); }, 'CONFIG.puzzles has the same garden twice, at puzzles[0] and puzzles[5] (turned or mirrored counts too). Fix: change or remove one.'],
+      ['garden repeated turned round', (c) => { c.puzzles.push({ id: 'again', name: 'Again', beds: 'bbaaa/bbbaa/bdbac/bbecc/eeecc' }); }, 'CONFIG.puzzles has the same garden twice, at puzzles[0] and puzzles[5] (turned or mirrored counts too). Fix: change or remove one.'],
       ['tier set but the garden is harder', (c) => { c.puzzles[1].beds = 'aabb/aabb/ccdd/ccdd'; }, 'CONFIG.puzzles[1].beds has 2 solutions. Fix: move row 1, column 2 from bed a to bed b. It is then graded T3. Then set tier: 3.'],
       ['bed split in two', (c) => { c.puzzles[1].beds = 'abab/abab/ccdd/ccdd'; }, 'CONFIG.puzzles[1].beds splits bed a into 2 pieces. Each bed must be one connected piece.'],
       ['ragged rows', (c) => { c.puzzles[1].beds = 'aabb/aab/ccdd/ccdd'; }, 'CONFIG.puzzles[1].beds has 4 rows, so every row needs 4 squares. Row 2 has 3.'],
-      ['touching givens', (c) => { c.puzzles[0].givens = '..*./.*../...*/....'; }, /^CONFIG\.puzzles\[0\]\.givens has (touching lanterns|two lanterns)/],
-      ['givens of the wrong shape', (c) => { c.puzzles[0].givens = '..*./*.../...*'; }, 'CONFIG.puzzles[0].givens must have the same shape as beds: 4 rows of 4 squares.'],
+      ['touching givens', (c) => { c.puzzles[0].givens = '....*/...*./...../*..../..*..'; }, /^CONFIG\.puzzles\[0\]\.givens has (touching lanterns|two lanterns)/],
+      ['givens of the wrong shape', (c) => { c.puzzles[0].givens = '....*/...../...*./*....'; }, 'CONFIG.puzzles[0].givens must have the same shape as beds: 5 rows of 5 squares.'],
       ['lane nothing reaches', (c) => { c.rules.lanes[0] = { id: 'relaxed', size: 10, tiers: [1, 1] }; }, 'CONFIG.rules.lanes[0] asks for T1 at size 10, which the generator never reaches. Fix: use tiers T2–T5 at this size, or a smaller size.'],
       ['lane too rare for its maxTries', (c) => { c.rules.lanes[2] = { id: 'tricky', size: 9, tiers: [1, 2], maxTries: 200 }; }, /^CONFIG\.rules\.lanes\[2\] lands in T1–T2 at size 9 on about 9 attempts in 1,000, so maxTries 200 often misses\. Fix: set maxTries: \d+ or more, or widen tiers\.$/],
       ['tiers backwards', (c) => { c.rules.lanes[0].tiers = [2, 1]; }, 'CONFIG.rules.lanes[0].tiers must go from easier to harder, like [1, 2].'],
@@ -210,6 +210,7 @@ function goldenBoard(Eng, R, seed) {
       ['rule text too long', (c) => { c.text.rule = 'word '.repeat(130).trim(); }, 'CONFIG.text.rule is 130 words; the limit is 120. Fix: cut 10 words.'],
       ['note over 90 characters', (c) => { c.notebook.notes[0].b = 'By the last lantern, every single one of them is white and wide open.'; }, /^CONFIG\.notebook\.notes\[0\] is \d+ characters with both halves; the limit is 90\. Fix: cut \d+ characters\.$/],
       ['note with a link', (c) => { c.notebook.notes[1].a = 'See https://example.com tonight.'; }, 'CONFIG.notebook.notes[1].a must not hold a link or HTML. Fix: plain words only.'],
+      ['tutorial line over 90 characters', (c) => { c.notebook.tutorials[1] = 'Her moth trap still sits by the shed, under a sack, where the nettles grow tall and nobody goes.'; }, 'CONFIG.notebook.tutorials[1] must be text of 1 to 90 characters. It is "Her moth trap still sits by the shed, un…".'],
       ['hook over 12 words', (c) => { c.notebook.hook = 'A b c d e f g h i j k l m.'; }, 'CONFIG.notebook.hook is more than 12 words. Fix: shorten it.'],
       ['tally over 24 characters', (c) => { c.notebook.notes[2].tally = '119 moths of 31 kinds, a record'; }, 'CONFIG.notebook.notes[2].tally must be text of at most 24 characters. It is "119 moths of 31 kinds, a record".'],
       ['tally with a link', (c) => { c.notebook.notes[2].tally = 'www.moths.example'; }, 'CONFIG.notebook.notes[2].tally must not hold a link or HTML. Fix: plain words only.'],
@@ -244,7 +245,7 @@ function goldenBoard(Eng, R, seed) {
     ok(nt.errors.length === 0 && nt.warnings.length === 0 && nt.value.notebook.notes[0].tally === undefined, 'E2: a note without a tally is fine', nt.errors.join(' | '));
     // E3: the five world inputs and core 0.2 colour forms (hex, oklch) in theme and in light/dark, inputs as mode keys
     const th = clone(CONFIG);
-    Object.assign(th.theme, { band: '#2f1506', glow: '#d8d1ff', radius: 30, light: Object.assign(th.theme.light, { glow: 'oklch(.8 .1 290)', 'ink-muted': '#5a4a40', fill: '#2b283c' }) });
+    Object.assign(th.theme, { band: '#2f1506', glow: '#d8d1ff', radius: 30, light: Object.assign({}, th.theme.light, { glow: 'oklch(.8 .1 290)', 'ink-muted': '#5a4a40', fill: '#2b283c' }) });
     const tv = PZ.config.check(th, E.SPEC);
     ok(tv.errors.length === 0 && tv.warnings.length === 0, 'E3: hex and oklch inputs, input names and token names in light/dark, radius 30 all pass', tv.errors.concat(tv.warnings).join(' | '));
     ok(['band', 'tile', 'ink', 'fill', 'glow'].every((k) => E.SPEC.theme.props[k] && E.SPEC.theme.props[k].type === 'color') && E.SPEC.theme.props.radius.max === 30, 'E3: SPEC.theme has band, tile, ink, fill and glow as colours, radius 0-30 as in core');
@@ -255,11 +256,11 @@ function goldenBoard(Eng, R, seed) {
     const inkOn = (m) => [1, 2, 3, 4].map((k) => T.contrast(pal[m].ink, pal[m]['region-' + k]));
     ok(pal.notes.length === 0 && pal.audit.ok, 'E3: the shipped theme gives core 0 notes and a clean audit (regions: 4)', pal.notes.concat(pal.audit.failures.map((f) => f.mode + ' ' + f.pair)).join(' | '));
     ok(Math.min(...inkOn('light')) >= 7 && Math.min(...inkOn('dark')) >= 7, 'E3: ink clears 7:1 on every bed tint, light and dark', inkOn('light').concat(inkOn('dark')).map((x) => x.toFixed(1)).join(' '));
-    ok(['light', 'dark'].every((m) => [1, 2, 3, 4].every((k) => pal[m]['region-' + k] === cv[m]['region-' + k])), 'E3: core keeps the four bed tints exactly as given');
+    ok([1, 2, 3, 4].every((k) => pal.dark['region-' + k] === cv.dark['region-' + k]) && !Object.keys(cv.light || {}).length, 'E3: core keeps the four dark bed tints exactly as given; no light tints (the board is a night garden in both modes)');
     info(`theme: ink on beds light ${inkOn('light').map((x) => x.toFixed(1)).join('/')}, dark ${inkOn('dark').map((x) => x.toFixed(1)).join('/')}; glow ${pal.inputs.glow}; dark fill ${pal.dark.fill}`);
     // E4: every J8 key is in Engine.TEXT.ui, one line each, and the shipped words fill their slots
     const ui = CONFIG.text.ui, keys = Object.keys(E.TEXT.ui);
-    ok(keys.length === 59 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 59 keys (30 from J8, 29 the page added)', keys.length);
+    ok(keys.length === 61 && keys.every((k) => typeof ui[k] === 'string') && Object.keys(ui).every((k) => keys.includes(k)), 'E4: Engine.TEXT.ui and CONFIG.text.ui have the same 61 keys (30 from J8, 31 the page added)', keys.length);
     const filled = [E.fill(ui.meter, { lit: 4, n: 7 }), E.fill(ui.kickerDaily, { n: 4, lane: CONFIG.text.lanes.standard }), E.fill(ui.kickerTutorial, { name: 'First light', i: 1, count: 5 }),
       E.fill(ui.morningTally, { tally: CONFIG.notebook.notes[3].tally }), E.fill(ui.logColophon, { done: 4, total: 35 }), E.fill(ui.kickerCode, { size: '9×9' })];
     ok(filled.join('|') === "4 of 7 lanterns|Night 4 · Warm night|First light · 1 of 5|Morning: 24 moths, 11 kinds|Trap: Gran's, since 1974 · Book: ink and pencil · Nights: 4 of 35|A friend's garden · 9×9", 'E4: the UI templates fill as the brief shows them', filled.join(' | '));
@@ -370,14 +371,15 @@ function goldenBoard(Eng, R, seed) {
       for (const s of E.traceSolve(p.n, p.regions).steps) {
         const h = E.hintText(s, text, p.letters);
         steps++;
-        if (!(h.where.length <= 140 && h.why.length <= 140 && !/undefined|NaN|\{|\}/.test(h.where + h.why))) ok(false, 'hint sentence', h.where + ' ' + h.why);
+        if (!(h.where.length <= 88 && h.why.length <= 88 && !/undefined|NaN|\{|\}/.test(h.where + h.why))) ok(false, 'hint sentence', h.where + ' ' + h.why);
         if (h.why.length > maxWhy) { maxWhy = h.why.length; longest = h.why; }
         const v = variant(s);
         if (!byVariant[v]) byVariant[v] = { count: 0, example: h.where + ' ' + h.why };
         byVariant[v].count++;
       }
     }
-    ok(maxWhy <= 140, 'every hint sentence is at most 140 characters', maxWhy);
+    // round 2 (story fix 1): core clamps the caption to two lines, which hold about 86 filled characters at 360 px
+    ok(maxWhy <= 88, 'every hint sentence fits two caption lines (at most 88 characters)', maxWhy);
     info(`${steps} traced steps -> hint words; longest "why" ${maxWhy} chars: "${longest}"`);
     for (const v of Object.keys(byVariant).sort()) info(`  ${v.padEnd(24)} ${String(byVariant[v].count).padStart(6)}  ${byVariant[v].example}`);
     // Players who apply only rung 4, from empty, through Engine.hint + Engine.apply (the page's own path)
@@ -532,7 +534,8 @@ function goldenBoard(Eng, R, seed) {
 
   // ============================================================== tutorials
   await group('tutorials', 'the five wordless tutorials: re-proved, teaching moments present, progression clean', () => {
-    const gap2 = ['abbb/aabb/ccdd/ccdd', 'aaaaa/aabbb/acccc/ccccd/ccedd', 'baadcc/badddc/dddddc/eeedff/eeffff/efffff', 'aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd', 'aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff'];
+    // round 3 (owner ruling 1.4): tutorial 1 is a 5x5 of garden-shaped beds from tools/make-first-light.js, seed 1975
+    const gap2 = ['aaabb/aabbb/cabdb/ccebb/cceee', 'aaaaa/aabbb/acccc/ccccd/ccedd', 'baadcc/badddc/dddddc/eeedff/eeffff/efffff', 'aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd', 'aaaccc/aaecbb/aaecff/deecff/eeeeef/eeeeff'];
     const tut = CONFIG.puzzles.slice(0, 5), text = CONFIG.text;
     const kindOf = (s, u) => (u < s.n ? 'row' : u < 2 * s.n ? 'col' : 'bed');
     const pureDiag = (s) => s.technique === 'single' && s.decidedBy && s.decidedBy.diag > 0 && !s.decidedBy.line && !s.decidedBy.deduction && !s.decidedBy.given;
@@ -772,7 +775,8 @@ function goldenBoard(Eng, R, seed) {
     }
     ok(s0.m === p.fixed && s0.help === 0, 'the start state is untouched after all that');
     const g = E.board(CONFIG.puzzles[0]), gs = g.start, gi = g.fixed.indexOf('*');
-    ok(E.apply(gs, { type: 'cycle', r: (gi / 4) | 0, c: gi % 4 }) === null && E.apply(gs, { type: 'paint', r: (gi / 4) | 0, c: gi % 4 }) === gs, 'givens never change (tap: null, drag over: no-op)');
+    const gr = (gi / g.n) | 0, gc = gi % g.n; // tutorial 1 is 5x5 since round 3
+    ok(E.apply(gs, { type: 'cycle', r: gr, c: gc }) === null && E.apply(gs, { type: 'paint', r: gr, c: gc }) === gs, 'givens never change (tap: null, drag over: no-op)');
     const hist = PZ.state.history(E.apply, p.start, { freeze: true });
     hist.dispatch({ type: 'cycle', r: 0, c: 0 }); hist.dispatch({ type: 'cycle', r: 0, c: 0 });
     hist.beginStroke(); for (let c = 1; c < 5; c++) hist.dispatch({ type: 'paint', r: 1, c }); hist.endStroke();
@@ -792,7 +796,7 @@ function goldenBoard(Eng, R, seed) {
     ok(words.includes('Two lanterns share row 1. Move one of them.') && words.some((w) => /^The lanterns at row 1, column 1 and row 2, column 2 touch\. Move one of them\.$/.test(w)), 'conflict sentences read well and say what to do next', words.join(' | '));
     const v = E.view(s, 0, 0, text);
     ok(v.mark === 'lantern' && v.filled && v.bad && v.letter === 'A' && v.region === v.tint + 1 && v.spoken === 'lantern, bed A', 'view: semantic fields and the spoken label', JSON.stringify(v));
-    ok(E.view(g.start, (gi / 4) | 0, gi % 4, text).spoken === 'lantern, given, bed ' + E.view(g.start, (gi / 4) | 0, gi % 4).letter, 'a given is spoken as given');
+    ok(E.view(g.start, gr, gc, text).spoken === 'lantern, given, bed ' + E.view(g.start, gr, gc).letter, 'a given is spoken as given');
     let dots = s0;
     for (let c = 0; c < n; c++) dots = E.apply(dots, { type: 'dot', r: 5, c });
     ok(E.conflicts(dots).some((k) => k.kind === 'full' && k.unit === 5) && E.conflictText(E.conflicts(dots).find((k) => k.kind === 'full'), dots, text) === 'Row 6 has no open square left. Clear a dot in it.', 'a fully dotted row is a conflict');
@@ -887,8 +891,12 @@ function goldenBoard(Eng, R, seed) {
     ok(!all.some((s) => /!/.test(s)), 'no exclamation marks');
     ok(!all.some((s) => /\p{Extended_Pictographic}/u.test(s)), 'no emoji');
     ok(!all.some((s) => /\b(color|center|gray|favorite|neighbor|realize)\b/i.test(s)), 'British spelling (spot check)');
-    ok(!st.notes.some((x) => /\b(was|were|had|did|opened|left)\b/i.test(x.a + ' ' + x.b)), 'notes are in the present tense (spot check)');
+    // night 21 looks back on the week ("Three kinds I had to look up"), the round-proof line the round-2 owner ruling set
+    ok(!st.notes.some((x) => x.id !== 'new-to-me' && /\b(was|were|had|did|opened|left)\b/i.test(x.a + ' ' + x.b)), 'notes are in the present tense (spot check; night 21 looks back)');
     ok(/^Every bed is lit\. Gran would call that a good night\.$/.test(st.solved), 'the solve line');
+    // round 2 (story fix 3): a line per tutorial carries Gran, her trap, her book and my pencil before the first daily
+    const tl = st.tutorials || [];
+    ok(tl.length === CONFIG.puzzles.length && new Set(tl).size === tl.length && tl.every((x) => x.length <= 90) && /Gran/.test(tl[0]) && /trap/.test(tl[1]) && /book/.test(tl[2]) && /pencil/.test(tl[3]), 'a different card line for each tutorial: Gran, the trap, the book, the pencil', tl.map((x) => x.length).join('/'));
     const lint = path.join(ROOT, '.claude/skills/puzzle-artifact/scripts/name-lint.mjs');
     if (!fs.existsSync(lint)) { info('name-lint.mjs not found: skipped'); return; }
     const run = (txt) => cp.spawnSync(process.execPath, [lint, '--text', txt], { encoding: 'utf8', timeout: 60000 });

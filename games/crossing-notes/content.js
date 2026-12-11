@@ -95,19 +95,19 @@ var CONFIG = {
       checkGood: "Those letters are right.",
       goal: "Fill the grid, then hold it to the light.", // the first frame: what to do
       inline: "Fill the grid. {name} writes on the back.", // the first frame, when a note waits on the back
-      make: "Make a gift",                       // button labels: 18 characters at most
+      make: "Make a gift",
       open: "Open a gift",
       journal: "The backs so far",
       journalCount: "{n} of {total}",
     },
-    ui: {  // every key is needed
+    ui: {
       kicker: "Merrin Reach crossword · Week {n}",
       from: "From {name}",
       for: "for {name}",
       how: "How it works",
       goWeek: "Go to week {n}",
       allDone: "That’s every crossing so far.",
-      nextWeek: "Next crossing Monday",
+      nextWeek: "Next crossing on Monday.",
       gifts: "Your gifts",
       noGifts: "Gifts you open are kept here, on this device.",
       visitor: "Made by a visitor, not by @puzzle",  // under every gift that is not the built-in example
@@ -192,7 +192,7 @@ var CONFIG = {
       someone: "Someone",
       keysText: { letters: "Letters", del: "Delete", prev: "Previous clue", next: "Next clue", turn: "(switch across and down)" },
     },
-    shell: {},                                  // core's own words, to override
+    shell: {},
     input: {},
     save: {},
   },
@@ -348,10 +348,10 @@ var CONFIG = {
   story: {
     mode: "short",                              // "short" or "off"; the viewer's Story setting can only lower it
     cast: [
-      { id: "teo", name: "Teodor" },          // cast[0] signs the notes
+      { id: "teo", name: "Teodor" },
     ],
   },
-  demoGift: {                                   // the example the maker opens with; replace every line with your own
+  demoGift: {
     title: "Our year in nine words",
     to: "Rosa",
     from: "Kit",

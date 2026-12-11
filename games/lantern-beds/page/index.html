@@ -13,17 +13,17 @@ Never edit the core ("== CORE pz-core" to "== END CORE =="); skip it when readin
 A usual remix changes only CONFIG (search "== CONFIG =="):
   text      every word on screen and for screen readers. Translate values, never keys; keep each {slot}.
             text.ui: the page's own words; text.shell, input, save: core's (Contents, Settings, the card).
-  theme     band, tile, ink, fill (the lantern plate), glow (the light at the solve); light/dark "region-1".."region-4"
-            are the bed tints (each bed also keeps its own pattern).
+  theme     band, tile, ink, fill (lit marks), glow (the light at the solve); dark "region-1".."region-4" are the
+            bed tints, each with its own pattern (the board is a night garden in both modes).
   rules     lanes (size, difficulty), week (a lane per weekday), dailyStart (night 1, a Monday), archiveDays, daily,
             hints, checking, timer, bedLetters.
-  notebook  Gran's moth book: hook, solved, helped, one note per night {id, a, b, tally}; a + b at most 90 characters;
-            tally's first number is the moths at the solve. mode "short" or "off".
+  notebook  Gran's moth book: hook, solved, helped, tutorials (a line each), one note per night {id, a, b, tally};
+            a + b at most 90 characters; tally's first number is the moths at the solve. mode "short" or "off".
   puzzles   the five tutorials between the /*PUZZLES*/ markers: a letter per bed, rows split by "/".
 Recipes:
   New world: theme, text.title and notebook; then <title> and claude:search.
-  Translate: every text value, the notebook, lang, <title> and claude:search. Ids stay ASCII.
-  Easier week: point rules.week days at "relaxed"; harder: "tricky". A lane that can't be made names its fix.
+  Translate: every text value, the notebook, the tutorial names, lang, <title> and claude:search. Ids stay ASCII.
+  Easier week: point rules.week days at "relaxed"; harder: "tricky". A lane that can't be made says why.
 New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date); wiring in "== GAME ==" (readable).
   A new CONFIG setting needs an Engine.SPEC line such as  bedLetters: { type: 'bool', default: false },  and a new
   text.ui key a line in Engine.TEXT.ui naming its slots, such as  doneToday: 'lane',
@@ -31,7 +31,7 @@ Keep: the core, APP = "lantern-beds" (saves pz.lantern-beds.*), window.__qa, the
   the game, the /*PUZZLES*/ markers and Engine.selfTest. Never rename notebook to story.
 Platform: no alert/confirm/prompt; copying starts from a click; only #play-<code> survives in links (a friend's
   garden); no outside scripts or files (Google Fonts is the one exception).
-Progress (boards in play, Gran's list ticks, tutorials done) stays on this device; a copy starts with none.
+Progress (boards in play, ticks, tutorials done) stays on this device; a copy starts with none.
   If CONFIG has a problem, the page shows a box that names each field and its fix, with Copy for Claude.
 Before you finish:
   1. Every line inside CONFIG ends with a comma; every quote and bracket is closed.
@@ -47,16 +47,18 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&amp;family=Fraunces:opsz,wght,SOFT@144,620,60&amp;family=Newsreader:ital,opsz,wght@1,6..72,400&amp;display=swap">
 <style>
 /* DIRECTION: The Moth Book (core 0.2, "Light as material"). Verb and world: set a lantern; Gran's moth trap on lamp nights.
-   Material: printed garden beds (a pale wash, a deep pattern), ink walls, a dark frame. Light: halos rise in reading
-   order, then moths come in. Palette: night umber band, actinic violet glow (CONFIG.theme). Motion: breath 120, halos
+   Material: night garden beds (dark tints, light patterns) in both modes, light gravel paths, hurricane lanterns
+   standing on the beds (no plates), a dark frame. Light: lanterns glow, halos rise in reading order, then moths come in. Palette: night umber band, actinic violet glow (CONFIG.theme). Motion: breath 120, halos
    320, moths 400, card at 800 ms. Sound: none. Type: Fraunces (title, card title), Newsreader italic (voice), Archivo
    (UI); sizes 12, 14, 16, 22, 26 and the title. Forbidden: light before the solve; beds told apart by hue alone.
    Game CSS is unlayered, so it wins over core's @layer pz; colours are core's --pz-* tokens. */
 #pz-app:empty::before{content:"Loading…";display:block;padding:2rem;text-align:center}
 :root{--pz-font:"Archivo",system-ui,sans-serif;--pz-font-num:var(--pz-font);--pz-font-display:"Fraunces",Georgia,serif;--pz-font-voice:"Newsreader",Georgia,serif;--pz-gap:0px;
-  --lb-wall:var(--pz-ink);--lb-globe:var(--pz-glow);--lb-pc:color-mix(in oklab,var(--pz-ink) 16%,transparent);--lb-moth:var(--pz-ink-muted)}
-[data-pz-mode=dark]{--lb-globe:#fff;--lb-moth:var(--pz-on-band)}
-[data-pz-mode=dark]:not([data-pz-colors=contrast]){--lb-wall:var(--pz-ink-muted)} /* light walls on dark beds, 3.7-4.9:1 */
+  --lb-wall:var(--pz-ink);--lb-globe:var(--pz-glow);--lb-moth:var(--pz-ink-muted)}
+[data-pz-mode=dark],[data-lb-night]{--lb-globe:#fff;--lb-moth:var(--pz-on-band)}
+/* gravel paths on dark beds; each board re-resolves the pattern from its own ink, at 20% at most */
+[data-pz-mode=dark]:not([data-pz-colors=contrast]),[data-lb-night]{--lb-wall:color-mix(in oklab,var(--pz-ink-muted) 70%,var(--pz-ink))}
+:root,[data-lb-night]{--lb-pc:color-mix(in oklab,var(--pz-ink) 20%,transparent)}
 [data-pz-colors=contrast]{--lb-pc:color-mix(in oklab,var(--pz-ink) 11%,transparent)}
 body{font-variant-numeric:tabular-nums}
 svg{stroke-linecap:round;stroke-linejoin:round}
@@ -81,16 +83,12 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .lb-bm svg,.lb-moth svg{display:block;width:100%;height:auto;overflow:visible}
 .lb-bm,.lb-moth{--lb-vein:color-mix(in oklab,currentColor 35%,var(--pz-band))} /* the moth's veins and body (sprite lb-m) */
 
-/* the board: dark frame; beds printed in a pale wash with a deep pattern (dots, scallops, lattice, drills); ink walls */
+/* the board: a night garden in both modes (night() in the game JS); patterned beds, gravel paths, hairlines */
 .pz-stage .pz-grid{width:min(100%,600px,calc(100svh - 160px))}
 @media (min-width:700px){.pz-stage .pz-grid{width:min(100%,600px,calc(100svh - 380px))}} /* room for the card below */
 @media (min-width:1180px){.pz-stage .pz-grid{width:min(100%,max(calc(var(--pz-cols)*var(--pz-fit)),min(480px,100svh - 210px)))}}
 .pz-grid{padding:5px;border-radius:13px;background:var(--pz-board);box-shadow:0 6px 16px -10px rgb(0 0 0/.4)}
 .pz-grid .pz-cell{border:0;border-radius:0;background-color:var(--lb-bg,var(--pz-cell));color:var(--pz-ink);box-shadow:0 0 0 .75px var(--lb-bg,var(--pz-cell))}
-:root:not([data-pz-mode=dark]):not([data-pz-colors=contrast]) .pz-grid .pz-cell{
-  --lb-wash:color-mix(in oklab,var(--lb-bg,var(--pz-cell)) 55%,var(--pz-cell));
-  --lb-pc:color-mix(in oklab,var(--lb-bg,var(--pz-cell)),var(--pz-ink) 38%);
-  background-color:var(--lb-wash);box-shadow:0 0 0 .75px var(--lb-wash)}
 .pz-cell.k1{border-top-left-radius:8px}.pz-cell.k2{border-top-right-radius:8px}.pz-cell.k3{border-bottom-left-radius:8px}.pz-cell.k4{border-bottom-right-radius:8px}
 .pz-region-1{--lb-bg:var(--pz-region-1);background-image:radial-gradient(var(--lb-pc) 1.3px,transparent 1.9px),radial-gradient(var(--lb-pc) 1px,transparent 1.5px);background-size:11px 11px;background-position:0 0,5px 6px}
 .pz-region-2{--lb-bg:var(--pz-region-2);background-image:repeating-radial-gradient(circle at 50% 115%,transparent 0 6px,var(--lb-pc) 6px 7.3px)}
@@ -100,22 +98,29 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .m-d>span{background:var(--pz-ink)}
 .pz-grid .pz-cell.is-current:not(.is-bad):not(:focus-visible){outline-color:transparent} /* CORE-WORKAROUND: core's dashed tap ring, keyboard only */
 .pz-grid .pz-cell.is-current:focus-visible:not(.is-bad){outline-style:solid}
-.lb-p{display:none;position:absolute;inset:16%;z-index:2;place-items:center;border-radius:50%;background:var(--pz-fill);color:var(--pz-on-fill);box-shadow:0 0 0 2px var(--pz-board)}
-.m-l>.lb-p{display:grid}
-.lb-p svg,.lb-sw svg,.lb-ex svg{width:74%;height:74%;fill:none;stroke:currentColor;stroke-width:1.9;overflow:visible}
+/* a lantern: its own silhouette in the board's ink, a small glow; a given one stands on a ring in a wider glow; a
+   shown one (Show the answer) is hollow and unlit */
+.lb-p{display:none;position:absolute;inset:6% 12% 13%;z-index:2;color:var(--pz-ink)}
+.m-l>.lb-p{display:block}
+.lb-p svg,.lb-sw svg,.lb-ex svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;overflow:visible}
+.lb-p svg{filter:drop-shadow(0 0 2.5px color-mix(in oklab,var(--pz-glow) 75%,transparent))}
 .pz-grid .is-given.m-l{z-index:1}
-.pz-grid .is-given>.lb-p{box-shadow:0 0 0 2px var(--pz-board),0 0 0 4px var(--lb-wash,var(--lb-bg,var(--pz-cell))),0 0 0 5.5px var(--pz-fill),0 0 18px 7px color-mix(in oklab,var(--pz-glow) 35%,transparent)} /* givens: a double rim */
-.is-rev>.lb-p{background:var(--lb-bg);color:var(--pz-ink);box-shadow:inset 0 0 0 2px var(--pz-ink)}
+.pz-grid .is-given>.lb-p::before{content:"";position:absolute;inset:-14% -24%;z-index:-1;background:radial-gradient(closest-side,color-mix(in oklab,var(--pz-glow) 42%,transparent),transparent)}
+.pz-grid .is-given>.lb-p::after{content:"";position:absolute;left:-4%;right:-4%;bottom:-11%;height:24%;z-index:-1;box-sizing:border-box;border:2px solid currentColor;border-radius:50%}
+.is-rev>.lb-p{color:var(--pz-ink-muted);--lb-solid:none;--lb-globe:none}
+.is-rev>.lb-p svg{filter:none}
+.lb-won .m-l>.lb-p{--lb-glass:color-mix(in oklab,var(--pz-glow) 65%,transparent)} /* solved */
 .pz-grid .pz-cell.is-bad{z-index:2;outline:3px dashed var(--pz-bad);outline-offset:-4px}
 .is-bad:not(.is-chk)::after{content:none}
 [data-l]::before{content:attr(data-l);display:none;position:absolute;z-index:3;top:3px;left:4px;font:700 12px/1 var(--pz-font);color:var(--pz-ink)}
 :is([data-lb-letters],[data-pz-colors=contrast]) [data-l]::before{display:block}
 [data-pz-colors=contrast] .pz-grid .pz-cell{box-shadow:inset 0 0 0 1px var(--pz-ink)}
-.lb-sv{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);z-index:5;pointer-events:none;overflow:hidden;fill:none} /* walls over the light */
+.lb-sv{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);z-index:5;pointer-events:none;overflow:hidden;fill:none}
 .lb-sv *{vector-effect:non-scaling-stroke}
 .lb-ov{z-index:6;overflow:visible}
-.lb-w{stroke:var(--lb-wall);stroke-width:3.2px}
-[style*="--pz-cols: 9"] .lb-w{stroke-width:2.8px}
+.lb-w,.lb-gv{stroke:var(--lb-wall);stroke-width:clamp(3px,calc(var(--pz-cell-size,40px)*.1),7px)}
+.lb-gv{stroke:color-mix(in oklab,var(--lb-wall),var(--pz-board) 45%);stroke-width:1.2px;stroke-dasharray:0 3.4px} /* gravel */
+[data-pz-colors=contrast] .lb-gv{display:none}
 .lb-h{stroke:color-mix(in oklab,var(--pz-ink) 22%,transparent);stroke-width:1px}
 .lb-r{stroke:color-mix(in oklab,var(--pz-ink-muted) 45%,transparent);stroke-width:1.5px}
 .lb-t{stroke:var(--pz-focus);stroke-width:4px}
@@ -123,14 +128,13 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .lb-x,.lb-c{stroke:var(--pz-bad);stroke-width:3px;stroke-dasharray:6 5}
 .lb-c{stroke-width:1.5px;stroke-dasharray:1 3}
 
-/* the light: halos round the plates, then the moths (fx layer, clipped to the board) */
+/* the light: halos, then moths (fx layer) */
 .pz-fx{overflow:clip}
 .pz-fx>i.lb-halo{opacity:1;position:relative;box-shadow:none}
-.lb-halo::before,.lb-halo::after{content:"";position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(closest-side,transparent 42%,color-mix(in oklab,var(--pz-glow) 80%,transparent) 46%,color-mix(in oklab,var(--pz-glow) 30%,transparent) 70%,transparent)}
-:root:not([data-pz-mode=dark]) .lb-halo::before{background:radial-gradient(closest-side,transparent 42%,color-mix(in oklab,var(--pz-glow),var(--pz-fill) 40%) 46%,color-mix(in oklab,var(--pz-glow),transparent 25%) 66%,transparent)} /* on pale paper the light needs body */
-.lb-halo::after{inset:13%;background:none;box-shadow:0 0 0 2px color-mix(in oklab,var(--pz-glow),var(--pz-fill) 45%)}
+.lb-halo::before{content:"";position:absolute;inset:-40%;background:radial-gradient(closest-side,color-mix(in oklab,var(--pz-glow) 62%,transparent),color-mix(in oklab,var(--pz-glow) 26%,transparent) 58%,transparent)}
+:root:not([data-pz-mode=dark]) .pz-grid:not([data-lb-night]) .lb-halo::before{background:radial-gradient(closest-side,color-mix(in oklab,var(--pz-glow),var(--pz-fill) 30%),color-mix(in oklab,var(--pz-glow),transparent 25%) 60%,transparent)} /* HC's light board */
 .pz-fx>i.lb-lit{opacity:1;background:color-mix(in oklab,var(--pz-glow) 55%,transparent)}
-:root:not([data-pz-mode=dark]) .pz-fx>i.lb-lit{background:color-mix(in oklab,var(--pz-glow) 72%,transparent)}
+:root:not([data-pz-mode=dark]) .pz-grid:not([data-lb-night]) .pz-fx>i.lb-lit{background:color-mix(in oklab,var(--pz-glow) 72%,transparent)}
 .pz-fx>i.lb-hold{position:absolute;width:0;height:0}
 .pz-fx>i.lb-moth{position:absolute;opacity:1;width:calc((100% - 10px)*.46/var(--pz-cols));border-radius:0;color:var(--lb-moth);z-index:1}
 
@@ -139,46 +143,52 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .lb-quiet :is(.pz-meter,.pz-cap,.pz-tools,.pz-ctrl,.pz-side,footer){visibility:hidden;opacity:0}
 .pz-cap{min-height:2.8em}
 .pz-tools{gap:6px;flex-wrap:nowrap}
+@container pz (max-width:379px){.pz-tools{gap:4px}.lb-seg label{padding:0 6px;gap:4px}}
 @container pz (max-width:339px){.pz-tools{flex-wrap:wrap}}
 .lb-seg{display:flex;margin:0;padding:3px;border:0;border-radius:14px;background:var(--pz-well);min-width:0}
 .lb-seg label{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 9px;border-radius:11px;font-weight:650;cursor:pointer}
 .lb-seg input{position:absolute;opacity:0;width:1px;height:1px}
 .lb-seg label:has(:checked){background:var(--pz-surface);box-shadow:0 1px 3px rgb(0 0 0/.25)}
 .lb-seg label:has(:focus-visible){outline:3px solid var(--pz-focus);outline-offset:1px}
-.lb-sw{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--pz-fill);color:var(--pz-on-fill)}
-.lb-sw.dot{width:8px;height:8px;margin:0 4px;background:var(--pz-ink)}
+.lb-sw{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--pz-region-1);color:var(--pz-ink)}
+.lb-sw svg{width:72%;height:80%}
+.lb-sw.dot{width:8px;height:8px;margin:0 4px;border-radius:50%;background:var(--pz-ink)}
+.pz-dlg [data-pz-action=copy][data-pz-text] svg{display:none}
+.pz-dlg [data-pz-action=copy][data-pz-text]::after{content:"";width:7px;height:13px;margin-top:-4px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:40deg} /* CORE-WORKAROUND: core's "Copied" is hidden; a tick */
 
 /* the offer, the week strip, How to play */
 .lb-offer{margin:14px auto 0;max-width:34rem;padding:14px;border-radius:16px;background:var(--pz-surface);box-shadow:inset 0 0 0 1px var(--pz-line)}
 .lb-offer p{margin:0 0 10px;font:italic 16px/1.35 var(--pz-font-voice)}
 .lb-offer div{display:flex;gap:8px}
 .lb-offer .pz-btn{flex:1}
+.pz-l .lb-offer{margin:0 0 16px}
+.pz-l .lb-offer div{flex-direction:column}
+.lb-bad{margin:12px auto 0;max-width:34rem;text-align:center;font:italic 16px/1.35 var(--pz-font-voice)}
 .lb-week{display:grid;grid-template-columns:repeat(7,44px);justify-content:center;gap:3px;margin-top:12px}
 @media (min-width:380px){.lb-week{gap:6px}}
 .pz-dlg .lb-week{grid-template-columns:repeat(4,44px)}
-@container pz (max-width:339px){.lb-week{grid-template-columns:repeat(4,44px)}} /* 320 px phones: two rows */
+@container pz (max-width:339px){.lb-week{grid-template-columns:repeat(4,44px)}}
 @container pz (min-width:1180px){.lb-week{grid-template-columns:repeat(4,44px);justify-content:start}.pz-tools{flex-wrap:wrap}}
 .lb-week button{display:grid;justify-items:center;gap:3px;min-height:60px;padding:6px 0;border:1px solid var(--pz-line);border-radius:12px;background:var(--pz-surface);color:var(--pz-ink);font:650 14px/1 var(--pz-font);cursor:pointer}
 .lb-week [aria-current]{outline:2px solid var(--pz-ink);outline-offset:1px}
-.lb-week .is-on{box-shadow:inset 0 -3px 0 var(--pz-fill)} /* the night on the board */
+.lb-week .is-on{box-shadow:inset 0 -3px 0 var(--pz-fill)}
 .lb-week :disabled{opacity:.45;cursor:default}
 .lb-week .is-done{background:var(--pz-well)}
 .lb-week small{font:500 12px/1 var(--pz-font);color:var(--pz-ink-muted)}
 .lb-week svg{width:18px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6}
 .lb-week .is-done svg{fill:var(--pz-fill);stroke:none}
 .lb-ex{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:4px;border-radius:10px;background:var(--pz-board);box-shadow:inset 0 2px 5px rgb(0 0 0/.4)}
-.lb-ex i{display:grid;place-items:center;aspect-ratio:1;background:var(--pz-region-1)}
-.lb-ex .b{background:var(--pz-region-3)}
+.lb-ex i{display:grid;place-items:center;aspect-ratio:1;background-color:var(--lb-bg)}
 .lb-ex .o{box-shadow:inset 0 0 0 40px color-mix(in oklab,var(--pz-glow) 72%,transparent)}
 .pz-side .lb-ex{max-width:208px}
-.lb-ex .l svg{width:70%;height:70%;padding:12%;border-radius:50%;background:var(--pz-fill);color:var(--pz-on-fill)}
+.lb-ex .l svg{width:62%;height:76%;color:var(--pz-ink)}
 .lb-ex b{position:absolute;left:4px;top:4px;width:calc(75% - 6px);aspect-ratio:1;border:1.5px solid var(--pz-ink);border-radius:4px;box-sizing:border-box}
 .lb-ex .lb-exw{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);padding:0;fill:none;stroke:var(--lb-wall);stroke-width:3px;overflow:visible}
 .lb-exw path{vector-effect:non-scaling-stroke}
 .pz-example>:first-child{width:112px}
 .pz-side h2{margin:0 0 8px;font:600 16px/1.2 var(--pz-font)}
 .pz-side p{margin:8px 0 0;font:italic 16px/1.4 var(--pz-font-voice)}
-@container pz (max-width:1179px){.pz-side{display:none}} /* CORE-WORKAROUND: core shows .pz-side by media query, lays out by container query */
+@container pz (max-width:1179px){.pz-side{display:none}} /* CORE-WORKAROUND: core's media query vs container */
 
 /* Gran's list; the card */
 .lb-dek{font:italic 16px/1.4 var(--pz-font-voice);color:var(--pz-ink-muted)}
@@ -189,18 +199,19 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .lb-book small{display:block;font:500 12px/1.3 var(--pz-font);color:var(--pz-ink-muted)}
 .lb-book p{margin:0;font:italic 16px/1.35 var(--pz-font-voice)}
 .lb-book .pz-btn,.lb-pg .pz-btn{min-height:44px;margin-top:4px;font:600 14px var(--pz-font)}
-.lb-tk{width:6px;height:11px;margin-right:4px;border:solid var(--pz-ink);border-width:0 2px 2px 0;rotate:40deg}
+.lb-tk{width:6px;height:11px;margin-right:4px;border:solid var(--pz-ink-muted);border-width:0 2px 2px 0;rotate:40deg}
 .lb-pg{display:flex;justify-content:space-between;margin-top:8px}
 .lb-colo{margin-top:10px;font-size:14px;color:var(--pz-ink-muted)}
 .pz-stats dd{font:700 26px/1.1 var(--pz-font)}
 .pz-curve{width:100%;height:40px}
 .pz-curve path{vector-effect:non-scaling-stroke}
-.pz-curve rect{fill:var(--pz-well)!important} /* a light curve on paper, not a slab of band colour */
+.pz-curve rect{fill:var(--pz-well)!important}
 .pz-curve path{fill:color-mix(in oklab,var(--pz-glow) 55%,transparent)!important;opacity:1!important}
 .pz-curve path+path{fill:none!important;stroke:var(--pz-fill)!important}
 [data-pz-mode=dark] .pz-curve path+path{stroke:var(--pz-glow)!important}
 @media (max-height:700px){.pz-dlg[data-pz-dialog=win] .pz-curve{display:none}}
 .lb-a{color:var(--pz-ink-muted)}
+.lb-n{color:var(--pz-ink)}
 .lb-link{min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 @media (min-width:1180px){
   .pz-dlg[data-pz-dialog=win]{width:min(370px,(min(100vw - 32px,1208px) - 608px)/2 - 8px)}
@@ -208,7 +219,7 @@ svg{stroke-linecap:round;stroke-linejoin:round}
   .pz-dlg[data-pz-dialog=win] .pz-acts .is-primary{grid-column:1/-1;order:-1}
 }
 
-/* the loupe: a touch held 150 ms, or a drag, on squares under 44 px shows the square doubled above the finger */
+/* the loupe: the square doubled above the finger */
 .lb-lo{position:fixed;z-index:30;width:168px;height:132px;border-radius:24px;overflow:hidden;background:var(--pz-board);box-shadow:0 0 0 3px var(--pz-surface),0 14px 30px -8px rgb(0 0 0/.55);pointer-events:none}
 .lb-lo>.pz-grid{position:absolute;margin:0;transform-origin:0 0}
 .lb-lo p{position:absolute;left:50%;bottom:6px;translate:-50%;margin:0;padding:2px 7px;border-radius:7px;background:var(--pz-surface);font:650 12px/1.2 var(--pz-font);white-space:nowrap}
@@ -216,15 +227,15 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 @media (forced-colors:active){
   .pz-fx,.lb-glow,.lb-bm,.lb-lo{display:none}
   .lb-w,.lb-x,.lb-c,.lb-exw{stroke:CanvasText}
+  .lb-gv,.pz-grid .is-given>.lb-p::before{display:none}
   .lb-h,.lb-r{stroke:GrayText}
   .lb-t{stroke:Highlight}
-  .lb-p{background:CanvasText;box-shadow:none}
-  .lb-p svg{color:Canvas;--lb-globe:Canvas}
+  .lb-p,.lb-sw svg,.lb-ex .l svg{color:CanvasText;--lb-glass:CanvasText;--lb-globe:Canvas} /* solid, hollow flame */
+  .lb-p svg{filter:none}
   .m-d>span{background:CanvasText}
-  [data-l]::before{display:block;padding:0 2px;background:Canvas;color:CanvasText} /* readable over a plate */
-  .is-rev>.lb-p{background:Canvas}
-  .is-rev>.lb-p svg{color:CanvasText}
-  .lb-sw,.lb-ex .l svg{forced-color-adjust:none;background:CanvasText;color:Canvas}
+  [data-l]::before{display:block;padding:0 2px;background:Canvas;color:CanvasText}
+  .is-rev>.lb-p{--lb-glass:none}
+  .lb-sw.dot{forced-color-adjust:none;background:CanvasText}
   .lb-seg label:has(:checked){outline:2px solid Highlight}
   .lb-tk{border-color:CanvasText}
 }
@@ -235,11 +246,11 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 <div id="pz-app"></div>
 <div class="pz-sr" data-pz-live="polite" aria-live="polite" aria-atomic="true"></div>
 <div class="pz-sr" data-pz-live="assertive" aria-live="assertive" aria-atomic="true"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><!-- the lantern, the moth (coloured by the page: --lb-vein) and the week's weather: still, warm, thundery, new moon -->
-<symbol id="lb-g" viewBox="0 0 24 24"><path d="M12 2.4v3.2"/><path d="M6.6 10 12 5.6l5.4 4.4z" fill="currentColor"/><circle cx="12" cy="14" r="3.7" style="fill:var(--lb-globe)"/><path d="M12 19.9v1.6M6.5 16.2l-1.4.8M17.5 16.2l1.4.8"/></symbol>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><!-- the hurricane lantern (--lb-solid, --lb-glass, --lb-globe), the moth (--lb-vein) and the week's weather: still, warm (a moth), thundery, new moon -->
+<symbol id="lb-g" viewBox="4.2 3.6 15.6 17.2"><path d="M9 5.4a3 3 0 0 1 6 0"/><path d="M8 7.8h8l-1.3-2.4H9.3z" style="fill:var(--lb-solid,currentColor)"/><path d="M8.7 7.8h6.6c1.5 2.7 1.5 7.1 0 9.8H8.7c-1.5-2.7-1.5-7.1 0-9.8z" style="fill:var(--lb-glass,none)"/><path d="M12 9.8c1.6 1.8 1.7 3.7 0 5.4-1.7-1.7-1.6-3.6 0-5.4z" style="fill:var(--lb-globe)" stroke="none"/><path d="M7.4 17.6h9.2v2.3H7.4z" style="fill:var(--lb-solid,currentColor)"/></symbol>
 <symbol id="lb-m" viewBox="0 0 30 22"><g stroke-width=".7" fill="currentColor" style="stroke:var(--lb-vein)"><path d="M15 9C11 4 5 1 1 3c1 5 5 9 14 9zM15 9c4-5 10-8 14-6-1 5-5 9-14 9z"/><path opacity=".85" d="M15 11c-4 1-8 4-7 8 3 0 6-3 7-6zM15 11c4 1 8 4 7 8-3 0-6-3-7-6z"/></g><path style="fill:var(--lb-vein)" opacity=".8" d="M7 6.2a1.3 1.3 0 1 0 .1 0zM23 6.2a1.3 1.3 0 1 0 .1 0zM4 4.6l6 4.2-.5.6-6-4.1zM26 4.6l-6 4.2.5.6 6-4.1z"/><ellipse style="fill:var(--lb-vein)" cx="15" cy="12" rx="1.4" ry="5"/><path d="M14.4 7.4C13 4.5 12 3 10.8 2.4M15.6 7.4C17 4.5 18 3 19.2 2.4" fill="none" stroke-width=".8" style="stroke:var(--lb-vein)"/></symbol>
 <symbol id="lb-w0" viewBox="0 0 18 12"><path d="M8.7 2A4 4 0 1 0 12.7 7.4 3.4 3.4 0 0 1 8.7 2z" fill="currentColor" stroke="none"/></symbol>
-<symbol id="lb-w1" viewBox="0 0 18 12"><circle cx="9" cy="6.5" r="2.2" fill="currentColor"/><circle cx="9" cy="6.5" r="4.6"/></symbol>
+<symbol id="lb-w1" viewBox="0 0 30 22"><use href="#lb-m"/></symbol>
 <symbol id="lb-w2" viewBox="0 0 18 12"><path d="M5.2 7.8h7.3a2.3 2.3 0 0 0 .2-4.6A3.3 3.3 0 0 0 6.4 3.3a2.3 2.3 0 0 0-1.2 4.5zM9.9 7.8 8.6 9.9h2.1l-1.3 1.9"/></symbol>
 <symbol id="lb-w3" viewBox="0 0 18 12"><circle cx="9" cy="6" r="4.4" fill="currentColor"/></symbol>
 <symbol id="lb-w9" viewBox="0 0 18 12"><circle cx="9" cy="6" r="5" style="fill:var(--pz-fill);stroke:var(--pz-fill)"/></symbol>
@@ -266,18 +277,18 @@ var CONFIG = {
     status: "{lit} of {n} lanterns lit",
     group: { row: "rows {list}", column: "columns {list}", bed: "beds {list}" },
     kinds: { row: "rows", column: "columns", bed: "beds" },
-    hint: { // rung 1 (where) and rung 2 (why); keep each under 140 characters
+    hint: { // rung 1 (where), rung 2 (why); each filled line fits two caption lines at 360 px (<= 88 characters)
       where: "Look at {unit}.",
       whereCell: "Look at {cell}.",
-      single: "{Unit} has one square left outside every lantern's light and every dot, at {spot}, so its lantern goes there.",
-      singleCorner: "{Unit} has one square left out of every lantern's light, at {spot}: lanterns can't touch, even at a corner.",
-      confine: "{Unit} fits only in {target}, so no other square in {target} can hold a lantern.",
-      confineBed: "Every open square in {unit} is in {target}, so no square of {target} outside {unit} can hold a lantern.",
-      attack: "A lantern at {cell} would leave {unit} with no square to use, so that square gets a dot.",
-      attackTouch: "A lantern at {cell} would touch every open square of {unit}, so that square gets a dot.",
-      pigeonhole: "{Units} fit only in {targets}. Each needs a lantern, so those {kind} have none to spare: no other square in them can hold one.",
-      pigeonholeShort: "{Units} fit only in {targets}, so those {kind} have no lantern to spare.",
-      trial: "If {cell} held a lantern, the moves it forces would leave {unit} with no free square. So it gets a dot.",
+      single: "{Unit}: only {spot} is free of light and dots. Its lantern goes there.",
+      singleCorner: "{Unit}: with corners lit too, only {spot} is free. Its lantern goes there.",
+      confine: "{Unit} can only take its lantern in {target}. Dot the rest of {target}.",
+      confineBed: "{Unit} can only take its lantern in {target}. Dot the rest of {target}.",
+      attack: "A lantern at {cell} would leave {unit} no free square. Dot it.",
+      attackTouch: "A lantern at {cell} would touch every free square of {unit}. Dot it.",
+      pigeonhole: "{Units} fit only in {targets}, so dot the rest of those {kind}.",
+      pigeonholeShort: "{Units} fit only in {targets}, so dot the rest of those {kind}.",
+      trial: "A lantern at {cell} forces moves that leave {unit} no free square. Dot it.",
     },
     check: { none: "Every mark so far is right.", one: "One mark is wrong. It is outlined.", many: "{count} marks are wrong. They are outlined." },
     conflict: { // shown while checking is "rules"
@@ -309,8 +320,8 @@ var CONFIG = {
       kickerTutorial: "{name} · {i} of {count}",
       kickerPractice: "Practice · {lane}",
       kickerCode: "A friend's garden · {size}",
-      lit: "Every bed has its lantern.",
-      plain: "Every bed has its lantern", // card title, notes off
+      lit: "Every bed is lit.",
+      plain: "Every bed is lit", // card title, notes off
       morning: "Morning", // card title, no tally
       morningTally: "Morning: {tally}",
       next: "Practice garden",
@@ -319,16 +330,16 @@ var CONFIG = {
       log: "Gran's list",
       offerLine: "New here? Start on a still night.",
       offerEasy: "Try a still night",
-      offerToday: "Stay with tonight",
+      offerToday: "Play this one",
       logTitle: "Gran's list, and mine",
-      logDek: "Her ticks are in ink, from 1974 on. Mine are in pencil.",
+      logDek: "Gran's book is in ink, from 1974 on. Mine is in pencil.",
       logTomorrow: "Tomorrow night.",
       logUnset: "Set the lanterns",
       logColophon: "Trap: Gran's, since 1974 · Book: ink and pencil · Nights: {done} of {total}",
       setNotes: "Moth book notes",
       setMoths: "Moths at the solve",
       setReach: "Show each lantern's reach",
-      loupeTip: "Small squares: press one to see it up close. Lift to mark it; hold on for the other mark.",
+      loupeTip: "Press to see a square close up. Lift to mark it, or hold for the other mark.",
       howTo: "A lantern's light covers its row, its column, its bed and the eight squares around it. No other lantern may stand in that light.",
       noHints: "no hints",
       oneHint: "1 hint",
@@ -340,7 +351,7 @@ var CONFIG = {
       statLanterns: "Lanterns",
       statHints: "Hints",
       move: "{verb}: {mark} at {cell}",
-      keys: "Keys: arrows move, Space sets a lantern, X a dot, Backspace clears, H gives a hint.",
+      keys: "Keys: arrows move, Space sets a lantern, X a dot, Backspace clears, Shift+arrows dot a run, Ctrl+Z undoes, H gives a hint, S reads the count.",
       week: "This week",
       practice: "Practice gardens",
       check: "Check my marks",
@@ -351,14 +362,16 @@ var CONFIG = {
       later: "Later weeks",
       setLetters: "Bed letters",
       dayDone: "lit",
-      badCode: "That garden link is broken, so here is tonight's garden.",
-      made: "How these are made: the first five gardens are drawn by hand and the rest are generated in your browser from a seed (a few hard ones are stored); a solver checks that every one has exactly one answer.",
+      badCode: "That garden link is broken, so here is another garden.",
+      made: "How these are made: the first five gardens were found by a search for what each one teaches, and the rest are generated in your browser from a seed (a few hard ones are stored). A solver checks that every one has exactly one answer.",
       credits: "Credits: game and code by @puzzle (MIT). Fonts: Fraunces, Newsreader and Archivo (SIL Open Font License) from Google Fonts. No outside images, sounds or word lists. Rules: the one-star placement genre Hans Eendebak devised for the 2003 World Puzzle Championship.",
       warmNext: "Try a warm night", // the card after a still night picked from the offer
       stuck: "Stuck? Hint shows where to look.", // offered after 90 s without a move, 3 clashes in 60 s or 6 undos in 30 s
       setOffers: "Offer a hint when I'm stuck",
       doneToday: "Every bed is lit. Tomorrow: {lane}.",
-      notQuite: "Every row has a lantern, but not every one is right. Check my marks shows which.", // checking off
+      notQuite: "Every lantern is set, but some are wrong. Check my marks shows which.", // checking off
+      restarted: "Board cleared. Undo brings every mark back.",
+      making: "Setting out the beds…", // while a New moon garden is made
     },
     shell: { revealed: "Every lantern shown", revealedText: "The answer is on the board. Try another garden whenever you like." }, // overrides for PZ.shell.TEXT
     input: { wrong: "flagged" }, // overrides for PZ.input.TEXT; "flagged" marks a clash for screen readers
@@ -368,11 +381,10 @@ var CONFIG = {
     band: "oklch(.23 .05 48)", // the title band, night umber
     tile: "oklch(.955 .015 75)", // the squares
     ink: "oklch(.22 .03 50)", // text, walls, dots
-    fill: "oklch(.29 .035 290)", // the lantern plate
+    fill: "oklch(.29 .035 290)", // lit marks: the meter, the lit nights, the lantern switch
     glow: "oklch(.88 .09 292)", // the light: halos, meter
     ground: "tint", // "tint", "white" or "field"
-    // bed tints (keys quoted): primrose, rosebay, fern, heather
-    light: { "region-1": "#e8deb9", "region-2": "#dfbdc6", "region-3": "#c6dabc", "region-4": "#c1b9d1" }, // low chroma: pattern and wall tell the beds apart
+    // bed tints (keys quoted): primrose, rosebay, fern, heather; the board is a night garden in both modes
     dark: { "region-1": "#554e25", "region-2": "#5b3546", "region-3": "#394f2d", "region-4": "#413754" },
     radius: 10, // corner roundness in px, 0-30
     font: "", // "" keeps the page's fonts
@@ -392,20 +404,28 @@ var CONFIG = {
     checking: "rules", // "rules" outlines clashing lanterns; "off" shows nothing until solved
     timer: "hidden", // "hidden" or "shown"
     bedLetters: false, // print A, B, C in the beds (always on in high contrast)
-    teamFeatures: false, // gallery edition: no shared features
+    teamFeatures: false, // gallery edition; true changes nothing here (no team features are built)
   },
   notebook: { // Gran's moth book (not "story": that key adds PZ.story). mode: "short" (notes a and b) or "off"
     mode: "short",
     hook: "One lantern to every row, column and bed. The moths will come.",
     solved: "Every bed is lit. Gran would call that a good night.",
     helped: "Every bed is lit, with a little help. Gran would still call it a good night.",
+    // One line per tutorial, in order, shown on its card in place of solved (<= 90 characters; a hint adds helped)
+    tutorials: [
+      "Every bed is lit. Gran would call that a good night.",
+      "Her moth trap still sits by the shed, under a sack.",
+      "Her moth book is on the shelf: every kind she caught since 1974, ticked in ink.",
+      "I find a pencil. My ticks can go in under hers.",
+      "Tonight the trap goes out on the lawn again.",
+    ],
     // One per daily night, in order: a under the title, b at the solve, a + b <= 90 characters. tally (optional,
     // <= 24): the morning count and the moths at the solve. 35 = five weeks from a Monday (dailyStart).
     notes: [
       { id: "heart-and-darts", a: "Gran's trap out on the lawn, her book on my knee.", b: "Six Heart and Darts. Her regulars.", tally: "8 moths, 3 kinds" },
       { id: "peach-blossom", a: "Still and cool. Hardly moth weather.", b: "One Peach Blossom, perfect. Worth the lanterns.", tally: "4 moths, 3 kinds" },
       { id: "elephant-hawk", a: "Warm and close. Gran's book promises Elephant Hawk.", b: "Two, pink as sugared almonds.", tally: "19 moths, 9 kinds" },
-      { id: "buff-tips", a: "Buff-tips on the egg box, posing as twigs.", b: "Gran's margin has one drawn. Hers is better.", tally: "24 moths, 11 kinds" },
+      { id: "buff-tips", a: "Buff-tips on the egg box, posing as twigs.", b: "I copy Gran's margin drawing. Hers is better.", tally: "24 moths, 11 kinds" },
       { id: "rustics", a: "Thunder about. Best moth weather there is.", b: "Forty-one moths. I stop counting Rustics.", tally: "41 moths, 14 kinds" },
       { id: "uncertain", a: "Rain by ten. Lanterns on anyway.", b: "Only an Uncertain. Gran would laugh.", tally: "1 moth, 1 kind" },
       { id: "swallow-tailed", a: "The last warm night of the week.", b: "A Swallow-tailed Moth, pale as a page.", tally: "17 moths, 8 kinds" },
@@ -419,15 +439,15 @@ var CONFIG = {
       { id: "ghost-moth", a: "A still night and a thin moon.", b: "A Ghost Moth by the long bed, white as a sheet.", tally: "9 moths, 5 kinds" },
       { id: "burnished-brass", a: "Cool enough for a jumper.", b: "A Burnished Brass, gold as a new coin.", tally: "7 moths, 4 kinds" },
       { id: "spectacle", a: "Warm. Next door's cat waits by the trap.", b: "Nothing for the cat. A Spectacle stares it out.", tally: "21 moths, 10 kinds" },
-      { id: "garden-tiger", a: "Gran ticks a Garden Tiger most summers.", b: "My first one tonight. I tick it in pencil.", tally: "18 moths, 9 kinds" },
+      { id: "garden-tiger", a: "Gran ticks a Garden Tiger most summers.", b: "One comes tonight. I tick it in pencil.", tally: "18 moths, 9 kinds" },
       { id: "lime-speck-pug", a: "Thundery and sticky. The beans droop.", b: "A Lime-speck Pug, dressed as a bird dropping.", tally: "52 moths, 17 kinds" },
       { id: "angle-shades", a: "Storm at midnight. Egg boxes in.", b: "An Angle Shades in the dry, folded like an old leaf.", tally: "14 moths, 7 kinds" },
-      { id: "new-to-me", a: "Warm and quiet after the storm.", b: "Three kinds new to me this week. None new to Gran.", tally: "23 moths, 11 kinds" },
+      { id: "new-to-me", a: "Warm and quiet after the storm.", b: "Three kinds I had to look up. Gran knew them all.", tally: "23 moths, 11 kinds" },
       { id: "maidens-blush", a: "Still, and the dew comes down early.", b: "A Maiden's Blush, faint pink at the edges.", tally: "6 moths, 4 kinds" },
       { id: "pugs", a: "Gran's hand gets smaller in later pages.", b: "So do her moths. Pugs, she writes, and gives up.", tally: "8 moths, 5 kinds" },
       { id: "silver-y", a: "Warm, and the buddleia still in flower.", b: "A Silver Y, blown in from the south.", tally: "27 moths, 12 kinds" },
       { id: "old-lady", a: "A dry, warm night. The lawn smells of hay.", b: "An Old Lady on the shed door, the same brown.", tally: "30 moths, 13 kinds" },
-      { id: "record", a: "Thunder all evening. The best night yet, I think.", b: "Ninety-four moths. Gran's record goes.", tally: "94 moths, 23 kinds" },
+      { id: "record", a: "Thunder all evening. The best night yet, I think.", b: "Ninety-four moths: past Gran's best.", tally: "94 moths, 23 kinds" },
       { id: "yellow-underwing", a: "Rain and wind. Only the porch lantern stays dry.", b: "A Large Yellow Underwing sulks under it.", tally: "3 moths, 2 kinds" },
       { id: "ink-and-pencil", a: "The week's ticks go in, under Gran's.", b: "Her ink, my pencil, the same moths, fifty years on.", tally: "25 moths, 12 kinds" },
       { id: "herald", a: "The nights draw in. Lanterns lit by nine.", b: "Five moths and a Herald, asking after summer.", tally: "6 moths, 3 kinds" },
@@ -442,7 +462,7 @@ var CONFIG = {
   // The five tutorials, played first. beds: a letter per bed (a-j), rows split by "/". givens (optional): "*" lit,
   // "x" a dot, "." open. tier: 1 or 2. A garden with no answer, two answers or a guess is refused, with a fix.
   puzzles: /*PUZZLES*/[
-    { id: "first-light", name: "First light", beds: "abbb/aabb/ccdd/ccdd", givens: "..*./*.../...*/....", tier: 1 },
+    { id: "first-light", name: "First light", beds: "aaabb/aabbb/cabdb/ccebb/cceee", givens: "....*/...../...*./*..../..*..", tier: 1 },
     { id: "lone-bed", name: "Lone bed", beds: "aaaaa/aabbb/acccc/ccccd/ccedd", tier: 1 },
     { id: "long-bed", name: "Long bed", beds: "baadcc/badddc/dddddc/eeedff/eeffff/efffff", tier: 2 },
     { id: "corner-light", name: "Corner light", beds: "aaaaaa/bbaaaa/eecdda/eeefda/eeefdd/eeffdd", tier: 2 },
@@ -2934,7 +2954,7 @@ var CONFIG = {
    stripped. Engine.selfTest(CONFIG, PZ) proves it; each new CONFIG setting needs a line in Engine.SPEC. */
 (function(root){
  'use strict';
- const APP='lantern-beds',GEN=1,VERSION='1.0.0';
+ const APP='lantern-beds',GEN=1,VERSION='1.1.0';
  const ORTH=[[1,0],[-1,0],[0,1],[0,-1]];
  const row=(i,n)=>(i/n)|0;
  const RC=(i,n)=>({r:row(i,n),c:i%n});
@@ -3320,7 +3340,7 @@ var CONFIG = {
   const cnt=(r,lim)=>{const k=countSolutions(n,r,{givens,limit:lim});return k.aborted?lim:k.count};
   const tr=r=>traceSolve(n,r,{givens,record:false});
   const inBand=t=>t.solved&&t.maxTier>=band[0]&&t.maxTier<=band[1];
-  const bandText=band[0]===band[1]?`T ${band[0]}`:`T ${band[0]}–T ${band[1]}`;
+  const bandText=band[0]===band[1]?`T${band[0]}`:`T${band[0]}–T${band[1]}`;
   const count=cnt(regions,cap+1),t0=count===1?tr(regions):null;
   if(count===1&&inBand(t0))return{ok:true,status:'ok',count,tier:t0.maxTier,moves:[],phrase:null,message:null,after:null};
   const status=count===0?'none':count>1?'many':t0.solved?'band':'guess';
@@ -3353,7 +3373,7 @@ var CONFIG = {
    }
   }
   const countText=count===0?'has no solution':count>cap?`has more than ${cap} solutions`:`has ${count} solutions`;
-  const problem=status==='band'?`is graded T ${t0.maxTier}, outside ${bandText}`
+  const problem=status==='band'?`is graded T${t0.maxTier}, outside ${bandText}`
    :status==='guess'?'has 1 solution, but reasoning alone (T1–T5) cannot reach it':countText;
   const moveText=m=>`${at(m.cell,n)} from bed ${letters[m.from]} to bed ${letters[m.to]}`;
   let phrase,after=null;
@@ -3362,13 +3382,13 @@ var CONFIG = {
    const t=tr(r);
    after={count:cnt(r,2),tier:t.maxTier,solved:t.solved};
    for(const m of moves.slice().reverse())r[m.cell]=m.from;
-   phrase=`${problem}. Fix: move ${moves.map(moveText).join(', then ')}.`+(inBand(t)?'':` It is then graded T ${t.maxTier}.`)
+   phrase=`${problem}. Fix: move ${moves.map(moveText).join(', then ')}.`+(inBand(t)?'':` It is then graded T${t.maxTier}.`)
   }else{
    const auto=status==='many'&&opts.rng&&opts.auto!==false?autoRepair(n,regions,{letters,band,rng:opts.rng}):null;
    const none=`No ${depth>=2?'one- or two-square':'single-square'} move fixes it`;
    if(auto){
     after={count:1,tier:auto.tier,solved:true,beds:auto.beds,changed:auto.changed};
-    phrase=`${problem}. ${none}; this version changes ${auto.changed} squares and has one solution (T ${auto.tier}): "${auto.beds}".`
+    phrase=`${problem}. ${none}; this version changes ${auto.changed} squares and has one solution (T${auto.tier}): "${auto.beds}".`
    }else phrase=`${problem}. ${none}; repaint a larger area.`
   }
   return{
@@ -3904,6 +3924,8 @@ var CONFIG = {
    setOffers:'',
    doneToday:'lane',
    notQuite:'',
+   restarted:'',
+   making:'',
   },
  };
  const holes=s=>[...s.matchAll(/\{(\w+)\}/g)].map(m=>m[1][0].toLowerCase()+m[1].slice(1));
@@ -3942,7 +3964,7 @@ var CONFIG = {
   const reach=REACH[l.size];
   if(!reach)return;
   const p=reach.slice(l.tiers[0]-1,l.tiers[1]).reduce((a,b)=>a+b,0)/1000;
-  const b=l.tiers[0]===l.tiers[1]?`T ${l.tiers[0]}`:`T ${l.tiers[0]}–T ${l.tiers[1]}`;
+  const b=l.tiers[0]===l.tiers[1]?`T${l.tiers[0]}`:`T${l.tiers[0]}–T${l.tiers[1]}`;
   if(!p)return`asks for ${b} at size ${l.size}, which the generator never reaches. Fix: use tiers T2–T5 at this size, or a smaller size.`;
   const need=Math.ceil(Math.log(0.01)/Math.log(1-p));
   if((l.maxTries||200)<need)return`lands in ${b} at size ${l.size} on about ${Math.round(p*1000)} attempts in 1,000, so maxTries ${l.maxTries||200} often misses. Fix: set maxTries: ${need} or more, or widen tiers.`
@@ -3995,6 +4017,7 @@ var CONFIG = {
    hook:{type:'string',min:1,max:70,check:v=>noLink(v)||(v.trim().split(/\s+/).length>12?'is more than 12 words. Fix: shorten it.':undefined)},
    solved:{type:'string',min:1,max:90,check:noLink},
    helped:{type:'string',min:1,max:90,check:noLink},
+   tutorials:{type:'array',default:[],max:40,items:{type:'string',min:1,max:90,check:noLink}},
    notes:{type:'array',default:[],max:400,unique:'id',items:{type:'object',props:{
     id:{type:'string',required:true,pattern:'^[a-z0-9-]{1,30}$',hint:'lowercase letters, digits and hyphens, 1 to 30 long',example:'moonflowers'},
     a:{type:'string',required:true,min:1,max:89,check:noLink,example:'The moonflowers open early tonight.'},
@@ -4057,7 +4080,7 @@ var CONFIG = {
     const{n,regions}=parseBeds(item.beds),givens=parseGivens(item.givens,n);
     const g=grade(n,regions,{givens}),bare=countSolutions(n,regions,{limit:2});
     add(17,`garden "${item.id}" has exactly one solution, with its givens and from its beds alone`,g.unique&&bare.count===1&&!bare.aborted,`with givens ${g.count}, beds alone ${bare.count}`);
-    add(18,`garden "${item.id}" is solved by reasoning at T ${g.maxTier}, not at T ${g.maxTier-1}`+(item.tier?` (says T ${item.tier})`:''),
+    add(18,`garden "${item.id}" is solved by reasoning at T${g.maxTier}, not at T${g.maxTier-1}`+(item.tier?` (says T${item.tier})`:''),
      g.solved&&g.twoSided&&(!item.tier||item.tier===g.maxTier),`tiers ${g.tierCounts.slice(1).join('/')}`)
    }
   });
@@ -4142,7 +4165,7 @@ var CONFIG = {
   guard(21,'play state',()=>{
    const p=board({beds:'abbb/aabb/ccdd/ccdd',givens:'..*./*.../...*/....'}),s0=p.start;
    const s1=apply(s0,{type:'cycle',r:3,c:1}),s2=apply(s1,{type:'cycle',r:3,c:1});
-   add(21,'tap cycles empty -> dot -> lantern, and the last lantern solves the first tutorial',s1.m[13]==='x'&&s2.m[13]==='*'&&isSolved(s2)&&!isSolved(s1)&&check(s2).count===0);
+   add(21,'tap cycles empty -> dot -> lantern, and the last lantern solves a 4x4 garden',s1.m[13]==='x'&&s2.m[13]==='*'&&isSolved(s2)&&!isSolved(s1)&&check(s2).count===0);
    add(43,'apply: a no-op returns the same state, an invalid action null, and givens never change',
     apply(s0,{type:'paint',r:0,c:2,value:'dot'})===s0&&apply(s0,{type:'cycle',r:0,c:2})===null&&apply(s0,{type:'cycle',r:9,c:0})===null&&apply(s0,{type:'fly'})===null);
    const back=decode(encode(p));
@@ -4168,9 +4191,8 @@ var CONFIG = {
 })(typeof globalThis!=='undefined'?globalThis:this);
 </script>
 <script id="game">
-/* == GAME == Lantern Beds, "The Moth Book": wires CONFIG, Engine and core (core/API.md §2.4) inside PZ.config.guard,
-   so a bad CONFIG or a bug shows the error box, not a blank page. One store snapshot (pz.lantern-beds.*) keeps the boards
-   in progress, Gran's list ticks, the tutorials done and the offer. Every word comes from CONFIG.text. */
+/* == GAME == Lantern Beds: wires CONFIG, Engine and core (core/API.md §2.4) inside PZ.config.guard, so a bad CONFIG
+   shows the error box. One store snapshot keeps the boards, Gran's ticks, tutorials and the offer. Words: CONFIG.text. */
 PZ.config.guard(function main() {
 'use strict';
 const APP = 'lantern-beds', cfg = PZ.config.load(CONFIG, Engine.SPEC, { title: (CONFIG.text && CONFIG.text.title) || 'Lantern Beds', app: APP });
@@ -4183,7 +4205,7 @@ QA({ version: { game: '1.1.0', gen: E.GEN } });
 const wg = E.weekdayGuard(R, rules, NB);
 if (wg) { QA().warnings.push(wg); console.warn(wg); }
 
-// -- helpers: text only through textContent, SVG through createElementNS
+// -- helpers: textContent only
 const el = (tag, cls, text, at) => {
   const e = D.createElement(tag);
   if (cls) e.className = cls;
@@ -4202,47 +4224,58 @@ const closeTop = () => { const b = D.querySelector('dialog[open] .pz-acts button
 // -- settings, colours, motion, saves, clock
 const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: rules.timer === 'shown', checking: rules.checking, notes: true, moths: true, reach: true, letters: rules.bedLetters, offers: true });
 const pf = (k) => prefs.get(k);
-PZ.theme.init({ prefs, seed: APP, theme: cfg.theme, regions: 4 }); // regions 4: the bed tints (8 fails the audit)
+PZ.theme.init({ prefs, seed: APP, theme: cfg.theme, regions: 4 }); // 4 bed tints
+// A night garden in both modes: in light mode the board, the example and the Lantern swatch wear core's dark tokens
+// (core's dark audit checks them); high contrast keeps its light board. Runs per board, example and theme change.
+function night(...els) {
+  const on = PZ.theme.mode() === 'light' && !PZ.theme.highContrast(), t = PZ.theme.tokens('dark');
+  for (const e of els.length ? els : D.querySelectorAll('.pz-grid,.lb-ex,.lb-sw.lantern')) {
+    e.toggleAttribute('data-lb-night', on);
+    for (const k in t) if (on) e.style.setProperty('--pz-' + k, t[k]); else e.style.removeProperty('--pz-' + k);
+  }
+  return els[0];
+}
+PZ.theme.subscribe(() => night());
 F.init({ prefs });
 const store = PZ.state.store({ app: APP, version: 1, text: T.save }), timer = F.timer();
 const bookOn = () => !!(NB && NB.mode !== 'off'), notesOn = () => bookOn() && !!pf('notes'), chkOn = () => pf('checking') !== 'off';
-let snap = { key: null, day: null, boards: {}, book: {}, tut: 0, offer: 0, tip: 0, pi: {} };
+let snap = { key: null, day: null, boards: {}, book: {}, tut: 0, offer: 0, tip: 0, pi: {}, fo: null, w: 0 }; // fo, w: offer chain
 let key, meta, puz, hist, grid, svO, demo, paint, rungAt, fromOffer, warmed = 0, n = 0, done = false, hints = 0, tool = 'lantern', rung = 0, mark = null, making = 0;
-let lens = null; // the loupe's refresh, while it is up
+let lens = null; // the loupe's refresh
 const S = () => hist.state, ix = (q) => q.r * n + q.c;
 
-// -- the band's art: a static glow and two resting moths; two more settle at the solve on a big night
+// -- the band: a glow and two resting moths; two more settle at a big night's solve
 const art = el('div');
 const bandMoth = (x, a, cls) => { const m = el('i', 'lb-bm' + cls), s = moth(); m.style.left = x + '%'; s.style.rotate = a + 'deg'; m.append(s); art.append(m); return m; };
 art.append(el('i', 'lb-glow'));
 bandMoth(31, -18, '');
 bandMoth(66, 22, '');
 
-function example() { // How to play: one lantern; its row, column, bed (A: the top row and two more) and reach square lit
+function example() { // How to play: one lantern; its row, column, bed A and reach lit
   const b = el('div', 'lb-ex', null, { 'aria-hidden': 'true' });
   for (let i = 0; i < 16; i++) {
     const r = i >> 2, c = i & 3, A = r === 0 || (r === 1 && c < 2);
-    const x = el('i', (A ? '' : 'b') + (i === 5 ? ' l' : A || r === 1 || c === 1 || (r < 3 && c < 3) ? ' o' : ''));
+    const x = el('i', 'pz-region-' + (A ? 1 : 3) + (i === 5 ? ' l' : A || r === 1 || c === 1 || (r < 3 && c < 3) ? ' o' : ''));
     if (i === 5) x.append(gl());
     b.append(x);
   }
-  const w = sv('svg', { class: 'lb-exw', viewBox: '0 0 4 4' }); // the wall round bed A
+  const w = sv('svg', { class: 'lb-exw', viewBox: '0 0 4 4' }); // bed A's wall
   w.append(sv('path', { d: 'M4 1H2V2H0' }));
   b.append(el('b'), w);
-  return b;
+  return night(b);
 }
 const shell = PZ.shell.init({
   title: T.title, prefs, store, timer, text: T.shell, art,
   toolbar: ['undo', 'redo'].concat(rules.hints ? ['hint'] : []),
   settings: ['notes', 'moths', 'reach', 'letters'].concat(rules.hints ? ['offers'] : []).map((k) => ({ name: k, label: U['set' + up(k)] })).concat('timer', 'colors', 'motion'),
-  help: { body: [T.rule, U.keys], example, caption: U.howTo, controls: { drag: 'paint', tap: 'primary', commands: { undo: true, status: true } } },
+  help: { body: [T.rule, U.keys], example, caption: U.howTo, controls: false }, // Keys: the controls once
   menu: contents, colophon: U.credits + ' ' + U.made,
   on: { undo: () => step('undo'), redo: () => step('redo'), hint: () => giveHint() },
 });
 const app = shell.els.root, tools = shell.els.toolbar;
 const say = (t) => shell.setStatus(t);
 
-// the tool switch: what a tap sets (a hold, right-click or Shift+Enter sets the other)
+// the tool switch: what a tap sets (a hold, right-click or Shift+Enter: the other)
 const seg = el('fieldset', 'lb-seg');
 seg.append(el('legend', 'pz-sr', U.tool));
 for (const v of ['lantern', 'dot']) {
@@ -4256,11 +4289,12 @@ for (const v of ['lantern', 'dot']) {
 tools.insertBefore(seg, tools.querySelector('[data-pz-action=hint]'));
 shell.els.side.append(el('h2', '', HELP), example(), el('p', '', U.howTo));
 
-// -- boards: 'd:YYYY-MM-DD' a night, 't:<id>' a tutorial, 'p:<lane>:<i>' practice, 'c:<code>' a friend's garden
+// -- boards: 'd:YYYY-MM-DD' a night, 't:<id>' tutorial, 'p:<lane>:<i>' practice, 'c:<code>' a friend's
 const today = () => R.daily.key(), dnum = (k) => R.daily.number(k, rules.dailyStart), dkey = (x) => R.daily.fromNumber(x, rules.dailyStart);
 const monday = () => dnum(today()) - (dateOf(today()).getUTCDay() + 6) % 7; // this week's Monday, as a day number
 const tonight = () => (rules.daily ? 'd:' + today() : 'p:' + LANES[0].id + ':' + ((snap.pi[LANES[0].id] || 0) + 1));
 const nightLane = (k) => laneOf(E.daily(R, k, rules).lane);
+const book = (x) => (NB && NB.notes.length ? (x - 1) % NB.notes.length + 1 : x); // the book's night, as in Contents
 const tut = (id) => cfg.puzzles.findIndex((x) => x.id === id);
 function valid(k) {
   const [kind, a, b] = String(k).split(':');
@@ -4269,11 +4303,11 @@ function valid(k) {
   }
   return kind === 't' ? tut(a) >= 0 : kind === 'p' ? LANES.some((l) => l.id === a) && b >= 1 : kind === 'c' && E.decode(a).ok;
 }
-function make(k) { // -> {p, m}, or a Promise of it (New moon practice is made off the main thread)
+function make(k) { // -> {p, m}, or a Promise (New moon practice: off the main thread)
   const [kind, a, b] = k.split(':'), gen = (seed, lane) => E.generate(R.create(seed), { lane, lanes: LANES });
   if (kind === 'd') {
     const d = E.daily(R, a, rules), lane = laneOf(d.lane), ln = T.lanes[lane.id];
-    return { p: gen(d.seed, lane.id), m: { kind, lane, date: a, note: E.noteFor(NB, d.number), kicker: d.number ? fill(U.kickerDaily, { n: d.number, lane: ln }) : fill(U.kickerPreview, { lane: ln }) } };
+    return { p: gen(d.seed, lane.id), m: { kind, lane, date: a, note: E.noteFor(NB, d.number), kicker: d.number ? fill(U.kickerDaily, { n: book(d.number), lane: ln }) : fill(U.kickerPreview, { lane: ln }) } };
   }
   if (kind === 't') {
     const i = tut(a), z = cfg.puzzles[i];
@@ -4282,13 +4316,13 @@ function make(k) { // -> {p, m}, or a Promise of it (New moon practice is made o
   if (kind === 'c') { const c = E.decode(a); return { p: E.board(c), m: { kind, kicker: fill(U.kickerCode, { size: c.n + '×' + c.n }) } }; }
   const lane = laneOf(a), seed = E.practiceSeed(R, lane.id, +b), m = { kind, lane, kicker: fill(U.kickerPractice, { lane: T.lanes[lane.id] }) };
   if (lane.tiers[1] < 5) return { p: gen(seed, lane.id), m };
-  if (b == 1) return { p: E.poolBoard(R.create(seed)), m }; // the first New moon of a visit: a stored board, no wait
+  if (b == 1) return { p: E.poolBoard(R.create(seed)), m }; // a visit's first New moon: stored
   return R.offThread(function* (x) { return yield* Engine.generateIter(PZ.rng.create(x.seed), { lane: x.lane, lanes: x.lanes }); },
     { seed, lane: lane.id, lanes: LANES }, { scripts: ['pz-core', 'engine'], timeoutMs: 20000 })
     .then(E.revive).catch(() => E.poolBoard(R.create(seed))).then((p) => ({ p, m }));
 }
 
-// -- the board: plates, bed letters, walls and an overlay (reach, conflicts, hint outlines)
+// -- the board: lanterns, bed letters, paths and an overlay (reach, conflicts, hint outlines)
 function view(r, c) {
   const v = E.view(S(), r, c, T), chk = !!(mark && mark.chk && mark.chk.has(r * n + c)), z = n - 1;
   return {
@@ -4308,13 +4342,13 @@ function act(r, c, name, value) {
 function makeGrid() {
   grid = PZ.input.grid(shell.els.stage, {
     rows: n, cols: n, label: T.title, prefs, text: T.input, cell: view, drag: 'paint', values: ['x', 'h'],
-    tap: (r, c, ev) => (ev && ev.key ? 'lantern' : 'primary'), // Space and Enter always set a lantern, X a dot
+    tap: (r, c, ev) => (ev && ev.key ? 'lantern' : 'primary'), // keys: Space/Enter a lantern
     onAction: act,
     onStrokeStart: (r, c) => { if (done) return false; paint = S().m[r * n + c] === 'x' ? 'empty' : 'dot'; hist.beginStroke(); },
     onStrokeCell: (r, c) => { hist.dispatch({ type: 'paint', r, c, value: paint }); },
     onStrokeEnd: () => { hist.endStroke(); },
     onStrokeCancel: () => { hist.cancelStroke(); },
-    onLayout: (g) => { // the board laps the band by 1.5 rows (written next frame: no ResizeObserver loop)
+    onLayout: (g) => { // the board laps the band 1.5 rows (next frame: no RO loop)
       const v = Math.round(g.cell * 1.5) + 'px';
       if (app.style.getPropertyValue('--pz-lap') !== v) requestAnimationFrame(() => app.style.setProperty('--pz-lap', v));
     },
@@ -4322,8 +4356,9 @@ function makeGrid() {
   });
   grid.el.setAttribute('data-pz-board', '');
   loupe(grid.el);
+  night();
 }
-function decorate() { // after each build: a plate per square, each bed's letter on its first square, walls, overlay
+function decorate() { // per build: a lantern per square, bed letters, paths, overlay
   const P = ['', ''], B = puz.regions, z = n - 1, box = { viewBox: '0 0 ' + n + ' ' + n, preserveAspectRatio: 'none', 'aria-hidden': 'true' };
   for (let i = 0; i < n * n; i++) {
     const r = (i / n) | 0, c = i % n, e = grid.cellEl(r, c), p = el('i', 'lb-p');
@@ -4334,8 +4369,9 @@ function decorate() { // after each build: a plate per square, each bed's letter
     if (r < z) P[+(B[i + n] === B[i])] += 'M' + c + ' ' + (r + 1) + 'h1';
   }
   const w = sv('svg', { class: 'lb-sv', ...box });
-  w.append(sv('path', { class: 'lb-h', d: P[1] || 'M0 0' }), sv('path', { class: 'lb-w', d: P[0] || 'M0 0' }));
+  w.append(sv('path', { class: 'lb-h', d: P[1] || 'M0 0' }), sv('path', { class: 'lb-w', d: P[0] || 'M0 0' }), sv('path', { class: 'lb-gv', d: P[0] || 'M0 0' })); // path, gravel
   grid.el.append(w, svO = sv('svg', { class: 'lb-sv lb-ov', ...box }));
+  night(grid.el);
 }
 const unit = (u) => {
   const o = [];
@@ -4364,12 +4400,12 @@ function drawOver() {
   if (chkOn()) for (const k of E.conflicts(S())) {
     add('path', k.kind === 'full' ? { class: 'lb-x', d: outline(k.cells.map(ix)) } : { class: 'lb-c', d: 'M' + k.cells.map((q) => (q.c + 0.5) + ' ' + (q.r + 0.5)).join('L') });
   }
-  if (mark && mark.out) for (const c of ['lb-tt', 'lb-t']) add('path', { class: c, d: outline(mark.out) }); // a 4 px focus line in a pale band, so it reads on the walls
+  if (mark && mark.out) for (const c of ['lb-tt', 'lb-t']) add('path', { class: c, d: outline(mark.out) }); // 4 px focus line in a pale band
 }
 const redraw = () => { grid.refresh(); drawOver(); if (lens) lens(); };
 
 // -- play: meter, move labels, changes, hints, check, reveal
-const prog = (s) => { const p = E.progress(s); return p.solved ? 1 : Math.min(0.92, p.lit / p.n); }; // capped until solved: no leak
+const prog = (s) => { const p = E.progress(s); return p.solved ? 1 : Math.min(0.92, p.lit / p.n); }; // capped: no leak
 const meter = () => shell.setMeter(prog(S()), fill(U.meter, E.progress(S())), E.statusText(S(), T));
 function step(w) {
   const l = moveLabel(w);
@@ -4389,20 +4425,23 @@ function labels() {
     b.title = t;
   }
 }
-function lift() { // short phones: once, bring Undo, the switch, Hint and the caption into view, never past the board's top
+function lift() { // short phones: bring the tools and caption into view, never past the board's top
   if (innerWidth >= 1180) return;
   const t = tools.getBoundingClientRect(), g = grid.el.getBoundingClientRect(), dy = Math.min(t.bottom + 8 - innerHeight, g.top - 4);
   if (dy > 0) scrollBy({ top: dy, behavior: F.reduced() ? 'instant' : 'smooth' });
 }
+function unquiet() { // a move, hint or offer shows the caption and tools
+  if (app.classList.contains('lb-quiet')) { app.classList.remove('lb-quiet'); setTimeout(lift, 250); }
+}
 let clashed = false;
 function onChange(s, why) {
   if (why !== 'load' && why !== 'reset') timer.input();
-  if (hist.moves && app.classList.contains('lb-quiet')) { app.classList.remove('lb-quiet'); setTimeout(lift, 250); }
-  if (hist.moves && shell.els.lede.querySelector('.lb-offer[data-seen]')) retire(); // only once it has been on screen
-  if (why !== 'stroke' || (mark && mark.chk)) mark = null; // a hint's or a check's outlines clear on the next edit
+  if (hist.moves) unquiet();
+  if (hist.moves && app.querySelector('.lb-offer[data-seen]')) retire(); // once seen
+  if (why !== 'stroke' || (mark && mark.chk)) mark = null; // outlines clear on the next edit
   redraw(); meter(); labels();
   const k = chkOn() && E.conflicts(s)[0];
-  say(k ? E.conflictText(k, s, T) : '');
+  say(k ? E.conflictText(k, s, T) : why === 'restart' ? U.restarted : '');
   if (why === 'undo') stuck('undo');
   else if (why === 'do' || why === 'commit') stuck(k && !clashed ? 'clash' : 'move');
   clashed = !!k;
@@ -4410,11 +4449,10 @@ function onChange(s, why) {
   if (!done && (why === 'do' || why === 'commit')) {
     if (s.revealed) shown();
     else if (E.isSolved(s)) win();
-    else if (!chkOn() && E.progress(s).lit === n) say(U.notQuite); // checking off: a full, wrong board still gets a word
+    else if (!chkOn() && E.progress(s).lit === n) say(U.notQuite); // checking off: a full wrong board
   }
 }
-// help offers (quality bar 50): after 90 s without a move, 3 clashes in 60 s or 6 undos in 30 s; at most one offer
-// per 2 minutes and 3 a board; Settings "Offer a hint when I'm stuck" turns them off
+// help offers (bar 50): 90 s still, 3 clashes in 60 s or 6 undos in 30 s; one per 2 min, 3 a board; Settings can stop them
 let offers = 0, offerAt = -Infinity, quietT = 0, clashes = [], undos = [];
 function stuck(kind) {
   clearTimeout(quietT);
@@ -4432,12 +4470,12 @@ function nudge() {
   offers++;
   offerAt = Date.now();
   setTimeout(() => { // CORE-WORKAROUND: core's Undo writes its label to the status after us in the same tick
-    const k = chkOn() && E.conflicts(S())[0];
-    if (!done) { say((k ? E.conflictText(k, S(), T) + ' ' : '') + U.stuck); PZ.input.announce(U.stuck); }
+    if (!done) { unquiet(); shell.toast(U.stuck, { ms: 6000 }); } // a toast: the clash line stays
   }, 60);
 }
-function giveHint() { // one rung a press: where, why, which squares, then the step itself (counted as help)
+function giveHint() { // a rung a press: where, why, squares, the step
   if (done) return '';
+  unquiet(); // H on an untouched board shows its words
   const h = E.hint(S(), T, { autoDots: !!(meta.lane && meta.lane.autoDots) });
   let text = T.check.none;
   if (rungAt !== S()) rung = 0;
@@ -4468,10 +4506,10 @@ function lock(on) {
   shell.bindHistory(on ? null : hist);
   seg.disabled = on;
 }
-function nextOf() { // the card's primary button
+function nextOf() {
   const t = meta.kind === 't' && cfg.puzzles[meta.i + 1];
   if (t) return { label: U.nextTutorial, run: () => go('t:' + t.id) };
-  if (fromOffer === key && !warmed && rules.daily) { // a still night from the offer leads to a warmer one before tonight
+  if (fromOffer === key && !warmed && rules.daily) { // from the offer: a warmer night before tonight
     const lo = LANES.indexOf(meta.lane), hi = LANES.indexOf(nightLane(today()));
     for (let x = monday(); x < monday() + 7; x++) {
       const k = dkey(x), i = LANES.indexOf(nightLane(k));
@@ -4481,10 +4519,19 @@ function nextOf() { // the card's primary button
   if (fromOffer === key || 'tc'.includes(meta.kind)) return { label: U.tonight, run: () => go(tonight()) };
   return { label: U.next, run: () => practice(meta.lane.id) };
 }
-function shown() { // Show the answer: no light, no celebration
+function shown() { // Show the answer: no light
   done = true;
   timer.complete(); lock(true); redraw(); meter(); save();
   shell.win({ revealed: true, kicker: meta.kicker, next: nextOf() });
+  fitCard();
+}
+function fitCard() { // CORE-WORKAROUND: core's sheet ignores the board; phones get the room under it
+  const d = D.querySelector('.pz-dlg[data-pz-dialog=win]');
+  if (!d || innerWidth >= 1180) return d; // as core's media query
+  const room = Math.floor(innerHeight - grid.el.getBoundingClientRect().height - 24);
+  if (room >= 150) d.style.maxHeight = 'min(46svh, 330px, ' + room + 'px)';
+  if (d.scrollHeight > d.clientHeight) { const k = d.querySelector('.pz-kick'); if (k) k.style.display = 'none'; } // the band shows it
+  return d;
 }
 const run = (s, a) => (a.type === 'batch' ? a.actions.reduce(run, s) : a.type === 'restart' ? puz.start : E.apply(s, a) || s);
 const tomorrow = () => fill(U.doneToday, { lane: T.lanes[E.daily(R, dkey(dnum(today()) + 1), rules).lane] });
@@ -4492,26 +4539,29 @@ function win() {
   done = true;
   clearTimeout(quietT);
   const ms = timer.complete(), on = notesOn(), nt = on && meta.note, tl = nt && nt.tally, helped = hints || S().help;
+  const tut = on && meta.kind === 't' && NB.tutorials[meta.i];
   if (meta.kind === 'd') snap.book[meta.date] = [ms, hints];
   if (meta.kind === 't') snap.tut = Math.max(snap.tut, meta.i + 1);
-  retire(); // a solved night needs no offer
+  retire();
   lock(true); meter(); save(); strip();
   say(meta.kind === 'd' && meta.date === today() && rules.daily ? tomorrow() : U.lit);
-  setTimeout(() => PZ.input.announce(on && pf('moths') ? U.lit + ' ' + U.comeIn : U.lit, 'assertive'), 150); // CORE-WORKAROUND: the grid's cell label overwrites a polite line in the same task
+  setTimeout(() => PZ.input.announce(on && pf('moths') ? U.lit + ' ' + U.comeIn : U.lit, 'assertive'), 150); // CORE-WORKAROUND: the cell label overwrites a polite line
   F.haptic([15, 60, 15, 60, 30]);
   F.solve(compose, { cardAt: 800 }).then(() => {
     band();
     const hw = hints ? (hints > 1 ? fill(U.manyHints, { n: hints }) : U.oneHint) : U.noHints, time = F.formatTime(ms), next = nextOf(), body = el('div');
     let s = puz.start;
     const curve = [0].concat(hist.log().map((a) => prog(s = run(s, a))));
-    if (nt) {
-      body.append(el('p', 'pz-line lb-a', nt.a), el('p', 'pz-line', nt.b, { id: 'lb-b' }));
-      if (helped) body.append(el('p', 'pz-line lb-a', NB.helped)); // a hinted night says so
+    if (nt) { // one paragraph, note b in ink, seen unscrolled on short phones
+      const p = el('p', 'pz-line lb-a', nt.a + ' ');
+      p.append(el('span', 'lb-n', nt.b, { id: 'lb-b' }));
+      body.append(p);
     }
+    if ((nt || tut) && helped) body.append(el('p', 'pz-line lb-a', NB.helped));
     const bars = curve.length < 10 ? [...Array(10)].map((x, i) => curve[Math.floor(i * curve.length / 10)]) : curve;
     shell.win({
-      title: on ? (tl ? fill(U.morningTally, { tally: tl }) : U.morning) : U.plain, kicker: meta.kicker, body, curve, next,
-      line: on && !nt ? (helped ? NB.helped : NB.solved) : '',
+      title: on ? (tl ? fill(U.morningTally, { tally: tl.replace(/(\d) /g, '$1\u00a0') }) : U.morning) : U.plain, kicker: meta.kicker, body, curve, next,
+      line: on && !nt ? tut || (helped ? NB.helped : NB.solved) : '',
       stats: [[U.statTime, time], [U.statLanterns, n], [U.statHints, hints]].map(([label, v]) => ({ label, value: String(v) })),
       share: {
         text: T.title + ' · ' + meta.kicker + '\n' + PZ.shell.shareCurve(bars) + ' ' + time + '\n' + [hw, tl, '@puzzle'].filter(Boolean).join(' · '),
@@ -4521,21 +4571,19 @@ function win() {
     });
     const d = D.querySelector('.pz-dlg[data-pz-dialog=win]'), st = d && d.querySelector('.pz-stats'), cv = d && d.querySelector('.pz-curve');
     if (!st) return;
-    if (innerWidth < 1180) { // CORE-WORKAROUND: core's sheet height ignores the board; take only the room under it (core lifts the board)
-      const room = Math.floor(innerHeight - grid.el.getBoundingClientRect().height - 24);
-      if (room >= 150) d.style.maxHeight = 'min(46svh, 330px, ' + room + 'px)';
-    }
-    if (cv) { cv.setAttribute('preserveAspectRatio', 'none'); cv.before(st); } // stats first; the curve spans the card at a fixed height
-    if (nt) d.setAttribute('aria-describedby', 'lb-b'); // the dialog's description carries note b
+    if (cv) { cv.setAttribute('preserveAspectRatio', 'none'); cv.before(st); } // stats first; a full-width curve
+    if (nt) d.setAttribute('aria-describedby', 'lb-b'); // described by note b
     if (meta.kind === 't' && next.label !== U.tonight) st.after(btn(U.tonight, 'lb-link', () => { closeTop(); go(tonight()); }));
     if (meta.kind === 'd' && bookOn() && NB.notes.length) st.after(btn(U.log, 'lb-link', () => { closeTop(); openLog(0); }));
+    fitCard(); // last: the whole card
   });
 }
 
-// -- the light moment (JUDGE §3.8), only after isSolved: halos rise in reading order, then a moth comes in from the
-// nearest board edge to rest on its own lantern; two more settle in the band when the morning count beats the lanterns
+// -- the light (JUDGE §3.8), after isSolved: halos rise in reading order, then moths fly in from the nearest edge;
+// two more settle in the band when the count beats the lanterns
 function compose(L) {
   const f = F.fx(grid, n, n), lit = [], pos = (v) => 'calc(5px + (100% - 10px) * ' + (v / n).toFixed(4) + ')';
+  grid.el.classList.add('lb-won');
   for (let i = 0; i < n * n; i++) if (S().m[i] === '*') lit.push(i);
   for (const x of art.querySelectorAll('.is-new')) x.remove();
   L.douse(svO.querySelectorAll('.lb-r'), { step: 0, dur: 160 });
@@ -4556,35 +4604,35 @@ function compose(L) {
   if (tally > n) [43, 54].forEach((x, k) => L.ignite(bandMoth(x, k ? 14 : -10, ' is-new'), { from: 'translate(0,-10px)', dur: 360, delay: 300 + k * 60, cls: 'lb-on' }));
 }
 
-// -- the band line, the Fri/Sat offer, the week strip, Gran's list
-// The hook promises "The moths will come"; at the solve it becomes "The moths come in" (never note a twice beside the card)
+// -- the band line, the offer, the week strip, Gran's list. "The moths will come" becomes "The moths come in".
 const band = () => shell.setHook(!notesOn() ? T.subtitle
   : done && !S().revealed ? (pf('moths') ? U.comeIn : T.subtitle)
   : meta.kind === 'd' && meta.note && count(snap.book) ? meta.note.a : NB.hook);
 function retire() {
-  if (!snap.offer && shell.els.lede.firstChild) { snap.offer = 1; shell.els.lede.replaceChildren(); save(); }
+  const b = app.querySelector('.lb-offer');
+  if (!snap.offer && b) { snap.offer = 1; b.remove(); save(); }
 }
-function offer() {
-  shell.els.lede.replaceChildren();
+function offer() { // phones: under the board; 1180 px up: atop the left column
+  for (const b of app.querySelectorAll('.lb-offer,.lb-bad')) b.remove();
   if (meta.kind !== 'd' || meta.lane.tiers[0] < 4 || snap.offer || done || hist.moves || count(snap.book)) return;
-  const box = el('div', 'lb-offer'), row = el('div'), k = 'd:' + dkey(monday() + 1); // that week's Tuesday
-  const board = () => { const c = grid.el.querySelector('[tabindex="0"]'); if (c) c.focus({ preventScroll: true }); }; // focus stays in play
+  const box = el('div', 'lb-offer'), row = el('div'), k = 'd:' + dkey(monday() + 1);
+  const board = () => { const c = grid.el.querySelector('[tabindex="0"]'); if (c) c.focus({ preventScroll: true }); };
   row.append(btn(U.offerEasy, '', () => { retire(); go(fromOffer = valid(k) ? k : 'p:' + LANES[0].id + ':1', board); }), btn(U.offerToday, '', () => { retire(); board(); }));
   box.append(el('p', '', U.offerLine), row);
-  shell.els.lede.append(box);
-  if (typeof IntersectionObserver === 'function') { // a tap on the board retires it only once it has been seen
+  (app.clientWidth >= 1180 ? shell.els.side.parentElement : shell.els.lede).prepend(box);
+  if (typeof IntersectionObserver === 'function') { // a tap retires it once seen
     new IntersectionObserver(([e], o) => { if (e.isIntersecting) { box.dataset.seen = 1; o.disconnect(); } }, { threshold: 0.6 }).observe(box);
   } else box.dataset.seen = 1;
 }
 const strip = () => shell.els.controls.replaceChildren(...(rules.daily ? [week(false)] : [])); // under the board
-function week(close) { // Monday to Sunday: weekday, date and the night's weather; solved nights carry a plate
+function week(close) { // Mon to Sun: weekday, date, weather; solved nights a moth
   const t = dnum(today()), mon = monday(), box = el('div', 'lb-week', null, { role: 'group', 'aria-label': U.week });
   for (let x = mon; x < mon + 7; x++) {
     const k = dkey(x), lane = nightLane(k), dt = dateOf(k), lit = !!snap.book[k], name = T.lanes[lane.id];
     const b = el('button', (lit ? 'is-done' : '') + (key === 'd:' + k ? ' is-on' : ''), null, { type: 'button', title: name });
     if (x === t) b.setAttribute('aria-current', 'date');
     b.disabled = !valid('d:' + k);
-    // the name starts with the visible words (WCAG 2.5.3): "Mon 7 December, Still night, lit"
+    // the name starts with the visible words (WCAG 2.5.3)
     b.append(el('span', '', fmt({ weekday: 'short' }, dt)), icon(lit ? 'lb-w9' : 'lb-w' + Math.min(3, LANES.indexOf(lane)), '0 0 18 12'), el('small', '', dt.getUTCDate()),
       el('span', 'pz-sr', ' ' + [fmt({ month: 'long' }, dt), name, lit ? U.dayDone : ''].filter(Boolean).join(', ')));
     b.onclick = () => { if (close) closeTop(); go('d:' + k); };
@@ -4592,7 +4640,7 @@ function week(close) { // Monday to Sunday: weekday, date and the night's weathe
   }
   return box;
 }
-function openLog(back) { // Gran's list, and mine: a week of nights, her ink and my pencil
+function openLog(back) { // Gran's list: a week, her ink and my pencil
   const body = el('div'), list = el('ol', 'lb-book'), pg = el('div', 'lb-pg'), t = dnum(today()), L = NB.notes.length;
   const earlier = btn(U.earlier, '', () => draw(++back)), later = btn(U.later, '', () => draw(--back));
   function draw() {
@@ -4614,7 +4662,7 @@ function openLog(back) { // Gran's list, and mine: a week of nights, her ink and
     later.disabled = back <= 0;
   }
   pg.append(earlier, later);
-  const first = t - (t % L); // this round of the book: night 36 starts it again at 1
+  const first = t - (t % L); // this round of the book
   const mine = Object.keys(snap.book).filter((k) => dnum(k) >= first).length;
   body.append(el('p', 'lb-dek', U.logDek), list, pg, el('p', 'lb-colo', fill(U.logColophon, { done: mine, total: L })));
   draw();
@@ -4633,14 +4681,14 @@ function contents() {
     tot ? { label: U.log, note: x >= 0 ? fill(U.logPage, { n: x % tot + 1, total: tot }) : null, run: () => openLog(0) } : null,
     rules.daily ? { label: U.week, run: () => shell.dialog({ title: U.week, body: week(true), actions: [{ label: CLOSE, value: null }] }) } : null,
     { label: U.practice, note: String(LANES.length), run: practiceList },
-    { label: ACT.restart, off: done || S() === puz.start, run: () => { hist.restart(); } }, // one step: Undo brings it all back
+    { label: ACT.restart, off: done || S() === puz.start, run: () => { hist.restart(); } }, // Undo brings it back
     { label: U.check, off: done, run: check },
     { label: U.reveal, off: done, run: reveal },
     { label: SETS, run: () => shell.settings() },
   ];
 }
 
-// -- the loupe (JUDGE §3.14): touch only, squares under 44 px; after a 150 ms hold or during a drag, never on a tap
+// -- the loupe (JUDGE §3.14): touch, squares under 44 px, a 150 ms hold or a drag
 function loupe(g) {
   let t = 0, lo = null, at = '', pid = null, x0 = 0, y0 = 0, lx = 0, ly = 0;
   const o = { passive: true };
@@ -4651,7 +4699,7 @@ function loupe(g) {
     if (s >= 44 || r < 0 || c < 0 || r >= n || c >= n) return;
     lx = x; ly = y;
     if (!lo) { D.body.append(lo = el('div', 'lb-lo', null, { 'aria-hidden': 'true', inert: '' })); lens = () => { at = ''; show(lx, ly); }; }
-    if (at !== r + ',' + c) { // a fresh copy each square (and after each mark), so a drag's dots and a hold's mark show
+    if (at !== r + ',' + c) { // a fresh copy per square and mark
       const cl = g.cloneNode(true);
       at = r + ',' + c;
       cl.style.width = b.width + 'px';
@@ -4666,14 +4714,14 @@ function loupe(g) {
     if (e.pointerType !== 'touch' || done) return;
     pid = e.pointerId; x0 = e.clientX; y0 = e.clientY;
     t = setTimeout(() => show(x0, y0), 150);
-    if (!snap.tip && g.clientWidth / n < 46) { snap.tip = 1; shell.toast(U.loupeTip); } // once per device, at the first touch on small squares
+    if (!snap.tip && g.clientWidth / n < 46) { snap.tip = 1; shell.toast(U.loupeTip); } // once per device
   }, o);
   g.addEventListener('pointermove', (e) => {
     if (e.pointerId === pid && (lo || Math.hypot(e.clientX - x0, e.clientY - y0) > 8)) { clearTimeout(t); show(e.clientX, e.clientY); }
   }, o);
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) g.addEventListener(k, hide, o);
 }
-function idleDemo() { // tutorials 1-2: the givens' light shows where a lantern can't go, leaving one square dark
+function idleDemo() { // tutorials 1-2: the givens' light leaves one square dark
   if (demo) demo.stop();
   demo = null;
   if (done || hist.moves || meta.kind !== 't' || meta.i > 1 || !puz.fixed.includes('*')) return;
@@ -4684,7 +4732,7 @@ function idleDemo() { // tutorials 1-2: the givens' light shows where a lantern 
       if (puz.fixed[j] === '.' && !on.includes(j) && (!dr || !dc || (dr < 2 && dc < 2))) on.push(j);
     }
     L.expose(on.map((j) => f.cells[j]), { step: 70, max: 900, cls: 'lb-lit' });
-    const h = el('i', 'lb-hold'); // CORE-WORKAROUND: demo() clears 50 ms after the last animation; this holds the picture ~1.2 s
+    const h = el('i', 'lb-hold'); // CORE-WORKAROUND: demo() clears 50 ms after; this holds ~1.2 s
     f.layer.append(h);
     L.ignite(h, { from: 'none', dur: 1300, delay: 900 });
     return () => f.layer.remove();
@@ -4692,9 +4740,11 @@ function idleDemo() { // tutorials 1-2: the givens' light shows where a lantern 
 }
 
 // -- open a board, fresh or from the save
+const pre = {}; // tonight's garden, made at idle so its tap stays short (bar 60)
 function open(k, made, then) {
-  const ticket = ++making, x = made || make(k);
-  if (x.then) { say('…'); return x.then((y) => { if (ticket === making) { open(k, y, then); save(); } }); }
+  const ticket = ++making, x = made || pre[k] || make(k);
+  delete pre[k];
+  if (x.then) { say(U.making); return x.then((y) => { if (ticket === making) { open(k, y, then); save(); } }); }
   puz = x.p; meta = x.m; key = k; n = puz.n; mark = null; rung = 0;
   hist = PZ.state.history(E.apply, puz.start);
   const o = snap.boards[k], same = o && o.b === puz.beds + puz.givens;
@@ -4705,6 +4755,7 @@ function open(k, made, then) {
   timer.restore(same ? o.t : null);
   hist.subscribe(onChange);
   if (!grid) makeGrid(); else grid.resize(n, n);
+  grid.el.classList.remove('lb-won');
   decorate(); lock(done); redraw(); meter(); labels();
   for (const y of art.querySelectorAll('.is-new')) y.remove();
   app.classList.toggle('lb-quiet', !hist.moves && !done);
@@ -4712,34 +4763,39 @@ function open(k, made, then) {
   strip();
   const lit = done && !S().revealed;
   say(lit ? (meta.kind === 'd' && meta.date === today() && rules.daily ? tomorrow() : U.lit) : '');
-  if (lit) F.still(compose); // a solved board comes back lit, with no motion
+  if (lit) F.still(compose); // lit, no motion
   if (!done) { timer.start(); stuck('open'); }
   QA({ puzzleId: k, size: { rows: n, cols: n }, moves: hist.moves, ...(QA().ready ? { state: done ? 'solved' : 'playing' } : {}) });
   idleDemo();
-  if (hist.moves && !done) requestAnimationFrame(lift); // a restored board in play: the tools in view
+  if (hist.moves && !done) requestAnimationFrame(lift);
   if (then) then();
 }
 function snapshot() {
   if (hist) snap.boards[key] = { b: puz.beds + puz.givens, m: hist.log(), r: hist.redoLog(), t: timer.toJSON(), h: hints, d: done ? 1 : 0 };
   snap.key = key;
   snap.day = today();
+  snap.fo = fromOffer || null;
+  snap.w = warmed;
   const ks = Object.keys(snap.boards);
   if (ks.length > 12) delete snap.boards[ks.find((x) => x !== key)];
   return snap;
 }
 const save = () => store.save(snapshot());
 function go(k, then) { Promise.resolve(open(k, null, then)).then(() => { save(); shell.announce(meta.kicker); }); }
-function start(saved, source) { // boot calls this with the device's save, or null on a fresh device
+function start(saved, source) { // boot: the save, or null
   if (saved && saved.boards) snap = Object.assign(snap, saved);
+  fromOffer = snap.fo || undefined; warmed = snap.w | 0;
   const m = /^#play-([0-9a-z]+(?:-[0-9a-z]+)?)$/i.exec(location.hash), s = snap.key;
-  let k = m ? (E.decode(m[1]).ok ? 'c:' + m[1].toLowerCase() : tonight()) : null; // a broken link opens tonight's garden
-  // the saved board, unless it is an older night: that one stays only on the day it was open, and only unfinished
+  let k = m && E.decode(m[1]).ok ? 'c:' + m[1].toLowerCase() : null; // a broken link: a plain visit
+  // the saved board; an older night only on its day, unfinished
   const keep = s && valid(s) && (s[0] !== 'd' || s === 'd:' + today() || (snap.day === today() && snap.boards[s] && !snap.boards[s].d));
   if (!k) k = keep ? s : !s && cfg.puzzles.length ? 't:' + cfg.puzzles[0].id : tonight();
   if (k[0] === 't' && snap.boards[k] && snap.boards[k].d) { const nx = cfg.puzzles[tut(k.slice(2)) + 1]; k = nx ? 't:' + nx.id : tonight(); }
   open(k);
-  if (m && k[0] !== 'c') shell.toast(U.badCode);
+  if (m && k[0] !== 'c') { shell.els.lede.prepend(el('p', 'lb-bad', U.badCode)); shell.announce(U.badCode); }
   if (source !== 'save') save();
+  const t = tonight(), idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+  if (t !== k && t[0] === 'd') idle(() => { if (key !== t && !pre[t]) pre[t] = make(t); }, { timeout: 3000 });
 }
 const letters = () => root.toggleAttribute('data-lb-letters', !!pf('letters'));
 prefs.subscribe((k) => {
@@ -4750,7 +4806,7 @@ prefs.subscribe((k) => {
   if ((k === 'moths' || k === 'notes') && done && !S().revealed) F.still(compose);
 });
 letters();
-// QA only: the taps that finish the board with the Lantern tool, as [row, col]; emu-qa's win steps click them
+// QA only: [row, col] taps that finish the board (emu-qa's win steps)
 QA({ answer: () => {
   const sol = puz ? puz.solution.map((c, r) => r * n + c) : [], o = [];
   if (!done) for (let i = 0; i < n * n; i++) if (puz.fixed[i] === '.' && sol.includes(i) !== (S().m[i] === '*')) o.push([(i / n) | 0, i % n]);
@@ -4760,8 +4816,7 @@ PZ.state.boot({ store, start, snapshot });
 PZ.config.ready(done ? 'solved' : 'playing');
 });
 
-// -- "Copy for Claude" on core's error box: the owner pastes the list into a chat to get it fixed (runs even when
-// CONFIG cannot be read, so its words are plain English here)
+// -- "Copy for Claude" on core's error box (runs when CONFIG cannot be read: plain English)
 (function copyForClaude() {
   const box = document.querySelector('[data-pz-fail="overlay"]');
   if (!box || box.querySelector('.pz-copy-claude')) return;

@@ -35,7 +35,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
  */
 (function (root) {
   'use strict';
-  const APP = 'lantern-beds', GEN = 1, VERSION = '1.0.0';
+  const APP = 'lantern-beds', GEN = 1, VERSION = '1.1.0';
   const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const row = (i, n) => (i / n) | 0;
   const RC = (i, n) => ({ r: row(i, n), c: i % n });
@@ -1107,6 +1107,8 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       setOffers: '',
       doneToday: 'lane',
       notQuite: '',
+      restarted: '',
+      making: '',
     },
   };
   const holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1][0].toLowerCase() + m[1].slice(1));
@@ -1202,6 +1204,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
       hook: { type: 'string', min: 1, max: 70, check: (v) => noLink(v) || (v.trim().split(/\s+/).length > 12 ? 'is more than 12 words. Fix: shorten it.' : undefined) },
       solved: { type: 'string', min: 1, max: 90, check: noLink },
       helped: { type: 'string', min: 1, max: 90, check: noLink },
+      tutorials: { type: 'array', default: [], max: 40, items: { type: 'string', min: 1, max: 90, check: noLink } }, // a card line per tutorial
       notes: { type: 'array', default: [], max: 400, unique: 'id', items: { type: 'object', props: {
         id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$', hint: 'lowercase letters, digits and hyphens, 1 to 30 long', example: 'moonflowers' },
         a: { type: 'string', required: true, min: 1, max: 89, check: noLink, example: 'The moonflowers open early tonight.' },
@@ -1353,7 +1356,7 @@ the gap-2 lantern kit (step trace, hint sentences, givens, repair, bed colouring
     guard(21, 'play state', () => {
       const p = board({ beds: 'abbb/aabb/ccdd/ccdd', givens: '..*./*.../...*/....' }), s0 = p.start;
       const s1 = apply(s0, { type: 'cycle', r: 3, c: 1 }), s2 = apply(s1, { type: 'cycle', r: 3, c: 1 });
-      add(21, 'tap cycles empty -> dot -> lantern, and the last lantern solves the first tutorial', s1.m[13] === 'x' && s2.m[13] === '*' && isSolved(s2) && !isSolved(s1) && check(s2).count === 0);
+      add(21, 'tap cycles empty -> dot -> lantern, and the last lantern solves a 4x4 garden', s1.m[13] === 'x' && s2.m[13] === '*' && isSolved(s2) && !isSolved(s1) && check(s2).count === 0);
       add(43, 'apply: a no-op returns the same state, an invalid action null, and givens never change',
         apply(s0, { type: 'paint', r: 0, c: 2, value: 'dot' }) === s0 && apply(s0, { type: 'cycle', r: 0, c: 2 }) === null && apply(s0, { type: 'cycle', r: 9, c: 0 }) === null && apply(s0, { type: 'fly' }) === null);
       const back = decode(encode(p));
