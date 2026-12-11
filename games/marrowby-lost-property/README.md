@@ -203,7 +203,7 @@ H = measured by tests here; M = reasoned and partly tested; L = judgement or not
 
 ## Open issues
 
-1. **Size.** The engine is 46.6 KiB inline-stripped against the brief's 43.5; CONFIG is 24.9 against 24.2. The game part still fits 125 KiB. About 2.9 KB of the engine is indentation.
+1. **Size.** The owner re-based the caps on 2026-12-11: game part ≤ 137 KiB (target 135), page ≤ 300 KiB, CONFIG ≤ 27 KiB, no separate UI cap. The page ships the engine and game.js through terser with names kept (no mangle, no compress), which drops the indentation: the engine is 38.3 KiB in the page and the game part 131.4 KiB. `test/run.js` gates on page/index.html (see page/BUILD-NOTES.md).
 2. **Core differences the page must handle.** `tale.journal()` drops `sign`, so the page keeps the sign log. In Short mode `fire('solved')` shows only `ep.short`, so the page opens the seal itself to read `sign`. Core does not check `story.after.max`; the page caps the field at 90.
 3. **Pacing (S06, stretch).** The first owner beat usually comes after 1:00. On the winning move, the last owner card comes straight before the ending; the dawn douse sits between them.
 4. **Rarely seen beats.** The `mistake` margin beat fires only when a whole hook is complete and wrong.

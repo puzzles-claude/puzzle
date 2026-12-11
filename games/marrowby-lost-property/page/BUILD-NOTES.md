@@ -12,11 +12,11 @@ KiB = 1024 B. The owner's caps: page ≤ 300 KiB (307,200 B), game part ≤ 137 
 | pz-story | 23,782 | 23.22 |
 | engine (names kept) | 39,173 | 38.25 |
 | CONFIG | 27,215 | 26.58 (cap 27) |
-| game JS (names kept) | 27,083 | 26.45 |
+| game JS (names kept) | 27,120 | 26.48 |
 | game CSS | 11,951 | 11.67 |
 | frame | 5,260 | 5.14 |
-| **Game part** | **134,464** | **131.31** (target 135, hard cap 137) |
-| **Page** | **298,236** | **291.25** (gzip 102.8; cap 300) |
+| **Game part** | **134,501** | **131.35** (target 135, hard cap 137) |
+| **Page** | **298,273** | **291.28** (gzip 102.8; cap 300) |
 
 game.js ships through terser with names kept, per the owner's ruling: no mangle, no compress, the `/*!` banner kept, lines wrapped at 160. Long strings cannot be wrapped, so 9 lines run longer. A remixer can find `finale`, `result` or `journal` by name.
 
@@ -137,7 +137,7 @@ P = playtester, A = art director, S = story editor, C = compliance. Measurements
 
 ### The owner's rulings
 
-- **Caps in KiB.** The page is 298,236 B, under 307,200 B. `test/run.js` now gates on the page itself: game part ≤ 137 KiB (it warns above 135), CONFIG block ≤ 27 KiB, page ≤ 300 KiB. JUDGE §3.15 has the re-based line.
+- **Caps in KiB.** The page is 298,273 B, under 307,200 B. `test/run.js` now gates on the page itself: game part ≤ 137 KiB (it warns above 135), CONFIG block ≤ 27 KiB, page ≤ 300 KiB. JUDGE §3.15 has the re-based line.
 - **Names kept.** See Sizes. `grep -c "function finale" index.html` gives 1. The REMIX GUIDE no longer points at `page/src` or `assemble.mjs`.
 - **One story-card model** (P1, P2, P4, P5, S1, S2, S3):
   - Keyboard. The card's own key handler is gone. Escape closes the card from anywhere unless a dialog is open. Tab from the board walks Undo → Redo → Hint → Skip story → Go on, and Shift+Tab walks back. Enter on Go on closes the card, and focus returns to the cell it came from.
@@ -205,7 +205,7 @@ P = playtester, A = art director, S = story editor, C = compliance. Measurements
 
 - **C1, done.** The share block uses the system monospace. Offline after load, a full shift and the casebook make 0 requests.
 - **C2, done.** The remix check runs at 0 ms. The parasol copy has both "sealed no longer opens" warnings 150 ms after ready. The shipped page has none.
-- **C3, done.** `Y.prose` gets `{ ...PZ.story.TEXT, ...text.story }`. The `struck: "tachado:"` copy reads "tachado: ". The CONFIG comment explains `struck`.
+- **C3, done.** `Y.prose` gets `{ ...PZ.story.TEXT, ...text.story }`. The `struck: "tachado:"` copy reads "tachado: " in the logbook, and also on a plain-text last page with a struck word. `Y.chapter` takes no words, so the page fills the chapter with `Y.prose` itself (a CORE-WORKAROUND). The CONFIG comment explains `struck`.
 - **C4, done.** A misspelt key in `text.shell`, `input`, `save` or `story` is a warning with "Fix: did you mean …" (5 of 5 in the typo copy). The CONFIG comment names the core TEXT objects and says a function stays a function.
 - **C5, done.** Names-kept build; the guide's GAME line is page-only.
 - **C6, done.** The CONFIG header has the console snippet that reads a sealed ending. The guide says to keep `sign: { … }` beside a plain-text ending. Sign on a plain-text ending works (see Sign for it).
@@ -236,7 +236,7 @@ Each one is marked `CORE-WORKAROUND` in page/src, and the GAME banner lists them
 7. The Story so far count includes the Reveal ending. The page subtracts it, on pz-story 0.2.0 only.
 8. `sign` is allowed only inside a sealed ending. The page lifts it from a plain-text ending before load.
 9. Core's kicker is 13 px and the How to play h3 is 18.72 px, outside the type scale. The styles set 12 and 16.
-10. Not worked around: `Y.chapter` takes no words, so the chapter text cannot be translated through CONFIG.
+10. `Y.chapter` takes no words, so a struck word on a last page would read core's "crossed out:". The page fills the chapter with `Y.prose` in CONFIG's words.
 
 ## Known gaps
 
