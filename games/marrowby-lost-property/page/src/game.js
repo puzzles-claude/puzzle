@@ -324,7 +324,8 @@ PZ.config.guard(function main() {
       body: h('div', '', lr, tale && S.sk && m != 'off' && !ep.practice && h('p', 'pz-note', U.lastPageKept)), curve: c,
       stats: [[U.time, F.formatTime(B.ms)], [U.hints, B.h | 0], [U.crossings, B.x | 0]].map(([label, v]) => ({ label, value: '' + v })),
       share: { text: line + '\n' + PZ.shell.shareCurve(c, { width: 10 }), alt: line } });
-    const d = D.body.lastElementChild, pre = d.querySelector('.pz-share'), row = d.querySelector('.pz-acts');
+    const d = D.body.lastElementChild, pre = d.querySelector('.pz-share'), row = d.querySelector('.pz-acts'), cv = d.querySelector('.pz-curve');
+    cv && d.querySelector('.pz-stats').after(cv); // the figures come first, so a phone sheet never opens on a sliver of curve
     d.querySelector('[data-pz-action=copy]').classList.add('is-primary');
     if (m == 'full' && ST.after && EPS[i + 1] && !ep.practice) { // Leave a line: kept on the device, never shared
       const mx = Math.min(ST.after.max || 90, 90); // CORE-WORKAROUND: core does not check story.after.max, so the page caps it at 90
