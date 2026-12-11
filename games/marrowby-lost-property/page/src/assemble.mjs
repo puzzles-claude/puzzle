@@ -2,8 +2,9 @@
 // assemble.mjs: build page/index.html from story.js (CONFIG), engine.js and the UI sources here, then let the skill's
 // build-page.mjs inline the core and the pz-story block.
 //   node assemble.mjs --tools <dir>     <dir>/node_modules holds terser@5 and csso@5 (npm i terser@5 csso@5)
-// The UI (game.js, game.css) ships minified: design/JUDGE.md §3.15 caps it at 22 KiB. Edit the sources here, never the
-// minified block. The engine is stripped with core/build.js stripInline, as every @puzzle page inlines it.
+//   node assemble.mjs --tools <dir> --readable   game.js readable too (stripInline): the game part is then 140.5 KiB,
+// over round 1's 137 KiB cap, so game.js ships minified (terser) and game.css readable (csso, one rule a line). Edit the
+// sources here, never the shipped block. The engine is stripped with core/build.js stripInline, as every page inlines it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -18,9 +19,10 @@ const csso = await import(pathToFileURL(path.join(tools, 'node_modules/csso/lib/
 const { stripInline } = createRequire(import.meta.url)(path.join(repo, 'core/build.js'));
 const read = (f) => fs.readFileSync(f, 'utf8'), esc = (s) => s.replace(/<\/script/gi, '<\\/script');
 
-const css = read(path.join(here, 'game.css')), card = css.match(/^\/\*[\s\S]*?\*\//)[0];
-const style = card + '\n' + csso.minify(css).css;
-const js = (await minify(read(path.join(here, 'game.js')), { ecma: 2020, compress: { passes: 3, ecma: 2020, unsafe_arrows: true }, mangle: true, format: { comments: /^!/, ecma: 2020 } })).code.replace(/\bconst /g, 'let '); // let is the same here (nothing is reassigned) and 2 B shorter
+const MIN = !process.argv.includes('--readable'), css = read(path.join(here, 'game.css')), card = css.match(/^\/\*[\s\S]*?\*\//)[0];
+const style = card + '\n' + csso.minify(css, { restructure: false }).css.replace(/}(?!})/g, '}\n').trim(); // readable: one rule a line
+const js = MIN ? (await minify(read(path.join(here, 'game.js')), { ecma: 2020, compress: { passes: 3, ecma: 2020, unsafe_arrows: true }, mangle: true, format: { comments: /^!/, ecma: 2020, max_line_len: 8000 } })).code.replace(/\bconst /g, 'let ') // let is the same here (nothing is reassigned) and 2 B shorter
+  : stripInline(read(path.join(here, 'game.js'))).trimEnd();
 const config = read(path.join(game, 'story.js')).trimEnd(), engine = stripInline(read(path.join(game, 'engine.js'))).trimEnd();
 
 const head = `<!DOCTYPE html>
@@ -29,7 +31,7 @@ const head = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marrowby Lost Property</title>
-<meta name="claude:search" content="Marrowby Lost Property is a story deduction puzzle on the night shift at a small railway station's lost-property window. Read the clerk's logbook and work out which hook holds each lost thing, whose it is and where it was found; each owner signs a counterfoil, and at morning the lamps go out in the order they came. It plays by touch, mouse, keyboard or screen reader, in light and dark, with three night shifts, a practice page and a weekly casebook.">
+<meta name="claude:search" content="Marrowby Lost Property is a story deduction puzzle on the night shift at a small railway station's lost-property window, under a bottle-green canopy of lamps. Read the clerk's logbook and work out which hook holds each lost thing, whose it is and where it was found; each owner signs a counterfoil, and at morning the lamps go out in the order they came. It plays by touch, mouse, keyboard or screen reader, in light and dark, with three night shifts, a practice page and a weekly casebook.">
 ${read(path.join(here, 'guide.txt')).trimEnd()}
 <script>/* pz early trap: records errors before core loads; if the game never starts, the page says why */
 window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&__pzErrors.push((e.lineno?'line '+e.lineno+': ':'')+String(e.message||e.error))});addEventListener('unhandledrejection',function(e){__pzErrors.length<20&&__pzErrors.push(String(e.reason&&e.reason.message||e.reason))});addEventListener('load',function(){var d=document.documentElement,a=document.getElementById('pz-app')||document.body;if(d.dataset.ready||window.__qa)return;d.dataset.ready='1';d.dataset.state='error';a.setAttribute('role','alert');a.textContent="This puzzle couldn't start. "+__pzErrors.join(' ')+' A missing comma, quote or bracket near that line is the usual cause.'});</script>

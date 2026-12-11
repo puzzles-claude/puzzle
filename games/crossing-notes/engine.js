@@ -1126,15 +1126,15 @@ var Engine = (function () {
     maker: { type: 'object', required: true, props: textGroup('missing:n lost:word:chars digit:word symbol:word:chars short:word long:word:max repeat:word count:min:max ' +
       'island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word ' +
       'other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout') },
-    gift: { type: 'object', required: true, props: textGroup('empty notCode tooLong incomplete typo newer invalid blocked layout from:name') },
+    gift: { type: 'object', required: true, props: textGroup('notCode tooLong incomplete typo newer invalid blocked layout from:name') },
     page: { type: 'object', required: true, props: textGroup('wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 ' +
       'checkGood howItWorks goal inline:name make open journal journalCount:n:total') },
-    ui: { type: 'object', required: true, props: Object.assign(textGroup('kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted ' +
-      'undo undoLetter:ch:clue undoClear:clue undoMark tip offer keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
-      'checkEmpty cancel close story on off lane relaxed standard expert live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time ' +
+    ui: { type: 'object', required: true, props: Object.assign(textGroup('kicker:n postmark:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted ' +
+      'undo undoLetter:ch:clue undoClear:clue undoMark tip keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull ' +
+      'checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time ' +
       'help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text ' +
       'paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them ' +
-      'word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll forClaude forClaudeText forClaudeDone someone'),
+      'word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll someone'),
       { keysText: { type: 'object', required: true, props: textGroup('letters del prev next turn') } }) },
   });
   TEXT.page.props.make.max = TEXT.page.props.open.max = 18; // button labels
@@ -1173,7 +1173,7 @@ var Engine = (function () {
     story: { type: 'object', default: { mode: 'off' }, props: {
       mode: { type: 'string', default: 'short', enum: ['full', 'short', 'off'] },
       cast: { type: 'array', default: [], max: 12, unique: 'id', items: { type: 'object', props: {
-        id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$' }, name: ruleStr(40), role: ruleStr(80) } } } } },
+        id: { type: 'string', required: true, pattern: '^[a-z0-9-]{1,30}$' }, name: ruleStr(40) } } } } },
     demoGift: { type: 'object', default: null, props: {
       title: { type: 'string', default: '', max: CAPS.title }, to: { type: 'string', default: '', max: CAPS.to }, from: { type: 'string', default: '', max: CAPS.from },
       message: ruleStr(CAPS.message), entries: { type: 'array', required: true, items: { type: 'object', props: { answer: ruleStr(40), clue: ruleStr(CAPS.clue) } } } },

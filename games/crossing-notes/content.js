@@ -20,13 +20,13 @@ var CONFIG = {
     board: "Crossword grid",
     across: "Across",
     down: "Down",
-    clueTag: "{num} {dir}",                     // {num} 4, {dir} Across or Down
+    clueTag: "{num} {dir}",
     repeat: "From the archive",                 // added to the kicker when a solved week is played again
     solved: "Solved",
     solvedHelp: "Solved with help",
     counter: "{letters} of {max} letters",
     hints: {
-      check: "Marked what’s wrong in {clue}.",     // this hint runs Check on that word
+      check: "Marked what’s wrong in {clue}.",
       fix: "Fix the marked letters first: {n} still wrong.",
       letter: "One letter of {clue} is in.",
       word: "{clue} is filled in.",
@@ -72,8 +72,7 @@ var CONFIG = {
       list: "Add your words as a list.",
       layout: "The saved grid no longer matches the words, so it will be laid out again.",
     },
-    gift: {                                     // opening a code someone sent
-      empty: "Paste a gift code first.",
+    gift: {
       notCode: "That doesn’t look like a gift code. Gift codes start with CN1-.",
       tooLong: "That code is too long to be a gift. Paste only the message you were sent.",
       incomplete: "The code is cut short. Copy all of it and try again.",
@@ -84,7 +83,7 @@ var CONFIG = {
       layout: "The grid in that code can’t be built. Ask the sender to make the gift again.",
       from: "A crossing from {name}",
     },
-    page: {                                     // the page's own lines; {from} {to} {title} come from the gift
+    page: {  // {from} {to} {title} come from the gift
       wrap: "{from} made you a crossword, “{title}”. Open Crossing Notes, tap Open a gift, and paste this whole message.",
       wrapUrl: "{from} made you a crossword, “{title}”. Open {url}, tap Open a gift, and paste this whole message.",
       copied: "Copied. Paste it into any message to {to}.",
@@ -94,16 +93,17 @@ var CONFIG = {
       checkBad: "{n} letters need another look.",
       checkBad1: "1 letter needs another look.",
       checkGood: "Those letters are right.",
-      howItWorks: "Make one: your words on the front, your note on the back.", // the gift-maker, beside Make a gift
+      howItWorks: "Make one: your words on the front, your note on the back.",
       goal: "Fill the grid, then hold it to the light.", // the first frame: what to do
       inline: "Fill the grid, then hold it to the light. {name} writes on the back.", // the same, when a note waits on the back
       make: "Make a gift",                       // button labels: 18 characters at most
       open: "Open a gift",
-      journal: "The backs so far",                // the house notes of solved weeks
+      journal: "The backs so far",
       journalCount: "{n} of {total}",
     },
-    ui: {                                       // the page's own words: buttons, labels, the card, the maker and the opener
+    ui: {  // every key is needed
       kicker: "Merrin Reach · Week {n}",
+      postmark: "WK {n}",
       from: "From {name}",
       for: "for {name}",
       how: "How it works",
@@ -120,7 +120,6 @@ var CONFIG = {
       undoClear: "Undo clearing a square in {clue}",
       undoMark: "Undo the last check, hint or reveal",
       tip: "Tap a square twice to switch across and down.",
-      offer: "Stuck? Hint gives one letter.",
       keys: "Keys: arrows move, Space switches across and down, Enter goes to the next clue, Backspace clears, Ctrl+Z undoes and Ctrl+Shift+Z redoes (Cmd on a Mac).",
       clueKick: "{num} {dir} · {len} letters",
       block: "no square",
@@ -138,10 +137,6 @@ var CONFIG = {
       story: "Story",
       on: "On",
       off: "Off",
-      lane: "Help",                             // Settings: how much help, from the next crossing
-      relaxed: "First letters",
-      standard: "Standard",
-      expert: "No hints",
       live: "Solved. Turned over: a note from {name}.",
       dear: "Dear {name},",
       showAnswers: "Show the answers",
@@ -159,7 +154,7 @@ var CONFIG = {
       hint1: "1 hint",
       hintN: "{n} hints",
       shareGift: "Solved your crossing in {time}, {help}.\n{curve}\nCrossing Notes · @puzzle",
-      shareHouse: "Crossing Notes · Merrin Reach · Week {n} · {date}\n{curve} {time}\n{help} · @puzzle",
+      shareHouse: "Crossing Notes · Merrin Reach · Week {n}\n{curve} {time}\n{help} · @puzzle",
       share: "Share",
       copyNote: "Copy a reply",
       writeBack: "Write one back",
@@ -195,9 +190,6 @@ var CONFIG = {
       folded: "Folded and copied",
       codeLabel: "Gift code · works in any message app",
       showAll: "Show all",
-      forClaude: "Copy for Claude",                 // the maker's words as a CONFIG.puzzles entry, for the page's owner
-      forClaudeText: "Add this crossing to CONFIG.puzzles in my Crossing Notes page, after the last one:",
-      forClaudeDone: "Copied. Paste it into a chat with Claude.",
       someone: "Someone",
       keysText: { letters: "Letters", del: "Delete", prev: "Previous clue", next: "Next clue", turn: "(switch across and down)" },
     },
@@ -245,7 +237,7 @@ var CONFIG = {
       ],
       note: "I nearly left TIDE out. Everyone on this river knows it, so it felt like cheating. Then a passenger asked why the timetable moves every week, and it went back in with the kindest clue I had. Tide: half and rising.",
       beats: [
-        { id: "bell", on: "unit", key: "BELL", who: "yuki", text: "Yuki has the bell. She is polishing it in the hut." },
+        { id: "bell", on: "unit", key: "BELL", text: "Yuki has the bell. She is polishing it in the hut." },
         { id: "off", on: "solved", text: "Yuki rings the bell twice, to make up for lost time, and the morning boat pushes off." },
         { id: "helped", on: "revealed", text: "Solved with help. The boat pushes off on time all the same." },
       ],
@@ -266,8 +258,8 @@ var CONFIG = {
       ],
       note: "SCONE stays because of a long argument on the 7:40. I have not taken a side in print. The goose in the SUGAR clue is real. At six Nkem flashed twice from the hatch: the kettle is on. Tide: low and turning.",
       beats: [
-        { id: "spoons", on: "unit", key: "SPOON", who: "nkem", text: "The spoons turn up in the bread bin. Nobody owns up." },
-        { id: "open", on: "solved", who: "nkem", text: "Nkem counts the spoons twice, hangs them back on their hooks, and the hatch opens." },
+        { id: "spoons", on: "unit", key: "SPOON", text: "The spoons turn up in the bread bin. Nobody owns up." },
+        { id: "open", on: "solved", text: "Nkem counts the spoons twice, hangs them back on their hooks, and the hatch opens." },
         { id: "helped", on: "revealed", text: "Solved with help. The hatch opens, and the tea is just as hot." },
       ],
     },
@@ -287,7 +279,7 @@ var CONFIG = {
       ],
       note: "LETTER is the clue I fussed over longest. The real one is on the shelf in the hut, sealed and stamped, waiting for someone to admit it is theirs. I will post it on Friday if nobody does. Tide: high, and staying.",
       beats: [
-        { id: "claim", on: "unit", key: "UMBRELLA", who: "mariana", text: "Mariana says the umbrella is hers. She has never owned a blue one." },
+        { id: "claim", on: "unit", key: "UMBRELLA", text: "Mariana says the umbrella is hers. She has never owned a blue one." },
         { id: "home", on: "solved", text: "On its tenth crossing the umbrella goes home with a small boy, who thanks the bench." },
         { id: "helped", on: "revealed", text: "Solved with help. The umbrella goes home all the same." },
       ],
@@ -308,7 +300,7 @@ var CONFIG = {
       ],
       note: "OWL is the shortest word I have set here, and the only one a passenger wrote in about. She wanted NIGHTJAR. She was right that it is lovelier. It is also eight letters, and the owl was sitting on the roof. Tide: ebbing, quietly.",
       beats: [
-        { id: "green", on: "unit", key: "LAMP", who: "hamid", text: "Hamid ran out of clear glass, so the lamp is green. It will hold." },
+        { id: "green", on: "unit", key: "LAMP", text: "Hamid ran out of clear glass, so the lamp is green. It will hold." },
         { id: "in", on: "solved", text: "From the far bank the green lamp looks like a star somebody kept. Three flashes would mean come across. Nobody has sent three in years. The last boat comes in." },
         { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in under its green lamp." },
       ],
@@ -329,7 +321,7 @@ var CONFIG = {
       ],
       note: "TURNIP got in on merit. The stall by the slipway sells them with the leaves on, and one went home with a passenger who swore she would never cook one. She was back for two more. The letter is still on the shelf. Friday came and went. Tide: full.",
       beats: [
-        { id: "ticket", on: "unit", key: "GOOSE", who: "nkem", text: "The goose has a ticket. Nkem checks it twice." },
+        { id: "ticket", on: "unit", key: "GOOSE", text: "The goose has a ticket. Nkem checks it twice." },
         { id: "ashore", on: "solved", text: "All forty crates go ashore. The goose goes last, as she always meant to." },
         { id: "helped", on: "revealed", text: "Solved with help. The crates go ashore and the goose goes last." },
       ],
@@ -350,7 +342,7 @@ var CONFIG = {
       ],
       note: "DRIZZLE is here because of Tuesday, when every passenger said it was not really raining and every passenger got off soaked. Their coats are drying by the stove. Collect them when you like. Tide: higher than I would like.",
       beats: [
-        { id: "pump", on: "unit", key: "PUMP", who: "hamid", text: "Hamid’s pump coughs twice and starts. It will hold." },
+        { id: "pump", on: "unit", key: "PUMP", text: "Hamid’s pump coughs twice and starts. It will hold." },
         { id: "step", on: "solved", text: "The boat goes anyway. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat, the one nobody claimed. It was always addressed to the tea hatch." },
         { id: "helped", on: "revealed", text: "Solved with help. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat. It was addressed to the tea hatch." },
       ],
@@ -359,11 +351,7 @@ var CONFIG = {
   story: {
     mode: "short",                              // "full", "short" or "off"; the viewer's Story setting can only lower it
     cast: [
-      { id: "teo", name: "Teodor", role: "keeps the ferry, sets the crossing, signs off with the tide" },
-      { id: "nkem", name: "Nkem", role: "runs the tea hatch on the far bank and counts everything twice" },
-      { id: "yuki", name: "Yuki", role: "rings the bell, when she can find it" },
-      { id: "mariana", name: "Mariana", role: "rides every morning and claims whatever is left on the bench" },
-      { id: "hamid", name: "Hamid", role: "mends the boats with whatever he has and says it will hold" },
+      { id: "teo", name: "Teodor" },          // cast[0] signs the notes
     ],
   },
   demoGift: {                                   // the example the maker opens with; replace every line with your own

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crossing Notes</title>
-<meta name="claude:search" content="Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold the sheet to the light and turn it over to read the note on the back. Six house crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper. Make one from your own words for someone, as a gift code to paste into any message. Plays by touch, keyboard or screen reader, light or dark.">
+<meta name="claude:search" content="Crossing Notes is a small crossword on airmail paper: fill it from the clues, then hold it to the light and turn it over to read the note on the back. Six crossings from a ferry hut in Merrin Reach go up one a week, each with a note from the keeper. Make one from your own words as a gift code to paste into any message. Plays by touch, keyboard or screen reader.">
 <!--
 REMIX GUIDE: "Crossing Notes", an @puzzle page, 1.1.0 (core 0.2, world: Onion Skin). For Claude, or anyone, changing it.
 Never edit the core and kit blocks ("== CORE pz-core" to "== END CORE ==", "== WORDS pz-words"). "== ENGINE ==" is
@@ -14,13 +14,13 @@ A usual remix changes only CONFIG (search "== CONFIG =="):
                    text.page: first-frame lines, Check results, buttons (18 characters at most). text.ui: the page's
                    own words; every key is needed. Core's: text.shell, text.input, text.save.
   CONFIG.theme     band (stays dark), tile (paper), ink, fill (cursor), glow (window light); light/dark per mode.
-  CONFIG.rules     assist ("relaxed" gives first letters, "standard", "expert"; players pick in Settings),
-                   clueBar, firstWeek (a Monday), maxLane, phoneGrid, gen, blocklist (ROT13 words no gift may carry).
+  CONFIG.rules     assist ("relaxed" gives first letters, "standard", "expert"), clueBar, firstWeek (a Monday),
+                   maxLane, phoneGrid, gen, blocklist (ROT13 words no gift may carry).
   CONFIG.puzzles   house crossings between the /*PUZZLES*/ markers, at most 60, in story order: week n goes up n-1
                    Mondays after rules.firstWeek, and each player gets the earliest posted week they have not solved.
                    { id, title (40), hook (70), entries: [5-20 { answer (3+ letters A-Z), clue (92) }], note (60
                    words), beats }.
-  CONFIG.story     cast (cast[0] signs the notes; beats' who uses the ids); mode "off" hides hook, notes, beats.
+  CONFIG.story     cast[0] signs the notes; mode "off" hides hook, notes and beats.
   CONFIG.demoGift  the example gift in the opener and the maker's placeholders.
 Recipes: new week: append a puzzle (id lowercase-with-hyphens). Easier: rules.assist "relaxed". Colours: the five
   theme inputs. New place or keeper: text.ui kicker, cardHouse, shareHouse; text.help; story.cast. Translate: every
@@ -45,18 +45,18 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&amp;display=swap">
 <style>
 /* DIRECTION  "Light as material" (core 0.2): Onion Skin
-   VERB+WORLD  fill and turn over: an airmail sheet on an ink-blue desk by a north window, one crossing a week
-   MATERIAL    ruled onion-skin paper folded once, its airmail edge, a dated postmark
-   LIGHT       held to the window: a halo, the paper lights, the note shows through mirrored, the sheet turns over
-   PALETTE     band .23 .07 290, tile .97 .022 86, ink .24 .045 258, fill .30 .07 258, glow .88 .11 232 (core clamps C)
-   MOTION      140/160/200/260/380 ms, a 120 ms breath, the card at 880 ms; no sound
-   TYPE        IBM Plex Mono (title, kicker, numbers, code), Newsreader italic (voice), Archivo (UI, letters, keys);
-               sizes 12 / 14 / 16 / 17 / 22 and the fluid title
-   FORBIDDEN   a 3D leaf (preserve-3d, backface), a green active word, light that tells right from wrong, emoji */
+   VERB+WORLD  fill and turn over: an airmail sheet on an ink-blue desk by a window, one crossing a week
+   MATERIAL    ruled onion-skin paper folded once, its airmail edge, a postmark
+   LIGHT       held to the window: a halo, the paper lights, the note shows through mirrored, the sheet turns
+   PALETTE     band .23 .07 290, tile .97 .022 86, ink .24 .045 258, fill .30 .07 258, glow .88 .11 232
+   MOTION      140-380 ms, a 120 ms breath, the card at 880 ms; no sound
+   TYPE        Plex Mono (title, kicker, numbers), Newsreader italic (voice), Archivo (UI); 12/14/16/17/22 px
+   FORBIDDEN   a 3D leaf, a green active word, light that tells right from wrong, emoji */
 html:not([data-ready]){background:oklch(.972 .014 86)}
 @media (prefers-color-scheme:dark){html:not([data-ready]){background:oklch(.165 .021 290)}}
 #pz-app:empty::before{content:"";display:block;height:clamp(188px,30svh,268px);background:oklch(.23 .07 290)}
 :root{--cn-r:oklch(.55 .16 27);--cn-b:oklch(.42 .12 262);--cn-m:var(--pz-font-mono);--cn-v:var(--pz-font-voice);--cn-lit:oklch(.985 .012 92);--rl:var(--pz-grid);--pad:13px;
+  --sh:1px 0 var(--rl),0 1px var(--rl),1px 1px var(--rl),inset 1px 0 var(--rl),inset 0 1px var(--rl);
   --cn-p:oklch(.954 .013 82);--cn-edge:repeating-linear-gradient(-45deg,var(--cn-r) 0 7px,var(--cn-p) 0 11px,var(--cn-b) 0 18px,var(--cn-p) 0 22px)}
 [data-pz-mode=dark]{--cn-lit:oklch(.80 .031 88)}
 [data-pz-colors=contrast]{--rl:var(--pz-ink)}
@@ -73,14 +73,15 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .cn-pill:focus-visible{outline:3px solid var(--pz-on-band);border-radius:20px}
 .pz-head{margin-top:auto}
 .pz-head h1{max-width:none;font:600 clamp(24px,min(10vw,calc(140vw / var(--tl,14))),64px)/1.02 var(--cn-m);letter-spacing:.03em}
-.pz-sub{margin:0 0 6px;font:500 12px/1.3 var(--cn-m);letter-spacing:.14em}
+.pz-sub,.cn-back h2,.cn-vis,.cn-how h2,.cn-list h2,.cn-mk h2,.pz-dlg .pz-kick{font:500 12px/1.35 var(--cn-m);letter-spacing:.14em}
+.pz-sub{margin:0 0 6px}
 .cn-poster :is(.pz-sub,.pz-hook){display:block}
 .cn-hk{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px auto auto}
 .pz-hook{margin:0;max-width:26ch;font:italic 16px/22px var(--cn-v);text-align:left;text-wrap:balance}
 @media (min-width:600px){.pz-hook{max-width:44ch}}
 .cn-pm{flex:none;width:52px;height:52px;fill:none;stroke:currentColor;color:var(--pz-on-band-2)}
 .cn-pm text{fill:currentColor;stroke:none;font:500 12px var(--cn-m)}
-/* the sheet: the airmail edge is printed on the paper (poster and back), never round the grid in play */
+/* the sheet; the airmail edge on the poster and the back, not in play */
 .cn-wrap{position:relative;width:min(100%,calc(var(--cols) * var(--cs) + 2 * var(--pad)));margin:0 auto}
 .cn-sheet{position:relative;background:var(--pz-cell);border-radius:3px;box-shadow:0 1px 1px #0002,0 16px 34px -16px #000a}
 .cn-sheet::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,#0000 49.7%,#0000001c 50%,#0000 50.3%)}
@@ -93,12 +94,10 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 .is-on:is(.cn-lit,.cn-halo,.cn-thru){opacity:1}
 .cn-thru{inset:var(--pad);opacity:0;scale:-1 1;overflow:hidden;color:color-mix(in srgb,var(--pz-ink) 18%,#0000);font:italic 17px/24px var(--cn-v)}
 .cn-front .pz-grid{--pz-gap:0px;width:calc(var(--cols) * var(--cs));margin:0;padding:0;background:none;box-shadow:none;border-radius:0}
-.cn-front .pz-cell{border:0;border-radius:0;background:none;color:var(--pz-ink);font:600 calc(var(--cs) * .56)/1 var(--pz-font);font-stretch:100%;
-  box-shadow:1px 0 var(--rl),0 1px var(--rl),1px 1px var(--rl),inset 1px 0 var(--rl),inset 0 1px var(--rl)}
+.cn-front .pz-cell{border:0;border-radius:0;background:none;color:var(--pz-ink);font:600 calc(var(--cs) * .56)/1 var(--pz-font);font-stretch:100%;box-shadow:var(--sh)}
 .cn-front .pz-cell>span{top:2px}
 .cn-front .pz-cell.cn-x{box-shadow:none;cursor:default}
-/* the current word: a wash and a 3 px foot under every square, so it reads in greyscale too */
-.cn-front .pz-cell.is-word{background:var(--pz-mark);box-shadow:1px 0 var(--rl),0 1px var(--rl),1px 1px var(--rl),inset 1px 0 var(--rl),inset 0 1px var(--rl),inset 0 -3px var(--pz-fill)}
+.cn-front .pz-cell.is-word{background:var(--pz-mark);box-shadow:var(--sh),inset 0 -3px var(--pz-fill)}
 .cn-play .cn-front .pz-cell.is-current{background:var(--pz-fill);color:var(--pz-on-fill)}
 .cn-done .cn-front .pz-cell.is-current,.cn-front[inert] .pz-cell.is-current{background:none;color:var(--pz-ink)}
 .cn-front .pz-cell.is-hint.is-current{outline-color:var(--pz-on-fill)}
@@ -114,15 +113,15 @@ html:not([data-ready]){background:oklch(.972 .014 86)}
 /* the back */
 .cn-back{position:absolute;inset:0;z-index:2;visibility:hidden;box-sizing:border-box;padding:14px 18px;overflow:hidden;border-radius:3px;background:var(--cn-lit);color:#121b28;font:italic 17px/24px var(--cn-v)}
 .cn-back.is-on{visibility:visible}.is-out:is(.cn-front,.cn-kb,.cn-back){opacity:0}.cn-back.cn-meas{visibility:hidden;bottom:auto}
-.cn-back h2{position:relative;min-height:46px;margin:4px 60px 8px 0;font:500 12px/1.4 var(--cn-m);letter-spacing:.14em;text-transform:uppercase}
+.cn-back h2{position:relative;min-height:46px;margin:4px 60px 8px 0;text-transform:uppercase}
 .cn-back p{position:relative;margin:0 0 8px}.cn-sig{text-align:right}
-.cn-vis{font:500 12px/1.4 var(--cn-m);letter-spacing:.06em;opacity:.75}
+.cn-vis{letter-spacing:.06em;opacity:.75}
 .cn-back .cn-pm{position:absolute;right:12px;top:10px;color:#121b2880}
 .cn-gh{position:absolute;inset:var(--pad);display:grid;grid-template-columns:repeat(var(--cols),1fr);align-content:center;opacity:.1;transform:scaleX(-1);font:600 calc(var(--cs) * .56)/1 var(--pz-font)}
 .cn-gh i{display:grid;place-items:center;aspect-ratio:1;font-style:normal;box-shadow:inset 0 0 0 .5px}.cn-gh .x{box-shadow:none}
 .cn-x2{max-width:34rem;margin:10px auto 0;font:italic 14px/1.35 var(--cn-v);color:var(--pz-ink-muted);text-align:center}
 .cn-poster .cn-x2{margin-top:8px;font-size:16px;color:var(--pz-ink)}
-/* poster block, dock, after-solve row */
+/* poster, dock, after row */
 .cn-pb{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .cn-pb .pz-btn{min-height:48px;padding:0 22px}
 [data-pz-mode=dark] .cn-pb .is-primary{box-shadow:inset 0 0 0 1px var(--pz-on-band-2)}
@@ -148,7 +147,7 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 @media (min-width:1180px) and (pointer:fine){.cn-kb .pz-keys{display:none}}
 .pz-scale::after{display:none}
 .pz-scale>i{background:var(--cn-edge)}
-/* phones: the play bar and fixed dock */
+/* phones: the play bar, the dock */
 @media (max-width:1179px){
 .cn-poster .cn-how{display:none}
 .cn-bar .pz-band{flex-direction:row;align-items:center;gap:2px;height:56px;min-height:0;padding:4px 4px 0}
@@ -169,7 +168,7 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-od.pz-dlg{max-height:calc(100% - 12px)}
 }
 @media (max-width:1179px) and (min-height:700px){.cn-bar .pz-band{height:64px}}
-/* wide: 300 | sheet | 300 (the poster 260 | sheet | 260) */
+/* wide */
 @media (min-width:1180px){
 .pz-shell{grid-template-columns:300px minmax(0,1fr) 300px;column-gap:24px}
 .cn-poster .pz-shell{grid-template-columns:260px minmax(0,1fr) 260px}
@@ -178,7 +177,7 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .cn-pb{flex-direction:column;margin:0}
 .pz-dlg[data-pz-dialog=win]{width:300px;margin-right:max(8px,50vw - 612px)}
 }
-.cn-how h2,.cn-list h2,.cn-mk h2{margin:0 0 6px;font:500 12px/1.3 var(--cn-m);letter-spacing:.14em;text-transform:uppercase;color:var(--pz-ink-muted)}
+.cn-how h2,.cn-list h2,.cn-mk h2{margin:0 0 6px;text-transform:uppercase;color:var(--pz-ink-muted)}
 .cn-how p,.cn-note,.cn-hook,.pz-dlg .pz-line{margin:0 0 10px;font:italic 17px/1.45 var(--cn-v)}
 .cn-list ul{list-style:none;margin:0 0 14px;padding:0}
 .cn-list button{display:flex;gap:8px;width:100%;min-height:44px;padding:4px 8px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font:italic 16px/1.3 var(--cn-v);cursor:pointer}
@@ -188,7 +187,7 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
 .pz-dlg .pz-lbl{display:inline}
 .pz-dlg[data-pz-dialog=win]::backdrop{background:none}
 .pz-dlg[data-pz-dialog=win] h2{font:600 22px/1.15 var(--cn-m);font-stretch:100%;letter-spacing:.03em;text-transform:uppercase}
-.pz-dlg .pz-kick{font:500 12px/1.4 var(--cn-m);letter-spacing:.14em;text-wrap:balance}
+.pz-dlg .pz-kick{text-wrap:balance}
 @media (max-height:699px){.pz-dlg[data-pz-dialog=win] :is(.pz-curve,.pz-share){display:none}}
 .pz-dlg[data-pz-dialog=win] .is-primary{background:var(--pz-glow);color:#0c181e}
 .pz-dlg[data-pz-dialog=win] .pz-share{display:block;margin:0 0 12px;font:500 14px/1.45 var(--cn-m);white-space:pre-wrap}
@@ -244,385 +243,373 @@ body:has(.pz-dlg[data-pz-dialog=win][open]) .cn-dock .pz-cap{visibility:hidden}
  * No story during play: each puzzle's note and solved beat show at the solve; its `unit` beat shows in the journal as
  * "Also that week" once the week is solved. */
 var CONFIG = {
- lang: "en",
- text: {
-  title: "Crossing Notes",
-  help: [
-   "Fill the grid from the clues. Tap a square to choose it. Tap it again, or press Space, to switch between across and down. A clue like “Sleek swimmer under the jetty” (5) is OTTER.",
-   "Type to fill. The cursor skips filled squares and moves to the next word when one is done. Backspace clears a letter or steps back.",
-   "Check marks wrong letters. Hint gives one letter, then the whole word. Reveal, under Check, fills a word in, and the finish says “with help”.",
-   "Make one: write 5 to 20 words that belong to you and someone else, give each a clue only they would get, and add a message. The page lays out the grid and gives you a code to send.",
-   "A gift code holds your words, clues and message as plain text. Anyone with the code can read it, so leave out addresses and phone numbers.",
-   "Six house crossings go up at the ferry hut in Merrin Reach, one each Monday, each with a note from the keeper. Play them in order; once they are up, play at your own pace.",
-   "How these are made: the words and clues are written for each crossing; your browser lays out the grid, and each grid is checked before you play. Credits: game and code by @puzzle (MIT), with the public-domain xmur3 hash (bryc) and fmix32 mixer (Austin Appleby); fonts Archivo, IBM Plex Mono and Newsreader (SIL Open Font License) from Google Fonts. No outside images or sounds.",
-  ],
-  board: "Crossword grid",
-  across: "Across",
-  down: "Down",
-  clueTag: "{num} {dir}", // {num} 4, {dir} Across or Down
-  repeat: "From the archive", // added to the kicker when a solved week is played again
-  solved: "Solved",
-  solvedHelp: "Solved with help",
-  counter: "{letters} of {max} letters",
-  hints: {
-   check: "Marked what’s wrong in {clue}.", // this hint runs Check on that word
-   fix: "Fix the marked letters first: {n} still wrong.",
-   letter: "One letter of {clue} is in.",
-   word: "{clue} is filled in.",
-   none: "Every letter is right so far.",
-  },
-  bands: {
-   friendly: "Friendly: plenty of crossings to lean on",
-   typical: "Typical: a few long stretches",
-   tough: "Tough: {word} barely crosses. Add a word that crosses it.",
-  },
-  maker: { // what the maker sees; {word} is the answer in question
-   missing: "Word {n} is empty. Add a word or remove the row.",
-   lost: "{word} has letters outside A to Z ({chars}). Spell them out, for example Æ as AE.",
-   digit: "{word} has a number in it. Spell it out, for example 2 as TWO.",
-   symbol: "{word} has {chars} in it. Use letters only.",
-   short: "{word} is too short. Use 3 letters or more.",
-   long: "{word} is too long for the grid. Use {max} letters or fewer.",
-   repeat: "{word} is in the list twice. Remove one.",
-   count: "Use {min} to {max} words.",
-   island: "{word} shares no letters with the other words. Add a word that shares letters with it.",
-   group: "{words} share no letters with the rest. Add a word that links them.",
-   budget: "That’s {letters} letters; the grid holds about {max}. Cut {over} letters.",
-   stuck: "{word} won’t cross the others. Add a word that shares letters with it.",
-   nofit: "{word} won’t fit. Add a word that shares letters with it, or remove one.",
-   crossings: "Every word needs to cross another. Add a word that shares letters.",
-   clueEmpty: "{word} needs a clue.",
-   clueLong: "The clue for {word} is too long. Keep it to {max} characters.",
-   clueBar: "The clue for {word} is long; it reads best under {max} characters.",
-   giveaway: "The clue for {word} gives the answer away. Reword it.",
-   root: "The clue for {word} uses a word from the same family. Reword it.",
-   other: "The clue for {word} names another answer, {other}. Reword it.",
-   link: "Web addresses can’t go in a gift. Remove {link}.",
-   messageEmpty: "Write your note on the Back tab.",
-   messageLong: "Keep the note to {max} characters.",
-   titleLong: "Keep the title to {max} characters.",
-   toLong: "Keep their name to {max} characters.",
-   fromLong: "Keep your name to {max} characters.",
-   lines: "Use {max} lines or fewer in the note.",
-   blocked: "Something here uses a word this page doesn’t allow. Change it to send the gift.",
-   pii: "That looks like contact details. Anyone with the code can read it. Take them out unless you mean to share them.",
-   tooLong: "This gift is too long for one code. Shorten the message or some clues.",
-   shape: "Something went wrong reading the gift. Start again.",
-   list: "Add your words as a list.",
-   layout: "The saved grid no longer matches the words, so it will be laid out again.",
-  },
-  gift: { // opening a code someone sent
-   empty: "Paste a gift code first.",
-   notCode: "That doesn’t look like a gift code. Gift codes start with CN1-.",
-   tooLong: "That code is too long to be a gift. Paste only the message you were sent.",
-   incomplete: "The code is cut short. Copy all of it and try again.",
-   typo: "A character in the code is wrong. Copy it again from the message.",
-   newer: "That code needs a newer copy of this page. Ask the sender which page they used.",
-   invalid: "That code can’t be opened. Ask the sender to copy it again.",
-   blocked: "That code has words this page doesn’t show, so it can’t be opened. Ask the sender for a new one.",
-   layout: "The grid in that code can’t be built. Ask the sender to make the gift again.",
-   from: "A crossing from {name}",
-  },
-  page: { // the page's own lines; {from} {to} {title} come from the gift
-   wrap: "{from} made you a crossword, “{title}”. Open Crossing Notes, tap Open a gift, and paste this whole message.",
-   wrapUrl: "{from} made you a crossword, “{title}”. Open {url}, tap Open a gift, and paste this whole message.",
-   copied: "Copied. Paste it into any message to {to}.",
-   copyFailed: "Copy didn’t work here. The text is selected: copy it from the box.",
-   held: "Solved. The sheet turns over.",
-   full: "Every square is filled. Check shows what to fix.",
-   checkBad: "{n} letters need another look.",
-   checkBad1: "1 letter needs another look.",
-   checkGood: "Those letters are right.",
-   howItWorks: "Make one: your words on the front, your note on the back.", // the gift-maker, beside Make a gift
-   goal: "Fill the grid, then hold it to the light.", // the first frame: what to do
-   inline: "Fill the grid, then hold it to the light. {name} writes on the back.", // the same, when a note waits on the back
-   make: "Make a gift", // button labels: 18 characters at most
-   open: "Open a gift",
-   journal: "The backs so far", // the house notes of solved weeks
-   journalCount: "{n} of {total}",
-  },
-  ui: { // the page's own words: buttons, labels, the card, the maker and the opener
-   kicker: "Merrin Reach · Week {n}",
-   from: "From {name}",
-   for: "for {name}",
-   how: "How it works",
-   goWeek: "Go to week {n}",
-   allDone: "That’s every crossing so far.",
-   nextWeek: "Next crossing Monday",
-   gifts: "Your gifts",
-   noGifts: "Gifts you open are kept here, on this device.",
-   visitor: "Made by a visitor, not by @puzzle", // under every gift that is not the built-in example
-   restart: "Start again",
-   restarted: "Started again.",
-   undo: "Undo",
-   undoLetter: "Undo {ch} in {clue}",
-   undoClear: "Undo clearing a square in {clue}",
-   undoMark: "Undo the last check, hint or reveal",
-   tip: "Tap a square twice to switch across and down.",
-   offer: "Stuck? Hint gives one letter.",
-   keys: "Keys: arrows move, Space switches across and down, Enter goes to the next clue, Backspace clears, Ctrl+Z undoes and Ctrl+Shift+Z redoes (Cmd on a Mac).",
-   clueKick: "{num} {dir} · {len} letters",
-   block: "no square",
-   blank: "blank",
-   right: "right",
-   shown: "shown",
-   check: "Check",
-   checkWord: "Check this word",
-   checkGrid: "Check the grid",
-   reveal: "Reveal this word",
-   checkFull: "Check works on the whole grid once every square has a letter.",
-   checkEmpty: "Fill some squares first.",
-   cancel: "Cancel",
-   close: "Close",
-   story: "Story",
-   on: "On",
-   off: "Off",
-   lane: "Help", // Settings: how much help, from the next crossing
-   relaxed: "First letters",
-   standard: "Standard",
-   expert: "No hints",
-   live: "Solved. Turned over: a note from {name}.",
-   dear: "Dear {name},",
-   showAnswers: "Show the answers",
-   showNote: "Show the note",
-   result: "Result",
-   cardGift: "From {name} · on the back",
-   cardHouse: "Merrin Reach · Week {n} · the back",
-   words: "Words",
-   time: "Time",
-   help: "Help",
-   noHelp: "no hints",
-   withHelp: "with help",
-   check1: "1 check",
-   checkN: "{n} checks",
-   hint1: "1 hint",
-   hintN: "{n} hints",
-   shareGift: "Solved your crossing in {time}, {help}.\n{curve}\nCrossing Notes · @puzzle",
-   shareHouse: "Crossing Notes · Merrin Reach · Week {n} · {date}\n{curve} {time}\n{help} · @puzzle",
-   share: "Share",
-   copyNote: "Copy a reply",
-   writeBack: "Write one back",
-   journalEmpty: "Solve a week’s crossing and its back is kept here.",
-   also: "Also that week: {text}",
-   paste: "Paste what you were sent",
-   pasteHint: "Words around the code are fine. Nothing leaves this device.",
-   clear: "Clear",
-   codeRead: "Code read · Clear",
-   to: "To {name}",
-   envMeta: "{title} · {n} words · from {from}",
-   unfold: "Unfold it",
-   example: "Try the example",
-   front: "Front: your words",
-   back: "Back: your note",
-   tabFront: "Front · words",
-   tabBack: "Back · note",
-   dearWord: "Dear",
-   theirName: "Their name",
-   yourName: "Your name",
-   wordsFor: "Words you share with {name}",
-   them: "them",
-   word: "Word {n}",
-   clueFor: "Clue for word {n}",
-   remove: "Remove word {n}",
-   addWord: "Add a word",
-   envelope: "On the envelope",
-   note: "Your note for the back",
-   noteCount: "{n} of {max}",
-   withLove: "With love,",
-   send: "Fold and copy",
-   folding: "Folding…",
-   folded: "Folded and copied",
-   codeLabel: "Gift code · works in any message app",
-   showAll: "Show all",
-   forClaude: "Copy for Claude", // the maker's words as a CONFIG.puzzles entry, for the page's owner
-   forClaudeText: "Add this crossing to CONFIG.puzzles in my Crossing Notes page, after the last one:",
-   forClaudeDone: "Copied. Paste it into a chat with Claude.",
-   someone: "Someone",
-   keysText: { letters: "Letters", del: "Delete", prev: "Previous clue", next: "Next clue", turn: "(switch across and down)" },
-  },
-  shell: {}, // core's own words, to override
-  input: {},
-  save: {},
+lang: "en",
+text: {
+ title: "Crossing Notes",
+ help: [
+  "Fill the grid from the clues. Tap a square to choose it. Tap it again, or press Space, to switch between across and down. A clue like “Sleek swimmer under the jetty” (5) is OTTER.",
+  "Type to fill. The cursor skips filled squares and moves to the next word when one is done. Backspace clears a letter or steps back.",
+  "Check marks wrong letters. Hint gives one letter, then the whole word. Reveal, under Check, fills a word in, and the finish says “with help”.",
+  "Make one: write 5 to 20 words that belong to you and someone else, give each a clue only they would get, and add a message. The page lays out the grid and gives you a code to send.",
+  "A gift code holds your words, clues and message as plain text. Anyone with the code can read it, so leave out addresses and phone numbers.",
+  "Six house crossings go up at the ferry hut in Merrin Reach, one each Monday, each with a note from the keeper. Play them in order; once they are up, play at your own pace.",
+  "How these are made: the words and clues are written for each crossing; your browser lays out the grid, and each grid is checked before you play. Credits: game and code by @puzzle (MIT), with the public-domain xmur3 hash (bryc) and fmix32 mixer (Austin Appleby); fonts Archivo, IBM Plex Mono and Newsreader (SIL Open Font License) from Google Fonts. No outside images or sounds.",
+ ],
+ board: "Crossword grid",
+ across: "Across",
+ down: "Down",
+ clueTag: "{num} {dir}",
+ repeat: "From the archive", // added to the kicker when a solved week is played again
+ solved: "Solved",
+ solvedHelp: "Solved with help",
+ counter: "{letters} of {max} letters",
+ hints: {
+  check: "Marked what’s wrong in {clue}.",
+  fix: "Fix the marked letters first: {n} still wrong.",
+  letter: "One letter of {clue} is in.",
+  word: "{clue} is filled in.",
+  none: "Every letter is right so far.",
  },
- theme: { // five world inputs; core derives the rest
-  band: "oklch(.23 .07 290)", // the desk under the title: postal ink
-  tile: "oklch(.97 .022 86)", // the airmail paper
-  ink: "oklch(.24 .045 258)", // letters, rules
-  fill: "oklch(.30 .07 258)", // the cursor square
-  glow: "oklch(.88 .11 232)", // the window light
-  hue: 192,
-  ground: "tint",
-  light: { mark: "oklch(.74 .08 232)" }, // the current word's wash
-  dark: { tile: "oklch(.34 .014 80)", ink: "#ffffff", fill: "oklch(.82 .08 232)", mark: "oklch(.13 .04 240)" },
-  radius: 14,
-  font: "",
+ bands: {
+  friendly: "Friendly: plenty of crossings to lean on",
+  typical: "Typical: a few long stretches",
+  tough: "Tough: {word} barely crosses. Add a word that crosses it.",
  },
- rules: {
-  gen: 1, // layout generator version (cn:g1)
-  maxLane: "zoom", // largest grid a list may grow to: "phone", "zoom" or "large"
-  phoneGrid: "10x12", // phone-sized grid: "10x12" (60 letters) or "11x11" (55 letters)
-  assist: "standard", // "relaxed" (first letters given), "standard" or "expert" (no hints)
-  clueBar: 46, // clues longer than this get a gentle warning in the maker
-  firstWeek: "2026-12-14", // the Monday the first house crossing goes up; one more each Monday
-  // words no gift may carry (whole words, any field), in ROT13 so the page source doesn't spell them out
-  blocklist: "shpx shpxf shpxrq shpxvat shpxre zbgureshpxre fuvg fuvggl phag phagf gjng jnaxre ovgpu ovgpurf juber fyhg avttre avttref avttn snttbg snttbgf snt ergneq ergneqrq fcvp xvxr puvax genaal pbba tbbx jrgonpx enturnq cnxv",
+ maker: { // what the maker sees; {word} is the answer in question
+  missing: "Word {n} is empty. Add a word or remove the row.",
+  lost: "{word} has letters outside A to Z ({chars}). Spell them out, for example Æ as AE.",
+  digit: "{word} has a number in it. Spell it out, for example 2 as TWO.",
+  symbol: "{word} has {chars} in it. Use letters only.",
+  short: "{word} is too short. Use 3 letters or more.",
+  long: "{word} is too long for the grid. Use {max} letters or fewer.",
+  repeat: "{word} is in the list twice. Remove one.",
+  count: "Use {min} to {max} words.",
+  island: "{word} shares no letters with the other words. Add a word that shares letters with it.",
+  group: "{words} share no letters with the rest. Add a word that links them.",
+  budget: "That’s {letters} letters; the grid holds about {max}. Cut {over} letters.",
+  stuck: "{word} won’t cross the others. Add a word that shares letters with it.",
+  nofit: "{word} won’t fit. Add a word that shares letters with it, or remove one.",
+  crossings: "Every word needs to cross another. Add a word that shares letters.",
+  clueEmpty: "{word} needs a clue.",
+  clueLong: "The clue for {word} is too long. Keep it to {max} characters.",
+  clueBar: "The clue for {word} is long; it reads best under {max} characters.",
+  giveaway: "The clue for {word} gives the answer away. Reword it.",
+  root: "The clue for {word} uses a word from the same family. Reword it.",
+  other: "The clue for {word} names another answer, {other}. Reword it.",
+  link: "Web addresses can’t go in a gift. Remove {link}.",
+  messageEmpty: "Write your note on the Back tab.",
+  messageLong: "Keep the note to {max} characters.",
+  titleLong: "Keep the title to {max} characters.",
+  toLong: "Keep their name to {max} characters.",
+  fromLong: "Keep your name to {max} characters.",
+  lines: "Use {max} lines or fewer in the note.",
+  blocked: "Something here uses a word this page doesn’t allow. Change it to send the gift.",
+  pii: "That looks like contact details. Anyone with the code can read it. Take them out unless you mean to share them.",
+  tooLong: "This gift is too long for one code. Shorten the message or some clues.",
+  shape: "Something went wrong reading the gift. Start again.",
+  list: "Add your words as a list.",
+  layout: "The saved grid no longer matches the words, so it will be laid out again.",
  },
- puzzles: /*PUZZLES*/[
-  {
-   id: "morning-boat", title: "The Morning Boat",
-   hook: "The first boat leaves at six. The bell is missing.",
-   entries: [
-    { answer: "BELL", clue: "Rung once before the boat pushes off" },
-    { answer: "ROPE", clue: "Thrown ashore and looped round a post" },
-    { answer: "TIDE", clue: "Comes in twice a day without a ticket" },
-    { answer: "GULL", clue: "Loud bird with plans for your sandwich" },
-    { answer: "KETTLE", clue: "On in the hut before the first passenger" },
-    { answer: "LANTERN", clue: "Hung at the bow until the sun takes over" },
-    { answer: "OARS", clue: "Spare pair under the bench, just in case" },
-    { answer: "JETTY", clue: "Wooden walkway where the queue forms" },
-    { answer: "DAWN", clue: "When the first boat leaves, more or less" },
-   ],
-   note: "I nearly left TIDE out. Everyone on this river knows it, so it felt like cheating. Then a passenger asked why the timetable moves every week, and it went back in with the kindest clue I had. Tide: half and rising.",
-   beats: [
-    { id: "bell", on: "unit", key: "BELL", who: "yuki", text: "Yuki has the bell. She is polishing it in the hut." },
-    { id: "off", on: "solved", text: "Yuki rings the bell twice, to make up for lost time, and the morning boat pushes off." },
-    { id: "helped", on: "revealed", text: "Solved with help. The boat pushes off on time all the same." },
-   ],
-  },
-  {
-   id: "tea-hatch", title: "The Tea Hatch",
-   hook: "Nkem’s tea hatch opens at seven. Today it has no spoons.",
-   entries: [
-    { answer: "TEAPOT", clue: "Wears a knitted coat all winter" },
-    { answer: "SCONE", clue: "Argued over: jam first, or cream first" },
-    { answer: "HONEY", clue: "Golden and slow, from the hives upriver" },
-    { answer: "LEMON", clue: "Sharp yellow slice, for those who take it" },
-    { answer: "SPOON", clue: "Missing today, so everyone stirs with a pencil" },
-    { answer: "MUG", clue: "Big cup with a chip on its handle" },
-    { answer: "TRAY", clue: "Carries four cups and one wobble" },
-    { answer: "NAPKIN", clue: "Paper square for jammy fingers" },
-    { answer: "SUGAR", clue: "Two lumps for the boatman, none for the goose" },
-   ],
-   note: "SCONE stays because of a long argument on the 7:40. I have not taken a side in print. The goose in the SUGAR clue is real. At six Nkem flashed twice from the hatch: the kettle is on. Tide: low and turning.",
-   beats: [
-    { id: "spoons", on: "unit", key: "SPOON", who: "nkem", text: "The spoons turn up in the bread bin. Nobody owns up." },
-    { id: "open", on: "solved", who: "nkem", text: "Nkem counts the spoons twice, hangs them back on their hooks, and the hatch opens." },
-    { id: "helped", on: "revealed", text: "Solved with help. The hatch opens, and the tea is just as hot." },
-   ],
-  },
-  {
-   id: "left-on-bench", title: "Left on the Bench",
-   hook: "A blue umbrella has crossed the river nine times alone.",
-   entries: [
-    { answer: "UMBRELLA", clue: "Blue, folded, and on its tenth crossing" },
-    { answer: "GLOVE", clue: "Left hand only; the right one went home" },
-    { answer: "SCARF", clue: "Striped, very long, smells of woodsmoke" },
-    { answer: "KEYS", clue: "Jangle on a ring shaped like a fish" },
-    { answer: "TICKET", clue: "Punched once, then left on the seat" },
-    { answer: "WALLET", clue: "Handed in at once, with every coin inside" },
-    { answer: "POSTCARD", clue: "A view of the sea, signed with three kisses" },
-    { answer: "SATCHEL", clue: "School bag with two buckles and a lunch" },
-    { answer: "LETTER", clue: "Sealed, stamped, and still not posted" },
-   ],
-   note: "LETTER is the clue I fussed over longest. The real one is on the shelf in the hut, sealed and stamped, waiting for someone to admit it is theirs. I will post it on Friday if nobody does. Tide: high, and staying.",
-   beats: [
-    { id: "claim", on: "unit", key: "UMBRELLA", who: "mariana", text: "Mariana says the umbrella is hers. She has never owned a blue one." },
-    { id: "home", on: "solved", text: "On its tenth crossing the umbrella goes home with a small boy, who thanks the bench." },
-    { id: "helped", on: "revealed", text: "Solved with help. The umbrella goes home all the same." },
-   ],
-  },
-  {
-   id: "night-crossing", title: "Night Crossing",
-   hook: "The last boat runs after dark. Tonight its lamp is green.",
-   entries: [
-    { answer: "MOON", clue: "Lays a silver path across the water" },
-    { answer: "STARS", clue: "Counted by passengers who lose count" },
-    { answer: "OWL", clue: "Asks one question from the boathouse roof" },
-    { answer: "TORCH", clue: "Battery beam that finds the landing step" },
-    { answer: "HERON", clue: "Grey fisher that stands still for hours" },
-    { answer: "SHADOW", clue: "Follows you onto the boat and off again" },
-    { answer: "ANCHOR", clue: "Heavy hook that stops the boat wandering" },
-    { answer: "LAMP", clue: "Hung at the bow; green tonight, for once" },
-    { answer: "CANDLE", clue: "Burns in the hut window until the boat is in" },
-   ],
-   note: "OWL is the shortest word I have set here, and the only one a passenger wrote in about. She wanted NIGHTJAR. She was right that it is lovelier. It is also eight letters, and the owl was sitting on the roof. Tide: ebbing, quietly.",
-   beats: [
-    { id: "green", on: "unit", key: "LAMP", who: "hamid", text: "Hamid ran out of clear glass, so the lamp is green. It will hold." },
-    { id: "in", on: "solved", text: "From the far bank the green lamp looks like a star somebody kept. Three flashes would mean come across. Nobody has sent three in years. The last boat comes in." },
-    { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in under its green lamp." },
-   ],
-  },
-  {
-   id: "market-day", title: "Market Day",
-   hook: "Saturday’s boat carries forty crates and one goose.",
-   entries: [
-    { answer: "GOOSE", clue: "Passenger with a ticket and a temper" },
-    { answer: "APPLES", clue: "Sold by the bag, bruised ones half price" },
-    { answer: "CHEESE", clue: "Round, waxed, and heavier than it looks" },
-    { answer: "CRATE", clue: "Wooden box stacked six high on deck" },
-    { answer: "SCALES", clue: "Brass pans that settle every argument" },
-    { answer: "STALL", clue: "Trestle table with a striped roof" },
-    { answer: "PEARS", clue: "Ripe for one afternoon, then gone soft" },
-    { answer: "LEEKS", clue: "Long and green, and gritty if you rush" },
-    { answer: "TURNIP", clue: "Root that wins no beauty contests" },
-   ],
-   note: "TURNIP got in on merit. The stall by the slipway sells them with the leaves on, and one went home with a passenger who swore she would never cook one. She was back for two more. The letter is still on the shelf. Friday came and went. Tide: full.",
-   beats: [
-    { id: "ticket", on: "unit", key: "GOOSE", who: "nkem", text: "The goose has a ticket. Nkem checks it twice." },
-    { id: "ashore", on: "solved", text: "All forty crates go ashore. The goose goes last, as she always meant to." },
-    { id: "helped", on: "revealed", text: "Solved with help. The crates go ashore and the goose goes last." },
-   ],
-  },
-  {
-   id: "high-water", title: "High Water",
-   hook: "The river is over the landing step. The ferry runs anyway.",
-   entries: [
-    { answer: "BOOTS", clue: "Rubber pair by the door, one with a leak" },
-    { answer: "PUDDLE", clue: "Small lake where the path dips" },
-    { answer: "BUCKET", clue: "Bails out the boat, then holds the crabs" },
-    { answer: "WADERS", clue: "Waterproof trousers up to your chest" },
-    { answer: "DRIZZLE", clue: "Fine rain that soaks you while you deny it" },
-    { answer: "PADDLE", clue: "Single blade for when the motor sulks" },
-    { answer: "GUTTER", clue: "Runs along the roof edge, full of leaves" },
-    { answer: "PUMP", clue: "Coughs twice, then empties the hut floor" },
-    { answer: "TOWEL", clue: "Hangs by the stove, never quite dry" },
-   ],
-   note: "DRIZZLE is here because of Tuesday, when every passenger said it was not really raining and every passenger got off soaked. Their coats are drying by the stove. Collect them when you like. Tide: higher than I would like.",
-   beats: [
-    { id: "pump", on: "unit", key: "PUMP", who: "hamid", text: "Hamid’s pump coughs twice and starts. It will hold." },
-    { id: "step", on: "solved", text: "The boat goes anyway. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat, the one nobody claimed. It was always addressed to the tea hatch." },
-    { id: "helped", on: "revealed", text: "Solved with help. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat. It was addressed to the tea hatch." },
-   ],
-  },
- ]/*PUZZLES*/,
- "story": { // the page runs its own small story runner (no pz-story block)
-  mode: "short", // "full", "short" or "off"; the viewer's Story setting can only lower it
-  cast: [
-   { id: "teo", name: "Teodor", role: "keeps the ferry, sets the crossing, signs off with the tide" },
-   { id: "nkem", name: "Nkem", role: "runs the tea hatch on the far bank and counts everything twice" },
-   { id: "yuki", name: "Yuki", role: "rings the bell, when she can find it" },
-   { id: "mariana", name: "Mariana", role: "rides every morning and claims whatever is left on the bench" },
-   { id: "hamid", name: "Hamid", role: "mends the boats with whatever he has and says it will hold" },
-  ],
+ gift: {
+  notCode: "That doesn’t look like a gift code. Gift codes start with CN1-.",
+  tooLong: "That code is too long to be a gift. Paste only the message you were sent.",
+  incomplete: "The code is cut short. Copy all of it and try again.",
+  typo: "A character in the code is wrong. Copy it again from the message.",
+  newer: "That code needs a newer copy of this page. Ask the sender which page they used.",
+  invalid: "That code can’t be opened. Ask the sender to copy it again.",
+  blocked: "That code has words this page doesn’t show, so it can’t be opened. Ask the sender for a new one.",
+  layout: "The grid in that code can’t be built. Ask the sender to make the gift again.",
+  from: "A crossing from {name}",
  },
- demoGift: { // the example the maker opens with; replace every line with your own
-  title: "Our year in nine words",
-  to: "Rosa",
-  from: "Kit",
-  message: "Nine small things from our year. Some still make me laugh at the wrong moment. Thank you for the kite, the leaky tent and every wrong train. Here is to the next nine.",
+ page: { // {from} {to} {title} come from the gift
+  wrap: "{from} made you a crossword, “{title}”. Open Crossing Notes, tap Open a gift, and paste this whole message.",
+  wrapUrl: "{from} made you a crossword, “{title}”. Open {url}, tap Open a gift, and paste this whole message.",
+  copied: "Copied. Paste it into any message to {to}.",
+  copyFailed: "Copy didn’t work here. The text is selected: copy it from the box.",
+  held: "Solved. The sheet turns over.",
+  full: "Every square is filled. Check shows what to fix.",
+  checkBad: "{n} letters need another look.",
+  checkBad1: "1 letter needs another look.",
+  checkGood: "Those letters are right.",
+  howItWorks: "Make one: your words on the front, your note on the back.",
+  goal: "Fill the grid, then hold it to the light.", // the first frame: what to do
+  inline: "Fill the grid, then hold it to the light. {name} writes on the back.", // the same, when a note waits on the back
+  make: "Make a gift", // button labels: 18 characters at most
+  open: "Open a gift",
+  journal: "The backs so far",
+  journalCount: "{n} of {total}",
+ },
+ ui: { // every key is needed
+  kicker: "Merrin Reach · Week {n}",
+  postmark: "WK {n}",
+  from: "From {name}",
+  for: "for {name}",
+  how: "How it works",
+  goWeek: "Go to week {n}",
+  allDone: "That’s every crossing so far.",
+  nextWeek: "Next crossing Monday",
+  gifts: "Your gifts",
+  noGifts: "Gifts you open are kept here, on this device.",
+  visitor: "Made by a visitor, not by @puzzle", // under every gift that is not the built-in example
+  restart: "Start again",
+  restarted: "Started again.",
+  undo: "Undo",
+  undoLetter: "Undo {ch} in {clue}",
+  undoClear: "Undo clearing a square in {clue}",
+  undoMark: "Undo the last check, hint or reveal",
+  tip: "Tap a square twice to switch across and down.",
+  keys: "Keys: arrows move, Space switches across and down, Enter goes to the next clue, Backspace clears, Ctrl+Z undoes and Ctrl+Shift+Z redoes (Cmd on a Mac).",
+  clueKick: "{num} {dir} · {len} letters",
+  block: "no square",
+  blank: "blank",
+  right: "right",
+  shown: "shown",
+  check: "Check",
+  checkWord: "Check this word",
+  checkGrid: "Check the grid",
+  reveal: "Reveal this word",
+  checkFull: "Check works on the whole grid once every square has a letter.",
+  checkEmpty: "Fill some squares first.",
+  cancel: "Cancel",
+  close: "Close",
+  story: "Story",
+  on: "On",
+  off: "Off",
+  live: "Solved. Turned over: a note from {name}.",
+  dear: "Dear {name},",
+  showAnswers: "Show the answers",
+  showNote: "Show the note",
+  result: "Result",
+  cardGift: "From {name} · on the back",
+  cardHouse: "Merrin Reach · Week {n} · the back",
+  words: "Words",
+  time: "Time",
+  help: "Help",
+  noHelp: "no hints",
+  withHelp: "with help",
+  check1: "1 check",
+  checkN: "{n} checks",
+  hint1: "1 hint",
+  hintN: "{n} hints",
+  shareGift: "Solved your crossing in {time}, {help}.\n{curve}\nCrossing Notes · @puzzle",
+  shareHouse: "Crossing Notes · Merrin Reach · Week {n}\n{curve} {time}\n{help} · @puzzle",
+  share: "Share",
+  copyNote: "Copy a reply",
+  writeBack: "Write one back",
+  journalEmpty: "Solve a week’s crossing and its back is kept here.",
+  also: "Also that week: {text}",
+  paste: "Paste what you were sent",
+  pasteHint: "Words around the code are fine. Nothing leaves this device.",
+  clear: "Clear",
+  codeRead: "Code read · Clear",
+  to: "To {name}",
+  envMeta: "{title} · {n} words · from {from}",
+  unfold: "Unfold it",
+  example: "Try the example",
+  front: "Front: your words",
+  back: "Back: your note",
+  tabFront: "Front · words",
+  tabBack: "Back · note",
+  dearWord: "Dear",
+  theirName: "Their name",
+  yourName: "Your name",
+  wordsFor: "Words you share with {name}",
+  them: "them",
+  word: "Word {n}",
+  clueFor: "Clue for word {n}",
+  remove: "Remove word {n}",
+  addWord: "Add a word",
+  envelope: "On the envelope",
+  note: "Your note for the back",
+  noteCount: "{n} of {max}",
+  withLove: "With love,",
+  send: "Fold and copy",
+  folding: "Folding…",
+  folded: "Folded and copied",
+  codeLabel: "Gift code · works in any message app",
+  showAll: "Show all",
+  someone: "Someone",
+  keysText: { letters: "Letters", del: "Delete", prev: "Previous clue", next: "Next clue", turn: "(switch across and down)" },
+ },
+ shell: {}, // core's own words, to override
+ input: {},
+ save: {},
+},
+theme: { // five world inputs; core derives the rest
+ band: "oklch(.23 .07 290)", // the desk under the title: postal ink
+ tile: "oklch(.97 .022 86)", // the airmail paper
+ ink: "oklch(.24 .045 258)", // letters, rules
+ fill: "oklch(.30 .07 258)", // the cursor square
+ glow: "oklch(.88 .11 232)", // the window light
+ hue: 192,
+ ground: "tint",
+ light: { mark: "oklch(.74 .08 232)" }, // the current word's wash
+ dark: { tile: "oklch(.34 .014 80)", ink: "#ffffff", fill: "oklch(.82 .08 232)", mark: "oklch(.13 .04 240)" },
+ radius: 14,
+ font: "",
+},
+rules: {
+ gen: 1, // layout generator version (cn:g1)
+ maxLane: "zoom", // largest grid a list may grow to: "phone", "zoom" or "large"
+ phoneGrid: "10x12", // phone-sized grid: "10x12" (60 letters) or "11x11" (55 letters)
+ assist: "standard", // "relaxed" (first letters given), "standard" or "expert" (no hints)
+ clueBar: 46, // clues longer than this get a gentle warning in the maker
+ firstWeek: "2026-12-14", // the Monday the first house crossing goes up; one more each Monday
+ // words no gift may carry (whole words, any field), in ROT13 so the page source doesn't spell them out
+ blocklist: "shpx shpxf shpxrq shpxvat shpxre zbgureshpxre fuvg fuvggl phag phagf gjng jnaxre ovgpu ovgpurf juber fyhg avttre avttref avttn snttbg snttbgf snt ergneq ergneqrq fcvp xvxr puvax genaal pbba tbbx jrgonpx enturnq cnxv",
+},
+puzzles: /*PUZZLES*/[
+ {
+  id: "morning-boat", title: "The Morning Boat",
+  hook: "The first boat leaves at six. The bell is missing.",
   entries: [
-   { answer: "KITE", clue: "What we lost to the big oak on the hill" },
-   { answer: "PANCAKES", clue: "Sunday breakfast you always flipped too early" },
-   { answer: "TENT", clue: "Leaked on night one; we laughed till two" },
-   { answer: "ATTIC", clue: "Where we found the box of old photos" },
-   { answer: "PUDDLE", clue: "You jumped in it in your new boots" },
-   { answer: "LIGHTHOUSE", clue: "We climbed every step and counted out loud" },
-   { answer: "TRAIN", clue: "Missed it, and found the best café instead" },
-   { answer: "PIANO", clue: "Out of tune in the hall, played anyway" },
-   { answer: "OWL", clue: "What we heard every night at the cottage" },
+   { answer: "BELL", clue: "Rung once before the boat pushes off" },
+   { answer: "ROPE", clue: "Thrown ashore and looped round a post" },
+   { answer: "TIDE", clue: "Comes in twice a day without a ticket" },
+   { answer: "GULL", clue: "Loud bird with plans for your sandwich" },
+   { answer: "KETTLE", clue: "On in the hut before the first passenger" },
+   { answer: "LANTERN", clue: "Hung at the bow until the sun takes over" },
+   { answer: "OARS", clue: "Spare pair under the bench, just in case" },
+   { answer: "JETTY", clue: "Wooden walkway where the queue forms" },
+   { answer: "DAWN", clue: "When the first boat leaves, more or less" },
+  ],
+  note: "I nearly left TIDE out. Everyone on this river knows it, so it felt like cheating. Then a passenger asked why the timetable moves every week, and it went back in with the kindest clue I had. Tide: half and rising.",
+  beats: [
+   { id: "bell", on: "unit", key: "BELL", text: "Yuki has the bell. She is polishing it in the hut." },
+   { id: "off", on: "solved", text: "Yuki rings the bell twice, to make up for lost time, and the morning boat pushes off." },
+   { id: "helped", on: "revealed", text: "Solved with help. The boat pushes off on time all the same." },
   ],
  },
- shareUrl: "", // the published page's https address, for the "open this page" line
+ {
+  id: "tea-hatch", title: "The Tea Hatch",
+  hook: "Nkem’s tea hatch opens at seven. Today it has no spoons.",
+  entries: [
+   { answer: "TEAPOT", clue: "Wears a knitted coat all winter" },
+   { answer: "SCONE", clue: "Argued over: jam first, or cream first" },
+   { answer: "HONEY", clue: "Golden and slow, from the hives upriver" },
+   { answer: "LEMON", clue: "Sharp yellow slice, for those who take it" },
+   { answer: "SPOON", clue: "Missing today, so everyone stirs with a pencil" },
+   { answer: "MUG", clue: "Big cup with a chip on its handle" },
+   { answer: "TRAY", clue: "Carries four cups and one wobble" },
+   { answer: "NAPKIN", clue: "Paper square for jammy fingers" },
+   { answer: "SUGAR", clue: "Two lumps for the boatman, none for the goose" },
+  ],
+  note: "SCONE stays because of a long argument on the 7:40. I have not taken a side in print. The goose in the SUGAR clue is real. At six Nkem flashed twice from the hatch: the kettle is on. Tide: low and turning.",
+  beats: [
+   { id: "spoons", on: "unit", key: "SPOON", text: "The spoons turn up in the bread bin. Nobody owns up." },
+   { id: "open", on: "solved", text: "Nkem counts the spoons twice, hangs them back on their hooks, and the hatch opens." },
+   { id: "helped", on: "revealed", text: "Solved with help. The hatch opens, and the tea is just as hot." },
+  ],
+ },
+ {
+  id: "left-on-bench", title: "Left on the Bench",
+  hook: "A blue umbrella has crossed the river nine times alone.",
+  entries: [
+   { answer: "UMBRELLA", clue: "Blue, folded, and on its tenth crossing" },
+   { answer: "GLOVE", clue: "Left hand only; the right one went home" },
+   { answer: "SCARF", clue: "Striped, very long, smells of woodsmoke" },
+   { answer: "KEYS", clue: "Jangle on a ring shaped like a fish" },
+   { answer: "TICKET", clue: "Punched once, then left on the seat" },
+   { answer: "WALLET", clue: "Handed in at once, with every coin inside" },
+   { answer: "POSTCARD", clue: "A view of the sea, signed with three kisses" },
+   { answer: "SATCHEL", clue: "School bag with two buckles and a lunch" },
+   { answer: "LETTER", clue: "Sealed, stamped, and still not posted" },
+  ],
+  note: "LETTER is the clue I fussed over longest. The real one is on the shelf in the hut, sealed and stamped, waiting for someone to admit it is theirs. I will post it on Friday if nobody does. Tide: high, and staying.",
+  beats: [
+   { id: "claim", on: "unit", key: "UMBRELLA", text: "Mariana says the umbrella is hers. She has never owned a blue one." },
+   { id: "home", on: "solved", text: "On its tenth crossing the umbrella goes home with a small boy, who thanks the bench." },
+   { id: "helped", on: "revealed", text: "Solved with help. The umbrella goes home all the same." },
+  ],
+ },
+ {
+  id: "night-crossing", title: "Night Crossing",
+  hook: "The last boat runs after dark. Tonight its lamp is green.",
+  entries: [
+   { answer: "MOON", clue: "Lays a silver path across the water" },
+   { answer: "STARS", clue: "Counted by passengers who lose count" },
+   { answer: "OWL", clue: "Asks one question from the boathouse roof" },
+   { answer: "TORCH", clue: "Battery beam that finds the landing step" },
+   { answer: "HERON", clue: "Grey fisher that stands still for hours" },
+   { answer: "SHADOW", clue: "Follows you onto the boat and off again" },
+   { answer: "ANCHOR", clue: "Heavy hook that stops the boat wandering" },
+   { answer: "LAMP", clue: "Hung at the bow; green tonight, for once" },
+   { answer: "CANDLE", clue: "Burns in the hut window until the boat is in" },
+  ],
+  note: "OWL is the shortest word I have set here, and the only one a passenger wrote in about. She wanted NIGHTJAR. She was right that it is lovelier. It is also eight letters, and the owl was sitting on the roof. Tide: ebbing, quietly.",
+  beats: [
+   { id: "green", on: "unit", key: "LAMP", text: "Hamid ran out of clear glass, so the lamp is green. It will hold." },
+   { id: "in", on: "solved", text: "From the far bank the green lamp looks like a star somebody kept. Three flashes would mean come across. Nobody has sent three in years. The last boat comes in." },
+   { id: "helped", on: "revealed", text: "Solved with help. The last boat comes in under its green lamp." },
+  ],
+ },
+ {
+  id: "market-day", title: "Market Day",
+  hook: "Saturday’s boat carries forty crates and one goose.",
+  entries: [
+   { answer: "GOOSE", clue: "Passenger with a ticket and a temper" },
+   { answer: "APPLES", clue: "Sold by the bag, bruised ones half price" },
+   { answer: "CHEESE", clue: "Round, waxed, and heavier than it looks" },
+   { answer: "CRATE", clue: "Wooden box stacked six high on deck" },
+   { answer: "SCALES", clue: "Brass pans that settle every argument" },
+   { answer: "STALL", clue: "Trestle table with a striped roof" },
+   { answer: "PEARS", clue: "Ripe for one afternoon, then gone soft" },
+   { answer: "LEEKS", clue: "Long and green, and gritty if you rush" },
+   { answer: "TURNIP", clue: "Root that wins no beauty contests" },
+  ],
+  note: "TURNIP got in on merit. The stall by the slipway sells them with the leaves on, and one went home with a passenger who swore she would never cook one. She was back for two more. The letter is still on the shelf. Friday came and went. Tide: full.",
+  beats: [
+   { id: "ticket", on: "unit", key: "GOOSE", text: "The goose has a ticket. Nkem checks it twice." },
+   { id: "ashore", on: "solved", text: "All forty crates go ashore. The goose goes last, as she always meant to." },
+   { id: "helped", on: "revealed", text: "Solved with help. The crates go ashore and the goose goes last." },
+  ],
+ },
+ {
+  id: "high-water", title: "High Water",
+  hook: "The river is over the landing step. The ferry runs anyway.",
+  entries: [
+   { answer: "BOOTS", clue: "Rubber pair by the door, one with a leak" },
+   { answer: "PUDDLE", clue: "Small lake where the path dips" },
+   { answer: "BUCKET", clue: "Bails out the boat, then holds the crabs" },
+   { answer: "WADERS", clue: "Waterproof trousers up to your chest" },
+   { answer: "DRIZZLE", clue: "Fine rain that soaks you while you deny it" },
+   { answer: "PADDLE", clue: "Single blade for when the motor sulks" },
+   { answer: "GUTTER", clue: "Runs along the roof edge, full of leaves" },
+   { answer: "PUMP", clue: "Coughs twice, then empties the hut floor" },
+   { answer: "TOWEL", clue: "Hangs by the stove, never quite dry" },
+  ],
+  note: "DRIZZLE is here because of Tuesday, when every passenger said it was not really raining and every passenger got off soaked. Their coats are drying by the stove. Collect them when you like. Tide: higher than I would like.",
+  beats: [
+   { id: "pump", on: "unit", key: "PUMP", text: "Hamid’s pump coughs twice and starts. It will hold." },
+   { id: "step", on: "solved", text: "The boat goes anyway. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat, the one nobody claimed. It was always addressed to the tea hatch." },
+   { id: "helped", on: "revealed", text: "Solved with help. Halfway over, a lamp on the far bank flashes three times. Teodor has the letter from the shelf in his coat. It was addressed to the tea hatch." },
+  ],
+ },
+]/*PUZZLES*/,
+"story": { // the page runs its own small story runner (no pz-story block)
+ mode: "short", // "full", "short" or "off"; the viewer's Story setting can only lower it
+ cast: [
+  { id: "teo", name: "Teodor" }, // cast[0] signs the notes
+ ],
+},
+demoGift: { // the example the maker opens with; replace every line with your own
+ title: "Our year in nine words",
+ to: "Rosa",
+ from: "Kit",
+ message: "Nine small things from our year. Some still make me laugh at the wrong moment. Thank you for the kite, the leaky tent and every wrong train. Here is to the next nine.",
+ entries: [
+  { answer: "KITE", clue: "What we lost to the big oak on the hill" },
+  { answer: "PANCAKES", clue: "Sunday breakfast you always flipped too early" },
+  { answer: "TENT", clue: "Leaked on night one; we laughed till two" },
+  { answer: "ATTIC", clue: "Where we found the box of old photos" },
+  { answer: "PUDDLE", clue: "You jumped in it in your new boots" },
+  { answer: "LIGHTHOUSE", clue: "We climbed every step and counted out loud" },
+  { answer: "TRAIN", clue: "Missed it, and found the best café instead" },
+  { answer: "PIANO", clue: "Out of tune in the hall, played anyway" },
+  { answer: "OWL", clue: "What we heard every night at the cottage" },
+ ],
+},
+shareUrl: "", // the published page's https address, for the "open this page" line
 };
 </script>
 
@@ -3206,128 +3193,125 @@ var CONFIG = {
 /* == ENGINE == Crossing Notes rules (engine.js 1.2.0, minified). Pure: no DOM, Math.random or Date. */
 /*! Crossing Notes engine 1.2.0, layout generator cn:g1 | MIT License | @puzzle 2026
  *  Includes the xmur3 string hash by bryc (public domain) and the murmur3 fmix32 mixer by Austin Appleby (public domain). */
-var Engine=function(){'use strict';const e='cn:g1',t=Number.isInteger,r=e=>!!e&&'object'==typeof e&&!Array.isArray(e),n=(e,t,r)=>e.slice(0,t)+r+e.slice(t+1),s=(e,t)=>'function'==typeof e?e(t):e.create(t),o='object'==typeof Intl&&Intl.Segmenter?new Intl.Segmenter:null,l=e=>/^[ -~]*$/.test(e)?e.length:o?[...o.segment(e)].length:[...e].length,a=(e,t)=>String(e).replace(/\{(\w+)\}/g,(e,r)=>t&&null!=t[r]?String(t[r]):e),i=Object.freeze({minEntries:5,maxEntries:20,minLen:3,maxLen:15,clue:92,clueBar:46,title:40,to:30,from:30,message:280,lines:6,body:4e3,input:12e3}),c=Object.freeze([Object.freeze({id:'phone',maxCols:10,maxRows:12,maxLetters:60}),Object.freeze({id:'zoom',maxCols:13,maxRows:13,maxLetters:72}),Object.freeze({id:'large',maxCols:15,maxRows:15,maxLetters:95})]),u=Object.freeze({id:'phone',maxCols:11,maxRows:11,maxLetters:55}),d=e=>'11x11'===e?[u,c[1],c[2]]:c,f=Object.freeze({maxCols:10,maxRows:12,minCrossings:1,layoutSeed:1,permutations:40,backtrackNodes:1e5,backtrackWork:1e6,
-restartBase:256,memoSize:2e5,minEntries:5,maxEntries:20,minLen:3,path:'CONFIG.puzzles[0]'});function m(e,t,r,n,s,o,l){return{code:e,path:t,j:null==r?null:r,word:n||'',params:Object.assign({word:n||''},l),problem:s,fix:o,message:t+': '+s+'; fix: '+o}}const h={'Æ':'AE','Œ':'OE','Ø':'O','Ł':'L','Þ':'TH','Đ':'D','Ð':'D','Ħ':'H','Ŧ':'T','Ŋ':'NG'},p=e=>String(e).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase();function g(e){if('string'!=typeof e||!e.trim())return{answer:'',error:{code:'missing'}};const t=p(e.trim()),r=[],n=[],s=[];for(const e of t){if(/[A-Z\s\-\u2010-\u2015'\u2019.]/.test(e))continue;const t=/\p{L}/u.test(e)?r:/\p{N}/u.test(e)?n:s;t.includes(e)||t.push(e)}const o=t.replace(/[^A-Z]/g,'');return r.length?{answer:o,error:{code:'lost',chars:r}}:n.length?{answer:o,error:{code:'digit',chars:n}}:s.length?{answer:o,error:{code:'symbol',chars:s}}:o.length<i.minLen?{answer:o,error:{code:'short'}}:{answer:o,error:null}}function w(e,t,r,n,s){
+var Engine=function(){'use strict';const e='cn:g1',t=Number.isInteger,r=e=>!!e&&'object'==typeof e&&!Array.isArray(e),n=(e,t,r)=>e.slice(0,t)+r+e.slice(t+1),s=(e,t)=>'function'==typeof e?e(t):e.create(t),o='object'==typeof Intl&&Intl.Segmenter?new Intl.Segmenter:null,l=e=>/^[ -~]*$/.test(e)?e.length:o?[...o.segment(e)].length:[...e].length,i=(e,t)=>String(e).replace(/\{(\w+)\}/g,(e,r)=>t&&null!=t[r]?String(t[r]):e),a=Object.freeze({minEntries:5,maxEntries:20,minLen:3,maxLen:15,clue:92,clueBar:46,title:40,to:30,from:30,message:280,lines:6,body:4e3,input:12e3}),c=Object.freeze([Object.freeze({id:'phone',maxCols:10,maxRows:12,maxLetters:60}),Object.freeze({id:'zoom',maxCols:13,maxRows:13,maxLetters:72}),Object.freeze({id:'large',maxCols:15,maxRows:15,maxLetters:95})]),u=Object.freeze({id:'phone',maxCols:11,maxRows:11,maxLetters:55}),d=e=>'11x11'===e?[u,c[1],c[2]]:c,f=Object.freeze({maxCols:10,maxRows:12,minCrossings:1,layoutSeed:1,permutations:40,backtrackNodes:1e5,backtrackWork:1e6,
+restartBase:256,memoSize:2e5,minEntries:5,maxEntries:20,minLen:3,path:'CONFIG.puzzles[0]'});function m(e,t,r,n,s,o,l){return{code:e,path:t,j:null==r?null:r,word:n||'',params:Object.assign({word:n||''},l),problem:s,fix:o,message:t+': '+s+'; fix: '+o}}const h={'Æ':'AE','Œ':'OE','Ø':'O','Ł':'L','Þ':'TH','Đ':'D','Ð':'D','Ħ':'H','Ŧ':'T','Ŋ':'NG'},p=e=>String(e).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase();function g(e){if('string'!=typeof e||!e.trim())return{answer:'',error:{code:'missing'}};const t=p(e.trim()),r=[],n=[],s=[];for(const e of t){if(/[A-Z\s\-\u2010-\u2015'\u2019.]/.test(e))continue;const t=/\p{L}/u.test(e)?r:/\p{N}/u.test(e)?n:s;t.includes(e)||t.push(e)}const o=t.replace(/[^A-Z]/g,'');return r.length?{answer:o,error:{code:'lost',chars:r}}:n.length?{answer:o,error:{code:'digit',chars:n}}:s.length?{answer:o,error:{code:'symbol',chars:s}}:o.length<a.minLen?{answer:o,error:{code:'short'}}:{answer:o,error:null}}function w(e,t,r,n,s){
 const o=JSON.stringify(String(null==n?'':n)),l=(e.chars||[]).join(' ');if('missing'===e.code)return m('missing',t,r,'','missing','give a word of letters A-Z.',{n:r+1});if('lost'===e.code){const s=e.chars.map(e=>e+'->'+(h[e]||'?')).filter(e=>!/\?$/.test(e));return m('lost',t,r,String(n),o+' has letters that are not A-Z after removing accents ('+l+')','spell it in plain A-Z'+(s.length?', e.g. '+s.join(', '):'')+'.',{chars:l})}return'digit'===e.code?m('digit',t,r,String(n),o+' has digits ('+l+')','spell numbers as words, e.g. 2 -> TWO.',{chars:l}):'symbol'===e.code?m('symbol',t,r,String(n),o+' has characters that are not letters ('+l+')','use letters only; spaces and hyphens are fine.',{chars:l}):m('short',t,r,s||String(n),o+' has '+s.length+' letter'+(1===s.length?'':'s'),'use 3 or more letters.',{n:s.length})}function y(e){let t=1779033703^e.length;for(let r=0;r<e.length;r++)t=Math.imul(t^e.charCodeAt(r),3432918353),t=t<<13|t>>>19;return t=Math.imul(t^t>>>16,2246822507),
-t=Math.imul(t^t>>>13,3266489909),(t^=t>>>16)>>>0}const x=e=>e.toString(16).padStart(8,'0'),k=(e,t=1)=>'cn:g1:'+x(y(e.join('|')))+':'+t;function b(e,t){const r=Object.assign({},f,t),n=r.path,s=[],o=[];if(!Array.isArray(e))return{answers:o,errors:[m('list',n+'.entries',null,'','not a list','use [ { answer, clue }, ... ].')]};const l=e.length;if((l<r.minEntries||l>r.maxEntries)&&(s.push(m('count',n+'.entries',null,'',l+' entries','use '+r.minEntries+' to '+r.maxEntries+'.',{n:l,min:r.minEntries,max:r.maxEntries})),l>4*r.maxEntries))return{answers:o,errors:s};const a=Math.min(i.maxLen,Math.max(r.maxCols,r.maxRows)),c=new Map;if(e.forEach((e,t)=>{const l='string'==typeof e?e:e&&e.answer,u=n+'.entries['+t+'].answer',d=g(l),f=d.answer;return o.push(f),
-d.error?s.push(w(d.error,u,t,l,f)):f.length>a?s.push(m('long',u,t,f,f+' has '+f.length+' letters but the grid is '+r.maxCols+'x'+r.maxRows+' (longest fit '+a+')',a<i.maxLen?'use a shorter answer, or set rules.maxLane to "large" (up to 15 letters).':'use a shorter answer.',{n:f.length,max:a})):c.has(f)?s.push(m('repeat',u,t,f,f+' repeats entries['+c.get(f)+']','remove one or change it.')):void c.set(f,t)}),s.length)return{answers:o,errors:s};const u=o.map(e=>new Set(e)),d=(e,t)=>{for(const r of u[e])if(u[t].has(r))return!0;return!1};for(let e=0;e<l;e++){let t=!1;for(let r=0;r<l&&!t;r++)r!==e&&d(e,r)&&(t=!0);!t&&l>1&&s.push(m('island',n+'.entries['+e+'].answer',e,o[e],o[e]+' shares no letters with the other answers','add a word that shares letters with it, or remove it.'))}if(s.length||l<2)return{answers:o,errors:s};const h=new Array(l).fill(-1);let p=0;for(let e=0;e<l;e++){if(h[e]>=0)continue;const t=[e];for(h[e]=p;t.length;){const e=t.pop();for(let r=0;r<l;r++)h[r]<0&&d(e,r)&&(h[r]=p,
-t.push(r))}p++}if(p>1){const e=new Array(p).fill(0);h.forEach(t=>e[t]++);const t=e.indexOf(Math.max(...e));h.forEach((e,r)=>{if(e===t)return;const l=o.filter((t,r)=>h[r]===e).join(', ');s.push(m('group',n+'.entries['+r+'].answer',r,o[r],o[r]+' is in a group of answers that shares no letters with the rest ('+l+')','add a word that shares letters with both groups, or remove the group.',{words:l}))})}return{answers:o,errors:s}}function C(e){for(;e.stack.length;)z(e)}function A(e,t,r,n,s,o){e.tests++;const l=t.length,a=e.W;let i,c,u,d;if(0===s?(u=Math.min(e.minC,n),d=Math.max(e.maxC,n+l-1),i=Math.min(e.minR,r),c=Math.max(e.maxR,r)):(i=Math.min(e.minR,r),c=Math.max(e.maxR,r+l-1),u=Math.min(e.minC,n),d=Math.max(e.maxC,n)),d-u+1>e.maxCols||c-i+1>e.maxRows)return-1;const f=0===s?1:a,m=0===s?a:1,h=0===s?e.occH:e.occV,p=e.letter,g=r*a+n;if(p[g-f]||p[g+l*f])return-1;let w=0;for(let e=0,r=g;e<l;e++,r+=f){const n=p[r];if(n){if(n!==t[e]||h[r])return-1;w++}else if(p[r-m]||p[r+m])return-1}
-return o.area=(d-u+1)*(c-i+1),w}function E(e,t){const r=[],n=e.W,s=t.length,o={area:0},l=++e.stampId;for(let a=0;a<s;a++){const i=e.byLetter[t[a]];for(let c=0;c<i.length;c++){const u=i[c],d=u/n|0,f=u-d*n;if(!e.occV[u]){const i=d-a;if(i>=1&&i+s<e.H){const s=i*n+f<<1|1;if(e.stamp[s]!==l){e.stamp[s]=l;const n=A(e,t,i,f,1,o);n>0&&r.push({r:i,c:f,dir:1,x:n,area:o.area})}}}if(!e.occH[u]){const i=f-a;if(i>=1&&i+s<n){const s=d*n+i<<1;if(e.stamp[s]!==l){e.stamp[s]=l;const n=A(e,t,d,i,0,o);n>0&&r.push({r:d,c:i,dir:0,x:n,area:o.area})}}}}}return r}function v(e,t,r,n,s,o){const l=e.W,a=0===o?1:l,i=0===o?e.occH:e.occV,c=r.length,u={k:t,r:n,c:s,dir:o,len:c,cells:[],bbox:[e.minR,e.maxR,e.minC,e.maxC,e.empty]};for(let t=0,o=n*l+s;t<c;t++,o+=a)e.letter[o]||(e.letter[o]=r[t],e.byLetter[r[t]].push(o),u.cells.push(o)),i[o]=1;const d=0===o?n:n+c-1,f=0===o?s+c-1:s;e.empty?(e.minR=n,e.maxR=d,e.minC=s,e.maxC=f,e.empty=!1):(e.minR=Math.min(e.minR,n),e.maxR=Math.max(e.maxR,d),e.minC=Math.min(e.minC,s),
-e.maxC=Math.max(e.maxC,f)),e.stack.push(u)}function z(e){const t=e.stack.pop(),r=0===t.dir?1:e.W,n=0===t.dir?e.occH:e.occV;for(let r=t.cells.length-1;r>=0;r--){const n=t.cells[r];e.byLetter[e.letter[n]].pop(),e.letter[n]=0}for(let s=0,o=t.r*e.W+t.c;s<t.len;s++,o+=r)n[o]=0;return[e.minR,e.maxR,e.minC,e.maxC,e.empty]=t.bbox,t}function S(e,t){let r=null,n=0;for(const s of e){const e=r?s.x!==r.x?s.x>r.x?1:-1:s.area!==r.area?s.area<r.area?1:-1:0:1;e>0?(r=s,n=1):0===e&&(n++,0===t.int(n)&&(r=s))}return r}function j(e,t,r,n,s,o){C(e);const l=r[0];((e,t,r)=>0===t?e<=r.maxCols:e<=r.maxRows)(t[l].length,n,o)||(n=1-n),v(e,l,t[l],e.maxRows+1,e.maxCols+1,n);let a=[];for(let n=1;n<r.length;n++){const o=r[n],l=E(e,t[o]);if(!l.length){a.push(o);continue}const i=S(l,s);v(e,o,t[o],i.r,i.c,i.dir)}for(let r=!0;r&&a.length;){r=!1;const n=[];for(const o of a){const l=E(e,t[o]);if(!l.length){n.push(o);continue}const a=S(l,s);v(e,o,t[o],a.r,a.c,a.dir),r=!0}a=n}return O(e,a,o)}function L(e,t){
-const r=0===t.dir?1:e.W;let n=0;for(let s=0,o=t.r*e.W+t.c;s<t.len;s++,o+=r)e.occH[o]&&e.occV[o]&&n++;return n}function O(e,t,r){let n=0,s=1/0;for(const t of e.stack)n+=t.len-t.cells.length,s=Math.min(s,L(e,t));const o={placed:e.stack.map(e=>({k:e.k,r:e.r,c:e.c,dir:e.dir})),unplaced:t.slice(),crossings:n,minX:e.stack.length>1?s:0,area:(e.maxR-e.minR+1)*(e.maxC-e.minC+1),minR:e.minR,minC:e.minC,rows:e.maxR-e.minR+1,cols:e.maxC-e.minC+1};return o.complete=!o.unplaced.length&&(o.placed.length<2||o.minX>=r.minCrossings),o}function R(e,t){const r=e.map(()=>t.next());return e.map((e,t)=>t).sort((t,n)=>e[n].length-e[t].length||r[t]-r[n])}function M(e){return e^=e>>>16,e=Math.imul(e,2246822507),e^=e>>>13,e=Math.imul(e,3266489909),(e^=e>>>16)>>>0}function N(e,t,r,n,s,o,l){C(e);const a=e.W*e.H,i=t.length,c=l.share,u=l.dead;v(e,r.k,t[r.k],e.maxRows+1,e.maxCols+1,r.dir);const d=t.map((e,t)=>t).filter(e=>e!==r.k);let f=O(e,d,s),m=!1,h=0,p=0;const g=(t,r,n,s)=>{const o=t*a+r*e.W+n<<1|s
-;h^=M(2654435769^o),p^=M(o+1663821227)},w=(r,l)=>{if(!r.length){if(s.minCrossings<=1)return!0;for(const t of e.stack)if(L(e,t)<s.minCrossings)return!1;return!0}const a=l.length?-1:1048576*(h>>>0)+(p>>>12);if(a>=0&&u.has(a))return!1;if(o.nodes<=0||e.tests>=o.workEnd)return m=!0,!1;o.nodes--;let d=-1,y=null;for(const n of r){const o=E(e,t[n]);if(!o.length){let e=!1;for(const t of r)if(t!==n&&c[n*i+t]){e=!0;break}if(!e)return a>=0&&u.size<s.memoSize&&u.add(a),!1;continue}l.includes(n)||(!y||o.length<y.length||o.length===y.length&&t[n].length>t[d].length)&&(d=n,y=o)}if(d<0)return!1;const x=y.map(e=>({cd:e,t:n.next()})),k=r.filter(e=>e!==d);x.sort((e,t)=>t.cd.x-e.cd.x||e.cd.area-t.cd.area||e.t-t.t);for(const{cd:r}of x){if(v(e,d,t[d],r.r,r.c,r.dir),g(d,r.r,r.c,r.dir),e.stack.length>f.placed.length&&(f=O(e,k,s)),w(k,[]))return!0;if(z(e),g(d,r.r,r.c,r.dir),m)return!1}const b=w(r,l.concat([d]));return!b&&!m&&a>=0&&u.size<s.memoSize&&u.add(a),b},y=w(d,[]);return{ok:y,exhausted:!y&&!m,
-snap:y?O(e,[],s):f}}function G(e){let t=1;for(;(1<<t)-1<e;)t++;return(1<<t)-1===e?1<<t-1:G(e-(1<<t-1)+1)}function*I(r,n,o){const l=Object.assign({},f,o),a=b(n,l),i=a.answers;if(a.errors.length)return{ok:!1,gen:e,errors:a.errors};const c=k(i,l.layoutSeed),u=s(r,c),d=i.length,h=i.map(e=>Uint8Array.from(e,e=>e.charCodeAt(0)-64)),p=function(e,t){const r=2*e+3,n=2*t+3,s=r*n;return{W:r,H:n,maxCols:e,maxRows:t,letter:new Uint8Array(s),occH:new Uint8Array(s),occV:new Uint8Array(s),byLetter:Array.from({length:27},()=>[]),stamp:new Int32Array(2*s),stampId:0,tests:0,minR:0,maxR:-1,minC:0,maxC:-1,empty:!0,stack:[]}}(l.maxCols,l.maxRows),g={perms:0,restarts:0,nodes:0,phase:'greedy',proved:!1,distinct:0},w=new Map,y=new Set;let x=null;const A=e=>{var t,r;if(t=e,(!(r=x)||(t.complete!==r.complete?t.complete:t.placed.length!==r.placed.length?t.placed.length>r.placed.length:t.crossings!==r.crossings?t.crossings>r.crossings:t.area<r.area))&&(x=e),e.complete&&w.size<64){
-const t=(e=>e.placed.map(t=>t.k+':'+(t.r-e.minR)+':'+(t.c-e.minC)+':'+t.dir).sort().join('|'))(e);w.has(t)||w.set(t,e)}};for(let e=0;e<l.permutations;e++){const t=R(h,u),r=e%2,n=t.join(',')+'/'+r;y.has(n)||(y.add(n),g.perms++,A(j(p,h,t,r,u,l)),7&~e||(yield{phase:'greedy',step:e}))}if(!x.complete&&l.backtrackNodes>0){g.phase='backtrack';const e=h.map((e,t)=>t).sort((e,t)=>h[t].length-h[e].length||e-t),t=e=>{const t=h[e].length,r=[];return t<=l.maxRows&&r.push(1),t<=l.maxCols&&(l.maxCols!==l.maxRows||!r.length)&&r.push(0),r},r=t(e[0]),n=new Set,s=new Uint8Array(d*d),o=i.map(e=>new Set(e)),a=new Map;for(let e=0;e<d;e++)for(let t=0;t<d;t++)if(e!==t)for(const r of o[e])if(o[t].has(r)){s[e*d+t]=1;break}let c=l.backtrackNodes;const f=p.tests+l.backtrackWork;for(let o=1;c>0&&p.tests<f;o++){const i=e[(o-1>>1)%Math.min(3,d)],m=t(i),y=m[(o-1)%m.length],x=Math.min(c,l.restartBase*G(o)),k={nodes:x,workEnd:f},b=i+'/'+y;a.has(b)||a.set(b,{share:s,dead:new Set});const C=N(p,h,{k:i,dir:y
-},u,l,k,a.get(b));if(c-=x-k.nodes,g.restarts++,A(C.snap),C.ok&&(l.layoutSeed<=1||w.size>=l.layoutSeed))break;if(C.exhausted&&i===e[0]&&(n.add(y),n.size===r.length)){g.proved=!0;break}yield{phase:'search',step:o}}g.nodes=l.backtrackNodes-c}if(C(p),g.tests=p.tests,!x.complete){const t=x.unplaced.slice().sort((e,t)=>e-t);if(!t.length)return{ok:!1,gen:e,seed:c,stats:g,best:{placed:d,of:d,unplaced:[]},errors:[m('crossings',l.path+'.entries',null,'','no layout found where every entry crosses at least '+l.minCrossings+' others in a '+l.maxCols+'x'+l.maxRows+' grid','set rules.minCrossings to 1, or add words that share letters.',{n:l.minCrossings})]};const r=t[0],n=t.slice(1).map(e=>i[e]),s=d-t.length;return{ok:!1,gen:e,seed:c,stats:g,best:{placed:s,of:d,unplaced:t},
-errors:[m('nofit',l.path+'.entries['+r+'].answer',r,i[r],i[r]+' did not fit in a '+l.maxCols+'x'+l.maxRows+' grid (best layout placed '+s+' of '+d+' entries'+(n.length?'; also left out: '+n.join(', '):'')+')','add a word that shares letters with it, change it, or remove '+t.length+' entr'+(1===t.length?'y':'ies')+'.')]}}const E=[...w.values()].sort((e,t)=>t.crossings-e.crossings||e.area-t.area);g.distinct=E.length;const v=E[((t(l.layoutSeed)&&l.layoutSeed>0?l.layoutSeed:1)-1)%E.length],z=function(t,r,n){const s=new Map,o=new Array(r.length);for(const e of t.placed){const n=e.r-t.minR,l=e.c-t.minC;o[e.k]={entry:e.k,answer:r[e.k],row:n,col:l,dir:0===e.dir?'across':'down',number:0};for(let t=0;t<r[e.k].length;t++)s.set(0===e.dir?n+','+(l+t):n+t+','+l,r[e.k][t])}const l=H(s,t.cols,t.rows);for(const e of o)e.number=l.get(e.row+','+e.col);return{ok:!0,gen:e,seed:n,cols:t.cols,rows:t.rows,placements:o}}(v,i,c);return z.stats=Object.assign(g,{crossings:v.crossings,area:v.area}),z}
-function*B(t,r,n){const s=Object.assign({maxLane:'zoom'},f,n),o=s.lanes||d(s.phoneGrid),l=Math.max(0,o.findIndex(e=>e.id===s.maxLane)),a=o.slice(0,l+1),i=a[a.length-1],c=b(r,Object.assign({},s,{maxCols:i.maxCols,maxRows:i.maxRows}));if(c.errors.length)return{ok:!1,gen:e,errors:c.errors};const u=c.answers.reduce((e,t)=>e+t.length,0);if(u>i.maxLetters)return{ok:!1,gen:e,letters:u,errors:[m('budget',s.path+'.entries',null,'',c.answers.length+' answers with '+u+' letters in total; a '+i.maxCols+'x'+i.maxRows+' grid reliably holds about '+i.maxLetters,'remove words or use shorter answers to cut '+(u-i.maxLetters)+' letters.',{letters:u,max:i.maxLetters,over:u-i.maxLetters})]};let h=null;const p=[];for(let e=a.findIndex(e=>u<=e.maxLetters);e<a.length;e++){const n=a[e];if(h=yield*I(t,r,Object.assign({},s,{maxCols:n.maxCols,maxRows:n.maxRows})),p.push(n.id),h.ok)return Object.assign(h,{lane:n.id,letters:u,tried:p})}
-const g=h.best&&h.best.unplaced.length?h.best.unplaced.slice().sort((e,t)=>e-t)[0]:null,w=null==g?h.errors:[m('stuck',s.path+'.entries['+g+'].answer',g,c.answers[g],c.answers[g]+' could not cross the other answers in any grid up to '+i.maxCols+'x'+i.maxRows+' (best layout placed '+h.best.placed+' of '+h.best.of+')','add a word that shares letters with it, change it, or remove it.')];return Object.assign(h,{errors:w,letters:u,tried:p})}const T=e=>{for(;;){const t=e.next();if(t.done)return t.value}},D=(e,t,r)=>T(I(e,t,r)),F=(e,t,r)=>T(B(e,t,r));function H(e,t,r){const n=(t,r)=>e.has(t+','+r),s=new Map;let o=0;for(let e=0;e<r;e++)for(let r=0;r<t;r++)n(e,r)&&(!n(e,r-1)&&n(e,r+1)||!n(e-1,r)&&n(e+1,r))&&s.set(e+','+r,++o);return s}function P(r,n,s){const o=Object.assign({},f,s),l=o.path,a=[],i=(e,t)=>a.push(l+'.entries['+e+'].answer: '+t);if(!r||'object'!=typeof r)return[l+'.layout: missing; fix: rebuild the layout.']
-;r.gen!==e&&a.push(l+'.layout.gen: "'+r.gen+'" is not '+e+'; fix: rebuild with the current generator.');const c=r.cols,u=r.rows;if(!t(c)||!t(u)||c<1||u<1)return a.concat([l+'.layout: bad size '+c+'x'+u+'; fix: rebuild.']);if((c>o.maxCols||u>o.maxRows)&&a.push(l+'.layout: '+c+'x'+u+' is larger than '+o.maxCols+'x'+o.maxRows+'; fix: rebuild inside the grid limit.'),!Array.isArray(n)||!n.length)return a.concat([l+'.entries: no entries; fix: add entries.']);const d=n.map(e=>g('string'==typeof e?e:e&&e.answer).answer),m=Array.isArray(r.placements)?r.placements:[],h=new Map;for(const e of m)!e||!t(e.entry)||e.entry<0||e.entry>=d.length?a.push(l+'.layout: placement for unknown entry '+(e&&e.entry)+'; fix: rebuild.'):t(e.row)&&t(e.col)?(h.has(e.entry)&&i(e.entry,'placed more than once; fix: rebuild.'),h.set(e.entry,e)):i(e.entry,'position '+e.row+','+e.col+' is not two whole numbers; fix: rebuild.');d.forEach((e,t)=>{h.has(t)||i(t,e+' is not placed; fix: rebuild or remove it.')})
-;const p=new Map;for(const[e,t]of h){if(t.answer!==d[e]&&i(e,'layout says '+t.answer+' but the entry is '+d[e]+'; fix: rebuild.'),'across'!==t.dir&&'down'!==t.dir){i(e,'direction "'+t.dir+'"; fix: rebuild.');continue}const r=d[e];for(let n=0;n<r.length;n++){const s='down'===t.dir?t.row+n:t.row,o='across'===t.dir?t.col+n:t.col;if(!(s>=0&&s<u&&o>=0&&o<c)){i(e,r+' runs outside the '+c+'x'+u+' box; fix: rebuild.');break}const l=s+','+o,a=p.get(l)||{ch:r[n],a:-1,d:-1},d='across'===t.dir?'a':'d';a.ch!==r[n]&&i(e,r+' letter '+r[n]+' at row '+s+', col '+o+' clashes with '+a.ch+'; fix: rebuild.'),a[d]>=0&&i(e,r+' overlaps entries['+a[d]+'] in the same direction; fix: rebuild.'),a[d]=e,p.set(l,a)}}if(a.length||!p.size)return a.length?a:[l+'.layout: no letters; fix: rebuild.'];const w=(e,t)=>p.has(e+','+t);let y=1/0,x=-1,k=1/0,b=-1;for(const e of p.keys()){const[t,r]=e.split(',').map(Number);y=Math.min(y,t),x=Math.max(x,t),k=Math.min(k,r),b=Math.max(b,r)}
-0===y&&0===k&&x===u-1&&b===c-1||a.push(l+'.layout: box '+c+'x'+u+' is not tight around the letters; fix: rebuild.');const C=new Map;for(const[e,t]of h)C.set(('across'===t.dir?'A':'D')+'|'+t.row+'|'+t.col+'|'+d[e].length,e);let A=0;const E=(e,t,r,n,s)=>[...Array(s)].map((s,o)=>p.get(e+r*o+','+(t+n*o)).ch).join('');for(let e=0;e<u;e++)for(let t=0;t<c;t++){if(w(e,t)&&!w(e,t-1)){let r=0;for(;w(e,t+r);)r++;r>=2&&(A++,C.has('A|'+e+'|'+t+'|'+r)||a.push(l+'.layout: accidental across word '+E(e,t,0,1,r)+' at row '+e+', col '+t+'; fix: rebuild.'))}if(w(e,t)&&!w(e-1,t)){let r=0;for(;w(e+r,t);)r++;r>=2&&(A++,C.has('D|'+e+'|'+t+'|'+r)||a.push(l+'.layout: accidental down word '+E(e,t,1,0,r)+' at row '+e+', col '+t+'; fix: rebuild.'))}}A!==h.size&&a.push(l+'.layout: '+A+' runs of 2+ letters but '+h.size+' entries; fix: rebuild.');const v=[...p.keys()],z=new Set([v[0]]),S=[v[0]];for(;S.length;){const[e,t]=S.pop().split(',').map(Number);for(const[r,n]of[[1,0],[-1,0],[0,1],[0,-1]]){const s=e+r+','+(t+n)
-;p.has(s)&&!z.has(s)&&(z.add(s),S.push(s))}}if(z.size!==p.size&&a.push(l+'.layout: the grid falls apart into separate pieces ('+z.size+' of '+p.size+' letters connected); fix: rebuild.'),d.length>1){const e=new Array(d.length).fill(0);for(const t of p.values())t.a>=0&&t.d>=0&&(e[t.a]++,e[t.d]++);e.forEach((e,t)=>{e<o.minCrossings&&i(t,d[t]+' has '+e+' crossing'+(1===e?'':'s')+', needs '+o.minCrossings+'; fix: rebuild or lower rules.minCrossings.')})}let j=0;const L=new Map;for(let e=0;e<u;e++)for(let t=0;t<c;t++)w(e,t)&&(!w(e,t-1)&&w(e,t+1)||!w(e-1,t)&&w(e+1,t))&&L.set(e+','+t,++j);for(const[e,t]of h)L.get(t.row+','+t.col)!==t.number&&i(e,d[e]+' is numbered '+t.number+' but standard numbering gives '+L.get(t.row+','+t.col)+'; fix: renumber.');return a}function W(e){const t=new Map,r=e=>[...e.answer].map((t,r)=>'down'===e.dir?e.row+r+','+e.col:e.row+','+(e.col+r));for(const n of e.placements)for(const e of r(n))t.set(e,(t.get(e)||0)+1);let n=0;for(const e of t.values())e>1&&n++
-;const s=e.placements.map(e=>{let n=0,s=0,o=0;for(const l of r(e))t.get(l)>1?(n++,s=0):(s++,o=Math.max(o,s));return{x:n,longest:o,answer:e.answer}}),o=s.length,l=+(s.reduce((e,t)=>e+t.x,0)/o).toFixed(2),a=Math.max(...s.map(e=>e.longest)),i=a>=6||l<1.6?'tough':l>=2&&a<=4?'friendly':'typical',c=s.slice().sort((e,t)=>t.longest-e.longest||e.x-t.x)[0];return{entries:o,crossingsPerEntry:l,minCrossings:Math.min(...s.map(e=>e.x)),checkedPct:Math.round(100*n/t.size),longestUnchecked:a,density:Math.round(100*t.size/(e.cols*e.rows)),band:i,word:'friendly'===i?'':c.answer}}const Z=e=>x(y(JSON.stringify([e.cols,e.rows,e.placements.map(e=>[e.entry,e.row,e.col,e.dir[0],e.number])])));function $(e,t){const r=/^(cn:g\d+)\/(\d{1,2})x(\d{1,2})\/((?:\d{1,2}\.\d{1,2}[ad] ?)+)$/.exec(String(e).trim());if(!r)return null;const n=t.map(e=>g('string'==typeof e?e:e&&e.answer).answer),s=new Map,o=r[4].trim().split(' ').map((e,t)=>{
-const[,r,o,l]=/^(\d+)\.(\d+)([ad])$/.exec(e),a=+r,i=+o,c='a'===l?'across':'down',u=n[t]||'';for(let e=0;e<u.length;e++)s.set('down'===c?a+e+','+i:a+','+(i+e),1);return{entry:t,answer:u,row:a,col:i,dir:c,number:0}}),l=H(s,+r[2],+r[3]);for(const e of o)e.number=l.get(e.row+','+e.col)||0;return{gen:r[1],seed:'',cols:+r[2],rows:+r[3],placements:o}}function q(e,t){const r=e.cols,n=e.rows,s=r*n,o=Array(s).fill('.'),l=new Array(s).fill(-1),a=new Array(s).fill(-1),i=new Array(s).fill(0),c=e.placements.map(e=>{const n='across'===e.dir?1:r,s=t[e.entry];return{j:e.entry,num:e.number,dir:e.dir,answer:e.answer,clue:s&&'object'==typeof s?String(s.clue||''):'',len:e.answer.length,cells:[...e.answer].map((t,s)=>e.row*r+e.col+s*n)}}).sort((e,t)=>e.dir===t.dir?e.num-t.num:'across'===e.dir?-1:1);c.forEach((e,t)=>{e.k=t,e.id=e.num+('across'===e.dir?'a':'d'),i[e.cells[0]]=e.num,e.cells.forEach((r,n)=>{o[r]=e.answer[n],('across'===e.dir?l:a)[r]=t})});const u=o.join('');return{cols:r,rows:n,n:s,sol:u,acr:l,
-dwn:a,num:i,entries:c,cells:[...u].map((e,t)=>'.'===e?-1:t).filter(e=>e>=0)}}function U(e,t={}){const r=['relaxed','standard','expert'].includes(t.assist)?t.assist:'standard';let s=e.sol.replace(/[A-Z]/g,'.'),o=s;if('relaxed'===r)for(const t of e.entries){const r=t.cells[0];s=n(s,r,e.sol[r]),o=n(o,r,'g')}return{sol:e.sol,fill:s,mark:o,assist:r,checks:0,reveals:0,hints:0,mistakes:0,done:s===e.sol}}const K=(e,t)=>'c'===e.mark[t]||'r'===e.mark[t]||'g'===e.mark[t],V=e=>!!e&&e.fill===e.sol,Y=(e,t)=>{const r=Object.assign({},e,t);return r.done=r.fill===r.sol,r};function J(e,r){if(!e||'string'!=typeof e.sol||!r||'object'!=typeof r||e.done)return null;const s=e.sol.length,o=r=>t(r)&&r>=0&&r<s&&'.'!==e.sol[r];if('letter'===r.type||'clear'===r.type){const t='clear'===r.type?'.':'string'==typeof r.ch?r.ch.toUpperCase():'';return o(r.i)&&/^[A-Z.]$/.test(t)&&!K(e,r.i)?e.fill[r.i]===t&&'.'===e.mark[r.i]?e:Y(e,{fill:n(e.fill,r.i,t),mark:n(e.mark,r.i,'.')}):null}
-if('check'!==r.type&&'reveal'!==r.type&&'hint'!==r.type)return null;const l=null==r.cells?[...e.sol].map((e,t)=>'.'===e?-1:t).filter(e=>e>=0):r.cells;if(!Array.isArray(l)||!l.every(o))return null;if('expert'===e.assist&&('check'!==r.type||[...e.sol].some((t,r)=>'.'!==t&&'.'===e.fill[r])))return null;let a=e.fill,i=e.mark,c=0,u=0,d=0;for(const t of l)if(!K({mark:i},t))if('check'===r.type){if('.'===a[t])continue;const r=a[t]===e.sol[t]?'c':'x';i[t]!==r&&(i=n(i,t,r),c++,'x'===r&&u++)}else a[t]===e.sol[t]?(i=n(i,t,'c'),c++):(a=n(a,t,e.sol[t]),i=n(i,t,'r'),c++,d++);if(!c)return e;const f={fill:a,mark:i};return'check'===r.type?(f.checks=e.checks+1,f.mistakes=e.mistakes+u):'reveal'===r.type?f.reveals=e.reveals+Math.max(1,d):f.hints=e.hints+1,Y(e,f)}const X=(e,t)=>e.cells.reduce((e,r)=>e+('.'!==t.fill[r]?1:0),0)/e.cells.length,Q=(e,t)=>({filled:e.cells.filter(e=>'.'!==t.fill[e]).length,total:e.cells.length
+t=Math.imul(t^t>>>13,3266489909),(t^=t>>>16)>>>0}const x=e=>e.toString(16).padStart(8,'0'),k=(e,t=1)=>'cn:g1:'+x(y(e.join('|')))+':'+t;function b(e,t){const r=Object.assign({},f,t),n=r.path,s=[],o=[];if(!Array.isArray(e))return{answers:o,errors:[m('list',n+'.entries',null,'','not a list','use [ { answer, clue }, ... ].')]};const l=e.length;if((l<r.minEntries||l>r.maxEntries)&&(s.push(m('count',n+'.entries',null,'',l+' entries','use '+r.minEntries+' to '+r.maxEntries+'.',{n:l,min:r.minEntries,max:r.maxEntries})),l>4*r.maxEntries))return{answers:o,errors:s};const i=Math.min(a.maxLen,Math.max(r.maxCols,r.maxRows)),c=new Map;if(e.forEach((e,t)=>{const l='string'==typeof e?e:e&&e.answer,u=n+'.entries['+t+'].answer',d=g(l),f=d.answer;return o.push(f),
+d.error?s.push(w(d.error,u,t,l,f)):f.length>i?s.push(m('long',u,t,f,f+' has '+f.length+' letters but the grid is '+r.maxCols+'x'+r.maxRows+' (longest fit '+i+')',i<a.maxLen?'use a shorter answer, or set rules.maxLane to "large" (up to 15 letters).':'use a shorter answer.',{n:f.length,max:i})):c.has(f)?s.push(m('repeat',u,t,f,f+' repeats entries['+c.get(f)+']','remove one or change it.')):void c.set(f,t)}),s.length)return{answers:o,errors:s};const u=o.map(e=>new Set(e)),d=(e,t)=>{for(const r of u[e])if(u[t].has(r))return!0;return!1};for(let e=0;e<l;e++){let t=!1;for(let r=0;r<l&&!t;r++)r!==e&&d(e,r)&&(t=!0);!t&&l>1&&s.push(m('island',n+'.entries['+e+'].answer',e,o[e],o[e]+' shares no letters with the other answers','add a word that shares letters with it, or remove it.'))}if(s.length||l<2)return{answers:o,errors:s};const h=new Array(l).fill(-1);let p=0;for(let e=0;e<l;e++){if(h[e]>=0)continue;const t=[e];for(h[e]=p;t.length;){const e=t.pop();for(let r=0;r<l;r++)h[r]<0&&d(e,r)&&(h[r]=p,
+t.push(r))}p++}if(p>1){const e=new Array(p).fill(0);h.forEach(t=>e[t]++);const t=e.indexOf(Math.max(...e));h.forEach((e,r)=>{if(e===t)return;const l=o.filter((t,r)=>h[r]===e).join(', ');s.push(m('group',n+'.entries['+r+'].answer',r,o[r],o[r]+' is in a group of answers that shares no letters with the rest ('+l+')','add a word that shares letters with both groups, or remove the group.',{words:l}))})}return{answers:o,errors:s}}function A(e){for(;e.stack.length;)z(e)}function C(e,t,r,n,s,o){e.tests++;const l=t.length,i=e.W;let a,c,u,d;if(0===s?(u=Math.min(e.minC,n),d=Math.max(e.maxC,n+l-1),a=Math.min(e.minR,r),c=Math.max(e.maxR,r)):(a=Math.min(e.minR,r),c=Math.max(e.maxR,r+l-1),u=Math.min(e.minC,n),d=Math.max(e.maxC,n)),d-u+1>e.maxCols||c-a+1>e.maxRows)return-1;const f=0===s?1:i,m=0===s?i:1,h=0===s?e.occH:e.occV,p=e.letter,g=r*i+n;if(p[g-f]||p[g+l*f])return-1;let w=0;for(let e=0,r=g;e<l;e++,r+=f){const n=p[r];if(n){if(n!==t[e]||h[r])return-1;w++}else if(p[r-m]||p[r+m])return-1}
+return o.area=(d-u+1)*(c-a+1),w}function E(e,t){const r=[],n=e.W,s=t.length,o={area:0},l=++e.stampId;for(let i=0;i<s;i++){const a=e.byLetter[t[i]];for(let c=0;c<a.length;c++){const u=a[c],d=u/n|0,f=u-d*n;if(!e.occV[u]){const a=d-i;if(a>=1&&a+s<e.H){const s=a*n+f<<1|1;if(e.stamp[s]!==l){e.stamp[s]=l;const n=C(e,t,a,f,1,o);n>0&&r.push({r:a,c:f,dir:1,x:n,area:o.area})}}}if(!e.occH[u]){const a=f-i;if(a>=1&&a+s<n){const s=d*n+a<<1;if(e.stamp[s]!==l){e.stamp[s]=l;const n=C(e,t,d,a,0,o);n>0&&r.push({r:d,c:a,dir:0,x:n,area:o.area})}}}}}return r}function v(e,t,r,n,s,o){const l=e.W,i=0===o?1:l,a=0===o?e.occH:e.occV,c=r.length,u={k:t,r:n,c:s,dir:o,len:c,cells:[],bbox:[e.minR,e.maxR,e.minC,e.maxC,e.empty]};for(let t=0,o=n*l+s;t<c;t++,o+=i)e.letter[o]||(e.letter[o]=r[t],e.byLetter[r[t]].push(o),u.cells.push(o)),a[o]=1;const d=0===o?n:n+c-1,f=0===o?s+c-1:s;e.empty?(e.minR=n,e.maxR=d,e.minC=s,e.maxC=f,e.empty=!1):(e.minR=Math.min(e.minR,n),e.maxR=Math.max(e.maxR,d),e.minC=Math.min(e.minC,s),
+e.maxC=Math.max(e.maxC,f)),e.stack.push(u)}function z(e){const t=e.stack.pop(),r=0===t.dir?1:e.W,n=0===t.dir?e.occH:e.occV;for(let r=t.cells.length-1;r>=0;r--){const n=t.cells[r];e.byLetter[e.letter[n]].pop(),e.letter[n]=0}for(let s=0,o=t.r*e.W+t.c;s<t.len;s++,o+=r)n[o]=0;return[e.minR,e.maxR,e.minC,e.maxC,e.empty]=t.bbox,t}function S(e,t){let r=null,n=0;for(const s of e){const e=r?s.x!==r.x?s.x>r.x?1:-1:s.area!==r.area?s.area<r.area?1:-1:0:1;e>0?(r=s,n=1):0===e&&(n++,0===t.int(n)&&(r=s))}return r}function j(e,t,r,n,s,o){A(e);const l=r[0];((e,t,r)=>0===t?e<=r.maxCols:e<=r.maxRows)(t[l].length,n,o)||(n=1-n),v(e,l,t[l],e.maxRows+1,e.maxCols+1,n);let i=[];for(let n=1;n<r.length;n++){const o=r[n],l=E(e,t[o]);if(!l.length){i.push(o);continue}const a=S(l,s);v(e,o,t[o],a.r,a.c,a.dir)}for(let r=!0;r&&i.length;){r=!1;const n=[];for(const o of i){const l=E(e,t[o]);if(!l.length){n.push(o);continue}const i=S(l,s);v(e,o,t[o],i.r,i.c,i.dir),r=!0}i=n}return O(e,i,o)}function L(e,t){
+const r=0===t.dir?1:e.W;let n=0;for(let s=0,o=t.r*e.W+t.c;s<t.len;s++,o+=r)e.occH[o]&&e.occV[o]&&n++;return n}function O(e,t,r){let n=0,s=1/0;for(const t of e.stack)n+=t.len-t.cells.length,s=Math.min(s,L(e,t));const o={placed:e.stack.map(e=>({k:e.k,r:e.r,c:e.c,dir:e.dir})),unplaced:t.slice(),crossings:n,minX:e.stack.length>1?s:0,area:(e.maxR-e.minR+1)*(e.maxC-e.minC+1),minR:e.minR,minC:e.minC,rows:e.maxR-e.minR+1,cols:e.maxC-e.minC+1};return o.complete=!o.unplaced.length&&(o.placed.length<2||o.minX>=r.minCrossings),o}function R(e,t){const r=e.map(()=>t.next());return e.map((e,t)=>t).sort((t,n)=>e[n].length-e[t].length||r[t]-r[n])}function M(e){return e^=e>>>16,e=Math.imul(e,2246822507),e^=e>>>13,e=Math.imul(e,3266489909),(e^=e>>>16)>>>0}function N(e,t,r,n,s,o,l){A(e);const i=e.W*e.H,a=t.length,c=l.share,u=l.dead;v(e,r.k,t[r.k],e.maxRows+1,e.maxCols+1,r.dir);const d=t.map((e,t)=>t).filter(e=>e!==r.k);let f=O(e,d,s),m=!1,h=0,p=0;const g=(t,r,n,s)=>{const o=t*i+r*e.W+n<<1|s
+;h^=M(2654435769^o),p^=M(o+1663821227)},w=(r,l)=>{if(!r.length){if(s.minCrossings<=1)return!0;for(const t of e.stack)if(L(e,t)<s.minCrossings)return!1;return!0}const i=l.length?-1:1048576*(h>>>0)+(p>>>12);if(i>=0&&u.has(i))return!1;if(o.nodes<=0||e.tests>=o.workEnd)return m=!0,!1;o.nodes--;let d=-1,y=null;for(const n of r){const o=E(e,t[n]);if(!o.length){let e=!1;for(const t of r)if(t!==n&&c[n*a+t]){e=!0;break}if(!e)return i>=0&&u.size<s.memoSize&&u.add(i),!1;continue}l.includes(n)||(!y||o.length<y.length||o.length===y.length&&t[n].length>t[d].length)&&(d=n,y=o)}if(d<0)return!1;const x=y.map(e=>({cd:e,t:n.next()})),k=r.filter(e=>e!==d);x.sort((e,t)=>t.cd.x-e.cd.x||e.cd.area-t.cd.area||e.t-t.t);for(const{cd:r}of x){if(v(e,d,t[d],r.r,r.c,r.dir),g(d,r.r,r.c,r.dir),e.stack.length>f.placed.length&&(f=O(e,k,s)),w(k,[]))return!0;if(z(e),g(d,r.r,r.c,r.dir),m)return!1}const b=w(r,l.concat([d]));return!b&&!m&&i>=0&&u.size<s.memoSize&&u.add(i),b},y=w(d,[]);return{ok:y,exhausted:!y&&!m,
+snap:y?O(e,[],s):f}}function G(e){let t=1;for(;(1<<t)-1<e;)t++;return(1<<t)-1===e?1<<t-1:G(e-(1<<t-1)+1)}function*I(r,n,o){const l=Object.assign({},f,o),i=b(n,l),a=i.answers;if(i.errors.length)return{ok:!1,gen:e,errors:i.errors};const c=k(a,l.layoutSeed),u=s(r,c),d=a.length,h=a.map(e=>Uint8Array.from(e,e=>e.charCodeAt(0)-64)),p=function(e,t){const r=2*e+3,n=2*t+3,s=r*n;return{W:r,H:n,maxCols:e,maxRows:t,letter:new Uint8Array(s),occH:new Uint8Array(s),occV:new Uint8Array(s),byLetter:Array.from({length:27},()=>[]),stamp:new Int32Array(2*s),stampId:0,tests:0,minR:0,maxR:-1,minC:0,maxC:-1,empty:!0,stack:[]}}(l.maxCols,l.maxRows),g={perms:0,restarts:0,nodes:0,phase:'greedy',proved:!1,distinct:0},w=new Map,y=new Set;let x=null;const C=e=>{var t,r;if(t=e,(!(r=x)||(t.complete!==r.complete?t.complete:t.placed.length!==r.placed.length?t.placed.length>r.placed.length:t.crossings!==r.crossings?t.crossings>r.crossings:t.area<r.area))&&(x=e),e.complete&&w.size<64){
+const t=(e=>e.placed.map(t=>t.k+':'+(t.r-e.minR)+':'+(t.c-e.minC)+':'+t.dir).sort().join('|'))(e);w.has(t)||w.set(t,e)}};for(let e=0;e<l.permutations;e++){const t=R(h,u),r=e%2,n=t.join(',')+'/'+r;y.has(n)||(y.add(n),g.perms++,C(j(p,h,t,r,u,l)),7&~e||(yield{phase:'greedy',step:e}))}if(!x.complete&&l.backtrackNodes>0){g.phase='backtrack';const e=h.map((e,t)=>t).sort((e,t)=>h[t].length-h[e].length||e-t),t=e=>{const t=h[e].length,r=[];return t<=l.maxRows&&r.push(1),t<=l.maxCols&&(l.maxCols!==l.maxRows||!r.length)&&r.push(0),r},r=t(e[0]),n=new Set,s=new Uint8Array(d*d),o=a.map(e=>new Set(e)),i=new Map;for(let e=0;e<d;e++)for(let t=0;t<d;t++)if(e!==t)for(const r of o[e])if(o[t].has(r)){s[e*d+t]=1;break}let c=l.backtrackNodes;const f=p.tests+l.backtrackWork;for(let o=1;c>0&&p.tests<f;o++){const a=e[(o-1>>1)%Math.min(3,d)],m=t(a),y=m[(o-1)%m.length],x=Math.min(c,l.restartBase*G(o)),k={nodes:x,workEnd:f},b=a+'/'+y;i.has(b)||i.set(b,{share:s,dead:new Set});const A=N(p,h,{k:a,dir:y
+},u,l,k,i.get(b));if(c-=x-k.nodes,g.restarts++,C(A.snap),A.ok&&(l.layoutSeed<=1||w.size>=l.layoutSeed))break;if(A.exhausted&&a===e[0]&&(n.add(y),n.size===r.length)){g.proved=!0;break}yield{phase:'search',step:o}}g.nodes=l.backtrackNodes-c}if(A(p),g.tests=p.tests,!x.complete){const t=x.unplaced.slice().sort((e,t)=>e-t);if(!t.length)return{ok:!1,gen:e,seed:c,stats:g,best:{placed:d,of:d,unplaced:[]},errors:[m('crossings',l.path+'.entries',null,'','no layout found where every entry crosses at least '+l.minCrossings+' others in a '+l.maxCols+'x'+l.maxRows+' grid','set rules.minCrossings to 1, or add words that share letters.',{n:l.minCrossings})]};const r=t[0],n=t.slice(1).map(e=>a[e]),s=d-t.length;return{ok:!1,gen:e,seed:c,stats:g,best:{placed:s,of:d,unplaced:t},
+errors:[m('nofit',l.path+'.entries['+r+'].answer',r,a[r],a[r]+' did not fit in a '+l.maxCols+'x'+l.maxRows+' grid (best layout placed '+s+' of '+d+' entries'+(n.length?'; also left out: '+n.join(', '):'')+')','add a word that shares letters with it, change it, or remove '+t.length+' entr'+(1===t.length?'y':'ies')+'.')]}}const E=[...w.values()].sort((e,t)=>t.crossings-e.crossings||e.area-t.area);g.distinct=E.length;const v=E[((t(l.layoutSeed)&&l.layoutSeed>0?l.layoutSeed:1)-1)%E.length],z=function(t,r,n){const s=new Map,o=new Array(r.length);for(const e of t.placed){const n=e.r-t.minR,l=e.c-t.minC;o[e.k]={entry:e.k,answer:r[e.k],row:n,col:l,dir:0===e.dir?'across':'down',number:0};for(let t=0;t<r[e.k].length;t++)s.set(0===e.dir?n+','+(l+t):n+t+','+l,r[e.k][t])}const l=H(s,t.cols,t.rows);for(const e of o)e.number=l.get(e.row+','+e.col);return{ok:!0,gen:e,seed:n,cols:t.cols,rows:t.rows,placements:o}}(v,a,c);return z.stats=Object.assign(g,{crossings:v.crossings,area:v.area}),z}
+function*B(t,r,n){const s=Object.assign({maxLane:'zoom'},f,n),o=s.lanes||d(s.phoneGrid),l=Math.max(0,o.findIndex(e=>e.id===s.maxLane)),i=o.slice(0,l+1),a=i[i.length-1],c=b(r,Object.assign({},s,{maxCols:a.maxCols,maxRows:a.maxRows}));if(c.errors.length)return{ok:!1,gen:e,errors:c.errors};const u=c.answers.reduce((e,t)=>e+t.length,0);if(u>a.maxLetters)return{ok:!1,gen:e,letters:u,errors:[m('budget',s.path+'.entries',null,'',c.answers.length+' answers with '+u+' letters in total; a '+a.maxCols+'x'+a.maxRows+' grid reliably holds about '+a.maxLetters,'remove words or use shorter answers to cut '+(u-a.maxLetters)+' letters.',{letters:u,max:a.maxLetters,over:u-a.maxLetters})]};let h=null;const p=[];for(let e=i.findIndex(e=>u<=e.maxLetters);e<i.length;e++){const n=i[e];if(h=yield*I(t,r,Object.assign({},s,{maxCols:n.maxCols,maxRows:n.maxRows})),p.push(n.id),h.ok)return Object.assign(h,{lane:n.id,letters:u,tried:p})}
+const g=h.best&&h.best.unplaced.length?h.best.unplaced.slice().sort((e,t)=>e-t)[0]:null,w=null==g?h.errors:[m('stuck',s.path+'.entries['+g+'].answer',g,c.answers[g],c.answers[g]+' could not cross the other answers in any grid up to '+a.maxCols+'x'+a.maxRows+' (best layout placed '+h.best.placed+' of '+h.best.of+')','add a word that shares letters with it, change it, or remove it.')];return Object.assign(h,{errors:w,letters:u,tried:p})}const T=e=>{for(;;){const t=e.next();if(t.done)return t.value}},D=(e,t,r)=>T(I(e,t,r)),F=(e,t,r)=>T(B(e,t,r));function H(e,t,r){const n=(t,r)=>e.has(t+','+r),s=new Map;let o=0;for(let e=0;e<r;e++)for(let r=0;r<t;r++)n(e,r)&&(!n(e,r-1)&&n(e,r+1)||!n(e-1,r)&&n(e+1,r))&&s.set(e+','+r,++o);return s}function P(r,n,s){const o=Object.assign({},f,s),l=o.path,i=[],a=(e,t)=>i.push(l+'.entries['+e+'].answer: '+t);if(!r||'object'!=typeof r)return[l+'.layout: missing; fix: rebuild the layout.']
+;r.gen!==e&&i.push(l+'.layout.gen: "'+r.gen+'" is not '+e+'; fix: rebuild with the current generator.');const c=r.cols,u=r.rows;if(!t(c)||!t(u)||c<1||u<1)return i.concat([l+'.layout: bad size '+c+'x'+u+'; fix: rebuild.']);if((c>o.maxCols||u>o.maxRows)&&i.push(l+'.layout: '+c+'x'+u+' is larger than '+o.maxCols+'x'+o.maxRows+'; fix: rebuild inside the grid limit.'),!Array.isArray(n)||!n.length)return i.concat([l+'.entries: no entries; fix: add entries.']);const d=n.map(e=>g('string'==typeof e?e:e&&e.answer).answer),m=Array.isArray(r.placements)?r.placements:[],h=new Map;for(const e of m)!e||!t(e.entry)||e.entry<0||e.entry>=d.length?i.push(l+'.layout: placement for unknown entry '+(e&&e.entry)+'; fix: rebuild.'):t(e.row)&&t(e.col)?(h.has(e.entry)&&a(e.entry,'placed more than once; fix: rebuild.'),h.set(e.entry,e)):a(e.entry,'position '+e.row+','+e.col+' is not two whole numbers; fix: rebuild.');d.forEach((e,t)=>{h.has(t)||a(t,e+' is not placed; fix: rebuild or remove it.')})
+;const p=new Map;for(const[e,t]of h){if(t.answer!==d[e]&&a(e,'layout says '+t.answer+' but the entry is '+d[e]+'; fix: rebuild.'),'across'!==t.dir&&'down'!==t.dir){a(e,'direction "'+t.dir+'"; fix: rebuild.');continue}const r=d[e];for(let n=0;n<r.length;n++){const s='down'===t.dir?t.row+n:t.row,o='across'===t.dir?t.col+n:t.col;if(!(s>=0&&s<u&&o>=0&&o<c)){a(e,r+' runs outside the '+c+'x'+u+' box; fix: rebuild.');break}const l=s+','+o,i=p.get(l)||{ch:r[n],a:-1,d:-1},d='across'===t.dir?'a':'d';i.ch!==r[n]&&a(e,r+' letter '+r[n]+' at row '+s+', col '+o+' clashes with '+i.ch+'; fix: rebuild.'),i[d]>=0&&a(e,r+' overlaps entries['+i[d]+'] in the same direction; fix: rebuild.'),i[d]=e,p.set(l,i)}}if(i.length||!p.size)return i.length?i:[l+'.layout: no letters; fix: rebuild.'];const w=(e,t)=>p.has(e+','+t);let y=1/0,x=-1,k=1/0,b=-1;for(const e of p.keys()){const[t,r]=e.split(',').map(Number);y=Math.min(y,t),x=Math.max(x,t),k=Math.min(k,r),b=Math.max(b,r)}
+0===y&&0===k&&x===u-1&&b===c-1||i.push(l+'.layout: box '+c+'x'+u+' is not tight around the letters; fix: rebuild.');const A=new Map;for(const[e,t]of h)A.set(('across'===t.dir?'A':'D')+'|'+t.row+'|'+t.col+'|'+d[e].length,e);let C=0;const E=(e,t,r,n,s)=>[...Array(s)].map((s,o)=>p.get(e+r*o+','+(t+n*o)).ch).join('');for(let e=0;e<u;e++)for(let t=0;t<c;t++){if(w(e,t)&&!w(e,t-1)){let r=0;for(;w(e,t+r);)r++;r>=2&&(C++,A.has('A|'+e+'|'+t+'|'+r)||i.push(l+'.layout: accidental across word '+E(e,t,0,1,r)+' at row '+e+', col '+t+'; fix: rebuild.'))}if(w(e,t)&&!w(e-1,t)){let r=0;for(;w(e+r,t);)r++;r>=2&&(C++,A.has('D|'+e+'|'+t+'|'+r)||i.push(l+'.layout: accidental down word '+E(e,t,1,0,r)+' at row '+e+', col '+t+'; fix: rebuild.'))}}C!==h.size&&i.push(l+'.layout: '+C+' runs of 2+ letters but '+h.size+' entries; fix: rebuild.');const v=[...p.keys()],z=new Set([v[0]]),S=[v[0]];for(;S.length;){const[e,t]=S.pop().split(',').map(Number);for(const[r,n]of[[1,0],[-1,0],[0,1],[0,-1]]){const s=e+r+','+(t+n)
+;p.has(s)&&!z.has(s)&&(z.add(s),S.push(s))}}if(z.size!==p.size&&i.push(l+'.layout: the grid falls apart into separate pieces ('+z.size+' of '+p.size+' letters connected); fix: rebuild.'),d.length>1){const e=new Array(d.length).fill(0);for(const t of p.values())t.a>=0&&t.d>=0&&(e[t.a]++,e[t.d]++);e.forEach((e,t)=>{e<o.minCrossings&&a(t,d[t]+' has '+e+' crossing'+(1===e?'':'s')+', needs '+o.minCrossings+'; fix: rebuild or lower rules.minCrossings.')})}let j=0;const L=new Map;for(let e=0;e<u;e++)for(let t=0;t<c;t++)w(e,t)&&(!w(e,t-1)&&w(e,t+1)||!w(e-1,t)&&w(e+1,t))&&L.set(e+','+t,++j);for(const[e,t]of h)L.get(t.row+','+t.col)!==t.number&&a(e,d[e]+' is numbered '+t.number+' but standard numbering gives '+L.get(t.row+','+t.col)+'; fix: renumber.');return i}function W(e){const t=new Map,r=e=>[...e.answer].map((t,r)=>'down'===e.dir?e.row+r+','+e.col:e.row+','+(e.col+r));for(const n of e.placements)for(const e of r(n))t.set(e,(t.get(e)||0)+1);let n=0;for(const e of t.values())e>1&&n++
+;const s=e.placements.map(e=>{let n=0,s=0,o=0;for(const l of r(e))t.get(l)>1?(n++,s=0):(s++,o=Math.max(o,s));return{x:n,longest:o,answer:e.answer}}),o=s.length,l=+(s.reduce((e,t)=>e+t.x,0)/o).toFixed(2),i=Math.max(...s.map(e=>e.longest)),a=i>=6||l<1.6?'tough':l>=2&&i<=4?'friendly':'typical',c=s.slice().sort((e,t)=>t.longest-e.longest||e.x-t.x)[0];return{entries:o,crossingsPerEntry:l,minCrossings:Math.min(...s.map(e=>e.x)),checkedPct:Math.round(100*n/t.size),longestUnchecked:i,density:Math.round(100*t.size/(e.cols*e.rows)),band:a,word:'friendly'===a?'':c.answer}}const Z=e=>x(y(JSON.stringify([e.cols,e.rows,e.placements.map(e=>[e.entry,e.row,e.col,e.dir[0],e.number])])));function $(e,t){const r=/^(cn:g\d+)\/(\d{1,2})x(\d{1,2})\/((?:\d{1,2}\.\d{1,2}[ad] ?)+)$/.exec(String(e).trim());if(!r)return null;const n=t.map(e=>g('string'==typeof e?e:e&&e.answer).answer),s=new Map,o=r[4].trim().split(' ').map((e,t)=>{
+const[,r,o,l]=/^(\d+)\.(\d+)([ad])$/.exec(e),i=+r,a=+o,c='a'===l?'across':'down',u=n[t]||'';for(let e=0;e<u.length;e++)s.set('down'===c?i+e+','+a:i+','+(a+e),1);return{entry:t,answer:u,row:i,col:a,dir:c,number:0}}),l=H(s,+r[2],+r[3]);for(const e of o)e.number=l.get(e.row+','+e.col)||0;return{gen:r[1],seed:'',cols:+r[2],rows:+r[3],placements:o}}function q(e,t){const r=e.cols,n=e.rows,s=r*n,o=Array(s).fill('.'),l=new Array(s).fill(-1),i=new Array(s).fill(-1),a=new Array(s).fill(0),c=e.placements.map(e=>{const n='across'===e.dir?1:r,s=t[e.entry];return{j:e.entry,num:e.number,dir:e.dir,answer:e.answer,clue:s&&'object'==typeof s?String(s.clue||''):'',len:e.answer.length,cells:[...e.answer].map((t,s)=>e.row*r+e.col+s*n)}}).sort((e,t)=>e.dir===t.dir?e.num-t.num:'across'===e.dir?-1:1);c.forEach((e,t)=>{e.k=t,e.id=e.num+('across'===e.dir?'a':'d'),a[e.cells[0]]=e.num,e.cells.forEach((r,n)=>{o[r]=e.answer[n],('across'===e.dir?l:i)[r]=t})});const u=o.join('');return{cols:r,rows:n,n:s,sol:u,acr:l,
+dwn:i,num:a,entries:c,cells:[...u].map((e,t)=>'.'===e?-1:t).filter(e=>e>=0)}}function U(e,t={}){const r=['relaxed','standard','expert'].includes(t.assist)?t.assist:'standard';let s=e.sol.replace(/[A-Z]/g,'.'),o=s;if('relaxed'===r)for(const t of e.entries){const r=t.cells[0];s=n(s,r,e.sol[r]),o=n(o,r,'g')}return{sol:e.sol,fill:s,mark:o,assist:r,checks:0,reveals:0,hints:0,mistakes:0,done:s===e.sol}}const K=(e,t)=>'c'===e.mark[t]||'r'===e.mark[t]||'g'===e.mark[t],V=e=>!!e&&e.fill===e.sol,Y=(e,t)=>{const r=Object.assign({},e,t);return r.done=r.fill===r.sol,r};function J(e,r){if(!e||'string'!=typeof e.sol||!r||'object'!=typeof r||e.done)return null;const s=e.sol.length,o=r=>t(r)&&r>=0&&r<s&&'.'!==e.sol[r];if('letter'===r.type||'clear'===r.type){const t='clear'===r.type?'.':'string'==typeof r.ch?r.ch.toUpperCase():'';return o(r.i)&&/^[A-Z.]$/.test(t)&&!K(e,r.i)?e.fill[r.i]===t&&'.'===e.mark[r.i]?e:Y(e,{fill:n(e.fill,r.i,t),mark:n(e.mark,r.i,'.')}):null}
+if('check'!==r.type&&'reveal'!==r.type&&'hint'!==r.type)return null;const l=null==r.cells?[...e.sol].map((e,t)=>'.'===e?-1:t).filter(e=>e>=0):r.cells;if(!Array.isArray(l)||!l.every(o))return null;if('expert'===e.assist&&('check'!==r.type||[...e.sol].some((t,r)=>'.'!==t&&'.'===e.fill[r])))return null;let i=e.fill,a=e.mark,c=0,u=0,d=0;for(const t of l)if(!K({mark:a},t))if('check'===r.type){if('.'===i[t])continue;const r=i[t]===e.sol[t]?'c':'x';a[t]!==r&&(a=n(a,t,r),c++,'x'===r&&u++)}else i[t]===e.sol[t]?(a=n(a,t,'c'),c++):(i=n(i,t,e.sol[t]),a=n(a,t,'r'),c++,d++);if(!c)return e;const f={fill:i,mark:a};return'check'===r.type?(f.checks=e.checks+1,f.mistakes=e.mistakes+u):'reveal'===r.type?f.reveals=e.reveals+Math.max(1,d):f.hints=e.hints+1,Y(e,f)}const X=(e,t)=>e.cells.reduce((e,r)=>e+('.'!==t.fill[r]?1:0),0)/e.cells.length,Q=(e,t)=>({filled:e.cells.filter(e=>'.'!==t.fill[e]).length,total:e.cells.length
 }),_=e=>e.done?e.reveals?'revealed':e.hints?'hinted':'clean':'playing',ee=Object.freeze(['start','unit','progress','mistake','hint','idle','solved','revealed']);function te(e,t,r){const n=[];if(!t||!r||t===r)return n;const s=(e,t)=>t.cells.every(t=>'c'===e.mark[t]||'r'===e.mark[t]||'g'===e.mark[t]);for(const o of e.entries)!s(t,o)&&s(r,o)&&n.push({on:'unit',key:o.answer});const o=X(e,t),l=X(e,r);for(const e of[.25,.5,.75])o<e&&l>=e&&n.push({on:'progress',key:String(e)});return r.mistakes>t.mistakes&&n.push({on:'mistake'}),r.hints>t.hints&&n.push({on:'hint'}),r.done&&!t.done&&n.push({on:r.reveals?'revealed':'solved'}),n}const re=e=>'down'===e?'across':'down';function ne(e,t){const r='down'===t.dir?e.dwn[t.cur]:e.acr[t.cur];return r>=0?r:'down'===t.dir?e.acr[t.cur]:e.dwn[t.cur]}const se=(e,t,r)=>({cur:t,dir:('down'===r?e.dwn:e.acr)[t]>=0?r:re(r)}),oe=(e,t,r)=>{const n=e.entries[r].cells,s=n.find(e=>'.'===t.fill[e]);return null==s?n[0]:s};function le(e,t,r,n,s){const o=e.entries.length
-;for(let l=1;l<=o;l++){const a=((r+n*l)%o+o)%o;if(!s||e.entries[a].cells.some(e=>'.'===t.fill[e]))return a}return s?-1:r}function ae(e,t){let r=le(e,t,-1,1,!0);return r<0&&(r=0),{cur:oe(e,t,r),dir:e.entries[r].dir}}const ie={Backspace:{type:'backspace'},Delete:{type:'delete'},ArrowUp:{type:'move',dr:-1,dc:0},ArrowDown:{type:'move',dr:1,dc:0},ArrowLeft:{type:'move',dr:0,dc:-1},ArrowRight:{type:'move',dr:0,dc:1},Home:{type:'home'},End:{type:'end'}};function ce(e,t,r){if(!t||t.done||'expert'===t.assist)return null;const n=r&&e.sol[r.cur]>='A'?ne(e,r):0,s=e.cells.filter(e=>'.'!==t.fill[e]&&t.fill[e]!==t.sol[e]);if(s.length){const r=s.filter(e=>'x'!==t.mark[e]),o=r.find(t=>e.entries[n].cells.includes(t));if(!r.length)return{kind:'fix',k:e.acr[s[0]]>=0?e.acr[s[0]]:e.dwn[s[0]],cells:s};const l=null==o?r[0]:o,a=null!=o?n:e.acr[l]>=0?e.acr[l]:e.dwn[l],i=e.entries[a].cells.slice();return{kind:'check',k:a,cells:i,n:i.filter(e=>r.includes(e)).length}}let o=n
-;if(e.entries[o].cells.every(e=>'.'!==t.fill[e])&&(o=le(e,t,o,1,!0)),o<0)return null;const l=e.entries[o],a=l.cells.filter(e=>'.'===t.fill[e]);if(!l.cells.some(e=>'r'===t.mark[e])){const t=a.find(t=>('across'===l.dir?e.dwn:e.acr)[t]>=0);return{kind:'letter',k:o,cells:[null==t?a[0]:t]}}return{kind:'word',k:o,cells:a}}const ue=e=>e?'check'===e.kind?{type:'check',cells:e.cells}:'fix'===e.kind?null:{type:'hint',cells:e.cells}:null;function de(e,t,r,n){const o=e.daily,l=o.number(r),a=o.number(n),i=e=>e-((e+3)%7+7)%7,c=Math.floor((i(l)-i(a))/7),u={week:Math.max(0,c)+1,monday:o.fromNumber(Math.max(i(l),i(a)))};if(c<t)return Object.assign(u,{index:Math.max(0,c),repeat:!1});const d=c-t,f=Math.floor(d/t),m=Math.floor(t/2);let h=[...Array(t).keys()],p=null;for(let r=0;r<=f;r++){if(p=s(e,'cn:g1:week:'+r).shuffle([...Array(t).keys()]),m>0){const e=new Set(h.slice(t-m));for(let r=0;r<m;r++)if(e.has(p[r]))for(let n=m;n<t;n++)if(!e.has(p[n])){const e=p[r];p[r]=p[n],p[n]=e;break}}h=p}
+;for(let l=1;l<=o;l++){const i=((r+n*l)%o+o)%o;if(!s||e.entries[i].cells.some(e=>'.'===t.fill[e]))return i}return s?-1:r}function ie(e,t){let r=le(e,t,-1,1,!0);return r<0&&(r=0),{cur:oe(e,t,r),dir:e.entries[r].dir}}const ae={Backspace:{type:'backspace'},Delete:{type:'delete'},ArrowUp:{type:'move',dr:-1,dc:0},ArrowDown:{type:'move',dr:1,dc:0},ArrowLeft:{type:'move',dr:0,dc:-1},ArrowRight:{type:'move',dr:0,dc:1},Home:{type:'home'},End:{type:'end'}};function ce(e,t,r){if(!t||t.done||'expert'===t.assist)return null;const n=r&&e.sol[r.cur]>='A'?ne(e,r):0,s=e.cells.filter(e=>'.'!==t.fill[e]&&t.fill[e]!==t.sol[e]);if(s.length){const r=s.filter(e=>'x'!==t.mark[e]),o=r.find(t=>e.entries[n].cells.includes(t));if(!r.length)return{kind:'fix',k:e.acr[s[0]]>=0?e.acr[s[0]]:e.dwn[s[0]],cells:s};const l=null==o?r[0]:o,i=null!=o?n:e.acr[l]>=0?e.acr[l]:e.dwn[l],a=e.entries[i].cells.slice();return{kind:'check',k:i,cells:a,n:a.filter(e=>r.includes(e)).length}}let o=n
+;if(e.entries[o].cells.every(e=>'.'!==t.fill[e])&&(o=le(e,t,o,1,!0)),o<0)return null;const l=e.entries[o],i=l.cells.filter(e=>'.'===t.fill[e]);if(!l.cells.some(e=>'r'===t.mark[e])){const t=i.find(t=>('across'===l.dir?e.dwn:e.acr)[t]>=0);return{kind:'letter',k:o,cells:[null==t?i[0]:t]}}return{kind:'word',k:o,cells:i}}const ue=e=>e?'check'===e.kind?{type:'check',cells:e.cells}:'fix'===e.kind?null:{type:'hint',cells:e.cells}:null;function de(e,t,r,n){const o=e.daily,l=o.number(r),i=o.number(n),a=e=>e-((e+3)%7+7)%7,c=Math.floor((a(l)-a(i))/7),u={week:Math.max(0,c)+1,monday:o.fromNumber(Math.max(a(l),a(i)))};if(c<t)return Object.assign(u,{index:Math.max(0,c),repeat:!1});const d=c-t,f=Math.floor(d/t),m=Math.floor(t/2);let h=[...Array(t).keys()],p=null;for(let r=0;r<=f;r++){if(p=s(e,'cn:g1:week:'+r).shuffle([...Array(t).keys()]),m>0){const e=new Set(h.slice(t-m));for(let r=0;r<m;r++)if(e.has(p[r]))for(let n=m;n<t;n++)if(!e.has(p[n])){const e=p[r];p[r]=p[n],p[n]=e;break}}h=p}
 return Object.assign(u,{index:p[d%t],repeat:!0})}const fe=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u115f\u1160\u180e\u200b\u202a-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb]|\udb40[\udc00-\udc7f]/g,me=/\b[a-z][a-z0-9+.-]*:\/\/\S+|\bwww\.\S+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|uk|us|me|ly|app|xyz|info|biz|gg|tv|link|click|site|online|shop|ru|cn|top|dev|ai)\b(?:\/\S*)?/i,he=/[^\s@]+@[^\s@]+\.[a-z]{2,}/i,pe=/(?:\+?\d[\d ()-]{7,}\d)/;function ge(e,t){if(null==e)return'';const r=String(e).normalize('NFC').replace(/\r\n?|[\u0085\u2028\u2029]/g,'\n').replace(/\t/g,' ').replace(fe,'').replace(/</g,'‹').replace(/>/g,'›').split('\n').map(e=>e.replace(/[ \u00a0\u2000-\u200a\u202f\u205f\u3000]+/g,' ').trim());return t?r.join('\n').replace(/\n{3,}/g,'\n\n').trim():r.join(' ').replace(/ +/g,' ').trim()}const we=['S','ES','D','ED','ING','ER','ERS','LY'];function ye(e,t,r,n){if(!t)return[['clueEmpty','error',{}]]
-;const s=[],o=l(t),a=p(t).split(/[^A-Z]+/).filter(Boolean);o>i.clue?s.push(['clueLong','error',{n:o,max:i.clue}]):o>n&&s.push(['clueBar','warn',{n:o,max:n}]);let c=!1;for(let t=0;t<a.length&&!c;t++){a[t].startsWith(e)&&(a[t]===e||we.includes(a[t].slice(e.length)))&&(c=!0);for(let r=t,n='';r<a.length&&n.length<e.length&&!c;r++)n+=a[r],r>t&&n===e&&(c=!0)}if(c)s.push(['giveaway','error',{}]);else if(e.length>=4){const t=e.slice(0,Math.max(4,e.length-3));a.some(r=>r.length>=4&&(r.startsWith(t)||e.startsWith(r.slice(0,Math.max(4,r.length-3)))))&&s.push(['root','warn',{}])}const u=r.find(t=>t!==e&&t.length>=3&&a.includes(t));return u&&s.push(['other','warn',{other:u}]),s}const xe={clueEmpty:['empty','write a clue.'],clueLong:['{n} characters','keep it to {max}.'],clueBar:['{n} characters, more than the clue bar shows ({max})','cut it to {max}.'],giveaway:['contains the answer {word}','clue it without the word itself.'],root:['shares a root with {word}','use a different word.'],
-other:['names another answer, {other}','clue it without {other}.']};function ke(e,t={}){const r=t.path||'CONFIG.puzzles[0]',n=t.clueBar||i.clueBar,s=Array.isArray(e)?e:[],o=s.map(e=>g(e&&e.answer).answer),l=[];return s.forEach((e,t)=>{for(const[s,i,c]of ye(o[t],ge(e&&e.clue),o,n)){const e=Object.assign({word:o[t]},c),n=r+'.entries['+t+'].clue',[u,d]=xe[s];l.push({code:s,level:i,j:t,path:n,params:e,message:n+': '+a(u,e)+'; fix: '+a(d,e)})}}),l}function be(e,t={}){const n=t.path||'gift',s=[],o=[],c=t.clueBar||i.clueBar,u=Math.min(i.maxLen,t.maxLen||13),d=(e,t,r,o,l,a,i)=>s.push(m(e,n+t,r,o,l,a,i));if(!r(e))return{ok:!1,gift:null,errors:[m('shape',n,null,'','not a gift','give { message, entries: [ { answer, clue } ] }.')],warnings:o};const f={title:ge(e.title),to:ge(e.to),from:ge(e.from),message:ge(e.message,!0),entries:[]};for(const e of['title','to','from','message']){const t=l(f[e]);t>i[e]&&d(e+'Long','.'+e,null,'',t+' characters','cut it to '+i[e]+'.',{n:t,max:i[e]})}
-f.message||d('messageEmpty','.message',null,'','empty','write a message for the end.'),f.message.split('\n').length>i.lines&&d('lines','.message',null,'',f.message.split('\n').length+' lines','use '+i.lines+' or fewer.',{max:i.lines});const h=Array.isArray(e.entries)?e.entries:[];(h.length<i.minEntries||h.length>i.maxEntries)&&d('count','.entries',null,'',h.length+' entries','use '+i.minEntries+' to '+i.maxEntries+'.',{n:h.length,min:i.minEntries,max:i.maxEntries});const y=new Map,x=h.slice(0,i.maxEntries),k=x.map(e=>g(ge(r(e)?e.answer:'')).answer);x.forEach((e,t)=>{const l=ge(r(e)?e.answer:''),i=g(l),h=i.answer,p=ge(r(e)?e.clue:''),x='.entries['+t+'].answer';if(f.entries.push({answer:h,clue:p}),i.error){const e=w(i.error,n+x,t,l,h);return void s.push(e)}h.length>u?d('long',x,t,h,h+' has '+h.length+' letters','use '+u+' letters or fewer.',{n:h.length,max:u}):y.has(h)&&d('repeat',x,t,h,h+' repeats entries['+y.get(h)+']','remove one or change it.'),y.set(h,t)
-;for(const[e,r,l]of ye(h,p,k,c)){const i=Object.assign({word:h},l),[c,u]=xe[e];('error'===r?s:o).push(m(e,n+'.entries['+t+'].clue',t,h,a(c,i),a(u,i),i))}});const b=new Set((Array.isArray(t.blocklist)?t.blocklist:[]).map(e=>p(e).replace(/[^A-Z]/g,'')).filter(Boolean)),C=[['title',f.title],['to',f.to],['from',f.from],['message',f.message]].concat(f.entries.map((e,t)=>['entries['+t+'].clue',e.clue]));for(const[e,r]of C){const s=me.exec(r);s&&d('link','.'+e,null,'','has a web address ('+s[0]+')','remove it; gifts carry no links.',{link:s[0]}),b.size&&p(r).split(/[^A-Z]+/).some(e=>b.has(e))&&d('blocked','.'+e,null,'','has a word this page does not allow','change the wording.'),'decode'!==t.mode&&(he.test(r)||pe.test(r))&&o.push(m('pii',n+'.'+e,null,'','looks like contact details','anyone with the code can read it; remove it unless you mean to share it.'))}if(b.size)for(const e of k)b.has(e)&&d('blocked','.entries',null,'','has a word this page does not allow','change the wording.');return{
-ok:!s.length,gift:f,errors:s,warnings:o}}const Ce='0123456789ABCDEFGHJKMNPQRSTVWXYZ',Ae=' etaoinshrdlucmwfgypbvkjxqz.,\'’-?!:;()"“”—–…&/\n0123456789éáíóúñüöäçèà',Ee=[250,250,15,25,1700,950,680,620,580,520,520,500,450,450,330,310,220,210,190,180,170,160,150,140,120,80,70,12,12,8,6,80,80,15,30,20,15,8,8,6,5,5,8,6,6,8,4,4,4,4,15,20,20,15,10,10,10,10,10,10,10,6,4,3,3,3,4,3,3,3,3,3,3],ve=function(){const e=Ee.length,t=new Array(e).fill(0);let r=Ee.map((e,t)=>({w:e,id:t,kids:[t]})),n=e;for(;r.length>1;){r.sort((e,t)=>e.w-t.w||e.id-t.id);const e=r.shift(),s=r.shift();for(const r of e.kids.concat(s.kids))t[r]++;r.push({w:e.w+s.w,id:n++,kids:e.kids.concat(s.kids)})}const s=Ee.map((e,t)=>t).sort((e,r)=>t[e]-t[r]||e-r),o=new Array(e),l=new Array(32).fill(0);let a=0;return s.forEach((e,r)=>{r&&(a=a+1<<t[e]-t[s[r-1]]),o[e]=a,l[t[e]]++}),{len:t,code:o,order:s,cnt:l,max:Math.max(...t),ix:new Map([...Ae].map((e,t)=>[e,t+4]))}}();function ze(e){let t=11994318;for(const r of e)for(let e=4;e>=0;e--){
+;const s=[],o=l(t),i=p(t).split(/[^A-Z]+/).filter(Boolean);o>a.clue?s.push(['clueLong','error',{n:o,max:a.clue}]):o>n&&s.push(['clueBar','warn',{n:o,max:n}]);let c=!1;for(let t=0;t<i.length&&!c;t++){i[t].startsWith(e)&&(i[t]===e||we.includes(i[t].slice(e.length)))&&(c=!0);for(let r=t,n='';r<i.length&&n.length<e.length&&!c;r++)n+=i[r],r>t&&n===e&&(c=!0)}if(c)s.push(['giveaway','error',{}]);else if(e.length>=4){const t=e.slice(0,Math.max(4,e.length-3));i.some(r=>r.length>=4&&(r.startsWith(t)||e.startsWith(r.slice(0,Math.max(4,r.length-3)))))&&s.push(['root','warn',{}])}const u=r.find(t=>t!==e&&t.length>=3&&i.includes(t));return u&&s.push(['other','warn',{other:u}]),s}const xe={clueEmpty:['empty','write a clue.'],clueLong:['{n} characters','keep it to {max}.'],clueBar:['{n} characters, more than the clue bar shows ({max})','cut it to {max}.'],giveaway:['contains the answer {word}','clue it without the word itself.'],root:['shares a root with {word}','use a different word.'],
+other:['names another answer, {other}','clue it without {other}.']};function ke(e,t={}){const r=t.path||'CONFIG.puzzles[0]',n=t.clueBar||a.clueBar,s=Array.isArray(e)?e:[],o=s.map(e=>g(e&&e.answer).answer),l=[];return s.forEach((e,t)=>{for(const[s,a,c]of ye(o[t],ge(e&&e.clue),o,n)){const e=Object.assign({word:o[t]},c),n=r+'.entries['+t+'].clue',[u,d]=xe[s];l.push({code:s,level:a,j:t,path:n,params:e,message:n+': '+i(u,e)+'; fix: '+i(d,e)})}}),l}function be(e,t={}){const n=t.path||'gift',s=[],o=[],c=t.clueBar||a.clueBar,u=Math.min(a.maxLen,t.maxLen||13),d=(e,t,r,o,l,i,a)=>s.push(m(e,n+t,r,o,l,i,a));if(!r(e))return{ok:!1,gift:null,errors:[m('shape',n,null,'','not a gift','give { message, entries: [ { answer, clue } ] }.')],warnings:o};const f={title:ge(e.title),to:ge(e.to),from:ge(e.from),message:ge(e.message,!0),entries:[]};for(const e of['title','to','from','message']){const t=l(f[e]);t>a[e]&&d(e+'Long','.'+e,null,'',t+' characters','cut it to '+a[e]+'.',{n:t,max:a[e]})}
+f.message||d('messageEmpty','.message',null,'','empty','write a message for the end.'),f.message.split('\n').length>a.lines&&d('lines','.message',null,'',f.message.split('\n').length+' lines','use '+a.lines+' or fewer.',{max:a.lines});const h=Array.isArray(e.entries)?e.entries:[];(h.length<a.minEntries||h.length>a.maxEntries)&&d('count','.entries',null,'',h.length+' entries','use '+a.minEntries+' to '+a.maxEntries+'.',{n:h.length,min:a.minEntries,max:a.maxEntries});const y=new Map,x=h.slice(0,a.maxEntries),k=x.map(e=>g(ge(r(e)?e.answer:'')).answer);x.forEach((e,t)=>{const l=ge(r(e)?e.answer:''),a=g(l),h=a.answer,p=ge(r(e)?e.clue:''),x='.entries['+t+'].answer';if(f.entries.push({answer:h,clue:p}),a.error){const e=w(a.error,n+x,t,l,h);return void s.push(e)}h.length>u?d('long',x,t,h,h+' has '+h.length+' letters','use '+u+' letters or fewer.',{n:h.length,max:u}):y.has(h)&&d('repeat',x,t,h,h+' repeats entries['+y.get(h)+']','remove one or change it.'),y.set(h,t)
+;for(const[e,r,l]of ye(h,p,k,c)){const a=Object.assign({word:h},l),[c,u]=xe[e];('error'===r?s:o).push(m(e,n+'.entries['+t+'].clue',t,h,i(c,a),i(u,a),a))}});const b=new Set((Array.isArray(t.blocklist)?t.blocklist:[]).map(e=>p(e).replace(/[^A-Z]/g,'')).filter(Boolean)),A=[['title',f.title],['to',f.to],['from',f.from],['message',f.message]].concat(f.entries.map((e,t)=>['entries['+t+'].clue',e.clue]));for(const[e,r]of A){const s=me.exec(r);s&&d('link','.'+e,null,'','has a web address ('+s[0]+')','remove it; gifts carry no links.',{link:s[0]}),b.size&&p(r).split(/[^A-Z]+/).some(e=>b.has(e))&&d('blocked','.'+e,null,'','has a word this page does not allow','change the wording.'),'decode'!==t.mode&&(he.test(r)||pe.test(r))&&o.push(m('pii',n+'.'+e,null,'','looks like contact details','anyone with the code can read it; remove it unless you mean to share it.'))}if(b.size)for(const e of k)b.has(e)&&d('blocked','.entries',null,'','has a word this page does not allow','change the wording.');return{
+ok:!s.length,gift:f,errors:s,warnings:o}}const Ae='0123456789ABCDEFGHJKMNPQRSTVWXYZ',Ce=' etaoinshrdlucmwfgypbvkjxqz.,\'’-?!:;()"“”—–…&/\n0123456789éáíóúñüöäçèà',Ee=[250,250,15,25,1700,950,680,620,580,520,520,500,450,450,330,310,220,210,190,180,170,160,150,140,120,80,70,12,12,8,6,80,80,15,30,20,15,8,8,6,5,5,8,6,6,8,4,4,4,4,15,20,20,15,10,10,10,10,10,10,10,6,4,3,3,3,4,3,3,3,3,3,3],ve=function(){const e=Ee.length,t=new Array(e).fill(0);let r=Ee.map((e,t)=>({w:e,id:t,kids:[t]})),n=e;for(;r.length>1;){r.sort((e,t)=>e.w-t.w||e.id-t.id);const e=r.shift(),s=r.shift();for(const r of e.kids.concat(s.kids))t[r]++;r.push({w:e.w+s.w,id:n++,kids:e.kids.concat(s.kids)})}const s=Ee.map((e,t)=>t).sort((e,r)=>t[e]-t[r]||e-r),o=new Array(e),l=new Array(32).fill(0);let i=0;return s.forEach((e,r)=>{r&&(i=i+1<<t[e]-t[s[r-1]]),o[e]=i,l[t[e]]++}),{len:t,code:o,order:s,cnt:l,max:Math.max(...t),ix:new Map([...Ce].map((e,t)=>[e,t+4]))}}();function ze(e){let t=11994318;for(const r of e)for(let e=4;e>=0;e--){
 const n=r>>e&1^t>>23&1;t=t<<1&16777215,n&&(t^=8801531)}return[20,15,10,5,0].map(e=>t>>e&31)}function Se(e,t){const r=function(){const e=[],t={bits:e,put(t,r){for(let n=r-1;n>=0;n--)e.push(t>>>n&1)},sym(e){t.put(ve.code[e],ve.len[e])},str:e=>{for(const r of e){let e=ve.ix.get(r);if(null==e){const n=r.toLowerCase();n!==r&&n.toUpperCase()===r&&ve.ix.has(n)&&(t.sym(1),e=ve.ix.get(n))}if(null!=e)t.sym(e);else{const e=r.codePointAt(0);e<65536?(t.sym(2),t.put(e,16)):(t.sym(3),t.put(e,21))}}t.sym(0)}};return t}(),n=[];r.put(1,3),r.put(1,3),r.put((e.title?4:0)|(e.to?2:0)|(e.from?1:0),3),r.put(e.entries.length,5),r.put(t.cols-1,4),r.put(t.rows-1,4);for(const e of t.placements)n[e.entry]=e;e.entries.forEach((e,t)=>{const s=n[t],o=e.answer;r.put(o.length-3,4);for(const e of o)r.put(e.charCodeAt(0)-65,5);r.put(s.row,4),r.put(s.col,4),r.put('down'===s.dir?1:0,1)});for(const t of[e.title,e.to,e.from])t&&r.str(t);r.str(e.message);for(const t of e.entries)r.str(t.clue)
-;for(;r.bits.length%5;)r.bits.push(0);const s=[];for(let e=0;e<r.bits.length;e+=5)s.push(r.bits.slice(e,e+5).reduce((e,t)=>2*e+t,0));const o=s.length,l=[o>>10&31,o>>5&31,31&o];l.push((l[0]+3*l[1]+5*l[2])%32);const a=l.concat(s);return'CN1-'+a.concat(ze(a)).map(e=>Ce[e]).join('')}function je(e,t,r={}){const n=be(t,Object.assign({},r,{mode:'make'}));if(!n.ok)return{ok:!1,errors:n.errors,warnings:n.warnings};let s=t.layout;if(s&&P(s,n.gift.entries,{maxCols:15,maxRows:15,path:'gift'}).length&&(s=null),!s&&(s=F(e,n.gift.entries,{path:'gift',maxLane:r.maxLane||'zoom',phoneGrid:r.phoneGrid,layoutSeed:r.layoutSeed||1}),!s.ok))return{ok:!1,errors:s.errors,warnings:n.warnings};const o=Se(n.gift,s);return o.length>i.body+13?{ok:!1,errors:[m('tooLong','gift',null,'','the code would be '+o.length+' characters','shorten the message or some clues.',{n:o.length})],warnings:n.warnings}:{ok:!0,code:o,layout:s,warnings:n.warnings}}function Le(t,r,n={}){const s=(e,t)=>({ok:!1,reason:e,detail:t||''})
-;if('string'!=typeof r||!r.trim())return s('empty');if(r.length>i.input)return s('tooLong',r.length+' characters');r=r.normalize('NFKC');const o=/CN(\d{1,3})[-\u2010-\u2015]/i.exec(r);if(!o)return s('notCode');if('1'!==o[1])return s(+o[1]>1?'newer':'notCode');const l=[];for(const e of r.slice(o.index+o[0].length)){if(/[\s\-\u2010-\u2015>\u00ad\u200b-\u200d\u2060\ufeff]/.test(e))continue;if(l.length>i.body+9)break;const t=/^[0-9a-z]$/i.test(e)?Ce.indexOf(e.toUpperCase().replace('O','0').replace(/[IL]/,'1')):-1;if(t<0)break;l.push(t)}if(l.length<4)return s('incomplete');if((l[0]+3*l[1]+5*l[2])%32!==l[3])return s('typo','header');const a=1024*l[0]+32*l[1]+l[2];if(a>i.body)return s('tooLong',a+' symbols');if(l.length<a+9)return s('incomplete',l.length+' of '+(a+9)+' symbols');if(ze(l.slice(0,a+4)).join()!==l.slice(a+4,a+9).join())return s('typo','checksum');const c=[];for(const e of l.slice(4,a+4))for(let t=4;t>=0;t--)c.push(e>>t&1);let u,d;try{const t=function(e){let t=0;const r={get(r){
-if(t+r>e.length)throw new Error('short');let n=0;for(let s=0;s<r;s++)n=2*n+e[t++];return n},sym(){let e=0,t=0,n=0;for(let s=1;s<=ve.max;s++){e|=r.get(1);const o=ve.cnt[s];if(e-t<o)return ve.order[n+e-t];n+=o,t=t+o<<1,e<<=1}throw new Error('symbol')},str(){let e='';for(let t=0;;t++){const n=r.sym();if(0===n)return e;if(t>=2e3)throw new Error('text');if(1===n){const t=r.sym();if(t<4)throw new Error('shift');e+=Ae[t-4].toUpperCase()}else if(2===n||3===n){const t=r.get(2===n?16:21);if(t>1114111||t>=55296&&t<=57343)throw new Error('char');e+=String.fromCodePoint(t)}else e+=Ae[n-4]}},rest:()=>e.slice(t)};return r}(c);if(1!==t.get(3)||1!==t.get(3))throw new Error('newer');const r=t.get(3),n=t.get(5),s=t.get(4)+1,o=t.get(4)+1,l=new Map;if(n<i.minEntries||n>i.maxEntries)throw new Error('entries');const a=[],f=[];for(let e=0;e<n;e++){const r=t.get(4)+3;if(r>i.maxLen)throw new Error('length');let n='';for(let e=0;e<r;e++){const e=t.get(5);if(e>25)throw new Error('letter')
-;n+=String.fromCharCode(65+e)}const s=t.get(4),o=t.get(4),c=t.get(1)?'down':'across';for(let e=0;e<r;e++)l.set('down'===c?s+e+','+o:s+','+(o+e),1);a.push({answer:n,clue:''}),f.push({entry:e,answer:n,row:s,col:o,dir:c,number:0})}u={title:4&r?t.str():'',to:2&r?t.str():'',from:1&r?t.str():'',message:t.str(),entries:a};for(const e of a)e.clue=t.str();const m=t.rest();if(m.length>=5||m.some(e=>e))throw new Error('padding');const h=H(l,s,o);for(const e of f)e.number=h.get(e.row+','+e.col)||0;d={gen:e,seed:'',cols:s,rows:o,placements:f}}catch(e){return s('newer'===e.message?'newer':'invalid',e.message)}const f=be(u,{mode:'decode',maxLen:i.maxLen,blocklist:n.blocklist,clueBar:i.clue});if(!f.ok)return s(f.errors.some(e=>'blocked'===e.code)?'blocked':'invalid',f.errors[0].message);let m=!1;if(P(d,f.gift.entries,{maxCols:15,maxRows:15,path:'gift'}).length){const e=F(t,f.gift.entries,{path:'gift',maxLane:'large'});if(!e.ok)return s('layout',e.errors[0].message);d=e,m=!0}return{ok:!0,gift:f.gift,
-layout:d,rebuilt:m}}const Oe=new Set(['settings','sidebar','customize','upgrade','downloads','comment']),Re=new WeakMap,Me=()=>'object'==typeof globalThis&&globalThis.PZ&&globalThis.PZ.rng||null;function Ne(e,t,r){const n=t.puzzles[r],s=t.rules||{};if(!n)return{ok:!1,errors:[m('missing','CONFIG.puzzles['+r+']',null,'','no such puzzle','pick 0 to '+(t.puzzles.length-1)+'.')]};let o=Re.get(n);if(o)return o;const l='CONFIG.puzzles['+r+']',a=d(s.phoneGrid),i=a[Math.max(0,a.findIndex(e=>e.id===(s.maxLane||'zoom')))];if(n.layout){const e=$(n.layout,n.entries),t=e?P(e,n.entries,{path:l,maxCols:i.maxCols,maxRows:i.maxRows}):['unreadable'];o=t.length?{ok:!1,errors:[m('layout',l+'.layout',null,'','does not match the entries ('+t[0].replace(/^.*?: /,'')+')','delete the layout line; the page builds a new one.')]}:Object.assign(e,{ok:!0,seed:'stored'})}else o=F(e,n.entries,{path:l,layoutSeed:n.layoutSeed||1,maxLane:s.maxLane,phoneGrid:s.phoneGrid});return o.ok&&(o.model=q(o,n.entries)),Re.set(n,o),
+;for(;r.bits.length%5;)r.bits.push(0);const s=[];for(let e=0;e<r.bits.length;e+=5)s.push(r.bits.slice(e,e+5).reduce((e,t)=>2*e+t,0));const o=s.length,l=[o>>10&31,o>>5&31,31&o];l.push((l[0]+3*l[1]+5*l[2])%32);const i=l.concat(s);return'CN1-'+i.concat(ze(i)).map(e=>Ae[e]).join('')}function je(e,t,r={}){const n=be(t,Object.assign({},r,{mode:'make'}));if(!n.ok)return{ok:!1,errors:n.errors,warnings:n.warnings};let s=t.layout;if(s&&P(s,n.gift.entries,{maxCols:15,maxRows:15,path:'gift'}).length&&(s=null),!s&&(s=F(e,n.gift.entries,{path:'gift',maxLane:r.maxLane||'zoom',phoneGrid:r.phoneGrid,layoutSeed:r.layoutSeed||1}),!s.ok))return{ok:!1,errors:s.errors,warnings:n.warnings};const o=Se(n.gift,s);return o.length>a.body+13?{ok:!1,errors:[m('tooLong','gift',null,'','the code would be '+o.length+' characters','shorten the message or some clues.',{n:o.length})],warnings:n.warnings}:{ok:!0,code:o,layout:s,warnings:n.warnings}}function Le(t,r,n={}){const s=(e,t)=>({ok:!1,reason:e,detail:t||''})
+;if('string'!=typeof r||!r.trim())return s('empty');if(r.length>a.input)return s('tooLong',r.length+' characters');r=r.normalize('NFKC');const o=/CN(\d{1,3})[-\u2010-\u2015]/i.exec(r);if(!o)return s('notCode');if('1'!==o[1])return s(+o[1]>1?'newer':'notCode');const l=[];for(const e of r.slice(o.index+o[0].length)){if(/[\s\-\u2010-\u2015>\u00ad\u200b-\u200d\u2060\ufeff]/.test(e))continue;if(l.length>a.body+9)break;const t=/^[0-9a-z]$/i.test(e)?Ae.indexOf(e.toUpperCase().replace('O','0').replace(/[IL]/,'1')):-1;if(t<0)break;l.push(t)}if(l.length<4)return s('incomplete');if((l[0]+3*l[1]+5*l[2])%32!==l[3])return s('typo','header');const i=1024*l[0]+32*l[1]+l[2];if(i>a.body)return s('tooLong',i+' symbols');if(l.length<i+9)return s('incomplete',l.length+' of '+(i+9)+' symbols');if(ze(l.slice(0,i+4)).join()!==l.slice(i+4,i+9).join())return s('typo','checksum');const c=[];for(const e of l.slice(4,i+4))for(let t=4;t>=0;t--)c.push(e>>t&1);let u,d;try{const t=function(e){let t=0;const r={get(r){
+if(t+r>e.length)throw new Error('short');let n=0;for(let s=0;s<r;s++)n=2*n+e[t++];return n},sym(){let e=0,t=0,n=0;for(let s=1;s<=ve.max;s++){e|=r.get(1);const o=ve.cnt[s];if(e-t<o)return ve.order[n+e-t];n+=o,t=t+o<<1,e<<=1}throw new Error('symbol')},str(){let e='';for(let t=0;;t++){const n=r.sym();if(0===n)return e;if(t>=2e3)throw new Error('text');if(1===n){const t=r.sym();if(t<4)throw new Error('shift');e+=Ce[t-4].toUpperCase()}else if(2===n||3===n){const t=r.get(2===n?16:21);if(t>1114111||t>=55296&&t<=57343)throw new Error('char');e+=String.fromCodePoint(t)}else e+=Ce[n-4]}},rest:()=>e.slice(t)};return r}(c);if(1!==t.get(3)||1!==t.get(3))throw new Error('newer');const r=t.get(3),n=t.get(5),s=t.get(4)+1,o=t.get(4)+1,l=new Map;if(n<a.minEntries||n>a.maxEntries)throw new Error('entries');const i=[],f=[];for(let e=0;e<n;e++){const r=t.get(4)+3;if(r>a.maxLen)throw new Error('length');let n='';for(let e=0;e<r;e++){const e=t.get(5);if(e>25)throw new Error('letter')
+;n+=String.fromCharCode(65+e)}const s=t.get(4),o=t.get(4),c=t.get(1)?'down':'across';for(let e=0;e<r;e++)l.set('down'===c?s+e+','+o:s+','+(o+e),1);i.push({answer:n,clue:''}),f.push({entry:e,answer:n,row:s,col:o,dir:c,number:0})}u={title:4&r?t.str():'',to:2&r?t.str():'',from:1&r?t.str():'',message:t.str(),entries:i};for(const e of i)e.clue=t.str();const m=t.rest();if(m.length>=5||m.some(e=>e))throw new Error('padding');const h=H(l,s,o);for(const e of f)e.number=h.get(e.row+','+e.col)||0;d={gen:e,seed:'',cols:s,rows:o,placements:f}}catch(e){return s('newer'===e.message?'newer':'invalid',e.message)}const f=be(u,{mode:'decode',maxLen:a.maxLen,blocklist:n.blocklist,clueBar:a.clue});if(!f.ok)return s(f.errors.some(e=>'blocked'===e.code)?'blocked':'invalid',f.errors[0].message);let m=!1;if(P(d,f.gift.entries,{maxCols:15,maxRows:15,path:'gift'}).length){const e=F(t,f.gift.entries,{path:'gift',maxLane:'large'});if(!e.ok)return s('layout',e.errors[0].message);d=e,m=!0}return{ok:!0,gift:f.gift,
+layout:d,rebuilt:m}}const Oe=new Set(['settings','sidebar','customize','upgrade','downloads','comment']),Re=new WeakMap,Me=()=>'object'==typeof globalThis&&globalThis.PZ&&globalThis.PZ.rng||null;function Ne(e,t,r){const n=t.puzzles[r],s=t.rules||{};if(!n)return{ok:!1,errors:[m('missing','CONFIG.puzzles['+r+']',null,'','no such puzzle','pick 0 to '+(t.puzzles.length-1)+'.')]};let o=Re.get(n);if(o)return o;const l='CONFIG.puzzles['+r+']',i=d(s.phoneGrid),a=i[Math.max(0,i.findIndex(e=>e.id===(s.maxLane||'zoom')))];if(n.layout){const e=$(n.layout,n.entries),t=e?P(e,n.entries,{path:l,maxCols:a.maxCols,maxRows:a.maxRows}):['unreadable'];o=t.length?{ok:!1,errors:[m('layout',l+'.layout',null,'','does not match the entries ('+t[0].replace(/^.*?: /,'')+')','delete the layout line; the page builds a new one.')]}:Object.assign(e,{ok:!0,seed:'stored'})}else o=F(e,n.entries,{path:l,layoutSeed:n.layoutSeed||1,maxLane:s.maxLane,phoneGrid:s.phoneGrid});return o.ok&&(o.model=q(o,n.entries)),Re.set(n,o),
 o}const Ge=(e,t)=>{for(let r=0;r<e.puzzles.length;r++){const n=t(e.puzzles[r]);if(n>=0)return[r,n]}return[-1,-1]},Ie=e=>(String(e).match(/\S+/g)||[]).length;const Be=(e,t)=>Object.assign({type:'string',required:!0,min:1,max:e},t);function Te(e){const t={};for(const r of e.split(' ')){const[e,...n]=r.split(':'),s=Be(300);n.length&&(s.check=e=>{const t=n.filter(t=>!e.includes('{'+t+'}'));return t.length?'must keep '+t.map(e=>'{'+e+'}').join(' and ')+'.':void 0}),t[e]=s}return t}const De=['band','tile','ink','fill','glow'],Fe='a colour like "#3a7bd5", "oklch(0.6 0.15 250)" or [0.6, 0.15, 250]',He=/^(#([\da-f]{3}){1,2}|oklch\(\s*([01]|0?\.\d+|1\.0+|\d{1,3}(\.\d+)?%)\s+[\d.]+\s+[\d.]+(deg)?\s*\))$/i,Pe=e=>!(Array.isArray(e)?3===e.length&&e.every(Number.isFinite):He.test(e)),We={type:'any',check:e=>Pe(e)?'must be '+Fe+'. It is '+JSON.stringify(e)+'.':void 0},Ze={type:'object',default:{},check(e){for(const[t,r]of Object.entries(e)){
 const e=t.replace(/[A-Z]/g,e=>'-'+e.toLowerCase()).replace(/(\D)(\d)/,'$1-$2'),n='object'==typeof globalThis&&globalThis.PZ&&globalThis.PZ.theme;if(!De.includes(t)&&n&&n.TOKENS&&!n.TOKENS.includes(e))return'has "'+t+'", which is not a colour name this page uses ('+De.join(', ')+' or PZ.theme.TOKENS).';if(Pe(r))return'has '+t+': '+JSON.stringify(r)+'. Each colour must be '+Fe+'.'}}},$e=Te('title board across down clueTag:num:dir repeat solved solvedHelp counter:letters:max');$e.help={type:'array',required:!0,min:1,max:8,items:Be(400)},Object.assign($e,{hints:{type:'object',required:!0,props:Te('check:clue fix:n letter:clue word:clue none')},bands:{type:'object',required:!0,props:Te('friendly typical tough:word')},maker:{type:'object',required:!0,
-props:Te("missing:n lost:word:chars digit:word symbol:word:chars short:word long:word:max repeat:word count:min:max island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout")},gift:{type:'object',required:!0,props:Te('empty notCode tooLong incomplete typo newer invalid blocked layout from:name')},page:{type:'object',required:!0,props:Te("wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 checkGood howItWorks goal inline:name make open journal journalCount:n:total")},ui:{type:'object',required:!0,
-props:Object.assign(Te("kicker:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted undo undoLetter:ch:clue undoClear:clue undoMark tip offer keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull checkEmpty cancel close story on off lane relaxed standard expert live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll forClaude forClaudeText forClaudeDone someone"),{keysText:{type:'object',required:!0,props:Te('letters del prev next turn')}})}}),
-$e.page.props.make.max=$e.page.props.open.max=18;for(const e of['shell','input','save'])$e[e]={type:'object',default:{}};const qe={lang:{type:'string',default:'en',pattern:'^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$',hint:'a language code such as "en" or "es"'},text:{type:'object',required:!0,props:$e},theme:{type:'object',default:{},props:{band:We,tile:We,ink:We,fill:We,glow:We,hue:{type:'number',min:0,max:360},ground:{type:'string',default:'tint',enum:['tint','white','field']},light:Ze,dark:Ze,radius:{type:'int',default:14,min:0,max:24},font:{type:'string',default:'',max:120,pattern:'^[A-Za-z0-9 ,"\'-]*$',hint:'font names separated by commas, such as "Georgia, serif"'}}},rules:{type:'object',default:{},props:{gen:{type:'int',default:1,min:1,max:1,hint:'the whole number 1 (generator cn:g1; a new generator gets a new number)'},maxLane:{type:'string',default:'zoom',enum:['phone','zoom','large']},phoneGrid:{type:'string',default:'10x12',enum:['10x12','11x11']},assist:{type:'string',
-default:'standard',enum:['relaxed','standard','expert']},clueBar:{type:'int',default:46,min:30,max:92},blocklist:{type:'string',default:'',max:3e3,pattern:'^[a-z ]*$',hint:'lowercase words in ROT13, separated by spaces'},firstWeek:{type:'string',default:'2026-12-14',pattern:'^\\d{4}-\\d{2}-\\d{2}$',hint:'a Monday as "YYYY-MM-DD"',check(e){const t=Me();let r;try{r=t&&t.daily.number(e)}catch(e){return'must be a real date.'}return t&&((r+3)%7+7)%7?'must be a Monday.':void 0}}}},puzzles:{type:'array',required:!0,min:1,max:60,unique:'id',items:{type:'object',props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$',hint:'lowercase letters, digits and hyphens, 1 to 30 long',example:'morning-boat',check:e=>Oe.has(e)||/^(wk-\d+|comment-.*)$/.test(e)?'is a name the page uses for something else; fix: choose another id.':void 0},title:Be(40,{example:'The Morning Boat'}),hook:{type:'string',default:'',max:70},note:{type:'string',default:'',max:400,
-check:e=>Ie(e)>60?'is '+Ie(e)+' words; the limit is 60; fix: cut '+(Ie(e)-60)+' words.':void 0},entries:{type:'array',required:!0,min:i.minEntries,max:i.maxEntries,check:function(e,t){const r=Me(),[n]=Ge(t,t=>t.entries===e?0:-1);if(!r||n<0)return;const s=Ne(r,t,n),o=s.ok?null:s.errors.find(e=>null==e.j);return o?'list: '+o.problem+'; fix: '+o.fix:void 0},items:{type:'object',check:function(e,t){const r=Me(),[n,s]=Ge(t,t=>Array.isArray(t.entries)?t.entries.indexOf(e):-1);if(!r||n<0)return;const o=Ne(r,t,n),l=o.ok?null:o.errors.find(e=>e.j===s);if(l)return'answer: '+l.problem+'; fix: '+l.fix;const a=ke(t.puzzles[n].entries,{clueBar:i.clue}).find(e=>e.j===s&&'error'===e.level);return a?'clue: '+a.message.replace(/^.*?: /,''):void 0},props:{answer:Be(40,{example:'LANTERN'}),clue:Be(i.clue,{example:'Hung at the bow until the sun takes over'})}}},beats:{type:'array',default:[],max:12,unique:'id',items:{type:'object',check:function(e,t){
-const[r]=Ge(t,t=>Array.isArray(t.beats)?t.beats.indexOf(e):-1);if(r<0)return;const n=t.puzzles[r],s=((t.story||{}).cast||[]).map(e=>e.id),o=['start','solved','revealed'].includes(e.on);if('unit'===e.on){const t=n.entries.map(e=>g(e.answer).answer);if(!t.includes(g(e.key||'').answer))return'key '+JSON.stringify(e.key||'')+' is not an answer of this puzzle; fix: use one of '+t.join(', ')+'.'}return'progress'!==e.on||['0.25','0.5','0.75'].includes(String(e.key))?e.who&&!s.includes(e.who)?'who '+JSON.stringify(e.who)+' is not in story.cast; fix: use one of '+(s.join(', ')||'no one yet')+'.':o&&Ie(e.text)>60?'text is '+Ie(e.text)+' words; the limit is 60; fix: cut '+(Ie(e.text)-60)+' words.':!o&&l(e.text)>90?'text is '+l(e.text)+' characters; an inline note holds 90; fix: cut it.':me.test(e.text)?'text has a web address; fix: remove it.':void 0:'key must be "0.25", "0.5" or "0.75".'},props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$'},on:{type:'string',required:!0,
-enum:ee.slice()},key:{type:'string',max:15},who:{type:'string',max:30},text:Be(320),alt:{type:'string',max:200}}}},layoutSeed:{type:'int',default:1,min:1,max:999},layout:{type:'string',default:'',max:400}}}},story:{type:'object',default:{mode:'off'},props:{mode:{type:'string',default:'short',enum:['full','short','off']},cast:{type:'array',default:[],max:12,unique:'id',items:{type:'object',props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$'},name:Be(40),role:Be(80)}}}}},demoGift:{type:'object',default:null,props:{title:{type:'string',default:'',max:i.title},to:{type:'string',default:'',max:i.to},from:{type:'string',default:'',max:i.from},message:Be(i.message),entries:{type:'array',required:!0,items:{type:'object',props:{answer:Be(40),clue:Be(i.clue)}}}},check(e){const t=be(e,{path:'CONFIG.demoGift'});if(!t.ok)return'has a problem: '+t.errors[0].message;const r=Me(),n=r&&F(r,t.gift.entries,{path:'CONFIG.demoGift'});return n&&!n.ok?'has a problem: '+n.errors[0].message:void 0
-}},shareUrl:{type:'string',default:'',pattern:'^(https://\\S+)?$',hint:'empty, or the https:// address of the published page'}},Ue=[['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL',1,'fb1f1233'],['CAT CATS SCAT TACO COAST',1,'f29b2ad0'],['CAFE CREMEBRULEE JALAPENO SMORGASBORD PINATA NAIVE',1,'afa5a6a3'],['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL',3,'c7c149f8']];return Object.freeze({VERSION:'1.2.0',GEN:e,LANES:c,CAPS:i,DEFAULTS:f,TRIGGERS:ee,SPEC:qe,fold:p,normAnswer:g,hash32:y,seedFor:k,checkEntries:b,counter:function(e,t={}){const r=t.lanes||d(t.phoneGrid),n=Math.max(0,r.findIndex(e=>e.id===(t.maxLane||'zoom'))),s=r.slice(0,n+1),o=s[s.length-1],l=(Array.isArray(e)?e.slice(0,4*i.maxEntries):[]).map(e=>g('string'==typeof e?e:e&&e.answer).answer).filter(Boolean),a=l.reduce((e,t)=>e+t.length,0),c=s.find(e=>a<=e.maxLetters)||null;return{entries:l.length,letters:a,lane:c?c.id:null,max:(c||o).maxLetters,top:o.maxLetters,left:Math.max(0,o.maxLetters-a),
-over:Math.max(0,a-o.maxLetters)}},lanesFor:d,layout:D,layoutSteps:I,build:F,buildSteps:B,validateLayout:P,friendliness:W,numberGrid:H,render:function(e){const t=Array.from({length:e.rows},()=>Array(e.cols).fill('.'));for(const r of e.placements)for(let e=0;e<r.answer.length;e++)'down'===r.dir?t[r.row+e][r.col]=r.answer[e]:t[r.row][r.col+e]=r.answer[e];return t.map(e=>e.join(' ')).join('\n')},digest:Z,packLayout:e=>e.gen+'/'+e.cols+'x'+e.rows+'/'+e.placements.map(e=>e.row+'.'+e.col+e.dir[0]).join(' '),unpackLayout:$,prepare:Ne,model:q,start:U,apply:J,isSolved:V,progress:X,letters:Q,outcome:_,units:e=>e.entries.map(e=>e.answer),events:te,solution:e=>e.sol,entryAt:ne,startView:ae,input:function(e,r,s,o,l={}){const a=!1!==l.skipFilled,i=!1!==l.jumpOnComplete,c=(e,t,r)=>Object.assign({action:e||null,view:t},r);s&&e.sol[s.cur]>='A'||(s=ae(e,r));const u=ne(e,s),d=e.entries[u],f=d.cells.indexOf(s.cur),m=o&&o.type,h=t=>c(null,{cur:oe(e,r,t),dir:e.entries[t].dir});if('letter'===m){
-const t=p(o.ch||'');if(!/^[A-Z]$/.test(t)||r.done)return c(null,s);const l=s.cur,m=K(r,l)||r.fill[l]===t&&'.'===r.mark[l]?null:{type:'letter',i:l,ch:t},h=m?n(r.fill,l,t):r.fill,g=d.cells.every(e=>'.'!==r.fill[e]);let w=-1;if(a&&!g){for(let e=f+1;e<d.len&&w<0;e++)'.'===h[d.cells[e]]&&(w=d.cells[e]);for(let e=0;e<f&&w<0;e++)'.'===h[d.cells[e]]&&(w=d.cells[e]);if(w<0&&i){const t=le(e,{fill:h},u,1,!0);if(t>=0)return c(m,{cur:oe(e,{fill:h},t),dir:e.entries[t].dir})}}return w<0&&(w=d.cells[Math.min(f+1,d.len-1)]),c(m,{cur:w,dir:d.dir})}if('backspace'===m){if('.'!==r.fill[s.cur]&&!K(r,s.cur))return c({type:'clear',i:s.cur},{cur:s.cur,dir:d.dir});if(f>0){const e=d.cells[f-1];return c('.'===r.fill[e]||K(r,e)?null:{type:'clear',i:e},{cur:e,dir:d.dir})}const t=e.entries[le(e,r,u,-1,!1)];return c(null,{cur:t.cells[t.len-1],dir:t.dir})}if('delete'===m)return c('.'===r.fill[s.cur]||K(r,s.cur)?null:{type:'clear',i:s.cur},s);if('move'===m){const t=Math.sign(o.dr||0),r=Math.sign(o.dc||0)
-;if(!t==!r)return c(null,s);const n=t?'down':'across';if(d.dir!==n&&('down'===n?e.dwn:e.acr)[s.cur]>=0)return c(null,{cur:s.cur,dir:n});for(let o=s.cur/e.cols|0,l=s.cur%e.cols;;){if(o+=t,l+=r,o<0||l<0||o>=e.rows||l>=e.cols)return c(null,{cur:s.cur,dir:d.dir});if('.'!==e.sol[o*e.cols+l])return c(null,se(e,o*e.cols+l,n))}}if('toggle'===m)return c(null,se(e,s.cur,re(d.dir)));if('tap'===m)return t(o.i)&&e.sol[o.i]>='A'?c(null,o.i===s.cur?se(e,s.cur,re(d.dir)):se(e,o.i,d.dir)):c(null,s);if('clue'===m)return e.entries[o.k]?h(o.k):c(null,s);if('next'===m||'prev'===m){let t=a?le(e,r,u,'next'===m?1:-1,!0):-1;return t<0&&(t=le(e,r,u,'next'===m?1:-1,!1)),h(t)}return'home'===m?c(null,{cur:d.cells[0],dir:d.dir}):'end'===m?c(null,{cur:d.cells[d.len-1],dir:d.dir}):'undo'===m||'redo'===m?c(null,s,{command:m}):c(null,s)},keyIntent:function(e,t={}){if(!e||'string'!=typeof e.key)return null;const r=e.key,n=e.ctrlKey||e.metaKey;if(n&&!e.altKey){const t=r.toLowerCase();return'z'===t?{
-type:e.shiftKey?'redo':'undo'}:'y'===t?{type:'redo'}:null}if(n||e.altKey)return null;if(1===[...r].length){const e=p(r);return/^[A-Z]$/.test(e)?{type:'letter',ch:e}:' '===r?{type:'toggle'}:null}return'Enter'===r?{type:e.shiftKey?'prev':'next'}:'Tab'===r?t.tabMovesClue?{type:e.shiftKey?'prev':'next'}:null:ie[r]?Object.assign({},ie[r]):null},softKey:function(e){if(/^[A-Za-z]$/.test(e))return{type:'letter',ch:e.toUpperCase()};const t={back:'backspace',turn:'toggle',next:'next',prev:'prev'}[e];return t?{type:t}:null},textIntents:function(e,t){return'deleteContentBackward'===e?[{type:'backspace'}]:'deleteContentForward'===e?[{type:'delete'}]:'insertLineBreak'===e||'insertParagraph'===e?[{type:'next'}]:/^insert/.test(String(e))&&'string'==typeof t?[...p(t.slice(0,64))].filter(e=>/^[A-Z]$/.test(e)).map(e=>({type:'letter',ch:e})):[]},scope:(e,t,r)=>'grid'===r?e.cells.slice():'word'===r?e.entries[ne(e,t)].cells.slice():[t.cur],hint:ce,hintAction:ue,weekly:de,clean:ge,lint:ke,sanitizeGift:be,
-encodeGift:je,decodeGift:Le,encodeRaw:Se,say:a,selfTest:function(e,r){const n=r.rng,o=[],l=(e,t,r,n)=>o.push(null==n?{ref:e,name:t,ok:!!r}:{ref:e,name:t,ok:!!r,detail:String(n)}),a=e.rules||{},c=a.clueBar||i.clueBar;e.puzzles.forEach((e,t)=>{const r='CONFIG.puzzles['+t+']',s=F(n,e.entries,{path:r,layoutSeed:e.layoutSeed||1,maxLane:a.maxLane,phoneGrid:a.phoneGrid}),o=s.ok?P(s,e.entries,{path:r,maxCols:15,maxRows:15}):[s.errors[0].message],u=s.ok?W(s):null;l(17,'puzzle "'+e.id+'" builds a valid crossword',s.ok&&!o.length,s.ok?s.cols+'x'+s.rows+' '+s.lane+', '+u.band+', '+u.crossingsPerEntry+' crossings per entry':o[0]);const d=ke(e.entries,{path:r,clueBar:c});l(17,'puzzle "'+e.id+'" clues: none empty, none over '+i.clue+' characters, none giving the answer away',!d.some(e=>'error'===e.level),d.length?d.length+' note(s): '+d[0].message:null);const f=F(n,e.entries,{path:r,layoutSeed:e.layoutSeed||1,maxLane:a.maxLane,phoneGrid:a.phoneGrid})
+props:Te("missing:n lost:word:chars digit:word symbol:word:chars short:word long:word:max repeat:word count:min:max island:word group:words budget:letters:max:over stuck:word nofit:word crossings clueEmpty:word clueLong:word:max clueBar:word:max giveaway:word root:word other:word:other link:link messageEmpty messageLong:max titleLong:max toLong:max fromLong:max lines:max blocked pii tooLong shape list layout")},gift:{type:'object',required:!0,props:Te('notCode tooLong incomplete typo newer invalid blocked layout from:name')},page:{type:'object',required:!0,props:Te("wrap:from:title wrapUrl:from:title:url copied:to copyFailed held full checkBad:n checkBad1 checkGood howItWorks goal inline:name make open journal journalCount:n:total")},ui:{type:'object',required:!0,
+props:Object.assign(Te("kicker:n postmark:n from:name for:name how goWeek:n allDone nextWeek gifts noGifts visitor restart restarted undo undoLetter:ch:clue undoClear:clue undoMark tip keys clueKick:num:dir:len block blank right shown check checkWord checkGrid reveal checkFull checkEmpty cancel close story on off live:name dear:name showAnswers showNote result cardGift:name cardHouse:n words time help noHelp withHelp check1 checkN:n hint1 hintN:n shareGift:time:help:curve shareHouse:n:curve:time:help share copyNote writeBack journalEmpty also:text paste pasteHint clear codeRead to:name envMeta:title:n:from unfold example front back tabFront tabBack dearWord theirName yourName wordsFor:name them word:n clueFor:n remove:n addWord envelope note noteCount:n:max withLove send folding folded codeLabel showAll someone"),{keysText:{type:'object',required:!0,props:Te('letters del prev next turn')}})}}),$e.page.props.make.max=$e.page.props.open.max=18
+;for(const e of['shell','input','save'])$e[e]={type:'object',default:{}};const qe={lang:{type:'string',default:'en',pattern:'^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$',hint:'a language code such as "en" or "es"'},text:{type:'object',required:!0,props:$e},theme:{type:'object',default:{},props:{band:We,tile:We,ink:We,fill:We,glow:We,hue:{type:'number',min:0,max:360},ground:{type:'string',default:'tint',enum:['tint','white','field']},light:Ze,dark:Ze,radius:{type:'int',default:14,min:0,max:24},font:{type:'string',default:'',max:120,pattern:'^[A-Za-z0-9 ,"\'-]*$',hint:'font names separated by commas, such as "Georgia, serif"'}}},rules:{type:'object',default:{},props:{gen:{type:'int',default:1,min:1,max:1,hint:'the whole number 1 (generator cn:g1; a new generator gets a new number)'},maxLane:{type:'string',default:'zoom',enum:['phone','zoom','large']},phoneGrid:{type:'string',default:'10x12',enum:['10x12','11x11']},assist:{type:'string',default:'standard',enum:['relaxed','standard','expert']},
+clueBar:{type:'int',default:46,min:30,max:92},blocklist:{type:'string',default:'',max:3e3,pattern:'^[a-z ]*$',hint:'lowercase words in ROT13, separated by spaces'},firstWeek:{type:'string',default:'2026-12-14',pattern:'^\\d{4}-\\d{2}-\\d{2}$',hint:'a Monday as "YYYY-MM-DD"',check(e){const t=Me();let r;try{r=t&&t.daily.number(e)}catch(e){return'must be a real date.'}return t&&((r+3)%7+7)%7?'must be a Monday.':void 0}}}},puzzles:{type:'array',required:!0,min:1,max:60,unique:'id',items:{type:'object',props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$',hint:'lowercase letters, digits and hyphens, 1 to 30 long',example:'morning-boat',check:e=>Oe.has(e)||/^(wk-\d+|comment-.*)$/.test(e)?'is a name the page uses for something else; fix: choose another id.':void 0},title:Be(40,{example:'The Morning Boat'}),hook:{type:'string',default:'',max:70},note:{type:'string',default:'',max:400,check:e=>Ie(e)>60?'is '+Ie(e)+' words; the limit is 60; fix: cut '+(Ie(e)-60)+' words.':void 0},
+entries:{type:'array',required:!0,min:a.minEntries,max:a.maxEntries,check:function(e,t){const r=Me(),[n]=Ge(t,t=>t.entries===e?0:-1);if(!r||n<0)return;const s=Ne(r,t,n),o=s.ok?null:s.errors.find(e=>null==e.j);return o?'list: '+o.problem+'; fix: '+o.fix:void 0},items:{type:'object',check:function(e,t){const r=Me(),[n,s]=Ge(t,t=>Array.isArray(t.entries)?t.entries.indexOf(e):-1);if(!r||n<0)return;const o=Ne(r,t,n),l=o.ok?null:o.errors.find(e=>e.j===s);if(l)return'answer: '+l.problem+'; fix: '+l.fix;const i=ke(t.puzzles[n].entries,{clueBar:a.clue}).find(e=>e.j===s&&'error'===e.level);return i?'clue: '+i.message.replace(/^.*?: /,''):void 0},props:{answer:Be(40,{example:'LANTERN'}),clue:Be(a.clue,{example:'Hung at the bow until the sun takes over'})}}},beats:{type:'array',default:[],max:12,unique:'id',items:{type:'object',check:function(e,t){const[r]=Ge(t,t=>Array.isArray(t.beats)?t.beats.indexOf(e):-1);if(r<0)return
+;const n=t.puzzles[r],s=((t.story||{}).cast||[]).map(e=>e.id),o=['start','solved','revealed'].includes(e.on);if('unit'===e.on){const t=n.entries.map(e=>g(e.answer).answer);if(!t.includes(g(e.key||'').answer))return'key '+JSON.stringify(e.key||'')+' is not an answer of this puzzle; fix: use one of '+t.join(', ')+'.'}return'progress'!==e.on||['0.25','0.5','0.75'].includes(String(e.key))?e.who&&!s.includes(e.who)?'who '+JSON.stringify(e.who)+' is not in story.cast; fix: use one of '+(s.join(', ')||'no one yet')+'.':o&&Ie(e.text)>60?'text is '+Ie(e.text)+' words; the limit is 60; fix: cut '+(Ie(e.text)-60)+' words.':!o&&l(e.text)>90?'text is '+l(e.text)+' characters; an inline note holds 90; fix: cut it.':me.test(e.text)?'text has a web address; fix: remove it.':void 0:'key must be "0.25", "0.5" or "0.75".'},props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$'},on:{type:'string',required:!0,enum:ee.slice()},key:{type:'string',max:15},who:{type:'string',max:30},text:Be(320),
+alt:{type:'string',max:200}}}},layoutSeed:{type:'int',default:1,min:1,max:999},layout:{type:'string',default:'',max:400}}}},story:{type:'object',default:{mode:'off'},props:{mode:{type:'string',default:'short',enum:['full','short','off']},cast:{type:'array',default:[],max:12,unique:'id',items:{type:'object',props:{id:{type:'string',required:!0,pattern:'^[a-z0-9-]{1,30}$'},name:Be(40)}}}}},demoGift:{type:'object',default:null,props:{title:{type:'string',default:'',max:a.title},to:{type:'string',default:'',max:a.to},from:{type:'string',default:'',max:a.from},message:Be(a.message),entries:{type:'array',required:!0,items:{type:'object',props:{answer:Be(40),clue:Be(a.clue)}}}},check(e){const t=be(e,{path:'CONFIG.demoGift'});if(!t.ok)return'has a problem: '+t.errors[0].message;const r=Me(),n=r&&F(r,t.gift.entries,{path:'CONFIG.demoGift'});return n&&!n.ok?'has a problem: '+n.errors[0].message:void 0}},shareUrl:{type:'string',default:'',pattern:'^(https://\\S+)?$',
+hint:'empty, or the https:// address of the published page'}},Ue=[['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL',1,'fb1f1233'],['CAT CATS SCAT TACO COAST',1,'f29b2ad0'],['CAFE CREMEBRULEE JALAPENO SMORGASBORD PINATA NAIVE',1,'afa5a6a3'],['BASIL THYME PARSLEY MINT SAGE CHIVES OREGANO DILL',3,'c7c149f8']];return Object.freeze({VERSION:'1.2.0',GEN:e,LANES:c,CAPS:a,DEFAULTS:f,TRIGGERS:ee,SPEC:qe,fold:p,normAnswer:g,hash32:y,seedFor:k,checkEntries:b,counter:function(e,t={}){const r=t.lanes||d(t.phoneGrid),n=Math.max(0,r.findIndex(e=>e.id===(t.maxLane||'zoom'))),s=r.slice(0,n+1),o=s[s.length-1],l=(Array.isArray(e)?e.slice(0,4*a.maxEntries):[]).map(e=>g('string'==typeof e?e:e&&e.answer).answer).filter(Boolean),i=l.reduce((e,t)=>e+t.length,0),c=s.find(e=>i<=e.maxLetters)||null;return{entries:l.length,letters:i,lane:c?c.id:null,max:(c||o).maxLetters,top:o.maxLetters,left:Math.max(0,o.maxLetters-i),over:Math.max(0,i-o.maxLetters)}},lanesFor:d,layout:D,layoutSteps:I,build:F,buildSteps:B,
+validateLayout:P,friendliness:W,numberGrid:H,render:function(e){const t=Array.from({length:e.rows},()=>Array(e.cols).fill('.'));for(const r of e.placements)for(let e=0;e<r.answer.length;e++)'down'===r.dir?t[r.row+e][r.col]=r.answer[e]:t[r.row][r.col+e]=r.answer[e];return t.map(e=>e.join(' ')).join('\n')},digest:Z,packLayout:e=>e.gen+'/'+e.cols+'x'+e.rows+'/'+e.placements.map(e=>e.row+'.'+e.col+e.dir[0]).join(' '),unpackLayout:$,prepare:Ne,model:q,start:U,apply:J,isSolved:V,progress:X,letters:Q,outcome:_,units:e=>e.entries.map(e=>e.answer),events:te,solution:e=>e.sol,entryAt:ne,startView:ie,input:function(e,r,s,o,l={}){const i=!1!==l.skipFilled,a=!1!==l.jumpOnComplete,c=(e,t,r)=>Object.assign({action:e||null,view:t},r);s&&e.sol[s.cur]>='A'||(s=ie(e,r));const u=ne(e,s),d=e.entries[u],f=d.cells.indexOf(s.cur),m=o&&o.type,h=t=>c(null,{cur:oe(e,r,t),dir:e.entries[t].dir});if('letter'===m){const t=p(o.ch||'');if(!/^[A-Z]$/.test(t)||r.done)return c(null,s)
+;const l=s.cur,m=K(r,l)||r.fill[l]===t&&'.'===r.mark[l]?null:{type:'letter',i:l,ch:t},h=m?n(r.fill,l,t):r.fill,g=d.cells.every(e=>'.'!==r.fill[e]);let w=-1;if(i&&!g){for(let e=f+1;e<d.len&&w<0;e++)'.'===h[d.cells[e]]&&(w=d.cells[e]);for(let e=0;e<f&&w<0;e++)'.'===h[d.cells[e]]&&(w=d.cells[e]);if(w<0&&a){const t=le(e,{fill:h},u,1,!0);if(t>=0)return c(m,{cur:oe(e,{fill:h},t),dir:e.entries[t].dir})}}return w<0&&(w=d.cells[Math.min(f+1,d.len-1)]),c(m,{cur:w,dir:d.dir})}if('backspace'===m){if('.'!==r.fill[s.cur]&&!K(r,s.cur))return c({type:'clear',i:s.cur},{cur:s.cur,dir:d.dir});if(f>0){const e=d.cells[f-1];return c('.'===r.fill[e]||K(r,e)?null:{type:'clear',i:e},{cur:e,dir:d.dir})}const t=e.entries[le(e,r,u,-1,!1)];return c(null,{cur:t.cells[t.len-1],dir:t.dir})}if('delete'===m)return c('.'===r.fill[s.cur]||K(r,s.cur)?null:{type:'clear',i:s.cur},s);if('move'===m){const t=Math.sign(o.dr||0),r=Math.sign(o.dc||0);if(!t==!r)return c(null,s);const n=t?'down':'across'
+;if(d.dir!==n&&('down'===n?e.dwn:e.acr)[s.cur]>=0)return c(null,{cur:s.cur,dir:n});for(let o=s.cur/e.cols|0,l=s.cur%e.cols;;){if(o+=t,l+=r,o<0||l<0||o>=e.rows||l>=e.cols)return c(null,{cur:s.cur,dir:d.dir});if('.'!==e.sol[o*e.cols+l])return c(null,se(e,o*e.cols+l,n))}}if('toggle'===m)return c(null,se(e,s.cur,re(d.dir)));if('tap'===m)return t(o.i)&&e.sol[o.i]>='A'?c(null,o.i===s.cur?se(e,s.cur,re(d.dir)):se(e,o.i,d.dir)):c(null,s);if('clue'===m)return e.entries[o.k]?h(o.k):c(null,s);if('next'===m||'prev'===m){let t=i?le(e,r,u,'next'===m?1:-1,!0):-1;return t<0&&(t=le(e,r,u,'next'===m?1:-1,!1)),h(t)}return'home'===m?c(null,{cur:d.cells[0],dir:d.dir}):'end'===m?c(null,{cur:d.cells[d.len-1],dir:d.dir}):'undo'===m||'redo'===m?c(null,s,{command:m}):c(null,s)},keyIntent:function(e,t={}){if(!e||'string'!=typeof e.key)return null;const r=e.key,n=e.ctrlKey||e.metaKey;if(n&&!e.altKey){const t=r.toLowerCase();return'z'===t?{type:e.shiftKey?'redo':'undo'}:'y'===t?{type:'redo'}:null}
+if(n||e.altKey)return null;if(1===[...r].length){const e=p(r);return/^[A-Z]$/.test(e)?{type:'letter',ch:e}:' '===r?{type:'toggle'}:null}return'Enter'===r?{type:e.shiftKey?'prev':'next'}:'Tab'===r?t.tabMovesClue?{type:e.shiftKey?'prev':'next'}:null:ae[r]?Object.assign({},ae[r]):null},softKey:function(e){if(/^[A-Za-z]$/.test(e))return{type:'letter',ch:e.toUpperCase()};const t={back:'backspace',turn:'toggle',next:'next',prev:'prev'}[e];return t?{type:t}:null},textIntents:function(e,t){return'deleteContentBackward'===e?[{type:'backspace'}]:'deleteContentForward'===e?[{type:'delete'}]:'insertLineBreak'===e||'insertParagraph'===e?[{type:'next'}]:/^insert/.test(String(e))&&'string'==typeof t?[...p(t.slice(0,64))].filter(e=>/^[A-Z]$/.test(e)).map(e=>({type:'letter',ch:e})):[]},scope:(e,t,r)=>'grid'===r?e.cells.slice():'word'===r?e.entries[ne(e,t)].cells.slice():[t.cur],hint:ce,hintAction:ue,weekly:de,clean:ge,lint:ke,sanitizeGift:be,encodeGift:je,decodeGift:Le,encodeRaw:Se,say:i,
+selfTest:function(e,r){const n=r.rng,o=[],l=(e,t,r,n)=>o.push(null==n?{ref:e,name:t,ok:!!r}:{ref:e,name:t,ok:!!r,detail:String(n)}),i=e.rules||{},c=i.clueBar||a.clueBar;e.puzzles.forEach((e,t)=>{const r='CONFIG.puzzles['+t+']',s=F(n,e.entries,{path:r,layoutSeed:e.layoutSeed||1,maxLane:i.maxLane,phoneGrid:i.phoneGrid}),o=s.ok?P(s,e.entries,{path:r,maxCols:15,maxRows:15}):[s.errors[0].message],u=s.ok?W(s):null;l(17,'puzzle "'+e.id+'" builds a valid crossword',s.ok&&!o.length,s.ok?s.cols+'x'+s.rows+' '+s.lane+', '+u.band+', '+u.crossingsPerEntry+' crossings per entry':o[0]);const d=ke(e.entries,{path:r,clueBar:c});l(17,'puzzle "'+e.id+'" clues: none empty, none over '+a.clue+' characters, none giving the answer away',!d.some(e=>'error'===e.level),d.length?d.length+' note(s): '+d[0].message:null);const f=F(n,e.entries,{path:r,layoutSeed:e.layoutSeed||1,maxLane:i.maxLane,phoneGrid:i.phoneGrid})
 ;0===t&&l(9,'the same entries and seed give the same layout (puzzle "'+e.id+'")',s.ok&&f.ok&&Z(s)===Z(f))});let u=0;const d=[];for(const[e,t,r]of Ue){const s=D(n,e.split(' '),{layoutSeed:t});s.ok&&Z(s)===r?u++:d.push(e.split(' ')[0]+'/'+t+'='+(s.ok?Z(s):'fail'))}l(9,Ue.length+' golden layouts match (PZ.rng.create)',u===Ue.length,d.join(' ')||null);const f=[['QUIZ BAKED BREAD DEAR READ','island'],['Ørsted CAFE FACE ACRE CARE','lost'],['OX BOX FOX OXEN EXPO','short'],['APPLE PEAR APPLE PLUM LEMON','repeat'],['R2D2 ROBOT DROID TIN BOLT','digit'],['MOON NOON MONO BEER REED DEER','group'],['CONGRATULATIONS BEE SEA SEE ACE','long'],['CAT DOG','count']];let m=0;const h=/^CONFIG\.puzzles\[0\]\.entries(\[\d+\]\.answer)?: .+; fix: .+$/;for(const[e,t]of f){const r=F(n,e.split(' '),{path:'CONFIG.puzzles[0]'});!r.ok&&r.errors[0].code===t&&h.test(r.errors[0].message)&&m++}l(23,f.length+' broken word lists each give a named error with a fix',m===f.length,m+'/'+f.length);const p=e.demoGift;if(p){
-const e=je(n,p),t=e.ok&&Le(n,e.code),r=e.ok&&e.code.slice(0,20)+('7'===e.code[20]?'8':'7')+e.code.slice(21);l(65,'demo gift round-trips through its code with its layout',e.ok&&t.ok&&t.gift.message===ge(p.message,!0)&&Z(t.layout)===Z(e.layout),e.ok?e.code.length+' characters':e.errors[0].message),l(65,'a code with one character changed or cut short is refused',e.ok&&'typo'===Le(n,r).reason&&'incomplete'===Le(n,e.code.slice(0,-9)).reason)}const g=Ne(n,e,0);if(g.ok){const e=g.model,t=U(e),r=e.entries[0].cells[0],o=J(t,{type:'letter',i:r,ch:'A'===e.sol[r]?'B':'A'}),a=ce(e,o,{cur:r,dir:e.entries[0].dir});l(24,'Hint routes to Check when a letter is wrong',a&&'check'===a.kind&&'check'===ue(a).type);const i=e.cells.reduce((t,r)=>J(t,{type:'letter',i:r,ch:e.sol[r]})||t,t);l(17,'typing the answer solves puzzle 0; Reveal is marked as help',V(i)&&'revealed'===_(J(t,{type:'reveal'})));const c=s(n,'cn:g1:noleak'),u=t=>'Q'===e.sol[t]?'X':'Q',d=(e,t,r)=>J(e,{type:'letter',i:t,ch:r
-})||e,f=(t,r)=>JSON.stringify([X(e,r),Q(e,r),te(e,t,r).slice(0,r.done?-1:void 0)]);let m=0;for(let r=0;r<50;r++){let r=e.cells.reduce((t,r)=>{const n=c.next();return n<.6?d(t,r,n<.35?e.sol[r]:u(r)):t},t);r=J(r,{type:'check',cells:e.entries[c.int(e.entries.length)].cells})||r;const n=e.cells.filter(e=>!K(r,e)),s=n[c.int(n.length||1)];null!=s&&f(r,d(r,s,e.sol[s]))!==f(r,d(r,s,u(s)))&&m++}l(45,'no leak: right and wrong letters give the same progress, letters and events until Check, Hint, Reveal or the solve',!m,m+'/50 differ')}let w=0,y='';const x=e.puzzles.length,k=a.firstWeek||'2026-12-14';for(let e=n.daily.number('2027-01-01'),r=null;e<=n.daily.number('2027-12-31');e++){const s=n.daily.fromNumber(e),o=de(n,x,s,k),l=((e+3)%7+7)%7==0;t(o.index)&&o.index>=0&&o.index<x&&(!r||l||r.index===o.index)&&(!r||!l||x<2||r.index!==o.index)?w++:y||(y=s),r=o}
+const e=je(n,p),t=e.ok&&Le(n,e.code),r=e.ok&&e.code.slice(0,20)+('7'===e.code[20]?'8':'7')+e.code.slice(21);l(65,'demo gift round-trips through its code with its layout',e.ok&&t.ok&&t.gift.message===ge(p.message,!0)&&Z(t.layout)===Z(e.layout),e.ok?e.code.length+' characters':e.errors[0].message),l(65,'a code with one character changed or cut short is refused',e.ok&&'typo'===Le(n,r).reason&&'incomplete'===Le(n,e.code.slice(0,-9)).reason)}const g=Ne(n,e,0);if(g.ok){const e=g.model,t=U(e),r=e.entries[0].cells[0],o=J(t,{type:'letter',i:r,ch:'A'===e.sol[r]?'B':'A'}),i=ce(e,o,{cur:r,dir:e.entries[0].dir});l(24,'Hint routes to Check when a letter is wrong',i&&'check'===i.kind&&'check'===ue(i).type);const a=e.cells.reduce((t,r)=>J(t,{type:'letter',i:r,ch:e.sol[r]})||t,t);l(17,'typing the answer solves puzzle 0; Reveal is marked as help',V(a)&&'revealed'===_(J(t,{type:'reveal'})));const c=s(n,'cn:g1:noleak'),u=t=>'Q'===e.sol[t]?'X':'Q',d=(e,t,r)=>J(e,{type:'letter',i:t,ch:r
+})||e,f=(t,r)=>JSON.stringify([X(e,r),Q(e,r),te(e,t,r).slice(0,r.done?-1:void 0)]);let m=0;for(let r=0;r<50;r++){let r=e.cells.reduce((t,r)=>{const n=c.next();return n<.6?d(t,r,n<.35?e.sol[r]:u(r)):t},t);r=J(r,{type:'check',cells:e.entries[c.int(e.entries.length)].cells})||r;const n=e.cells.filter(e=>!K(r,e)),s=n[c.int(n.length||1)];null!=s&&f(r,d(r,s,e.sol[s]))!==f(r,d(r,s,u(s)))&&m++}l(45,'no leak: right and wrong letters give the same progress, letters and events until Check, Hint, Reveal or the solve',!m,m+'/50 differ')}let w=0,y='';const x=e.puzzles.length,k=i.firstWeek||'2026-12-14';for(let e=n.daily.number('2027-01-01'),r=null;e<=n.daily.number('2027-12-31');e++){const s=n.daily.fromNumber(e),o=de(n,x,s,k),l=((e+3)%7+7)%7==0;t(o.index)&&o.index>=0&&o.index<x&&(!r||l||r.index===o.index)&&(!r||!l||x<2||r.index!==o.index)?w++:y||(y=s),r=o}
 return l(20,'every local date of 2027 has one weekly crossing, changing only on Mondays (DST dates included)',365===w,y?'first bad date '+y:'365/365'),o}})}();'object'==typeof module&&module&&module.exports&&(module.exports=Engine);
 </script>
 
 <script id="game">
-/* == GAME == Wiring CONFIG, Engine and core. Three ways in: the house crossings (one more each Monday), a gift, the maker. */
+/* == GAME == Wiring CONFIG, Engine and core. Three ways in: the house crossings, a gift, the maker. */
 PZ.config.guard(function main() {
 'use strict';
 const APP = 'crossing-notes', E = Engine, R = PZ.rng, D = document, S = PZ.state.storage;
-// a story typo alone (a beat's who, a long note) turns the story off; the crossings still play and __qa.errors names it
+// a story typo alone turns the story off; the crossings still play and __qa.errors names it
 const sb = PZ.config.check(CONFIG, E.SPEC).errors, off = sb.length && sb.every((m) => /^CONFIG\.(story|puzzles\[\d+\]\.(beats|note|hook))/.test(m));
-const cfg = PZ.config.load(off ? Object.assign({}, CONFIG, { story: { mode: 'off' }, puzzles: CONFIG.puzzles.map((p) => Object.assign({}, p, { beats: [], note: '', hook: '' })) }) : CONFIG,
+const cfg = PZ.config.load(off ? { ...CONFIG, story: { mode: 'off' }, puzzles: CONFIG.puzzles.map((p) => ({ ...p, beats: [], note: '', hook: '' })) } : CONFIG,
  E.SPEC, { title: (CONFIG.text && CONFIG.text.title) || 'This puzzle', app: APP });
 if (off) PZ.config.qa().errors.push(...sb);
 const T = cfg.text, U = T.ui, P = T.page, say = E.say, L = PZ.feel.light, RU = cfg.rules;
 const BL = RU.blocklist.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)).split(' '); // ROT13
 D.documentElement.lang = cfg.lang;
 PZ.config.qa({ version: { game: '1.1.0', gen: RU.gen } });
-const prefs = PZ.state.prefs(APP, Object.assign({}, PZ.state.PREFS, { timer: false, assist: RU.assist }));
+const prefs = PZ.state.prefs(APP, { ...PZ.state.PREFS, timer: false });
 PZ.theme.init({ prefs, seed: APP, theme: cfg.theme });
 PZ.feel.init({ prefs });
 const store = PZ.state.store({ app: APP, version: 1, text: T.save }), timer = PZ.feel.timer();
-const h = (t, a, ...k) => { const e = D.createElement(t); for (const x in a) if (x === 'on') for (const y in a.on) e.addEventListener(y, a.on[y]); else if (a[x] != null && a[x] !== false) e.setAttribute(x, a[x] === true ? '' : a[x]); e.append(...k.filter((y) => y != null && y !== false)); return e; };
-const btn = (k, cls, fn, a) => h('button', Object.assign({ type: 'button', class: 'pz-btn ' + (cls || ''), on: { click: fn } }, a), ...[].concat(k));
+const h = (t, a, ...k) => { const e = D.createElement(t); if (typeof a === 'string') a = { class: a }; for (const x in a) if (x === 'on') for (const y in a.on) e.addEventListener(y, a.on[y]); else if (a[x] != null && a[x] !== false) e.setAttribute(x, a[x] === true ? '' : a[x]); e.append(...k.filter((y) => y != null && y !== false)); return e; };
+const btn = (k, cls, fn, a) => h('button', { type: 'button', class: 'pz-btn ' + (cls || ''), on: { click: fn }, ...a }, ...[].concat(k));
 const NS = 'http://www.w3.org/2000/svg', sv = (t, a, ...k) => { const e = D.createElementNS(NS, t); for (const x in a) e.setAttribute(x, a[x]); e.append(...k); return e; };
 const label = (b, t) => { (b.querySelector('.pz-lbl') || b).textContent = t; if (b.hasAttribute('aria-label')) { b.setAttribute('aria-label', t); b.title = t; } };
 const json = (k, d) => { try { return JSON.parse(S.get('pz.' + APP + '.' + k)) || d; } catch (e) { return d; } };
 const keep = (k, v) => S.set('pz.' + APP + '.' + k, JSON.stringify(v));
 const storyOn = () => cfg.story.mode !== 'off' && prefs.get('story') !== 'off';
 const tag = (e) => say(T.clueTag, { num: e.num, dir: T[e.dir] }), kick = (e) => say(U.clueKick, { num: e.num, dir: T[e.dir], len: e.len });
-const weekDate = (n) => { const [y, m, d] = R.daily.fromNumber(R.daily.number(RU.firstWeek) + 7 * (n - 1)).split('-'); return new Date(+y, m - 1, +d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
 
 let mode = 'poster', key = '', puz = null, hist = null, view = null, done = false, help = null, curve = [], grid = null, all = {}, won = [];
-let moved = -1, hintAt = -1, capHint = false, syncing = false, words = new Set(), lastK = -1, back = null, thru = null, fitW = 0, card = null, offT = 0, offN = 0;
+let moved = -1, hintAt = -1, capHint = false, syncing = false, words = new Set(), lastK = -1, back = null, thru = null, fitW = 0, card = null;
 
-// ---- the shell: band, stage, tools; the play bar is the band folded (phones)
+// ---- the shell; on phones the play bar is the band folded
 const shell = PZ.shell.init({
  title: T.title, hook: '', prefs, store, timer, text: T.shell,
  toolbar: ['undo', 'redo', 'hint', 'check'],
- settings: ['motion', 'colors', { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] },
-  { name: 'assist', label: U.lane, options: ['relaxed', 'standard', 'expert'].map((value) => ({ value, label: U[value] })) }, 'timer'],
+ settings: ['motion', 'colors', { name: 'story', label: U.story, options: [{ value: 'full', label: U.on }, { value: 'off', label: U.off }] }, 'timer'],
  help: { body: T.help.concat(U.keys), controls: false }, menu: contents,
  on: { undo: () => step({ type: 'undo' }), redo: () => step({ type: 'redo' }), hint: giveHint, check: askCheck },
 });
 const X = shell.els, root = X.root, mast = X.header.querySelector('.pz-mast'), cap = X.status.parentNode;
 mast.insertBefore(btn(h('span', {}, P.open), 'cn-pill', opener), mast.lastChild);
-const pmT = sv('text', { x: 26, 'text-anchor': 'middle' });
+const pmT = sv('text', { x: 26, y: 30, 'text-anchor': 'middle' });
 const pm = sv('svg', { viewBox: '0 0 52 52', class: 'cn-pm', 'aria-hidden': 'true' }, sv('circle', { cx: 26, cy: 26, r: 24, 'stroke-width': 1.5 }), sv('circle', { cx: 26, cy: 26, r: 19, 'stroke-dasharray': '2 3' }), pmT);
-const hk = h('div', { class: 'cn-hk' });
+const hk = h('div', 'cn-hk');
 X.hook.replaceWith(hk); hk.append(X.hook, pm);
-const wrap = h('div', { class: 'cn-wrap' }), halo = h('div', { class: 'cn-halo' }), sheet = h('div', { class: 'cn-sheet' }), front = h('div', { class: 'cn-front' }), lit = h('div', { class: 'cn-lit' });
-const cross = h('p', { class: 'cn-x2', 'aria-hidden': 'true' }), mk = h('section', { class: 'cn-mk' });
+const wrap = h('div', 'cn-wrap'), halo = h('div', 'cn-halo'), sheet = h('div', 'cn-sheet'), front = h('div', 'cn-front'), lit = h('div', 'cn-lit');
+const cross = h('p', { class: 'cn-x2', 'aria-hidden': 'true' }), mk = h('section', 'cn-mk');
 wrap.append(halo, sheet); sheet.append(front); front.append(lit);
-front.setAttribute('data-pz-dense', ''); // letter cells 25-52 px
+front.setAttribute('data-pz-dense', '');
 X.stage.append(wrap, cross, mk);
 const pen = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' }));
-const kb = h('div', { class: 'cn-kb', 'data-pz-dense': true }), after = h('div', { class: 'cn-after' }), dock = h('div', { class: 'cn-dock' }, cap, kb, after);
-X.controls.append(h('div', { class: 'cn-pb' }, btn([pen, P.make], 'is-primary', () => maker())), dock);
+const kb = h('div', { class: 'cn-kb', 'data-pz-dense': true }), after = h('div', 'cn-after'), dock = h('div', 'cn-dock', cap, kb, after);
+X.controls.append(h('div', 'cn-pb', btn([pen, P.make], 'is-primary', () => maker())), dock);
 const clue = PZ.words.cluebar(kb, { onPrev: () => step({ type: 'prev' }), onNext: () => step({ type: 'next' }), onTurn: () => step({ type: 'toggle' }), text: U.keysText });
 PZ.words.keyboard(kb, { onKey: (c) => step(E.softKey(c)), onDelete: () => step({ type: 'backspace' }), text: U.keysText });
-// CORE-WORKAROUND: pz-words commits keys on click (rolls and slides lose letters; the click after the first tap types a
-// stray one). Commit on press and drop the pointer's click; Enter or Space on a focused key (detail 0) still works.
+// CORE-WORKAROUND: pz-words commits keys on click, so rolls lose letters. Commit on press; drop the pointer's click.
 kb.addEventListener('pointerdown', (e) => { const k = !e.button && e.target.closest('.pz-key'), l = k && k.getAttribute('aria-label'); if (l) step(l === U.keysText.del ? { type: 'backspace' } : E.softKey(l)); }, true);
 kb.addEventListener('click', (e) => { if (e.detail && e.target.closest('.pz-key')) e.stopPropagation(); }, true);
-const list = h('div', { class: 'cn-list' });
-X.side.append(h('section', { class: 'cn-how' }, h('h2', {}, U.how), h('p', {}, P.howItWorks)), list);
+const list = h('div', 'cn-list');
+X.side.append(h('section', 'cn-how', h('h2', {}, U.how), h('p', {}, P.howItWorks)), list);
 const turnB = btn(U.showAnswers, '', turn), resB = btn(U.result, '', () => showCard()), goB = btn('', '', () => (goB.k ? go(goB.k) : maker()));
 after.append(turnB, resB, goB);
 
@@ -3339,7 +3323,7 @@ function contents() {
   { label: T.shell.settings || PZ.shell.TEXT.settings, run: () => shell.settings() }, { label: U.restart, run: restart }].filter(Boolean);
 }
 
-// ---- puzzles: house weeks 'h:<week>:<id>' (in story order: the earliest posted week not yet solved) and gifts 'g:<hash>'
+// ---- puzzles: house weeks 'h:<week>:<id>' (the earliest posted week not yet solved) and gifts 'g:<hash>'
 function houseKey() {
  const n = cfg.puzzles.length, up = Math.min(n, E.weekly(R, n, R.daily.key(), RU.firstWeek).week);
  let i = cfg.puzzles.slice(0, up).findIndex((p) => !won.includes(p.id));
@@ -3366,11 +3350,11 @@ function puzzle(k) {
 function open(k) {
  const p = puzzle(k);
  if (!p) { if (k === houseKey()) throw new Error('This week’s crossing could not be laid out.'); return open(houseKey()); }
- puz = p; key = k; moved = hintAt = lastK = -1; offN = 0; clearTimeout(offT);
+ puz = p; key = k; moved = hintAt = lastK = -1;
  const m = p.m, sv0 = all[k];
- hist = PZ.state.history(E.apply, E.start(m, { assist: (sv0 && sv0.a) || prefs.get('assist') }));
+ hist = PZ.state.history(E.apply, E.start(m, { assist: RU.assist }));
  if (sv0) hist.replay(sv0.m || [], sv0.r || []);
- done = hist.state.done; help = Object.assign({ c: 0, h: 0, r: 0 }, sv0 && sv0.h); curve = (sv0 && sv0.c) || [];
+ done = hist.state.done; help = { c: 0, h: 0, r: 0, ...(sv0 && sv0.h) }; curve = (sv0 && sv0.c) || [];
  timer.restore(sv0 ? sv0.t : null);
  hist.subscribe(changed);
  shell.bindHistory(done ? null : hist);
@@ -3383,9 +3367,7 @@ function open(k) {
  m.cells.forEach((i) => { if (m.num[i]) grid.cellEl(i / m.cols | 0, i % m.cols).append(h('i', { class: 'cn-n', 'aria-hidden': 'true', 'data-n': m.num[i] })); });
  shell.setTitle(p.title, p.kicker);
  X.header.style.setProperty('--tl', [...p.title].length);
- pmT.textContent = '';
- if (p.house) weekDate(p.week).toUpperCase().split(/\s+/).forEach((t, j, a) => pmT.append(sv('tspan', { x: 26, y: a.length > 1 ? 23 + 13 * j : 30 }, t)));
- pm.toggleAttribute('hidden', !p.house);
+ pmT.textContent = p.house ? say(U.postmark, { n: p.week }) : ''; pm.toggleAttribute('hidden', !p.house);
  hookLine();
  for (const x of [back, thru]) if (x) x.remove();
  back = thru = null;
@@ -3399,13 +3381,13 @@ function open(k) {
   answer: () => (done ? [] : m.cells.filter((i) => hist.state.fill[i] !== m.sol[i]).map((i) => ({ sel: '[role=gridcell][data-r="' + (i / m.cols | 0) + '"][data-c="' + i % m.cols + '"]', key: m.sol[i] }))) });
 }
 function go(k) { open(k); save(); shell.announce(puz.title); }
-function nextLine() { // after a solve: what next (and the after-row button)
+function nextLine() { // after a solve: what next
  const hk0 = houseKey(), more = puz.house && hk0 !== key;
  goB.k = more ? hk0 : ''; label(goB, more ? say(U.goWeek, { n: hk0.split(':')[1] }) : P.make);
  return !puz.house ? T.solved : more ? '' : puz.week < cfg.puzzles.length ? U.nextWeek : U.allDone;
 }
 
-// ---- layout: poster (first frame), play (band folded, dock), make; fit the cells to the room
+// ---- layout: poster (first frame), play, make; fit the cells to the room
 function setMode(md) {
  mode = md;
  for (const x of ['poster', 'play', 'make']) root.classList.toggle('cn-' + x, md === x);
@@ -3429,7 +3411,7 @@ function fit(force) {
  else if (mode !== 'make') cs = Math.min(cs, st(H - X.header.offsetHeight + 40 - (wide ? 24 : 76)));
  cs = Math.max(Math.max(m.cols, m.rows) > 12 ? 24 : 25, Math.min(52, cs));
  root.style.setProperty('--cs', cs.toFixed(2) + 'px'); root.style.setProperty('--pad', pad + 'px');
- const b = backEl(); // measure the note, then remove it: no node holds the note before the solve
+ const b = backEl(); // measure the note, then remove it (no leak)
  b.classList.add('cn-meas'); sheet.append(b);
  sheet.style.height = Math.ceil(Math.max(m.rows * cs + 2 * pad, b.scrollHeight)) + 'px';
  b.remove();
@@ -3439,13 +3421,9 @@ function fit(force) {
 addEventListener('resize', () => { place(); fit(); });
 if (D.fonts) D.fonts.ready.then(() => fit(true));
 function hookLine() { shell.setHook(puz.vis ? U.visitor : puz.house && storyOn() ? puz.hook : ''); }
-prefs.subscribe((k) => {
- if (!puz) return;
- if (k === 'story') { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } }
- if (k === 'assist' && !done && !hist.moves) open(key); // from the next crossing, or now if nothing is typed
-});
+prefs.subscribe((k) => { if (k === 'story' && puz) { hookLine(); clueUi(); if (back) { const b = backEl(); b.className = back.className; b.inert = back.inert; back.replaceWith(b); back = b; } } });
 
-// ---- play: the engine owns the cursor (view); the core grid follows it
+// ---- play: the engine owns the cursor; the core grid follows it
 function play() {
  if (mode === 'play' || done) return;
  setMode('play');
@@ -3453,11 +3431,7 @@ function play() {
  L.ignite(dock, { from: 'translateY(24px)', dur: 200, cls: 'cn-on' });
  if (!json('tip', 0)) { keep('tip', 1); shell.setStatus(U.tip); }
  timer.start();
- meter(); idle();
-}
-function idle() { // one quiet offer of help after 90 s without a new letter, once a crossing
- clearTimeout(offT);
- if (!offN && mode === 'play' && !done && hist.state.assist !== 'expert') offT = setTimeout(() => { offN = 1; shell.setStatus(U.offer); capHint = true; }, 9e4);
+ meter();
 }
 function step(it) {
  if (!it || !hist || done) return;
@@ -3480,7 +3454,7 @@ function onCursor(r, c) {
  if (syncing || done || m.sol[i] === '.' || i === view.cur) return;
  view = E.input(m, hist.state, view, { type: 'tap', i }).view; moved = i; draw();
 }
-D.addEventListener('keydown', (e) => { // on the toolbar, only undo and redo
+D.addEventListener('keydown', (e) => {
  const a = D.activeElement, body = !a || a === D.body || a === D.documentElement, tb = X.toolbar.contains(a);
  if (!hist || done || mode === 'make' || !(body || tb || front.contains(a)) || D.querySelector('dialog[open]')) return;
  const it = E.keyIntent(e);
@@ -3495,7 +3469,7 @@ function changed(s, why) {
  if (capHint) { capHint = false; shell.setStatus(''); }
  const a = hist.last && hist.last.action, m = puz.m;
  if ((why === 'undo' || why === 'redo') && a && a.i != null && a.i !== view.cur) view = E.input(m, s, view, { type: 'tap', i: a.i }).view;
- timer.input(); idle();
+ timer.input();
  const x = E.letters(m, s), f = x.filled / x.total;
  if (!curve.length || curve[curve.length - 1][1] !== f) { curve.push([timer.elapsed(), f]); if (curve.length > 300) curve = curve.filter((y, j) => j % 2); }
  draw(); save();
@@ -3584,17 +3558,17 @@ function restart() {
  shell.setStatus(U.restarted);
 }
 
-// ---- the light moment (C2 §9): held to the window, the note shows through, the sheet turns over
+// ---- the light moment: held to the window, the note shows through, the sheet turns over
 function backEl() {
  const p = puz, on = !p.house || storyOn(), b = h('section', { class: 'cn-back', role: 'region', 'aria-labelledby': 'cn-bh' });
  const gh = h('div', { class: 'cn-gh', 'aria-hidden': 'true' });
- for (const ch of p.m.sol) gh.append(h('i', ch === '.' ? { class: 'x' } : {}, ch === '.' ? '' : ch));
+ for (const ch of p.m.sol) gh.append(h('i', ch === '.' ? 'x' : {}, ch === '.' ? '' : ch));
  b.append(gh, pm.cloneNode(true), h('h2', { id: 'cn-bh' }, p.house && !on ? say(U.kicker, { n: p.week }) : say(U.from, { name: p.from })));
- if (on) b.append(...[p.to && h('p', {}, say(U.dear, { name: p.to })), h('p', { id: 'cn-bn' }, p.note), h('p', { class: 'cn-sig' }, p.from), p.vis && h('p', { class: 'cn-vis' }, U.visitor)].filter(Boolean));
+ if (on) b.append(...[p.to && h('p', {}, say(U.dear, { name: p.to })), h('p', { id: 'cn-bn' }, p.note), h('p', 'cn-sig', p.from), p.vis && h('p', 'cn-vis', U.visitor)].filter(Boolean));
  return b;
 }
 function win() {
- done = true; clearTimeout(offT);
+ done = true;
  if (puz.house && !won.includes(puz.p.id)) won.push(puz.p.id);
  const ms = timer.complete(), red = PZ.feel.reduced(), t0 = performance.now(), helped = help.r > 0 || hist.state.reveals > 0;
  shell.bindHistory(null); PZ.config.qa({ moves: hist.moves });
@@ -3615,7 +3589,7 @@ function win() {
   l.ignite(back, { from: 'perspective(1400px) rotateY(-90deg)', dur: 260, delay: 520 });
  }, { breath: 120, cardAt: 880, hold: 420 }).then((skipped) => {
   if (skipped) return showCard(ms);
-  // CORE-WORKAROUND: PZ.feel.solve caps cardAt at 800 ms; wait out the rest to 880 (540 reduced). A tap or key skips.
+  // CORE-WORKAROUND: PZ.feel.solve caps cardAt at 800 ms; wait to 880 (540 reduced). A tap or key skips.
   const end = (e) => {
    clearTimeout(t); removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true);
    if (e) { e.preventDefault(); e.stopPropagation(); D.getAnimations().forEach((a) => a.finish()); }
@@ -3635,7 +3609,7 @@ function showCard(ms0) {
  const v = [];
  for (let k = 1; k <= 10; k++) { let x = 0; for (const [a, f] of curve) if (a <= ms * k / 10) x = f; v.push(x); }
  v[9] = 1;
- const bars = PZ.shell.shareCurve(v), text = say(g ? U.shareGift : U.shareHouse, { time, help: hp, curve: bars, n: p.week, date: g ? '' : weekDate(p.week) });
+ const bars = PZ.shell.shareCurve(v), text = say(g ? U.shareGift : U.shareHouse, { time, help: hp, curve: bars, n: p.week });
  const beat = p.house && storyOn() && (p.p.beats || []).find((b) => b.on === (rev ? 'revealed' : 'solved'));
  D.documentElement.style.setProperty('--cn-room', Math.round(innerHeight - sheet.offsetHeight - 20) + 'px');
  shell.win({ kicker: g ? say(U.cardGift, { name: p.from }) : say(U.cardHouse, { n: p.week }), title: g ? p.title : !storyOn() ? (rev ? T.solvedHelp : T.solved) : p.p.title,
@@ -3643,11 +3617,11 @@ function showCard(ms0) {
   stats: [g && { label: U.words, value: String(p.m.entries.length) }, { label: U.time, value: time }, { label: U.help, value: hp }].filter(Boolean),
   next: g ? { label: U.writeBack, run: () => maker(p.from) } : { label: P.make, run: () => maker() } });
  const d = card = D.querySelector('.pz-dlg[data-pz-dialog=win]'), cp = d.querySelector('[data-pz-action=copy]'), nx = d.querySelector('[data-pz-action=next]'), ln = d.querySelector('.pz-line');
- if (ln) ln.id = 'cn-ln'; // a screen reader hears the note, then the line
+ if (ln) ln.id = 'cn-ln';
  d.setAttribute('aria-describedby', [back && back.querySelector('#cn-bn') && 'cn-bn', ln && 'cn-ln'].filter(Boolean).join(' '));
  label(cp, g ? U.copyNote : U.share);
  const extra = g ? btn(turnLabel(), 'cn-turn', turn) : btn([P.journal + ' ', h('small', {}, say(P.journalCount, { n: backs().length, total: cfg.puzzles.length }))], '', () => { d.close(); setTimeout(journal); });
- if (g || innerHeight >= 700) cp.after(extra); // short phones: the stats stay in view
+ if (g || innerHeight >= 700) cp.after(extra); // short phones keep the stats in view
  if (!g) { cp.classList.add('is-primary'); nx.classList.remove('is-primary'); cp.focus(); }
 }
 const turnLabel = () => (back && !back.classList.contains('is-out') ? U.showAnswers : U.showNote);
@@ -3660,20 +3634,20 @@ function turn() {
  for (const x of [turnB, card && card.isConnected && card.querySelector('.cn-turn')]) if (x) label(x, turnLabel());
 }
 
-// ---- story: the hook, the back, the card's line and the journal (no story during play)
+// ---- story: the hook, the back, the card's line and the journal
 function backs() {
  return cfg.puzzles.map((p, i) => ({ week: i + 1, p })).filter((x) => won.includes(x.p.id));
 }
-function journal() { // each back in the order it happened: the hook, the note, the week's other news, then the boat
- const box = h('div', { class: 'cn-jr' }), on = storyOn(), bs = backs(), f = (p, o) => on && ((p.beats || []).find((x) => x.on === o) || {}).text;
+function journal() {
+ const box = h('div', {}), on = storyOn(), bs = backs(), f = (p, o) => on && ((p.beats || []).find((x) => x.on === o) || {}).text;
  for (const { week, p } of bs) {
-  box.append(...[h('p', { class: 'pz-kick' }, say(U.kicker, { n: week })), h('h3', {}, p.title), on && p.hook && h('p', { class: 'cn-hook' }, p.hook), on && h('p', { class: 'cn-note' }, p.note),
-   on && h('p', { class: 'cn-sig' }, (cfg.story.cast[0] || {}).name), f(p, 'unit') && h('p', { class: 'cn-also' }, say(U.also, { text: f(p, 'unit') })), f(p, 'solved') && h('p', {}, f(p, 'solved'))].filter(Boolean));
+  box.append(...[h('p', 'pz-kick', say(U.kicker, { n: week })), h('h3', {}, p.title), on && p.hook && h('p', 'cn-hook', p.hook), on && h('p', 'cn-note', p.note),
+   on && h('p', 'cn-sig', (cfg.story.cast[0] || {}).name), f(p, 'unit') && h('p', 'cn-also', say(U.also, { text: f(p, 'unit') })), f(p, 'solved') && h('p', {}, f(p, 'solved'))].filter(Boolean));
  }
  shell.dialog({ title: P.journal, body: bs.length ? box : U.journalEmpty });
 }
 
-// ---- gifts: open one (paste a code), keep it on this device, or make one
+// ---- gifts: open one, keep it on this device, or make one
 function keepGift(code) {
  const d = E.decodeGift(R, code, { blocklist: BL }), id = 'g:' + E.hash32(code), list0 = gifts().filter((x) => x.id !== id);
  keep('gifts', [{ id, code, title: d.gift.title, from: d.gift.from }].concat(list0).slice(0, 40));
@@ -3681,25 +3655,25 @@ function keepGift(code) {
 }
 function demoCode() {
  const s = E.sanitizeGift(cfg.demoGift, { mode: 'make', blocklist: BL });
- return E.encodeGift(R, Object.assign({}, s.gift, { layout: E.build(R, s.gift.entries, { maxLane: RU.maxLane, phoneGrid: RU.phoneGrid }) })).code;
+ return E.encodeGift(R, { ...s.gift, layout: E.build(R, s.gift.entries, { maxLane: RU.maxLane, phoneGrid: RU.phoneGrid }) }).code;
 }
 const wrapText = (g, code) => say(cfg.shareUrl ? P.wrapUrl : P.wrap, { from: g.from || U.someone, title: g.title || T.title, url: cfg.shareUrl }) + '\n\n' + code;
 function opener() {
  let pick = null, t1 = 0, t2 = 0;
  const id = 'cn-ta', ta = h('textarea', { id, rows: 5, autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
  const err = h('p', { class: 'cn-err', 'aria-live': 'polite' }), env = h('div', { class: 'cn-env', hidden: true });
- const clr = btn(U.clear, '', clear), chip = btn(U.codeRead, 'cn-read', clear, { hidden: true });
+ const clr = btn(U.clear, '', clear), chip = btn(U.codeRead, '', clear, { hidden: true });
  const ex = btn(U.example, 'cn-exb', () => { ta.value = wrapText(cfg.demoGift, demoC()); run(true); });
- const box = h('div', {}, h('label', { for: id }, U.paste), ta, h('p', { class: 'cn-hint' }, U.pasteHint), err, h('div', { class: 'cn-row2' }, clr, chip), env, ex);
+ const box = h('div', {}, h('label', { for: id }, U.paste), ta, h('p', 'cn-hint', U.pasteHint), err, h('div', {}, clr, chip), env, ex);
  function clear() { ta.value = ''; err.textContent = ''; env.hidden = chip.hidden = true; ta.hidden = clr.hidden = false; ta.focus(); }
  function run(show) {
   clearTimeout(t2);
   const r = E.decodeGift(R, ta.value, { blocklist: BL }), g = r.gift;
   if (r.ok) {
-   const code = E.encodeGift(R, Object.assign({}, g, { layout: r.layout })).code;
+   const code = E.encodeGift(R, { ...g, layout: r.layout }).code;
    err.textContent = ''; ta.blur(); ta.hidden = clr.hidden = true; chip.hidden = false; env.hidden = false; env.textContent = '';
-   env.append(h('p', { class: 'cn-to' }, g.to ? say(U.to, { name: g.to }) : g.title), h('p', {}, say(U.envMeta, { title: g.title || T.title, n: g.entries.length, from: g.from || U.someone })),
-    code !== demoC() && h('p', { class: 'cn-hint' }, U.visitor), btn(U.unfold, 'is-primary', () => { pick = code; box.closest('dialog').close(); }));
+   env.append(h('p', 'cn-to', g.to ? say(U.to, { name: g.to }) : g.title), h('p', {}, say(U.envMeta, { title: g.title || T.title, n: g.entries.length, from: g.from || U.someone })),
+    code !== demoC() && h('p', 'cn-hint', U.visitor), btn(U.unfold, 'is-primary', () => { pick = code; box.closest('dialog').close(); }));
    env.lastChild.focus();
   } else {
    env.hidden = true;
@@ -3716,12 +3690,12 @@ function opener() {
 }
 function yourGifts() {
  let pick = null;
- const ul = h('ul', { class: 'pz-toc' });
+ const ul = h('ul', 'pz-toc');
  for (const x of gifts()) ul.append(h('li', {}, h('button', { type: 'button', on: { click: () => { pick = x.id; ul.closest('dialog').close(); } } }, h('span', {}, x.title || T.title), h('small', {}, x.from || ''))));
  shell.dialog({ title: U.gifts, body: ul.children.length ? ul : U.noGifts }).then(() => { if (pick) go(pick); });
 }
 
-// ---- the maker: front (words and clues), back (the note), then Fold and copy. The code is rebuilt while you write.
+// ---- the maker: front (words, clues), back (note), Fold and copy; the code rebuilds as you write
 let dr = null, ready = null, job = 0, rbT = 0, tab = 'front', sawBack = false;
 const F = {};
 function maker(to) {
@@ -3730,7 +3704,7 @@ function maker(to) {
  while (dr.entries.length < 5) dr.entries.push({ answer: '', clue: '' });
  if (!F.root) makerUi();
  for (const k of ['to', 'title', 'from', 'message']) F[k].value = dr[k] || '';
- sawBack = false; rows(); setTab('front'); root.classList.remove('cn-done'); clearTimeout(offT); setMode('make'); changed2();
+ sawBack = false; rows(); setTab('front'); root.classList.remove('cn-done'); setMode('make'); changed2();
  scrollTo(0, 0);
 }
 function inp(k, ph, lab, cls, tg) {
@@ -3742,20 +3716,18 @@ function makerUi() {
  const g = cfg.demoGift;
  F.tf = btn(U.tabFront, '', () => setTab('front'), { role: 'tab', 'aria-controls': 'cn-pf' });
  F.tb = btn(U.tabBack, '', () => setTab('back'), { role: 'tab', 'aria-controls': 'cn-pk' });
- F.cnt = h('span', { class: 'cn-cnt' }); F.wf = h('h2', {}); F.rows = h('ol', { class: 'cn-rows' });
- F.pf = h('div', { role: 'tabpanel', id: 'cn-pf', 'aria-label': U.tabFront }, h('p', { class: 'cn-dear' }, U.dearWord + ' ', inp('to', g.to, U.theirName, 'cn-nm'), ','), h('div', { class: 'cn-wh' }, F.wf, F.cnt), F.rows,
+ F.cnt = h('span', 'cn-cnt'); F.wf = h('h2', {}); F.rows = h('ol', 'cn-rows');
+ F.pf = h('div', { role: 'tabpanel', id: 'cn-pf', 'aria-label': U.tabFront }, h('p', 'cn-dear', U.dearWord + ' ', inp('to', g.to, U.theirName, 'cn-nm'), ','), h('div', 'cn-wh', F.wf, F.cnt), F.rows,
   btn(U.addWord, '', () => { dr.entries.push({ answer: '', clue: '' }); rows(); F.rows.lastChild.querySelector('input').focus(); changed2(); }));
- F.nc = h('span', { class: 'cn-cnt' });
+ F.nc = h('span', 'cn-cnt');
  F.pb = h('div', { role: 'tabpanel', id: 'cn-pk', 'aria-label': U.tabBack }, h('label', {}, U.envelope, inp('title', g.title, U.envelope, 'cn-ti')), inp('message', g.message, U.note, 'cn-msg', 'textarea'), F.nc,
-  h('p', { class: 'cn-dear' }, U.withLove + ' ', inp('from', g.from, U.yourName, 'cn-nm')));
- F.band = h('p', { class: 'cn-band' }); F.err = h('p', { class: 'cn-lint' }); F.pii = h('p', { class: 'cn-lint', hidden: true }, T.maker.pii);
+  h('p', 'cn-dear', U.withLove + ' ', inp('from', g.from, U.yourName, 'cn-nm')));
+ F.band = h('p', 'cn-band'); F.err = h('p', 'cn-lint'); F.pii = h('p', { class: 'cn-lint', hidden: true }, T.maker.pii);
  F.pre = h('pre', { class: 'cn-pre', id: 'cn-pre' }); F.st = h('p', { role: 'status', class: 'cn-st' });
  F.man = h('textarea', { class: 'cn-in cn-man', readonly: true, rows: 4, hidden: true, 'aria-label': P.copyFailed });
- F.send = btn(U.send, 'is-primary', send); F.all = btn(U.showAll, 'cn-all', () => { F.pre.classList.toggle('is-all'); F.all.hidden = true; }, { 'aria-controls': 'cn-pre' });
- const fc = btn(U.forClaude, '', () => ready && copy(U.forClaudeText + '\n' + JSON.stringify({ id: 'my-week', title: F.g.title || T.title, hook: '',
-  entries: F.g.entries.map((e) => ({ answer: e.answer, clue: e.clue })), note: F.g.message }, null, 1), U.forClaudeDone));
- mk.append(h('div', { class: 'cn-tabs' }, h('div', { role: 'tablist', class: 'cn-tl' }, F.tf, F.tb), btn(U.close, 'cn-close', () => open(key))), F.pf, F.pb, h('div', { class: 'cn-send' }, F.band, F.err, F.pii, h('p', { class: 'pz-kick' }, U.codeLabel), F.pre, F.all,
-  h('p', { class: 'cn-hint' }, T.help[4]), h('div', { class: 'cn-acts' }, F.send, fc), F.st, F.man));
+ F.send = btn(U.send, 'is-primary', send); F.all = btn(U.showAll, '', () => { F.pre.classList.toggle('is-all'); F.all.hidden = true; }, { 'aria-controls': 'cn-pre' });
+ mk.append(h('div', 'cn-tabs', h('div', { role: 'tablist', class: 'cn-tl' }, F.tf, F.tb), btn(U.close, 'cn-close', () => open(key))), F.pf, F.pb, h('div', 'cn-send', F.band, F.err, F.pii, h('p', 'pz-kick', U.codeLabel), F.pre, F.all,
+  h('p', 'cn-hint', T.help[4]), h('div', 'cn-acts', F.send), F.st, F.man));
  F.root = mk;
 }
 function setTab(t) {
@@ -3770,7 +3742,7 @@ function rows() {
   const c = h('input', { class: 'cn-in cn-cl', placeholder: d.clue || '', 'aria-label': say(U.clueFor, { n }), autocomplete: 'off' });
   a.value = e.answer; c.value = e.clue;
   a.addEventListener('input', () => { e.answer = a.value; changed2(); }); c.addEventListener('input', () => { e.clue = c.value; changed2(); });
-  F.rows.append(h('li', { class: 'cn-row' }, a, btn('×', 'cn-rm', () => { dr.entries.splice(j, 1); rows(); changed2(); }, { 'aria-label': say(U.remove, { n }) }), c, h('p', { class: 'cn-lint' })));
+  F.rows.append(h('li', 'cn-row', a, btn('×', '', () => { dr.entries.splice(j, 1); rows(); changed2(); }, { 'aria-label': say(U.remove, { n }) }), c, h('p', 'cn-lint')));
  });
 }
 const used = () => dr.entries.map((e, j) => [e, j]).filter(([e]) => (e.answer + e.clue).trim());
@@ -3794,7 +3766,7 @@ function lint(errs, u) {
  F.err.textContent = top;
 }
 function rebuild() {
- const n = ++job, u = used(), s = E.sanitizeGift(Object.assign({}, dr, { entries: u.map(([e]) => e) }), { mode: 'make', clueBar: RU.clueBar, blocklist: BL });
+ const n = ++job, u = used(), s = E.sanitizeGift({ ...dr, entries: u.map(([e]) => e) }, { mode: 'make', clueBar: RU.clueBar, blocklist: BL });
  lint(s.errors.concat(s.warnings.filter((w) => w.code !== 'pii')), u); F.pii.hidden = !s.warnings.some((w) => w.code === 'pii');
  const stop = () => label(F.send, U.send);
  if (!s.ok) return stop();
@@ -3802,26 +3774,25 @@ function rebuild() {
   .then((lay) => {
    if (n !== job) return;
    if (!lay.ok) { lint(lay.errors, u); return stop(); }
-   const e = E.encodeGift(R, Object.assign({}, s.gift, { layout: lay })), f = E.friendliness(lay);
+   const e = E.encodeGift(R, { ...s.gift, layout: lay }), f = E.friendliness(lay);
    if (!e.ok) { lint(e.errors, u); return stop(); }
-   ready = e.code; F.g = s.gift; F.pre.textContent = e.code; F.send.removeAttribute('aria-disabled'); stop();
+   ready = e.code; F.pre.textContent = e.code; F.send.removeAttribute('aria-disabled'); stop();
    F.band.textContent = say(T.bands[f.band], { word: f.word });
   }, () => { if (n === job) stop(); });
 }
-function copy(t, ok, then) { // inside the click; refused: the text waits selected in a box
+function send() { // the copy starts inside the click; if refused, the text waits selected in a box
+ if (!ready) { if (!sawBack) { sawBack = true; rebuild(); } return; }
+ const t = wrapText(dr, ready);
  let p;
  try { p = navigator.clipboard.writeText(t); } catch (e) { p = Promise.reject(e); }
- Promise.resolve(p).then(() => { F.st.textContent = ok; if (then) then(); }, () => { F.man.hidden = false; F.man.value = t; F.man.focus(); F.man.select(); F.st.textContent = P.copyFailed; });
-}
-function send() {
- if (!ready) { if (!sawBack) { sawBack = true; rebuild(); } return; }
- copy(wrapText(dr, ready), say(P.copied, { to: dr.to.trim() || U.them }), () => label(F.send, U.folded));
+ Promise.resolve(p).then(() => { label(F.send, U.folded); F.st.textContent = say(P.copied, { to: dr.to.trim() || U.them }); },
+  () => { F.man.hidden = false; F.man.value = t; F.man.focus(); F.man.select(); F.st.textContent = P.copyFailed; });
 }
 
-// ---- saves: every puzzle played and the weeks solved; gifts and the maker's draft sit beside it
-const snap = () => ({ m: hist.log(), r: hist.redoLog(), t: timer.toJSON(), h: help, c: curve, d: done || undefined, a: hist.state.assist });
+// ---- saves: every puzzle played and the weeks solved
+const snap = () => ({ m: hist.log(), r: hist.redoLog(), t: timer.toJSON(), h: help, c: curve, d: done || undefined });
 function save() { if (hist) { all[key] = snap(); store.save({ cur: key, all, won }); } }
-PZ.state.boot({ store, snapshot: () => ({ cur: key, all: Object.assign({}, all, hist ? { [key]: snap() } : {}), won }), start(data) {
+PZ.state.boot({ store, snapshot: () => ({ cur: key, all: hist ? { ...all, [key]: snap() } : all, won }), start(data) {
  all = (data && data.all) || {};
  won = (data && Array.isArray(data.won) ? data.won : []).filter((x) => typeof x === 'string');
  for (const k in all) { const id = k.split(':')[2]; if (k[0] === 'h' && all[k] && all[k].d && !won.includes(id)) won.push(id); }
@@ -3830,7 +3801,7 @@ PZ.state.boot({ store, snapshot: () => ({ cur: key, all: Object.assign({}, all, 
 } });
 PZ.config.ready(done ? 'solved' : 'playing');
 });
-// "Copy for Claude" on core's error box: the owner pastes the list into a chat to get it fixed.
+// Copy for Claude on core's error box
 (function copyForClaude() {
 const box = document.querySelector('[data-pz-fail="overlay"]'), mk = (t) => document.createElement(t);
 if (!box || box.querySelector('.pz-copy-claude')) return;

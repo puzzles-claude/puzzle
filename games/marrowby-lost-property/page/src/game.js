@@ -21,7 +21,7 @@ PZ.config.guard(function main() {
   const se = Y ? Y.check(cfg, En.storyOpts).errors : [];
   if (se.length) return P.fail(se, { app: APP, title: T.title }); // a story fault shows the box, with Copy for Claude
   const storyOk = !!Y, pr = EPS.find((x) => x.practice);
-  let S, B, ep, back, puz, N, M, hist, prev, unsub, tale, kept, done, rvl, grids = [], hint, rung, begun, st, armed, demo, cb, cardCur, stall, pf;
+  let S, B, ep, back, puz, N, M, hist, prev, unsub, tale, kept, done, rvl, grids = [], hint, rung, begun, st, armed, demo, cb, cardCur, stall, pf, stuck;
   const hc = new Set(), bad = new Set(), cols = [], opened = new Map(); // opened: line index -> its grid
 
   const shell = PZ.shell.init({
@@ -180,7 +180,7 @@ PZ.config.guard(function main() {
 
   // -- each move: redraw, then the story events (Engine.events); the start card waits 700 ms with no pointer down
   function onChange(s, why) {
-    const was = prev; prev = s; hc.clear(); bad.size && shell.setStatus(''); bad.clear(); hint = null; draw(); rest();
+    const was = prev; prev = s; hc.clear(); (bad.size || stuck) && shell.setStatus(''); stuck && unchip(); stuck = 0; bad.clear(); hint = null; draw(); rest();
     if (why == 'do' || why == 'redo') {
       timer.input(); pf && (pf.remove(), (pf = null));
       s.marks.forEach((m, k) => { if (was.marks[k] > 1 && m < 2) B.x = (B.x | 0) + 1; });
@@ -198,9 +198,10 @@ PZ.config.guard(function main() {
   function arm() { armed = 1; clearTimeout(st); st = setTimeout(() => { armed = 0; begun = 1; done || tell('start'); }, 700); }
   W.addEventListener('pointerdown', () => armed && clearTimeout(st), true);
   W.addEventListener('pointerup', () => armed && arm(), true);
-  function rest() { // 90 s with no move: offer a hint, at most 3 times a shift
+  let offered = -1e9;
+  function rest() { // 90 s with no move: offer a hint, at most once in 2 minutes and 3 times a shift
     clearTimeout(stall);
-    if (!done && hintsOn() && (B.so | 0) < 3) stall = setTimeout(() => { if (done || !hs.hidden || cardCur) return; B.so = (B.so | 0) + 1; save(); chip(U.stuck, X.actions.hint, hintStep); }, 9e4);
+    if (!done && hintsOn() && (B.so | 0) < 3) stall = setTimeout(() => { if (done || !hs.hidden || cardCur) return rest(); offered = Date.now(); stuck = 1; B.so = (B.so | 0) + 1; save(); chip(U.stuck, X.actions.hint, hintStep); }, Math.max(9e4, offered + 12e4 - Date.now()));
   }
 
   // -- beats: the start card and counterfoils are cards over the footer, not dialogs: the board stays live, focus stays

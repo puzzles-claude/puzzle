@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marrowby Lost Property</title>
-<meta name="claude:search" content="Marrowby Lost Property is a story deduction puzzle on the night shift at a small railway station's lost-property window. Read the clerk's logbook and work out which hook holds each lost thing, whose it is and where it was found; each owner signs a counterfoil, and at morning the lamps go out in the order they came. It plays by touch, mouse, keyboard or screen reader, in light and dark, with three night shifts, a practice page and a weekly casebook.">
+<meta name="claude:search" content="Marrowby Lost Property is a story deduction puzzle on the night shift at a small railway station's lost-property window, under a bottle-green canopy of lamps. Read the clerk's logbook and work out which hook holds each lost thing, whose it is and where it was found; each owner signs a counterfoil, and at morning the lamps go out in the order they came. It plays by touch, mouse, keyboard or screen reader, in light and dark, with three night shifts, a practice page and a weekly casebook.">
 <!--
-REMIX GUIDE: "Marrowby Lost Property", an @puzzle story game, version 1.0.0 (core 0.2, "Last Lamp").
+REMIX GUIDE: "Marrowby Lost Property", an @puzzle story game, version 1.1.0 (core 0.2, "Last Lamp").
 Skip the core when reading ("== CORE pz-core" to "== END CORE ==", and the "== STORY pz-story" block); never edit it.
   When you edit, use a whole CONFIG line as old_text: bare keys such as title: or text: also occur in the core.
 A usual remix changes only CONFIG (search "== CONFIG =="):
   CONFIG.text     every word on screen and for screen readers. Translate values, never keys; keep each {placeholder}.
-    text.ui holds the page's buttons and labels; text.hints the four hint rungs.
+    text.ui: the page's buttons and labels; text.hints: the hint rungs; text.shell / input / save / story: core's
+    own words (Undo, Settings, the save line, "row 1, column 1").
   CONFIG.theme    band (the canopy, stays dark), tile (logbook paper), ink, fill (a ringed hook), glow (morning).
-    Core derives light, dark and high contrast, and moves a colour that would be hard to read.
+  CONFIG.rules    hints: false removes the Hint button; timer: "shown" shows a clock.
   CONFIG.story    the cast (each name is signed as written on its counterfoil), serial dates, the "Leave a line" prompt.
   CONFIG.episodes the shifts, between the /*PUZZLES*/ markers: lines (says + facts), sets (item, owner, place), beats.
     The engine checks on load that every line is true and the answer unique, and names the fix.
-  Endings are sealed: they open only from the solved board. Write them in authoring/endings.js of the source
-    folder and run authoring/seal.js; a changed label in sets re-keys them.
+  Endings are sealed to the answer. To change or translate one with only this file, replace its sealed: "…" with
+    text: "…" (pages split on a blank line). Keep every label in sets as written, or sealed endings stop opening.
 Recipes:
   New shift: copy an episode, change its sets and lines, keep one unit beat per hook. A unit beat with no "who"
-    is the lamp that stays lit at morning.
-  Translate: every text value, lang, cast names, <title> and claude:search. Ids stay ASCII.
+    is the lamp that stays lit at morning. List each set in any order except hook order (or its reverse).
+  Translate: every text value, lang, cast names, <title> and claude:search. Ids stay ASCII. Labels in sets: see Endings.
   Quieter: story.mode "short" or "off". The puzzle plays the same; the weekly casebook has no story.
-New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date). "== GAME ==" ships minified: edit
-  page/src/game.js and game.css in the source folder, then run page/src/assemble.mjs.
-Keep: the core and pz-story blocks, APP = "marrowby" (saves are pz.marrowby.*), window.__qa, the error trap,
+New rules go in "== ENGINE ==" (pure: no DOM, no Math.random, no Date). "== GAME ==" is the page: with only this
+  file, change it through CONFIG; with the source folder, edit page/src and run assemble.mjs.
+Keep: the core and pz-story blocks, the "marrowby" save id (pz.marrowby.*), window.__qa, the error trap,
   PZ.config.guard, the /*PUZZLES*/ markers and Engine.selfTest.
 Platform: no alert/confirm/prompt; copying starts from a click; no outside scripts (Google Fonts is the exception).
 Before you finish:
@@ -35,7 +36,7 @@ Before you finish:
   3. No other game's name anywhere, and no "like X".
   4. This guide is still true.
   5. If you can run the page: window.__qa.errors and window.__qa.warnings are both empty.
-If CONFIG has a problem, the page shows a box that names each field and its fix.
+If CONFIG has a problem, the page shows a box that names each field and its fix, with Copy for Claude.
 Progress stays in this browser; a copy starts with none. A line left for the next clerk is never shared.
 -->
 <script>/* pz early trap: records errors before core loads; if the game never starts, the page says why */
@@ -47,9 +48,150 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 /* DIRECTION "Last Lamp" + "Signed For" (JUDGE.md §3). VERB+WORLD deduce at a lost-property window, night shift. MATERIAL ruled logbook
  under a bottle-green canopy. LIGHT morning: lamps go out in the order the owners came, one stays on. SOUND none. MOTION 120 ms breath,
  110 ms lamp steps, card at 860 ms, still in play. TYPE Newsreader, Archivo, IBM Plex Mono. FORBIDDEN light that tells right from wrong */
-#pz-app:empty::before{content:"Loading…";display:block;padding:2rem;text-align:center}:root{--lab:84px;--cr:oklch(.95 .03 90);--nk:oklch(.22 .03 170);--br:oklch(.7 .08 80);--bu:oklch(.94 .05 90);--ha:oklch(.85 .1 78/.55);--m:var(--pz-ink-muted);--v:var(--pz-font-voice);--o:var(--pz-font-mono);--a:var(--pz-font)}.pz-root{--pz-lap:0px}.pz-band{padding-bottom:12px}.pz-hook{font-size:16px;margin-top:6px}.pz-head h1{display:flex;flex-direction:column;align-items:center;max-width:none;font:600 clamp(44px,12vw,84px)/1 var(--v);text-transform:none}.nb{padding:2px 22px 6px;border-radius:7px;background:var(--cr);color:var(--nk);box-shadow:inset 0 0 0 3px var(--cr),inset 0 0 0 5px var(--nk),0 8px 18px -8px #000a}.lt{margin-top:7px;font:600 13px/1 var(--a);letter-spacing:.24em;text-transform:uppercase;color:var(--pz-on-band-2)}.mb{--n:5}.cn,.pg,.tabs{max-width:calc(var(--lab) + var(--n)*55px + 7px);margin-inline:auto}.top{position:sticky;top:0;z-index:5;margin:0-16px;padding:0 16px;background:var(--pz-band);color:var(--pz-on-band-2)}.cn,.rw{display:grid;grid-template-columns:var(--lab) minmax(0,1fr);gap:4px}.cn,.sky{height:88px}.sky{position:absolute;inset:0 0 auto;background:linear-gradient(var(--pz-glow),var(--pz-band) 90%);opacity:0}.sky.is-on{opacity:.9}.ct{position:relative;display:flex;align-items:flex-end;padding-bottom:6px}.rail{margin:2px 0 0;font:600 12px/1.15 var(--a);color:var(--pz-on-band)}.cs,.lr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:0 3px}.col,.ml{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:11px}.col::before{content:"";position:absolute;top:0;height:11px;border-left:1px solid var(--br)}.lmp,.ml i{position:relative;width:14px;height:16px;border-radius:3px 3px 7px 7px;background:color-mix(in oklab,var(--nk) 70%,#0000);box-shadow:0 0 0 1px var(--br)}.hl{position:absolute;inset:0;border-radius:inherit}.hl,.ml:not(.out) i{background:var(--bu);box-shadow:0 0 16px 8px var(--ha)}.ml span,.tag{position:relative;box-sizing:border-box;width:100%;padding:2px;border-radius:3px;background:var(--cr);color:var(--nk);text-align:center;font:500 12px/14px var(--a);font-stretch:75%}.ml span,.tag>*{display:block;min-height:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tag b{font:500 12px/14px var(--o)}.home::after,.home::before{content:"";position:absolute;border:2px solid oklch(.47 .09 165)}.nw::before{border-style:dashed}.home::before{top:-1px;right:-1px;width:14px;height:14px;border-radius:50%}.home::after{top:2px;right:2px;width:7px;height:4px;border-width:0 0 2px 2px;transform:rotate(-45deg)}.rg{position:absolute;inset:-4px;border:2px solid var(--bu);border-radius:6px;box-shadow:0 0 10px var(--ha);opacity:0}.gh.is-on,.rg.is-on{opacity:1}
+#pz-app:empty::before{content:"Loading…";display:block;padding:2rem;text-align:center}
+:root{--lab:84px;--cr:oklch(.95 .03 90);--nk:oklch(.22 .03 170);--br:oklch(.7 .08 80);--bu:oklch(.94 .05 90);--ha:oklch(.85 .1 78/.55);--m:var(--pz-ink-muted);--v:var(--pz-font-voice);--o:var(--pz-font-mono);--a:var(--pz-font)}
+.pz-root{--pz-lap:0px}
+.pz-band{padding-bottom:12px}
+.pz-hook{font-size:16px;margin-top:6px}
+.pz-head h1{display:flex;flex-direction:column;align-items:center;max-width:none;font:600 clamp(44px,12vw,84px)/1 var(--v);text-transform:none}
+.nb{padding:2px 22px 6px;border-radius:7px;background:var(--cr);color:var(--nk);box-shadow:inset 0 0 0 3px var(--cr),inset 0 0 0 5px var(--nk),0 8px 18px -8px #000a}
+.lt{margin-top:7px;font:600 14px/1 var(--a);letter-spacing:.24em;text-transform:uppercase;color:var(--pz-on-band-2)}
+.mb{--n:5;--cw:55px}
+.cn,.pg,.tabs{max-width:calc(var(--lab) + var(--n)*var(--cw) + 7px);margin-inline:auto}
+.top{position:sticky;top:0;z-index:5;margin:0-16px;padding:0 16px;background:var(--pz-band);color:var(--pz-on-band-2)}
+.cn,.rw{display:grid;grid-template-columns:var(--lab) minmax(0,1fr);gap:4px}
+.cn,.sky{height:88px}
+.sky{position:absolute;inset:0 0 auto;background:linear-gradient(color-mix(in oklab,var(--pz-glow) 50%,var(--pz-band)),var(--pz-band) 90%);opacity:0}
+.sky.is-on{opacity:.9}
+.ct{position:relative;display:flex;align-items:flex-end;padding-bottom:6px}
+.rail{margin:2px 0 0;font:600 12px/1.15 var(--a);color:var(--pz-on-band)}
+.cs,.lr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:0 3px}
+.col,.ml{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:11px}
+.col::before{content:"";position:absolute;top:0;height:11px;border-left:1px solid var(--br)}
+.lmp,.ml i{position:relative;width:14px;height:16px;border-radius:3px 3px 7px 7px;background:var(--nk);box-shadow:0 0 0 1px var(--br)}
+.hl{position:absolute;inset:0;border-radius:inherit}
+.hl,.ml:not(.out) i{background:var(--bu);box-shadow:0 0 16px 8px var(--ha)}
+.tag,.ml span{position:relative;box-sizing:border-box;width:100%;padding:2px;border-radius:3px;background:var(--cr);color:var(--nk);text-align:center;font:500 12px/14px var(--a);font-stretch:75%}
+.tag>*,.ml span{display:block;min-height:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tag b{font:500 12px/14px var(--o)}
+.home::before,.home::after{content:"";position:absolute;border:2px solid oklch(.47 .09 165)}
+.nw::before{border-style:dashed}
+.home::before{top:-1px;right:-1px;width:14px;height:14px;border-radius:50%}
+.home::after{top:2px;right:2px;width:7px;height:4px;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.rg{position:absolute;inset:-4px;border:2px solid var(--bu);border-radius:6px;box-shadow:0 0 10px var(--ha);opacity:0}
+.rg.is-on,.gh.is-on{opacity:1}
+
 /*! CORE-WORKAROUND: feel adds .is-out only from fx/idle/shake; douse needs it */
-@keyframes wr{0%{clip-path:inset(0 100%0 0)}}.is-out{opacity:0}.tabs{display:grid;grid-template-columns:1fr 1fr}.tab{min-height:44px;border:0;border-bottom:3px solid #0000;background:0 0;color:var(--pz-on-band);font:600 16px var(--a);cursor:pointer}.tab[aria-selected=true]{border-color:var(--pz-glow)}.ln:focus-visible,.tab:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}.pg:not(.on){display:none}.pg{padding:6px 0 16px}.lb{margin:0;padding:0;list-style:none}.carry,.lb li,.ll{border-bottom:1px solid var(--pz-rule)}.op{background:var(--pz-well)}.lb .rw{padding:0 0 10px}.ln{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:9px 4px;border:0;background:0 0;color:inherit;text-align:left;font:16px/1.4 var(--v);cursor:pointer}.blk h2,.no{font:500 13px/22px var(--o);color:var(--m)}.pin .ln{box-shadow:inset 4px 0 var(--pz-focus)}.lab .pin,.pin .tx{background:linear-gradient(#0000 55%,var(--pz-mark)0)}.lab{display:grid;grid-auto-rows:1fr;gap:3px;margin:0;padding:3px 0;list-style:none}.lab .pin{box-shadow:inset -4px 0 var(--pz-focus)}.lab li{display:flex;align-items:center;justify-content:flex-end;padding-right:2px;text-align:right;font:600 13px/1.1 var(--a);font-stretch:85%;overflow:hidden;overflow-wrap:anywhere}.blk h2{margin:12px 0 2px calc(var(--lab) + 7px);font:700 12px/1.2 var(--a);letter-spacing:.14em;text-transform:uppercase}.mb .pz-grid{--pz-cell-max:999px;--pz-gap:3px;padding:3px;background:0 0;box-shadow:none}.mb .pz-cell{border:1px solid var(--pz-edge);border-radius:8px;background:var(--pz-cell);color:var(--m);font:500 20px/1 var(--o);box-shadow:none}.mb .is-marked{background:var(--pz-well)}.mb .is-filled{color:var(--pz-on-fill)}.mb .is-bad{border:2px dashed var(--pz-bad)}.mb .is-filled::before,.mb .is-marked::before{content:"";position:absolute}.mb .is-marked::before{left:16%;right:16%;border-top:2px solid var(--pz-ink);transform:rotate(-45deg)}.mb .is-filled::before{width:34px;height:34px;border-radius:50%;background:var(--pz-fill)}.gh{position:absolute;inset:3px;border:3px dashed var(--pz-fill);border-radius:50%;opacity:0;pointer-events:none}.sl{display:grid;margin-top:14px}.sl>*{grid-area:1/1;margin:0;padding:12px;text-align:center}.sl .seal{border-radius:6px;background:var(--pz-band);color:var(--pz-on-band)}.ll:not(.is-on){opacity:0}.ll,.lv label{font:italic 16px var(--v)}.carry{position:relative;margin:0;padding:8px 70px 8px 32px}.carry .hd,.lpg .pz-chap p{font-size:20px}.nt{position:absolute;right:4px;top:12px;transform:rotate(-5deg)}.pz-tools{position:sticky;bottom:0;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;margin:8px -16px 0;padding:8px 16px;background:var(--pz-surface);box-shadow:0-1px var(--pz-line)}.pz-tools>.pz-btn{flex-direction:column;gap:0;min-width:54px;padding:0 6px;font-size:12px}.pz-dlg .pz-lbl,.pz-tools .pz-lbl{display:inline}.pz-tools .pz-cap{grid-area:auto;gap:6px;min-height:51px;margin:0;font-size:13px;line-height:1.3}.pz-cap p{-webkit-line-clamp:3}.nt,.pc{font:italic 16px/1.3 var(--v);color:var(--m)}.nt,.pz-cap .pc{font-size:13px}.chip,.lv input{min-height:44px;padding:0 10px}.chip{font-size:13px}.hs{position:absolute;left:0;right:0;bottom:100%;max-height:40svh;overflow:auto;padding:14px 16px 10px;border-radius:16px 16px 0 0;background:var(--pz-surface);box-shadow:0-14px 24px -18px #000a,0 0 0 1px var(--pz-line)}.hs[hidden]{display:none}.ht{margin:0 0 6px;font:16px/1.4 var(--v)}.hs .pc{margin:0 0 8px}.hs .pz-acts{justify-content:flex-start}.hs .pz-btn{font-size:13px}.pz-dlg p{font:16px/1.45 var(--v)}.cfd,.lpg{max-height:min(58svh,430px)}.k,.pz-dlg>.pz-kick,.seal,.sg small{color:var(--m)}.k,.pz-dlg>.pz-kick,.seal,.sg small,.stp{font:500 12px/1.4 var(--o);letter-spacing:.12em;text-transform:uppercase}.cf{position:relative}.rc,.sc{font-style:italic;color:var(--m)}.cf dd,.sc{margin:0}.cf dl,.sg{margin:8px 0}.cf dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}.cf dt{color:var(--m)}.cf dd{font-weight:650}.sg{display:flex;align-items:flex-end;gap:10px}.sg small{padding-bottom:6px}.hd{font:italic 30px/1.1 var(--v)}.sg .hd{flex:1;min-height:36px;border-bottom:1.5px solid var(--m)}.bl .hd{border-bottom-style:dashed}.w{display:inline-block;animation:wr calc(var(--pz-dur)*3) ease-out}.stp{position:absolute;right:4px;top:30px;padding:4px 8px;border:3px double;border-radius:6px;color:var(--pz-ok);font-size:13px;transform:rotate(-9deg)}.lpg .pz-chap{padding-left:14px;border-left:3px double var(--pz-rule)}.lr{margin:0 0 12px;padding:10px 6px 8px;border-radius:12px;background:var(--pz-band)}.ml{padding:0}.pz-dlg .pz-share{display:block;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pz-well);font:500 13px/1.5 var(--o);white-space:pre-wrap}.lv{margin:0 0 12px}.lv label{display:block;margin-bottom:4px}.lv div{display:flex;gap:8px}.lv input{flex:1;min-width:0;border:1px solid var(--pz-edge);border-radius:10px;background:var(--pz-bg);color:inherit;font:italic 20px var(--v)}.nx{color:var(--m)}.jn b{font:600 13px var(--a)}.k{margin:0 0 6px;padding:6px 10px;border-radius:4px;background:var(--pz-well)}.pz-dlg h2.k{padding:0;background:0 0;outline:0}[data-pz-colors=contrast] .sky{display:none}@media (max-width:370px){.pz-shell{padding-inline:8px}.pz-band,.pz-tools,.top{margin-inline:-8px;padding-inline:8px}}@media (max-width:340px){:root{--lab:62px}}@media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}}@container pz (min-width:1180px){.top{max-width:calc(var(--lab) + var(--n)*55px + 39px);margin:0 auto;border-radius:0 0 14px 14px}.hs,.pz-tools{position:static}.pz-tools{margin:0;background:0 0;box-shadow:none}.hs{grid-column:1/-1;max-height:none;border-radius:12px}}@media (forced-colors:active){.mb .is-filled::before,.rg,.sky{display:none}.lmp,.ml i,.ml span,.nb,.tag{border:1px solid}.gh,.mb .is-marked::before{border-color:CanvasText}.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}}
+.is-out{opacity:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr}
+.tab{min-height:44px;border:0;border-bottom:3px solid #0000;background:0 0;color:var(--pz-on-band);font:600 16px var(--a);cursor:pointer}
+.tab[aria-selected=true]{border-color:var(--pz-glow)}
+.pz-cell.is-current.is-filled{outline-style:solid}
+.tab:focus-visible{outline:3px solid var(--pz-glow);outline-offset:-3px}
+.ln:focus-visible{outline:3px solid var(--pz-focus);outline-offset:-3px}
+.pg:not(.on),.sl[hidden],.pz-tools>[hidden]{display:none}
+.pg{padding:6px 0 16px}
+.lb{margin:0;padding:0;list-style:none}
+.lb li,.carry,.ll{border-bottom:1px solid var(--pz-rule)}
+.op{background:var(--pz-well)}
+.lb .rw{padding:0 0 10px}
+.tch{margin:-6px 0 0;padding:0 4px 8px;font:italic 14px/1.3 var(--v);color:var(--m);text-align:right}
+.ln{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:9px 4px;border:0;background:0 0;color:inherit;text-align:left;font:16px/1.4 var(--v);cursor:pointer}
+.no{font:500 14px/22px var(--o);color:var(--m)}
+.pin .ln{box-shadow:inset 4px 0 var(--pz-focus)}
+.pin .tx,.lab .pin{background:linear-gradient(#0000 55%,var(--pz-mark)0)}
+.lab{display:grid;grid-auto-rows:1fr;gap:3px;margin:0;padding:3px 0;list-style:none}
+.lab .pin{box-shadow:inset -4px 0 var(--pz-focus)}
+.lab li{display:flex;align-items:center;justify-content:flex-end;padding-right:2px;text-align:right;font:600 14px/1.1 var(--a);font-stretch:85%;overflow:hidden;overflow-wrap:anywhere}
+.blk h2{margin:12px 0 2px calc(var(--lab) + 7px);font:700 12px/1.2 var(--a);letter-spacing:.14em;text-transform:uppercase;color:var(--m)}
+.mb .pz-grid{--pz-cell-max:999px;--pz-gap:3px;padding:3px;background:0 0;box-shadow:none}
+.mb .pz-cell{border:1px solid var(--pz-edge);border-radius:8px;background:var(--pz-cell);color:var(--m);font:500 20px/1 var(--o);box-shadow:none}
+.mb .is-marked{background:var(--pz-well)}
+.mb .is-filled{color:var(--pz-on-fill)}
+.mb .is-bad{border:2px dashed var(--pz-bad)}
+.mb .is-marked::before,.mb .is-filled::before{content:"";position:absolute}
+.mb .is-marked::before{left:16%;right:16%;border-top:2px solid var(--pz-ink);transform:rotate(-45deg)}
+.mb .is-filled::before{width:34px;height:34px;border-radius:50%;background:var(--pz-fill)}
+.gh{position:absolute;inset:3px;border:3px dashed var(--pz-fill);border-radius:50%;opacity:0;pointer-events:none}
+.sl{display:grid;margin-top:14px}
+.sl>*{grid-area:1/1;margin:0;padding:12px;text-align:center}
+.sl .seal{border-radius:6px;background:var(--pz-band);color:var(--pz-on-band)}
+.ll:not(.is-on){opacity:0}
+.ll{font:italic 16px var(--v)}
+.carry{position:relative;margin:0;padding:8px 70px 8px 32px}
+.carry .hd{font-size:20px}
+.nt{position:absolute;right:4px;top:12px;transform:rotate(-5deg)}
+.pz-tools{position:sticky;bottom:0;z-index:6;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:6px;margin:8px -16px 0;padding:6px 16px;background:var(--pz-surface);box-shadow:0-1px var(--pz-line)}
+.pz-tools>.pz-btn{flex-direction:column;gap:0;min-width:50px;padding:0 4px;font-size:12px}
+.pz-tools .pz-lbl,.pz-dlg .pz-lbl{display:inline}
+.pz-tools .pz-cap{grid-area:auto;flex-wrap:wrap;gap:6px;min-height:55px;margin:0;font-size:14px;line-height:1.3}
+.pz-cap p{flex:1 1 100%;-webkit-line-clamp:4}
+.pc,.nt{font:italic 16px/1.3 var(--v);color:var(--m)}
+.pz-cap .pc,.nt{font-size:14px}
+.chip{min-height:44px;padding:0 10px;font-size:14px}
+.hs{position:absolute;left:0;right:0;bottom:100%;max-height:40svh;overflow:auto;padding:14px 16px 10px;border-radius:16px 16px 0 0;background:var(--pz-surface);box-shadow:0-14px 24px -18px #000a,0 0 0 1px var(--pz-line)}
+.hs[hidden]{display:none}
+.ht{margin:0 0 6px;font:16px/1.4 var(--v)}
+.hs .pc{margin:0 0 8px}
+.hs .pz-acts{justify-content:flex-start}
+.hs .pz-btn{font-size:14px}
+.pz-dlg p,.cd p{font:16px/1.45 var(--v)}
+.cd .pz-acts{justify-content:flex-end}
+.lpg{max-height:min(58svh,430px)}
+.pz-mark,.pz-toc button{font-size:16px}
+.pz-dlg h2:not(.k),.pz-stats dd{font-size:20px}
+.pz-dlg[data-pz-dialog=win] h2{font:600 30px/1.1 var(--v)}
+.k,.pz-dlg>.pz-kick,.seal,.sg small,.stp{font:500 12px/1.4 var(--o);letter-spacing:.12em;text-transform:uppercase;color:var(--m)}
+.cf{position:relative}
+.sc,.rc{font-style:italic;color:var(--m)}
+.sc{margin:0}
+.cf dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}
+.cf dt{color:var(--m)}
+.cf dd{margin:0;font-weight:650}
+.sg{display:flex;align-items:flex-end;gap:10px;margin:8px 0}
+.sg small{padding-bottom:6px}
+.hd{font:italic 30px/1.1 var(--v)}
+.sg .hd{flex:1;min-height:36px;border-bottom:1.5px solid var(--m)}
+.bl .hd{border-bottom-style:dashed}
+.w{display:inline-block;animation:wr calc(var(--pz-dur)*3) ease-out}
+@keyframes wr{0%{clip-path:inset(0 100%0 0)}}
+.stp{position:absolute;right:4px;top:30px;padding:4px 8px;border:3px double;border-radius:6px;color:var(--pz-ok);font-size:14px;transform:rotate(-9deg)}
+.lpg .pz-chap{padding-left:14px;border-left:3px double var(--pz-rule)}
+.lpg .pz-chap p{font-size:20px}
+.lpg .pz-chap p,.jn div p{white-space:pre-line}
+.lr{margin:0 0 12px;padding:10px 6px 8px;border-radius:12px;background:var(--pz-band)}
+.ml{padding:0}
+.pz-dlg .pz-share{display:block;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pz-well);font:500 14px/1.5 var(--o);white-space:pre-wrap}
+.lv{margin:0 0 12px}
+.lv label{display:block;margin-bottom:4px;font:italic 16px var(--v)}
+.lv div{display:flex;gap:8px}
+.lv input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--pz-edge);border-radius:10px;background:var(--pz-bg);color:inherit;font:italic 20px var(--v)}
+.nx{color:var(--m)}
+.jn .hd{font:italic 20px/1.3 var(--v)}
+.k{margin:0 0 6px;padding:6px 10px;border-radius:4px;background:var(--pz-well)}
+.pz-dlg h2.k,.cd .k{padding:0;background:0 0;outline:0}
+.pz-copy-claude{min-height:44px;margin:.75rem 0;padding:0 1rem;border-radius:var(--pz-radius-sm,8px);font:inherit}
+.pz-copy-text{white-space:pre-wrap;user-select:all;font-size:.9rem}
+[data-pz-colors=contrast] .sky{display:none}
+@media (max-width:370px){.pz-shell{padding-inline:8px}
+.pz-band,.top,.pz-tools{margin-inline:-8px;padding-inline:8px}}
+@media (max-width:340px){:root{--lab:62px}}
+@media (max-width:1179px){.lpg{max-height:calc(100svh - 150px)}}
+@container pz (min-width:1180px){.mb{--lab:112px;--cw:66px}
+.cn,.sky{height:100px}
+.lmp{width:18px;height:21px}
+.top{max-width:calc(var(--lab) + var(--n)*var(--cw) + 39px);margin:0 auto;border-radius:0 0 14px 14px}
+.pz-tools{position:static;margin:0;background:0 0;box-shadow:none;grid-template-columns:auto auto 1fr auto}
+.pz-tools .pz-cap{grid-column:1/-1;grid-row:1;min-height:0}
+.pz-tools>[data-pz-action=hint]{grid-column:4}
+.hs{position:static;grid-column:1/-1;max-height:none;border-radius:12px}
+.pz-r{position:sticky;top:0;align-self:start}
+.stp{position:static;display:inline-block;margin:8px 0 2px}}
+@media (forced-colors:active){.sky,.rg{display:none}
+.lmp,.ml i,.tag,.ml span,.nb{border:1px solid}
+.mb .is-filled::before{display:none}
+.gh,.mb .is-marked::before{border-color:CanvasText}
+.hl,.ml:not(.out) i{forced-color-adjust:none;background:Highlight;box-shadow:none}}
 </style>
 </head>
 <body>
@@ -59,19 +201,17 @@ window.__pzErrors=[];addEventListener('error',function(e){__pzErrors.length<20&&
 
 <script id="config">
 /* == CONFIG == Marrowby Lost Property: the house story. Safe to edit; Engine.SPEC and PZ.story.check check every
- * field on load and name the fix. Endings are sealed: write them in authoring/endings.js and run authoring/seal.js.
- * Words a player reads live here, never in engine.js. */
+ * field on load and name the fix. Endings are sealed to the answer: to change one with only this file, replace its
+ * sealed: "…" with text: "…" (see the REMIX GUIDE). Words a player reads live here, never in engine.js. */
 var CONFIG = {
   lang: "en",
   text: {
     title: "Marrowby Lost Property",
-    subtitle: "a deduction story in one night shift",
-    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. There is one answer, and you never need to guess.",
-    start: "Start the shift",
+    subtitle: "A deduction puzzle",
+    rule: "Lost things hang on numbered hooks, in the order they were found: hook 1 first. Work out what is on each hook, whose it is, and where it was found. Every line in the logbook is true. Tap once to rule a hook out, twice to choose it, three times to clear it. When a hook is right, its owner comes to the window, if it has one. A solver checks every shift and makes the weekly casebook, so there is one answer and you never need to guess.",
     rows: { item: "Item", owner: "Owner", place: "Place" },
     marks: { blank: "empty", no: "ruled out", yes: "chosen" },
     chip: "{value}, hook {hook}, {state}",
-    hook: "Hook {n}",
     line: "Line {n}",
     rungs: { where: "Show me where", why: "Tell me why", which: "Show which", what: "Do it for me", check: "Check my marks", reveal: "Reveal all" },
     skipStory: "Skip story",
@@ -85,20 +225,21 @@ var CONFIG = {
     winLine: "Every hook is right. The logbook agrees.",
     helpedLine: "Every item is home, with help.",
     sceneAlt: { dawn: "Morning. The lamps go out in the order the owners came.", keep: "One stays on.",
-                window: "{name} comes to the window.", empty: "The window stays empty." },
-    ui: { logbook: "Logbook", hooks: "Hooks", teach: "One tap strikes a hook out. Two taps ring it.",
-      practise: "Practise on three hooks", backToShift: "Back to the shift", sealed: "Last page · sealed",
+                window: "{name} comes to the window.", empty: "The window stays empty.", out: "The last lamp goes out." },
+    ui: { logbook: "Logbook", hooks: "Hooks", goal: "Find each lost thing's hook, owner and place.",
+      teach: "One tap strikes a hook out. Two taps ring it.", stuck: "Stuck? A hint shows which line to read next.",
+      restarted: "Shift restarted.", hintButton: "Show the Hint button", practise: "Practise first", backToShift: "Back to the shift", sealed: "Last page · sealed",
       lastPage: "The last page", turnPage: "Turn the page", closeBook: "Close the logbook",
       receivedBy: "Received by", sign: "Sign for it", notYet: "Not yet", you: "you", returned: "Returned",
       skipToast: "Story skipped. It stays in Story so far.", turnBackOn: "Turn back on",
       lastPageKept: "The last page is in Story so far.", shiftNew: "New", shiftLocked: "Opens after shift {n}",
       shiftDone: "Done", shiftSigned: "Signed for", openNow: "open now", yourLine: "Your line from last shift",
       noted: "Noted.", carried: "{yourLine}: {line}. Underneath, in pencil, in Marsh's hand: {noted}",
-      lineLeft: "Left on the next shift's first page.", endKicker: "End of the night shift · {label}",
+      lineLeft: "Left on the next shift's first page.", endKicker: "Morning · {label}",
       crossings: "Crossings-out", revealAsk: "Reveal every hook? This ends the shift, with help.",
       reveal: "Reveal", keepGoing: "Keep going", night: "Night shift {n}", counterfoil: "Marrowby Halt · Lost property · No. {n}",
-      found: "Found", leave: "Leave it", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
-      credits: "Credits: story and drawings by the @puzzle house; each shift solver-checked. Fonts: Newsreader, Archivo, IBM Plex Mono." },
+      found: "Found", leave: "Write it in", shifts: "Shifts", stats: "Statistics", restart: "Restart the shift", time: "Time", hints: "Hints",
+      credits: "Credits: words and drawings by the @puzzle house. Fonts: Newsreader, Archivo, IBM Plex Mono." },
     ordinals: ["first", "second", "third", "fourth", "fifth", "sixth"],
     numbers: ["none", "one", "two", "three", "four", "five", "six"],
     np: { article: "the {label}", owner: "{label}'s", placeSubject: "the {label} find", labels: { "Ticket E": "the item on Ticket E" } },
@@ -139,7 +280,7 @@ var CONFIG = {
     share: {
       line: "{title} · {label} · {time} · {help} · {home}",
       shift: "Shift {n}",
-      casebook: "Casebook {week}",
+      casebook: "Casebook, week {week}",
       help: { none: "no hints", one: "1 hint", some: "{n} hints", revealed: "revealed" },
       home: { all: "all {count} home", some: "{n} of {count} home" }
     },
@@ -151,7 +292,7 @@ var CONFIG = {
       monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     },
     casebook: {
-      title: "Casebook {week}",
+      title: "Casebook, week {week}",
       subtitle: "A week of lost property, no story. Same rules.",
       items: ["scarf", "kite", "flask", "road atlas", "chess set", "teapot", "trumpet", "lunch box", "yo-yo", "bike pump", "sketchbook",
         "harmonica", "football", "wellies", "paper crown", "tent pegs", "plant pot", "jigsaw", "recorder", "woolly hat", "toolbox", "pillow", "camera", "fishing net"],
@@ -159,25 +300,27 @@ var CONFIG = {
         "Pilar", "Rafi", "Saoirse", "Tariq", "Uma", "Vikram", "Yusuf", "Zofia", "Ines", "Mr Adeyemi"],
       places: ["waiting room", "carriage 1", "carriage 3", "footbridge", "ticket office", "car park", "platform 2", "bike shed", "café",
         "signal box", "level crossing", "luggage rack", "booking hall", "flower bed", "bus stop", "lamp post"]
-    }
+    },
+    // core's own words, to translate or reword: shell (Undo, Settings, Contents…), input ("row 1, column 1"),
+    // save (the save line under the tools), story (Story so far when empty). Empty keeps core's English.
+    shell: {}, input: {}, save: {}, story: {}
   },
-  theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)" },
-  rules: { gen: 1, confirm: "row", hints: true, checking: "opt-in", timer: "hidden", casebook: { size: 5, tier: 2 }, teamFeatures: false },
+  theme: { band: "oklch(.34 .065 168)", tile: "oklch(.975 .012 92)", ink: "oklch(.22 .03 170)", fill: "oklch(.47 .09 165)", glow: "oklch(.91 .045 180)", dark: { well: "oklch(.24 .025 165)" } },
+  rules: { gen: 1, hints: true, timer: "hidden", casebook: { size: 5, tier: 2 } },
   story: {
     mode: "full",
     cast: [
-      { id: "marsh", name: "O. Marsh", role: "the clerk before you" },
+      { id: "marsh", name: "O. Marsh" },
       { id: "abara", name: "Mr Abara" }, { id: "tomasz", name: "Tomasz" }, { id: "june", name: "June" }, { id: "priya", name: "Priya" },
       { id: "lindqvist", name: "Mrs Lindqvist" }, { id: "kofi", name: "Kofi" }, { id: "wen", name: "Wen" }, { id: "noor", name: "Noor" },
       { id: "ben", name: "Ben" }, { id: "osei", name: "Mrs Osei" }, { id: "luis", name: "Luis" }
     ],
-    setting: { place: "Marrowby Halt", time: "night shift" },
-    serial: { id: "marrowby", start: "2027-01-27", every: 14, catchUp: true },
+    serial: { id: "marrowby", start: "2027-01-27", every: 14 },
     after: { prompt: "Leave a line for the next clerk", keep: "device", max: 90 }
   },
   /*PUZZLES*/ episodes: [
     { id: "three-hooks", title: "Three hooks", practice: true,
-      sets: { item: ["scarf", "flask", "kite"], owner: ["Ben", "Mrs Osei", "Luis"] },
+      sets: { item: ["flask", "scarf", "kite"], owner: ["Ben", "Luis", "Mrs Osei"] },
       lines: [
         { id: "t1", says: "Hook 1: a scarf.", facts: [["hook", "scarf", 1]] },
         { id: "t2", says: "Luis came for the kite.", facts: [["same", "Luis", "kite"]] },
@@ -190,40 +333,39 @@ var CONFIG = {
       ] },
 
     { id: "seed-tray", title: "The seed tray", hook: "Five lost things hang at Marrowby Halt tonight. One has no name.",
-      sets: { item: ["umbrella", "violin case", "red glove", "cake tin", "seed tray"],
-              owner: ["Mr Abara", "Tomasz", "June", "Priya", "Ticket E"],
-              place: ["waiting room", "carriage 2", "footbridge", "platform bench", "windowsill"] },
+      sets: { item: ["red glove", "umbrella", "seed tray", "violin case", "cake tin"],
+              owner: ["Tomasz", "Priya", "Mr Abara", "Ticket E", "June"],
+              place: ["platform bench", "carriage 2", "windowsill", "waiting room", "footbridge"] },
       lines: [
         { id: "l1", says: "22:05, waiting room: one umbrella. First find of my ~~last~~ shift, so hook 1.", facts: [["same", "umbrella", "waiting room"], ["hook", "waiting room", 1]] },
         { id: "l2", says: "The red glove turned up straight after the violin case.", facts: [["rightBefore", "violin case", "red glove"]] },
-        { id: "l3", says: "Tomasz rang from the city. He left his in carriage 2, under the seat.", facts: [["same", "Tomasz", "carriage 2"]] },
-        { id: "l4", says: "June crosses the footbridge every evening for the view. That's where hers fell.", facts: [["same", "June", "footbridge"]] },
+        { id: "l3", says: "Tomasz rang from the city. His was my second find, in carriage 2, under the seat.", facts: [["same", "Tomasz", "carriage 2"], ["hook", "carriage 2", 2]] },
+        { id: "l4", says: "June crosses the footbridge for the view. Hers fell there: my third find.", facts: [["same", "June", "footbridge"], ["hook", "footbridge", 3]] },
         { id: "l5", says: "Priya rang about a tin. Birthday tomorrow, so it had better be in one piece.", facts: [["same", "Priya", "cake tin"]] },
         { id: "l6", says: "Ticket E goes on the last hook. Don't let anyone talk you out of it.", facts: [["hook", "Ticket E", 5]] },
-        { id: "l7", says: "The windowsill find came straight after the one from the platform bench.", facts: [["rightBefore", "platform bench", "windowsill"]] },
-        { id: "l8", says: "Whatever came out of carriage 2, I found it before June's.", facts: [["before", "carriage 2", "June"]] }
+        { id: "l7", says: "The windowsill find came straight after the one from the platform bench.", facts: [["rightBefore", "platform bench", "windowsill"]] }
       ],
       beats: [
-        { id: "open", on: "start", text: "Your first night at Marrowby Halt. The clerk before you has gone home. Five things hang on the lost-property hooks, and her logbook says whose they are, if you read it carefully.", log: "Your first night shift: five things on the hooks and a logbook." },
+        { id: "open", on: "start", text: "Your first night at Marrowby Halt. The clerk before you has gone home. Five things hang on the lost-property hooks, and her logbook says whose they are, if you read it carefully.", log: "The clerk before you has gone home." },
         { id: "abara-1", on: "unit", key: "hook-1", who: "abara", text: "Mr Abara opens the umbrella indoors to check the spokes. 'It was my wife's,' he says. 'She never trusted the sky here.' He closes it again. It is not raining.", log: "Mr Abara takes home his late wife's umbrella. It is not raining." },
-        { id: "tomasz-1", on: "unit", key: "hook-2", who: "tomasz", text: "Tomasz runs the length of the platform. He played his audition on a borrowed violin, he says, and they took him anyway. He hugs the case like a dog that found its way home.", log: "Tomasz gets his violin case back. The audition went his way anyway." },
+        { id: "tomasz-1", on: "unit", key: "hook-2", who: "tomasz", text: "Tomasz runs the length of the platform. He played his audition on a borrowed violin, he says, and they took him anyway. He hugs the case like a lost dog come home, and promises you a tune.", log: "Tomasz gets his violin case back. The audition went his way anyway." },
         { id: "june-1", on: "unit", key: "hook-3", who: "june", text: "June takes the glove and pulls its partner from her coat pocket. 'Nine winters, these two.' She doesn't put them on. She goes back up the footbridge for the view.", log: "June's red glove goes home to its partner. Nine winters, those two." },
         { id: "priya-1", on: "unit", key: "hook-4", who: "priya", text: "Priya lifts the lid an inch and lets it fall shut. 'Still in one piece.' She leaves you a slice on a paper napkin. It still has a candle in it.", log: "Priya's birthday cake survives the night. You get a slice." },
         { id: "nobody-1", on: "unit", key: "hook-5", text: "Ticket E has no name on it, only the letter. Nobody comes to the window. The seed tray stays on the sill.", log: "Ticket E is a seed tray. Nobody comes for it." },
         { id: "slip-1", on: "mistake", who: "marsh", text: "Crossings-out are allowed. Mine has plenty.", log: "Crossings-out are allowed." },
         { id: "margin-1", on: "hint", who: "marsh", text: "In the margin, in pencil: Read it twice. Nobody minds.", log: "Read it twice. Nobody minds." },
         { id: "clock-1", on: "progress", key: "0.5", text: "The station clock says three. Somewhere down the line, a goods train sighs.", log: "Three o'clock, and a goods train somewhere down the line." },
-        { id: "dawn-1", on: "solved", who: "marsh", sealed: "v1:54-T48MPH6TKGW0UxX1knQ:vL_SIK0M9wb_wxv9:3gbPP86_sMngksShTJcCNrMj7RJuBObGZknybzHip79MBRm7QWKp17oca7jkFv_gTJUc7qVRZ-hsBipAiITtMEgw-rg2WT0-_IL6cXeZwqOeMGKBKs9htIvQ2iWpo6rlMbb3aIwaPfuydoHkKSV2sTamQKd8qOrxWo0Qev24fBo_iSoee0ttUNV9lxI6ZdvzsJyrUwRAiYDQjh4-AtL-17dIHOCFGWQmSM2QixGuRB1uTkXxOKUeSm76q5xAysXgKIhqBn-xLjeSLcfG4mFwMfKdsKCsRzl3NE0fXFKcT0Kr5XN7mGhVebvYHBhQbfHmf8RZniJuzQjwpK0jJv0PiX8ka5YYLJJKoohtAkywfgskB0OhEBi7imy-uILdDrOi76zTzoHyH1_JXiFBppwbBPVbqbJu8oiXIUuaBf8WVJc4YOrQJO1_33men2sGKqUUbJDyrW7vMFu9trrDm4D4qwVqiK6fDR-elyyyf28zaIQeNO2HeTdHAcye9Hh8HqcwBXM0w_8C3xntCArDe047LzXJ6r8GrvzpD5NaYe1j8Euu8kCO7srSikISWX27AgCHClD0rTin5hB9RKHJM_rwPpiEnq1DxfaYnU32X0-AB0n51EpVaXYm98yQAnNoIGQCLm0Wv99Ht805SZm8OnZVnKqBo_U" },
+        { id: "dawn-1", on: "solved", who: "marsh", sealed: "v1:NT7-uKySzMK64iPnP7mC1w:RM6A_2wAXwITzQkF:U-4pbMI5DApMn-U2bMVXScnk-GfT6Nac_xVOzXcls8x8reuX4H1ex5xSPqBUroive-yZo-fH9Q2Gb04h1JecAEcCpYqu1t93THzOT1mLsBMwd5p4UZo4eUHX66ZPyE_oPVcmUj7IpPgjEgdtv9LA7jAkeG8yfSTbT5bIXTLW5rwt4FXHQrAd5Z2BwAIiqqEoWKq_MSnrUKFfVaNTaWRks2-meho3J5oxy1lHimU1xugxkTmmemjmQ2DaBMF7qjFgkOME4DSVgA4SveVsvFlOiQC1utOi0FZcc-8kXeVKfv30zpok3pt5m-BgwO6Lqp2NVqOo5Lv7RhvaFGRGLbKRR3LQ1keTleRqSGu25pb97fb7rFbiTcC9SSYOXhyTNNipEdYpjvOS4s-yeBZKmSaoou8OUs7KyymcV6TdmtPVGYqKASxM6yoiiOTR1dzqEG1xNmxmxmBEPqw0m66lUtE0qkk15dpEkPdxWIqa9vz4IrDRnfRY-na8GFk0yZYQKm3Z1cZSxnmN5kSh6gz86RbqIUJPB--UEaNzJ6FOZ28-6aXpRUSvsJPt9NxArGIN3ZtB7IWKc7uuddXoZeDd5-rHeMOATrdilDKg71NCBhd6Av7mmcmH0wPbrmD1imNrm3VXZGDBNykJpMKLGzA-0KDRslC5zX0E" },
         { id: "helped-1", on: "revealed", who: "marsh", sealed: "v1:JTHv8Ytx6GQK4Xu1Xqc0AA:Tu_QljHhRqwSR6MP:gBl37c-yKnRpIlQsoiGOsHKf9cOXG3ikhPxTfxNT8H7RiNAapMLKOO37kzcoG2bUxhuh7aKi5qPhFMEFPdHaUamHb6zfYxB19I68tI1bzZqippLmt6ZYuN9OIm8PuK7XCzG5o3l925OZ3y6FOUmuMEG3bMstsLMHB85f0kJ9DoXlLuIv4TJLXZZw4ZNoLdj059LxUiK8zL9wzzsZutzJsyAHAvaGgeMNs-hBJOsmfw" }
       ],
-      short: "Dawn. Four owners have been to the window, and the seed tray stays on the sill.",
-      recap: "Your first shift: five lost things, a logbook in a careful hand, and one ticket with no name.",
+      short: "Dawn. Four owners came to the window. The seed tray waits on the sill for a name.",
+      recap: "Your first shift: five lost things, O. Marsh's careful logbook, and one ticket with no name.",
       next: "Next shift: {date}. Tomasz has promised to play something." },
 
     { id: "sun-hat", title: "The sun hat", hook: "Marsh has retired from Marrowby Halt. Her logbook has not.",
-      sets: { item: ["knitting", "sun hat", "bird book", "toy rabbit", "sheet music"],
-              owner: ["Mrs Lindqvist", "Ticket E", "Kofi", "Wen", "Tomasz"],
-              place: ["bike rack", "cottage gate", "level crossing", "flower tub", "booking hall"] },
+      sets: { item: ["sun hat", "sheet music", "knitting", "toy rabbit", "bird book"],
+              owner: ["Wen", "Mrs Lindqvist", "Kofi", "Tomasz", "Ticket E"],
+              place: ["level crossing", "booking hall", "cottage gate", "bike rack", "flower tub"] },
       lines: [
         { id: "l1", says: "23:10, bike rack: knitting, needles and all. First find, so hook 1.", facts: [["same", "knitting", "bike rack"], ["hook", "bike rack", 1]] },
         { id: "l2", says: "Sun hat on the cottage gate. In February. Somebody is ~~leaving~~ hoping.", facts: [["same", "sun hat", "cottage gate"]] },
@@ -252,9 +394,9 @@ var CONFIG = {
       next: "Next shift: {date}. The nights are getting shorter." },
 
     { id: "suitcase", title: "The suitcase", hook: "A packed suitcase hangs at Marrowby Halt. Somebody is going somewhere.",
-      sets: { item: ["bike lamp", "umbrella", "jar of honey", "library book", "suitcase"],
-              owner: ["Noor", "Mr Abara", "Priya", "June", "Ticket E"],
-              place: ["signal box", "waiting room", "ticket machine", "footbridge", "cottage gate"] },
+      sets: { item: ["suitcase", "umbrella", "library book", "bike lamp", "jar of honey"],
+              owner: ["Priya", "Noor", "June", "Ticket E", "Mr Abara"],
+              place: ["waiting room", "footbridge", "signal box", "ticket machine", "cottage gate"] },
       lines: [
         { id: "l1", says: "00:20, signal box: a bike lamp, still blinking. First find, so hook 1.", facts: [["same", "bike lamp", "signal box"], ["hook", "signal box", 1]] },
         { id: "l2", says: "Mr Abara's umbrella, again. It is still not raining.", facts: [["same", "Mr Abara", "umbrella"]] },
@@ -276,7 +418,7 @@ var CONFIG = {
         { id: "slip-3", on: "mistake", who: "marsh", text: "In the margin: Crossings-out are allowed. Some are overdue.", log: "Crossings-out are allowed. Some are overdue." },
         { id: "margin-3", on: "hint", who: "marsh", text: "In pencil: One line at a time. That's how I've always…", log: "One line at a time." },
         { id: "bird-3", on: "progress", key: "0.5", text: "A blackbird starts up before the sky does.", log: "A blackbird starts up before the sky does." },
-        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:l_C3rS8uMDhBo3vH1w99qw:lKZQjsbwkdq_Fbms:FzJ3IcVIhTkLnfW51U3uEuhps2cQQS3LHQ6AL5qieUHCJB-Or646EcBK-9FRQ5cpVpOCtDAmUOlWkt_RLfoqIVK_IJ_NVuCzQD7smDkjfh2b5EoBnkemCRxCdRkWh0oe2sKxfz5ff7fxsomRnTOdXATnDWpzSNCSn4lzEyIcG7ComQJCeLegwCcypZIW5Gg2GODKK04TpxSwMoMAq4DFzAY6VIaYrv3-csrXnKb13Xw7IeRTw6bYGU5aWbRDZOTucspcrlnDnL7FIS-ZeKpvYZWK1mwMeNObfOP9U1F4T4ZyGr62tU_0ktp2CXTywsqYrC6evPiHkyNQ_mXITleZGIcMx5Bx1_InO8ohZwocsbQrZ5sCzb6u7l12pGLsatN9fK7TWLuERWhboL09mo2i3xVSeEHBiZRRfhgpF2tNEV2dJ3qdWW9u78d8Vt5XAlwog1_53pnadvujM1uGiX6rmICd_ivF2hHjbYNt9RrkZn0Tlz3rJ6jvQnAq3kfWdIkR0HG3vCyp4UI4rK5HuGjXcs3arm7gWF9jMMjIhxniQtNxcGuGhZHLWDcBzbM" },
+        { id: "dawn-3", on: "solved", who: "marsh", sealed: "v1:SeQvQE_4hD2GObb1D0dXAQ:5E_MnDaYMZWsvaQc:ZlUFVhBEMMpZmS0DTh6Lf0u0k6CUpAHAbhGdS4GGUbO9Y4OroeMhQk82OhVTYr5oZWHPppncfEuAGjE12PXZc1Jtj07T46MvvIN-i5ElQwSJ90kI6f8ENb7WtZ8TVmwcYZoeH1sigbWt9mbCyuqwp4OBQcjTaviU18_dG1sU6RBcB9UtfPrSant0044bpIbhYUqsStTb9tbEjysdFt1U7eHsVn1-tg6YSufFW_b6Wb_PBLtUEp6GNN_fODNebpWlh1aL0ZW2NiwrCiVRnmLGFIXavIM7oVvj28ljyTyP3N5r8-CpK7vSmpsfdq8ef1mHjp-AgtlnX_Ni5s7cZo0wJzTOwzRsc1yOMHKfCcFS1PZN0x1ofquYMqZVhCB_We09uuhfHAEqZroGPNzbNL7GOWFKI2DZ2sRhaDhHBY_MX2F6Ou8mlmb_71XSH-TY5A257hPWA7mHKVkFCcSRSCs8XOJCMsxTdR05EHkGon6SpcLBRgjSGEOyDlCX3BzzAHr40W8Ia3Ovh7SkFOaJ-hjkD2wzU2kvFG2VrUwaXLvza5l7gHmZ2Eqzj1jDfvLP" },
         { id: "helped-3", on: "revealed", who: "marsh", sealed: "v1:OlK2mBZkm67cB8AX7lrwhQ:zPQyAYcBQF2pXr8r:zOb0k_JDJf_mco44uN3JbpnbZlvsb5gpzE2paZjXztoojQpWuS6lcBSII8Kg7kOkg2K40pZFnF3Pob2fd6fmV1v1zi8USGPiJCMqRhmG6333sety-ZCCL2AxhL_oSBSmacz8OkubxXou72eS1lpgAkT6Bvm7i3BktVy8fkvt6eeq2azCzki2BIRS_QqI05Dqwk4muJlTYffzz4eD3YNzzxyeaqikmQ_RnVk-ikb4T6j7LjdaaHHK2P33Pdi17FcQ0IzoOD_wOtvqiQMD5Et68h-OLBABefCwBy-J" }
       ],
       short: "Dawn. The 06:12 leaves on time, and the last hook is empty.",
@@ -3054,7 +3196,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CONFIG;
 </script>
 
 <script id="engine">
-/*! Marrowby Lost Property engine 2.0.0 (GEN 1). @puzzle, MIT licence.
+/*! == ENGINE == Marrowby Lost Property engine 2.0.0 (GEN 1). @puzzle, MIT licence.
  * Solver, counter, generator and deduction ladder adapted from research/algorithms/deduction-and-ai-native.code.js
  * (@puzzle, MIT); every random draw comes from PZ.rng.create, never mulberry32 or Math.random. */
 var Engine = (function () {
@@ -3484,20 +3626,35 @@ var Engine = (function () {
   const HOOK = /\bhooks? \d/i;
   const RUNGS = Object.freeze(['where', 'why', 'which', 'what', 'check', 'reveal']);
   function shareLine(text, o) {
-    const S = text.share, t = Math.max(0, Math.round((o.ms || 0) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p2 = (n) => String(n).padStart(2, '0');
+    const S = text.share, t = Math.max(0, Math.floor((o.ms || 0) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p2 = (n) => String(n).padStart(2, '0');
     const help = o.revealed ? S.help.revealed : !o.hints ? S.help.none : o.hints === 1 ? S.help.one : fmt(S.help.some, { n: o.hints });
     const count = text.numbers[o.total] || o.total;
     return fmt(S.line, { title: text.title, label: o.label, time: (h ? h + ':' + p2(m) : m) + ':' + p2(t % 60), help, home: fmt(o.home === o.total ? S.home.all : S.home.some, { n: o.home, count }) });
   }
 
+  function rowFault(blocks) {
+    for (let a = 0; a < blocks.length; a++) {
+      const b = blocks[a], N = b.length, on = (f) => b.filter((h, r) => h === f(r)).length, j = blocks.findIndex((c) => c.join() === b.join());
+      const line = (s) => new Set(b.map((h, r) => (h - s * r + N * N) % N)).size === 1;
+      const why = on((r) => r) > 1 ? 'hook order' : on((r) => N - 1 - r) > 1 ? 'reverse hook order' : N > 3 && (line(1) || line(-1)) ? 'a shifted diagonal' : j < a ? 'the same order as sets.' + KEYS[j] : '';
+      if (why) return [a, why];
+    }
+    return null;
+  }
+  const blocksOf = (puz, pos) => [...Array(puz.M).keys()].map((a) => pos.slice(a * puz.N, (a + 1) * puz.N));
   const RANK = { at: 0, same: 1, notAt: 2, notSame: 3, directLeft: 4, leftOf: 5, nextTo: 6, oneBetween: 7 };
   function casebook(rng, text, o = {}) {
     const N = o.size || 5, P = text.casebook, values = [rng.sample(P.items, N), rng.sample(P.owners, N), rng.sample(P.places, N)];
     const z = generateZebra(rng, { N, M: 3, maxTier: o.tier || 2, minTier: o.tier || 2 }), puz = { N, M: 3, keys: KEYS, values, np: {} };
     const order = z.clues.map((c, i) => [c, i]).sort((p, q) => RANK[p[0].t] - RANK[q[0].t] || p[0].x - q[0].x || (p[0].y || 0) - (q[0].y || 0) || p[1] - q[1]);
-    const fact = (c) => [VERB_OF[c.t], label(puz, c.x), c.y === undefined ? c.p + 1 : label(puz, c.y)];
-    return { id: 'casebook-' + String(o.week || 'x').toLowerCase(), title: fmt(P.title, { week: o.week || '' }), generated: true,
-      sets: { item: values[0], owner: values[1], place: values[2] },
+    const fact = (c) => [VERB_OF[c.t], label(puz, c.x), c.y === undefined ? c.p + 1 : label(puz, c.y)], blocks = [], shown = [];
+    for (let a = 0; a < 3; a++) {
+      let rows = [...Array(N).keys()];
+      for (let t = 0; t < 60 && rowFault(blocks.concat([rows.map((v) => z.solution[a * N + v])])); t++) rows = rng.shuffle(rows.slice());
+      blocks.push(rows.map((v) => z.solution[a * N + v])); shown.push(rows.map((v) => values[a][v]));
+    }
+    return { id: 'casebook-' + String(o.week || 'x').toLowerCase(), title: fmt(P.title, { week: o.week ? +String(o.week).split('W')[1] : '' }), generated: true,
+      sets: { item: shown[0], owner: shown[1], place: shown[2] },
       lines: order.map(([c], i) => ({ id: 'l' + (i + 1), says: sentence(factText(puz, c, text)), facts: [fact(c)] })) };
   }
 
@@ -3574,6 +3731,8 @@ var Engine = (function () {
       for (const m of String(ep.next || '').match(/\{\w+\}/g) || []) if (m !== '{date}') out.push(P + '.next uses ' + m + '. Fix: the only placeholder here is {date}.');
       const b = band(cfg.episodes, i), r = load(ep, b);
       if (!r.ok) return;
+      const rf = rowFault(blocksOf(r.puz, r.puz.solution));
+      if (rf) out.push(P + '.sets.' + KEYS[rf[0]] + ' is listed in ' + rf[1] + ', so the Hooks page shows the answer without the logbook. Fix: list its values in another order.');
       if (r.proof.tier < b[0]) out.push(P + ' is graded T' + r.proof.tier + '; this shift expects T' + b[0] + '. Fix: remove a line it does not need, or accept an easy shift.');
       r.proof.needed.forEach((nd, li) => { if (nd === false && !ep.lines[li].colour) out.push(P + '.lines[' + li + '] is not needed: without it the shift still has one solution in its band. Fix: remove it, or add colour: true to keep it as colour.'); });
     });
@@ -3581,11 +3740,11 @@ var Engine = (function () {
   }
 
   const TEXT = {
-    title: 40, subtitle: '?80', rule: 600, start: 30, rungs: { where: 18, why: 18, which: 18, what: 18, check: 18, reveal: 18 },
-    rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', hook: '20 n', line: '20 n',
+    title: 40, subtitle: '?80', rule: 600, rungs: { where: 18, why: 18, which: 18, what: 18, check: 18, reveal: 18 },
+    rows: { item: 20, owner: 20, place: 20 }, marks: { blank: 20, no: 20, yes: 20 }, chip: '60 value hook state', line: '20 n',
     skipStory: 18, continue: 18, journal: 30, storyMenu: 18, storyModes: { full: 18, short: 18, off: 18 },
-    sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120 },
-    ui: { logbook: 18, hooks: 18, teach: 90, practise: 30, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
+    sealedWait: 60, windowEmpty: 90, winTitle: 40, winLine: 90, helpedLine: 90, sceneAlt: { dawn: 120, keep: 90, window: '120 name', empty: 120, out: 90 },
+    ui: { logbook: 18, hooks: 18, goal: 45, teach: 90, stuck: 90, restarted: 60, hintButton: 30, practise: 18, backToShift: 18, sealed: 18, lastPage: 18, turnPage: 18, closeBook: 18,
       receivedBy: 18, sign: 18, notYet: 18, you: 18, returned: 18, skipToast: 90, turnBackOn: 18, lastPageKept: 90, shiftNew: 18,
       shiftLocked: '30 n', shiftDone: 18, shiftSigned: 18, openNow: 18, yourLine: 90, noted: 90, carried: '120 yourLine line noted',
       lineLeft: 90, endKicker: '60 label', crossings: 18, revealAsk: 90, reveal: 18, keepGoing: 18, night: '30 n', counterfoil: '60 n',
@@ -3603,6 +3762,7 @@ var Engine = (function () {
     share: { line: '120 title label time help home', shift: '30 n', casebook: '30 week', help: { none: 30, one: 30, some: '30 n', revealed: 30 }, home: { all: '40 count', some: '40 n count' } },
     dates: { format: '40 day d month', days: '#7x20', months: '#12x20', daysShort: '#7x12', monthsShort: '#12x12' },
     casebook: { title: '40 week', subtitle: 90, items: '#0x30', owners: '#0x30', places: '#0x30' },
+    shell: null, input: null, save: null, story: null,
   };
   function specOf(t) {
     if (t === null) return { type: 'object', default: {} };
@@ -3635,10 +3795,8 @@ var Engine = (function () {
       return undefined;
     } },
     rules: { type: 'object', default: {}, props: {
-      gen: { type: 'int', default: GEN, min: 1, max: 999 }, confirm: { type: 'string', default: 'row', enum: ['row'] }, hints: { type: 'bool', default: true },
-      checking: { type: 'string', default: 'opt-in', enum: ['opt-in', 'off'] }, timer: { type: 'string', default: 'hidden', enum: ['hidden', 'shown'] },
+      gen: { type: 'int', default: GEN, min: 1, max: 999 }, hints: { type: 'bool', default: true }, timer: { type: 'string', default: 'hidden', enum: ['hidden', 'shown'] },
       casebook: { type: 'object', default: {}, props: { size: { type: 'int', default: 5, min: 4, max: 6 }, tier: { type: 'int', default: 2, min: 2, max: 3 } } },
-      teamFeatures: { type: 'bool', default: false },
     } },
     story: { type: 'object' },
     episodes: { type: 'array', required: true, min: 1, max: 60, unique: 'id', items: { type: 'object', props: {
@@ -3688,6 +3846,8 @@ var Engine = (function () {
       ok(17, P + ' has exactly one solution', p && p.count === 1, r.message || 'count 1');
       if (!p || p.count !== 1) return;
       ok(18, P + ' is in its band (T' + b.join('-T') + ') and two-sided', p.inBand && p.twoSided, 'T' + p.tier + ', steps ' + q(p.steps));
+      const rf = rowFault(blocksOf(r.puz, p.solution || r.puz.solution));
+      ok(17, P + ': the row order gives nothing away (no block in hook order or reverse hook order)', !rf, rf ? 'sets.' + KEYS[rf[0]] + ' is in ' + rf[1] : r.puz.M + ' blocks');
       ok(17, P + ' needs every line', p.needed.every((nd, li) => nd !== false || ep.lines[li].colour), p.needed.map(Number).join(''));
       ok(24, P + ' maps every fact to its logbook line', r.puz.clues.every((c, k) => r.puz.lines[c.line].clues.includes(k)) && r.puz.clues.length === ep.lines.reduce((s, l) => s + l.facts.length, 0), r.puz.clues.length + ' facts on ' + ep.lines.length + ' lines');
       const sh = solveByHints(r.puz, cfg.text), s0 = newState(r.puz), w = apply(s0, { type: 'set', a: 0, v: 0, h: (r.puz.solution[0] + 1) % r.puz.N, mark: 2 });
@@ -3714,11 +3874,11 @@ var Engine = (function () {
     let good = 0, named = '';
     for (let k = 0; k < n; k++) {
       const r = load(casebookFor(PZ, cfg, 'self-' + k), [T, T], cfg.text), sh = r.ok && solveByHints(r.puz, cfg.text);
-      good += !!(r.ok && r.proof.twoSided && sh.solved && !sh.named);
+      good += !!(r.ok && r.proof.twoSided && sh.solved && !sh.named && !rowFault(blocksOf(r.puz, r.puz.solution)));
       named = named || (sh && sh.named);
       if (r.ok) span(r.puz, 'week self-' + k);
     }
-    ok(17, n + ' generated casebook weeks: unique, T' + T + ', two-sided, hint-solvable, no hook named in Where or Why', good === n, good + '/' + n + (named ? '; ' + named : ''));
+    ok(17, n + ' generated casebook weeks: unique, T' + T + ', two-sided, hint-solvable, no hook named in Where or Why, rows in no giveaway order', good === n, good + '/' + n + (named ? '; ' + named : ''));
     ok(24, 'lineValues: every logbook line of the shifts and ' + n + ' weeks names 1 to 3 values', !wide, wide || lines + ' lines');
     ok(20, 'calendar: ISO weeks and serial dates', weekKey('2027-01-27') === '2027-W04' && weekKey('2026-12-31') === '2026-W53' && weekKey('2027-01-04') === '2027-W01' && serialDate({ start: '2027-01-27', every: 14 }, 1) === '2027-02-10' && dayNum('2027-02-29') === null);
     const S = eps.filter((e) => !e.practice), at = (day, k) => shifts(cfg, day, Object.fromEntries(S.slice(0, k).map((e) => [e.id, true]))).filter((e) => !e.practice).map((e) => e.state).join();
@@ -3731,16 +3891,20 @@ var Engine = (function () {
     countSolutions, propagate, nextDeduction, trace, grade, gradePuzzle, generateZebra, holds, initial,
     compile, prove, load, band, lint, newState, apply, isSolved, hookState, events, chipLabel, knownDom, mistakes, lineValues,
     hint, check, reveal, factText, shareLine, casebook, generate: casebook, casebookFor, solveByHints,
-    weekKey, dayNum, serialDate, serialIndex, shifts, formatDate, solutionKey, sealKey, selfTest, goldenHash,
+    weekKey, dayNum, serialDate, serialIndex, shifts, formatDate, solutionKey, sealKey, selfTest, goldenHash, rowFault, blocksOf,
   });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
 </script>
 
 <script id="game">
-/*! == GAME == minified; source in page/src. Words live in CONFIG. */
-PZ.config.guard(()=>{"use strict";let e="marrowby",t=document,n=window,s=Engine,o=PZ.story,a=PZ.feel,i=PZ.config,l=PZ.shell.TEXT,r=i.load(CONFIG,s.SPEC,{title:CONFIG.text&&CONFIG.text.title,app:e,story:s.storyOpts}),c=r.text,d=c.ui,p=r.episodes,h=r.story,u=(e,t)=>e.replace(/\{(\w+)\}/g,(e,n)=>n in t?t[n]:e),f=(e,n,...s)=>{let o=t.createElement(e);return n&&(o.className=n),o.append(...s.filter(e=>e)),o},m=(e,t,n)=>{let s=f("button","pz-btn "+t,e);return s.type="button",s.onclick=n,s},g=e=>(e.setAttribute("aria-hidden",!0),e),b=(e,t)=>{for(let n in t)e.setAttribute(n,t[n]);return e},y=e=>[...Array(e).keys()],v=()=>PZ.rng.daily.key(),k=()=>s.weekKey(v()),w=PZ.state.prefs(e),x=PZ.state.store({app:e}),C=a.timer();t.documentElement.lang=r.lang,i.qa({version:{game:"1.0.0",gen:r.rules.gen}}),PZ.theme.init({prefs:w,seed:e,theme:r.theme}),a.init({prefs:w});let E=!!o&&!o.check(r,s.storyOpts).errors.length;let P,O,T,L,S,z,Z,A,N,B,q,j,I,F,G,K,H,M,X,D,R,V,W=[],$=-1;let J=new Set,Y=new Set,Q=[],U=PZ.shell.init({title:c.title,prefs:w,toolbar:["undo","hint"],settings:["motion","colors","story"],menu:()=>{let e=q&&q.journalItem(),t=je(),n=[...p,t].filter(De).map(e=>{let t=P.b[e.id],n=e.sets.item.length;return s.shareLine(c,{label:He(e),ms:t.ms,hints:0|t.h,revealed:!!t.rv,home:n,total:n})});return[{label:l.help,run:U.help},{label:c.journal,note:e&&e.note,run:ct},d.shifts,...Fe().map(e=>({label:e.n?Ke(Ie(e.id)):d.practise,note:e.note,off:"waiting"==e.state,run:()=>_e(Ie(e.id))})),{label:t.title,note:De(t)?d.shiftDone:"",run:()=>_e(t)},{label:d.stats,run:()=>ee({title:d.stats,body:n.length?n:o.TEXT.empty})},{label:l.settings,run:U.settings},{label:d.restart,off:I||!A.moves,run:()=>{A.restart(),xe("",l.actions.undo,()=>A.undo())}}]},colophon:d.credits,help:{body:f("div","",f("p","",c.rule),m(d.practise,"",e=>{e.target.closest("dialog").close(),_e(p.find(e=>e.practice))})),controls:{values:["x","o"],commands:{undo:1}}},on:{undo:()=>I||A.undo(),hint:()=>it()}}),{els:_,dialog:ee,announce:te}=U,[ne,...se]=c.title.split(" ");_.title.replaceChildren(f("span","nb",ne)," ",f("span","lt",se.join(" ")));let oe=f("div","mb"),ae=g(f("i","sky")),ie=f("div","cs"),le=f("p","rail"),re=b(f("div","tabs"),{role:"tablist"}),ce=f("section","pg"),de=f("section","pg"),pe=f("ol","lb"),he=f("div"),ue=f("p","seal",d.sealed),fe=f("p","ll",d.lastPage),me=[d.logbook,d.hooks].map((e,t)=>{let n=b(f("button","tab",e),{type:"button",id:"t"+t,role:"tab","aria-controls":"p"+t});return n.onclick=()=>ke(t),n.onkeydown=e=>/Arrow[LR]/.test(e.key)&&ke(1-t,1),b([ce,de][t],{id:"p"+t,role:"tabpanel","aria-labelledby":"t"+t}),n});re.append(...me),ce.append(he,pe,g(f("div","sl",ue,fe))),oe.append(f("div","top",f("div","cn",ae,f("div","ct",le),ie),re),ce,de),_.stage.append(oe);let ge=b(f("section","hs"),{"aria-label":l.actions.hint}),be=f("p","ht"),ye=f("p","pc"),ve=m("","is-primary",()=>it());function ke(e,t){me.forEach((t,n)=>{t.setAttribute("aria-selected",n==e),t.tabIndex=n==e?0:-1}),ce.classList.toggle("on",!e),de.classList.toggle("on",!!e),t&&me[e].focus()}ge.hidden=!0,ge.append(be,ye,f("div","pz-acts",m(c.rungs.check,"",()=>{let e=s.check(S,A.state,c);e.cells.forEach(e=>Y.add(Te(e))),ze(),te(be.textContent=e.text)}),m(c.rungs.reveal,"",()=>{U.ask(d.revealAsk,{ok:d.reveal,cancel:d.keepGoing}).then(e=>{e&&!I&&(O.rv=1,ge.hidden=!0,F=1,A.dispatch({type:"batch",actions:s.reveal(S,A.state)}),F=0)})}),ve,m(l.close,"",()=>ge.hidden=!0))),_.toolbar.insertBefore(_.status.parentNode,_.toolbar.lastChild),_.toolbar.append(ge),_.toolbar.setAttribute("role","region");let we=(e,t)=>{te(t?e+" "+t:e),t&&_.status.replaceChildren(e+" ",f("i","pc",t))},xe=(e,t,n)=>{we(e);let s=m(t,"chip",()=>{s.remove(),n()});_.status.after(s),setTimeout(()=>s.remove(),1e4)},Ce=(e,t)=>A.state.marks[e*z+t],Ee=e=>e/z|0,Pe=e=>S.values[Ee(e)][e%z],Oe=e=>y(z).map(t=>e*z+t),Te=e=>(e.a*z+e.v)*z+e.h,Le=e=>u(c.line,{n:e}),Se=(e,t)=>Pe(Oe(e).find(e=>S.solution[e]===t)),ze=()=>W.forEach(e=>e.refresh());function Ze(e,t,n,o){let a=PZ.input.grid(e,{rows:t.length,cols:z,label:n,prefs:w,values:["x","o","X","O"],globalKeys:o,cell:(e,n)=>{let o=t[e],a=Ce(o,n),i=o*z+n;return{text:""+(n+1),spoken:s.chipLabel(S,A.state,Ee(o),o%z,n,c),filled:a>1,marked:1==a,bad:Y.has(i),cls:J.has(i)?"is-hint":""}},onAction:(e,n,s,o)=>{let a=t[e],i={type:"set",a:Ee(a),v:a%z,h:n,mark:"clear"==s?0:"secondary"==s?+(1!=Ce(a,n)):/x/i.test(o)?1:2};"primary"==s&&(i.type="cycle"),I||A.dispatch(i)},commands:{undo:()=>I||A.undo(),hint:()=>(it(),""),help:()=>(U.help(),"")}});return W.push(a),a}let Ae=e=>{let t=f("div");return[f("div","rw",g(f("ul","lab",...e.map(e=>f("li","",Pe(e))))),t),t]};function Ne(){ze();let e=0;Q.forEach((t,n)=>{let o=e=>Oe(e).filter(e=>Ce(e,n)>1).map(Pe)[0]||"",a="right"==s.hookState(S,A.state,n);e+=a,t.it.textContent=o(0),t.ow.textContent=I&&n==j&&(1==O.sg?d.you:O.sn)||o(1),t.tg.className="tag"+(a?" home":"")+(a&&n==j?" nw":"")}),le.textContent=u(c.share.home[e==z?"all":"some"],{n:e,count:c.numbers[z]||z})}function Be(e,t){let o=pe.children[e],a=o.firstChild,i=a.getBoundingClientRect().top,l=$==e;if((()=>{if($<0)return;let e=pe.children[$];e.firstChild.setAttribute("aria-expanded",!1),e.className="",W.splice(W.indexOf(G),1),G.destroy(),e.lastChild.remove(),$=-1})(),!l||t){let n=s.lineValues(S,e),[i,l]=Ae(n);$=e,a.setAttribute("aria-expanded",!0),o.className="op"+(t?" pin":""),o.append(i),G=Ze(l,n,Le(e+1))}n.scrollBy(0,a.getBoundingClientRect().top-i)}let qe=e=>/^casebook-/.test(e.id),je=()=>(V&&V.w==k()?V:V={w:k(),e:s.casebookFor(PZ,r,k())}).e,Ie=e=>p.find(t=>t.id==e)||je(),Fe=()=>s.shifts(r,v(),Re()),Ge=e=>p.filter(e=>!e.practice).indexOf(e)+1,Ke=e=>u(d.night,{n:Ge(e)})+" · "+e.title,He=(e=T)=>qe(e)?u(c.share.casebook,{week:k()}):e.practice?e.title:u(c.share.shift,{n:Ge(e)}),Me=(e,t)=>(e.beats||[]).find(e=>"unit"==e.on&&e.key=="hook-"+(t+1)),Xe=e=>((h.cast||[]).find(t=>t.id==e)||{}).name||"",De=e=>(P.b[e.id]||{}).d,Re=()=>{let e={};return p.forEach(t=>De(t)&&(e[t.id]=1)),e},Ve=t=>o.run({story:h,item:t,app:e,prefs:w,ok:E,shell:U,show:nt}),We=(e,t,n)=>q?q.fire(e,t,n).catch(()=>[]):Promise.resolve([]),$e=()=>q?q.mode():"off";function Je(e){R&&R.stop(),e.practice&&T&&!T.practice&&(L=T),T=e,P.e=e.id,O=P.b[e.id]=P.b[e.id]||{o:[]};let t=p.indexOf(e),n=s.load(e,t<0?[2,r.rules.casebook.tier]:s.band(p,t),c);if(!n.ok)throw Error("CONFIG.episodes["+t+"] "+n.message);S=n.puz,z=S.N,Z=S.M,oe.style.setProperty("--n",z),q=E&&t>=0?Ve(e):null,j=-1,q&&!e.practice&&y(z).forEach(t=>{let n=Me(e,t);n&&!n.who&&(j=t)}),B&&B(),A=PZ.state.history(s.apply,s.newState(S)),A.replay(O.m||[],O.r||[]),N=A.state,I=!!O.d&&s.isSolved(S,N),K=null,J.clear(),Y.clear(),ge.hidden=!0,M=D=0,C.restore(O.t||null),W.forEach(e=>e.destroy()),W=[],$=-1,Q.length=0,ie.replaceChildren(...y(z).map(e=>{let t={hl:f("i","hl"),it:f("span"),ow:f("span"),rg:f("i","rg")};return t.tg=f("div","tag",f("b","",""+(e+1)),t.it,t.ow,t.rg),Q.push(t),g(f("div","col",f("b","lmp",t.hl),t.tg))})),[ae,ue,fe].forEach(e=>e.classList.remove("is-on","is-out")),pe.replaceChildren(...e.lines.map((e,t)=>{let n=b(f("button","ln",f("span","no",f("span","pz-sr",Le(t+1)+": "),g(f("span","",""+(t+1)))),f("span","tx",...o.prose(e.says).firstChild.childNodes)),{type:"button","aria-expanded":!1});return n.onclick=()=>Be(t),f("li","",n)}));let l=p[t-1],h=q&&l&&!l.practice&&"full"==q.mode()&&P.ln[l.id];he.replaceChildren(h?f("p","carry",f("span","pz-sr",u(d.carried,{yourLine:d.yourLine,line:h.replace(/[.!?]+$/,""),noted:d.noted})),g(f("span","hd",h)),g(f("span","nt",d.noted))):""),de.replaceChildren(...y(Z).map(e=>{let t=Oe(e),[n,s]=Ae(t),o=c.rows[S.keys[e]];return s.id="g"+e,Ze(s,t,o,!e),f("div","blk",f("h2","",o),n)})),_.header.querySelector(".pz-sub").textContent=qe(e)||e.practice?e.title:Ke(e),U.setHook(e.hook||(qe(e)?c.casebook.subtitle:"")),B=A.subscribe(et),U.bindHistory(I?null:A),Ye(),ke(0),Be(0),Ne(),U.setStatus(""),I?(a.still(e=>lt(e,$e())),rt()):C.start(),i.qa(Object.assign({puzzleId:e.id,size:{rows:Z*z,cols:z},moves:A.moves},i.qa().ready?{state:I?"solved":"playing"}:{}))}let Ye=()=>{U.setEnabled("hint",!I),I&&U.setEnabled("undo",!1)},Qe=()=>(A&&Object.assign(O,{m:A.log(),r:A.redoLog(),t:C.toJSON()}),P),Ue=()=>x.save(Qe()),_e=e=>{e&&(Je(e),Ue(),n.scrollTo(0,0))};function et(e,l){let r=N;if(N=e,J.clear(),Y.clear(),K=null,Ne(),"do"==l){C.input(),e.marks.forEach((e,t)=>{r.marks[t]>1&&e<2&&(O.x=1+(0|O.x))});let l=[],k=F;for(let t of s.events(S,r,e)){if("unit"==t.on){let e=t.key.slice(5)-1;if(O.o.includes(e)||O.o.push(e),k)continue}"mistake"==t.on&&we(c.windowEmpty),"solved"!=t.on&&l.push(We(t.on,t.key))}M||tt(),s.isSolved(S,e)&&Promise.all(l).then(()=>(async e=>{if(I)return;I=1,ge.hidden=!0,U.bindHistory(null),Ye(),i.qa({moves:A.moves}),Object.assign(O,{d:1,ms:C.complete(),e:v(),k:s.sealKey(S,A.state)});let l=$e(),r=e?"revealed":"solved",k=(T.beats||[]).find(e=>e.on==r);let w=0;let x=Promise.resolve(k&&(k.sealed?o.open(k.sealed,O.k):k)).catch(()=>null).finally(()=>w=1);We(r,null,{unlock:O.k}),Ue(),we(c.sceneAlt.dawn+(j>=0&&"off"!=l?" "+c.sceneAlt.keep:""));let E=setTimeout(()=>w||we(c.sealedWait),810);
-/*! CORE-WORKAROUND: feel.solve caps cardAt at 800; the card is due at 860 */e?a.still(e=>lt(e,l)):await a.solve(e=>lt(e,l),{breath:120,cardAt:800,hold:420})||PZ.theme.reducedMotion()||await new Promise(e=>setTimeout(e,60));let Z=await x,N="off"!=l&&Z&&Z.sign,B=!P.sk&&q&&("full"==l?Z&&Z.text.split(/\n\s*\n/):"short"==l&&T.short&&[T.short]);if(clearTimeout(E),N&&N.name&&(O.sn=N.name),B){n.scrollTo(0,_.header.offsetHeight);for(let e=0;e<B.length;e++){let t=o.chapter(B[e]),n=e==B.length-1,s=n&&N&&N.player;s&&t.append(f("p","sg bl",f("small","",d.receivedBy),f("span","hd")));let a=0;let i=await st(d.lastPage,t,n?s?[[d.notYet,0],[d.sign,1,1]]:[[d.closeBook,"c",1]]:[[d.turnPage,"t",1]],"lpg",s&&(e=>e.addEventListener("click",e=>{let n=e.target.closest(".is-primary"),s=t.lastChild;n&&!a&&(a=1,e.stopPropagation(),s.className="sg",s.lastChild.append(f("span","w",d.you)),te(d.receivedBy+" "+d.you),setTimeout(()=>n.click(),800))},!0)));if(s&&(O.sg=+(1===i||a)),null==i)break}}rt(),Ue(),(e=>{let n=(()=>{let e=s.newState(S);let t=[0],n=(e,t)=>"batch"==t.type?t.actions.reduce(n,e):"restart"==t.type?s.newState(S):s.apply(e,t)||e;for(let s of A.log())e=n(e,s),t.push(e.marks.filter(e=>e).length/e.marks.length);return t})(),o=g(f("div","lr")),i=p.indexOf(T),l=Ge(T),r=Fe().find(e=>e.n&&(T.practice||qe(T)?(e=>"open"==e.state&&!De(Ie(e.id)))(e):"open"==e.state&&e.n==l+1)),k=T.practice?L||Ie((r||Fe()[1]).id):r?Ie(r.id):!qe(T)&&je(),w=s.shareLine(c,{label:He(),ms:O.ms,hints:0|O.h,revealed:!!O.rv,home:z,total:z});o.style.setProperty("--n",z),y(z).forEach(t=>{let n=Me(T,t);o.append(f("span","ml"+("off"==e||!n||n.who||O.sn?" out":""),f("i"),f("span","",n?n.who?Xe(n.who):1==O.sg?d.you:O.sn:Se(1,t))))}),U.win({kicker:u(d.endKicker,{label:He()}),title:c.winTitle,line:O.hp||O.rv?c.helpedLine:c.winLine,body:f("div","",o,q&&P.sk&&"off"!=e&&f("p","pz-note",d.lastPageKept)),curve:n,stats:[[d.time,a.formatTime(O.ms)],[d.hints,0|O.h],[d.crossings,0|O.x]].map(([e,t])=>({label:e,value:""+t})),share:{text:w+"\n"+PZ.shell.shareCurve(n,{width:10}),alt:w}});let x=t.body.lastElementChild,C=x.querySelector(".pz-share"),E=x.querySelector(".pz-acts");if(x.querySelector("[data-pz-action=copy]").classList.add("is-primary"),"full"==e&&h.after&&p[i+1]&&!T.practice){let e=b(f("input"),{id:"lv",maxlength:90,autocomplete:"off"}),t=f("div","lv",b(f("label","",h.after.prompt),{for:"lv"}),f("div","",e,m(d.leave,"",()=>{P.ln[T.id]=e.value.trim().slice(0,90),Ue(),t.replaceChildren(f("p","pz-note",d.lineLeft))})));e.value=P.ln[T.id]||"",C.before(t)}if(T.next&&h.serial&&l){let e=s.serialDate(h.serial,l);C.before(f("p","nx",u(T.next,{date:v()>=e?d.openNow:s.formatDate(e,c)})))}E.append(m(c.journal,"",ct)),k&&E.append(m(T.practice?d.backToShift:qe(k)?k.title:u(d.night,{n:Ge(k)}),"",()=>{x.close(),_e(k)}))})(l)})(k))}Ue()}function tt(){D=1,clearTimeout(X),X=setTimeout(()=>{D=0,M=1,I||We("start")},700)}function nt(e){if(/^(solved|revealed)$/.test(e.on))return;if("inline"==e.kind)return"hint"==e.on?void(ye.textContent=e.text):"mistake"==e.on?we(c.windowEmpty,e.text):we(e.text);if(P.sk)return;let t="unit"==e.on?e.key.slice(5)-1:-1,n=Xe(e.who),s=f("div","cf"),a=p[p.indexOf(T)-1],i=a&&P.b[a.id];return t>=0?s.append(f("p","sc",n?u(c.sceneAlt.window,{name:n}):c.sceneAlt.empty),f("dl","",f("dt","",c.rows.item),f("dd","",Se(0,t)),Z>2&&f("dt","",d.found),Z>2&&f("dd","",Se(2,t))),f("p","sg"+(n?"":" bl"),f("small","",d.receivedBy),f("span","hd",n)),n?f("b","stp",d.returned):""):i&&a.recap&&!a.practice&&i.e<v()&&s.append(f("p","rc",a.recap)),s.append(o.prose(e.text)),st(t>=0?u(d.counterfoil,{n:t+1}):n||T.title,s,[[c.skipStory,"s"],[c.continue,"g",1]],"cfd").then(e=>"s"==e&&ot(1))}function st(e,n,s,o,a){let i=ee({title:e,body:n,sheet:1,actions:s.map(([e,t,n])=>({label:e,value:t,primary:n}))}),l=t.body.lastElementChild,r=l.querySelector("h2");return l.classList.add(o),r.className="k",r.tabIndex=-1,r.focus(),a&&a(l),i}function ot(e){P.sk=e,Ue(),e&&xe(d.skipToast,d.turnBackOn,()=>ot(0))}n.addEventListener("pointerdown",()=>D&&clearTimeout(X),!0),n.addEventListener("pointerup",()=>D&&tt(),!0);let at=["where","why","which","what"];function it(){if(I)return;if(ge.hidden&&K)return void(ge.hidden=!1);if(ge.hidden=!1,!K||H>3){if(K=s.hint(S,A.state,c),H=0,ye.textContent="","solved"==K.kind)return;O.h=1+(0|O.h),We("hint")}let e=at[H++],t=K;"where"==e&&t.line&&(ke(0),Be(t.line-1,1),pe.children[t.line-1].scrollIntoView({block:"nearest"})),"which"==e&&(t.which.cells.forEach(e=>J.add(Te(e))),ze()),be.textContent=t[e].text||t[e],"what"==e&&(O.hp=1,A.dispatch({type:"batch",actions:t.what.actions}),K=t),ve.textContent=c.rungs[at[H]||"where"],te(be.textContent),Ue()}function lt(e,t){e.expose([ae],{dur:700}),e.douse(O.o.concat(y(z)).filter((e,n,s)=>s.indexOf(e)==n&&("off"==t||e!=j)).map(e=>Q[e].hl),{step:110,dur:300,delay:60}),j>=0&&"off"!=t&&e.ignite([Q[j].rg],{from:"scale(.9)",dur:260,delay:400}),e.douse([ue],{dur:240,delay:440}),e.ignite([fe],{from:"none",dur:200,delay:480})}function rt(){j>=0&&O.sn&&Q[j].hl.classList.add("is-out"),Ne()}async function ct(){let e=f("div","jn");for(let t of p){let n=P.b[t.id]||{},s=E?Ve(t).seen():[];if(s.length){e.append(f("h3","k",t.practice?t.title:Ke(t))),n.d&&t.recap&&e.append(f("p","rc",t.recap));for(let a of s){let s=(t.beats||[]).find(e=>e.id==a),i=s&&(s.sealed?await o.open(s.sealed,n.k).catch(()=>null):s),l=i&&i.sign;if(i&&(e.append(f("p","","unit"==s.on&&s.who&&f("b","",Xe(s.who)+" · "),i.log||i.text)),l&&l.player&&null!=n.sg)){let s=n.sg?f("p","hd",l.log):f("p","sg bl",f("small","",d.receivedBy),f("span","hd"),m(d.sign,"",()=>{n.sg=1,Ue(),s.replaceWith(f("p","hd",l.log)),t==T&&Ne()}));e.append(s)}}P.ln[t.id]&&e.append(f("p","hd",P.ln[t.id]))}}e.firstChild||e.append(f("p","pz-note",o.TEXT.empty));let t=f("fieldset","",f("legend","",c.storyMenu));return["full","short","off"].forEach(e=>{let n=b(f("input"),{type:"radio",name:"sm"});n.checked=w.get("story")==e,n.onchange=()=>w.set("story",e),t.append(f("label","pz-opt",n,c.storyModes[e]))}),e.append(t,P.sk?m(d.turnBackOn,"",e=>{ot(0),e.target.remove()}):""),ee({title:c.journal,body:e})}i.qa({answer:()=>S&&!I?s.reveal(S,A.state).map(e=>["#g"+e.a+" [role=row]:nth-child("+(e.v+1)+") [role=gridcell]:nth-child("+(e.h+1)+")",(e.mark-Ce(e.a*z+e.v,e.h)+3)%3]):[]}),PZ.state.boot({store:x,start:e=>{P=e&&e.b?e:{b:{}},P.ln=P.ln||{};let t=Fe().find(e=>e.id==P.e&&"waiting"!=e.state);Je(t?Ie(t.id):P.e==je().id?je():p.find(e=>!e.practice));let n=S.lines[0].clues.map(e=>S.clues[e]).find(e=>"at"==e.t);!e&&n&&(R=a.demo(e=>{let t=g(f("i","gh"));return G.cellEl(s.lineValues(S,0).indexOf(n.x),n.p).append(t),we(d.teach),e.ignite([t],{from:"scale(.6)",dur:700}),()=>t.remove()},{after:5e3,times:2}))},snapshot:Qe}),i.ready(I?"solved":"playing")});
+/*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
+ * CONFIG. CORE-WORKAROUNDs for core 0.2.0, each marked where it is: the toolbar landmark; the sealed ending opened in
+ * Short mode; feel.solve's cardAt cap; .is-out in the CSS; story.after.max; the journal's sign line; the Story so far count. */
+PZ.config.guard(()=>{"use strict";let e="marrowby",t=document,n=window,s=Engine,o=PZ.story,a=PZ.feel,i=PZ.config,l=PZ.shell.TEXT,r=i.load(CONFIG,s.SPEC,{title:CONFIG.text&&CONFIG.text.title,app:e,story:s.storyOpts}),c=r.text,d=c.ui,p=r.episodes,h=r.story,u=r.rules,f={...l,...c.shell,actions:{...l.actions,...c.shell.actions}},m=(e,t)=>e.replace(/\{(\w+)\}/g,(e,n)=>n in t?t[n]:e),b=(e,n,...s)=>{let o=t.createElement(e);return n&&(o.className=n),o.append(...s.filter(e=>e)),o},y=(e,t,n)=>{let s=b("button","pz-btn "+t,e);return s.type="button",s.onclick=n,s},g=e=>(e.setAttribute("aria-hidden",!0),e),v=(e,t)=>{for(let n in t)e.setAttribute(n,t[n]);return e},k=e=>[...Array(e).keys()],w=()=>PZ.rng.daily.key(),x=()=>s.weekKey(w()),C=PZ.state.prefs(e,{...PZ.state.PREFS,hints:!0}),E=PZ.state.store({app:e,text:c.save}),P=a.timer();t.documentElement.lang=r.lang,i.qa({version:{game:"1.1.0",gen:u.gen}}),PZ.theme.init({prefs:C,seed:e,theme:r.theme}),a.init({prefs:C});let z=o?o.check(r,s.storyOpts).errors:[];if(z.length)return i.fail(z,{app:e,title:c.title});let S=!!o,T=p.find(e=>e.practice);let L,O,N,A,q,Z,I,j,B,F,G,M,D,K,H,X,V,W,$,R,J,Y,Q,U,_,ee=[];let te=new Set,ne=new Set,se=[],oe=new Map,ae=PZ.shell.init({title:c.title,prefs:C,store:E,text:c.shell,timer:"shown"==u.timer?P:null,toolbar:u.hints?["undo","redo","hint"]:["undo","redo"],settings:[..."shown"==u.timer?["timer"]:[],"motion","colors","story",...u.hints?[{name:"hints",label:d.hintButton}]:[]],menu:()=>{let e=G&&G.journalItem(),t=Je(),n=[...p,t].filter(e=>e&&st(e)).map(e=>{let t=L.b[e.id],n=e.sets.item.length;return s.shareLine(c,{label:et(e),ms:t.ms,hints:0|t.h,revealed:!!t.rv,home:n,total:n})}),a=e&&e.note.replace(/\d+$/,e=>e-(N.beats||[]).some(e=>"revealed"==e.on));return[{label:f.help,run:ae.help},{label:c.journal,note:a,run:Tt},d.shifts,...Qe().map(e=>({label:e.n?_e(Ye(e.id)):d.practise,note:e.note,off:"waiting"==e.state,run:()=>mt(Ye(e.id))})),t&&{label:t.title,note:st(t)?d.shiftDone:"",run:()=>mt(t)},{label:d.stats,run:()=>le({title:d.stats,body:n.length?n:c.story.empty||o.TEXT.empty})},{label:f.settings,run:ae.settings},{label:d.restart,off:D||!j.moves,run:()=>{j.restart(),Ie(d.restarted,f.actions.undo,()=>j.undo())}}]},colophon:d.credits,help:{body:b("div","",b("p","",c.rule),T&&y(d.practise,"",e=>{e.target.closest("dialog").close(),mt(T)})),controls:{values:["x","o"],commands:{undo:1},text:c.input}},on:{undo:()=>D||j.undo(),redo:()=>D||j.redo(),hint:()=>Et()}}),{els:ie,dialog:le,announce:re}=ae,[ce,...de]=c.title.split(" ");ie.title.replaceChildren(b("span","nb",ce)," ",b("span","lt",de.join(" ")));let pe=b("div","mb"),he=g(b("i","sky")),ue=b("div","cs"),fe=b("p","rail"),me=v(b("div","tabs"),{role:"tablist"}),be=b("section","pg"),ye=b("section","pg"),ge=b("ol","lb"),ve=b("div"),ke=b("p","seal",d.sealed),we=b("p","ll",d.lastPage),xe=g(b("div","sl",ke,we)),Ce=[d.logbook,d.hooks].map((e,t)=>{let n=v(b("button","tab",e),{type:"button",id:"t"+t,role:"tab","aria-controls":"p"+t});return n.onclick=()=>Ae(t),n.onkeydown=e=>{/Arrow[LR]/.test(e.key)&&(e.preventDefault(),Ae(1-t,1))},v([be,ye][t],{id:"p"+t,role:"tabpanel","aria-labelledby":"t"+t}),n});me.append(...Ce),be.append(ve,ge,xe),pe.append(b("div","top",b("div","cn",he,b("div","ct",fe),ue),me),be,ye),ie.stage.append(pe);let Ee=v(b("section","hs"),{"aria-label":f.actions.hint}),Pe=b("p","ht"),ze=b("p","pc"),Se=y("","is-primary",()=>Et());Ee.hidden=!0,Ee.append(Pe,ze,b("div","pz-acts",y(c.rungs.check,"",Pt),y(c.rungs.reveal,"",()=>{ae.ask(d.revealAsk,{ok:d.reveal,cancel:d.keepGoing}).then(e=>{e&&!D&&(O.rv=1,Ee.hidden=!0,K=1,j.dispatch({type:"batch",actions:s.reveal(q,j.state)}),K=0)})}),Se,y(f.close,"",()=>Ee.hidden=!0)));let Te=ie.status.parentNode,Le=ie.toolbar.querySelector("[data-pz-action=hint]");ie.toolbar.insertBefore(Te,Le),ie.toolbar.append(Ee),"group"==ie.toolbar.getAttribute("role")&&ie.toolbar.setAttribute("role","region");let Oe=()=>u.hints&&C.get("hints"),Ne=()=>{Le&&(Le.hidden=!C.get("hints")),Oe()||(Ee.hidden=!0)};function Ae(e,t){Ce.forEach((t,n)=>{t.setAttribute("aria-selected",n==e),t.tabIndex=n==e?0:-1}),be.classList.toggle("on",!e),ye.classList.toggle("on",!!e),t&&Ce[e].focus()}C.subscribe(e=>"hints"==e&&Ne()),Ne();let qe=(e,t)=>{re(t?e+" "+t:e),t&&ie.status.replaceChildren(e+" ",b("i","pc",t))},Ze=()=>Te.querySelectorAll(".chip").forEach(e=>e.remove()),Ie=(e,t,n,s)=>{null!=e&&qe(e),Ze();let o=y(t,"chip",()=>{o.remove(),n()});return ie.status.after(o),s||setTimeout(()=>o.remove(),1e4),o},je=(e,t)=>j.state.marks[e*Z+t],Be=e=>e/Z|0,Fe=e=>q.values[Be(e)][e%Z],Ge=e=>k(Z).map(t=>e*Z+t),Me=e=>(e.a*Z+e.v)*Z+e.h,De=e=>m(c.line,{n:e}),Ke=(e,t)=>Fe(Ge(e).find(e=>q.solution[e]===t)),He=()=>ee.forEach(e=>e.refresh());function Xe(e,t,n,o){let a=PZ.input.grid(e,{rows:t.length,cols:Z,label:n,prefs:C,values:["x","o","X","O"],globalKeys:o,text:c.input,cell:(e,n)=>{let o=t[e],a=je(o,n),i=o*Z+n;return{text:""+(n+1),spoken:s.chipLabel(q,j.state,Be(o),o%Z,n,c),filled:a>1,marked:1==a,bad:ne.has(i),cls:te.has(i)?"is-hint":""}},onAction:(e,n,s,o)=>{let a=t[e],i={type:"set",a:Be(a),v:a%Z,h:n,mark:"clear"==s?0:"secondary"==s?+(1!=je(a,n)):/x/i.test(o)?1:2};"primary"==s&&(i.type="cycle"),D||j.dispatch(i)},commands:{undo:()=>D||j.undo(),redo:()=>D||j.redo(),hint:()=>(Et(),""),help:()=>(ae.help(),"")}});return ee.push(a),a}let Ve=e=>{let t=b("div");return[b("div","rw",g(b("ul","lab",...e.map(e=>b("li","",Fe(e))))),t),t]};function We(){He();let e=0;se.forEach((t,n)=>{let o=e=>Ge(e).filter(e=>je(e,n)>1).map(Fe)[0]||"",a="right"==s.hookState(q,j.state,n);e+=a,t.it.textContent=o(0),t.ow.textContent=D&&n==M&&(1==O.sg?d.you:O.sn)||o(1),t.tg.className="tag"+(a?" home":"")+(a&&n==M?" nw":"")}),fe.textContent=m(c.share.home[e==Z?"all":"some"],{n:c.numbers[e]||e,count:c.numbers[Z]||Z})}function $e(e,t){let n=ge.children[e];if(t&&ge.querySelectorAll(".pin").forEach(e=>e.classList.remove("pin")),oe.has(e))return t?n.classList.add("pin"):(e=>{let t=ge.children[e],n=oe.get(e);for(t.firstChild.setAttribute("aria-expanded",!1),t.className="",ee.splice(ee.indexOf(n),1),n.destroy(),oe.delete(e);t.childNodes.length>1;)t.lastChild.remove()})(e);let o=s.lineValues(q,e),[a,i]=Ve(o);n.firstChild.setAttribute("aria-expanded",!0),n.className="op"+(t?" pin":""),n.append(v(a,{"data-pz-board":""})),oe.set(e,Xe(i,o,De(e+1))),e||D||j.moves||n.append(b("p","tch",d.teach))}let Re=e=>/^casebook-/.test(e.id),Je=()=>{if(!J||J.w!=x()){let e=null;try{e=s.casebookFor(PZ,r,x())}catch(e){i.qa().warnings.push("Casebook "+x()+" could not be made: "+e.message+" Fix: check CONFIG.text.casebook and rules.casebook.")}J={w:x(),e}}return J.e},Ye=e=>p.find(t=>t.id==e)||Je(),Qe=()=>s.shifts(r,w(),ot()),Ue=e=>p.filter(e=>!e.practice).indexOf(e)+1,_e=e=>m(d.night,{n:Ue(e)})+" · "+e.title,et=(e=N)=>Re(e)?m(c.share.casebook,{week:+x().split("W")[1]}):e.practice?e.title:m(c.share.shift,{n:Ue(e)}),tt=(e,t)=>(e.beats||[]).find(e=>"unit"==e.on&&e.key=="hook-"+(t+1)),nt=e=>(h&&h.cast||[]).find(t=>t.id==e)?.name||"",st=e=>(L.b[e.id]||{}).d,ot=()=>{let e={};return p.forEach(t=>st(t)&&(e[t.id]=1)),e},at=t=>o.run({story:h,item:t,app:e,prefs:C,ok:S,shell:ae,show:kt,text:c.story}),it=(e,t,n)=>G?G.fire(e,t,n).catch(()=>[]):Promise.resolve([]),lt=()=>G?G.mode():"off";function rt(){let e=Ue(N),t=Qe(),n=!Re(N)&&Je(),s=t.find(t=>t.n&&(N.practice||Re(N)?(e=>"open"==e.state&&!st(Ye(e.id)))(t):"open"==t.state&&t.n==e+1));return N.practice?A||Ye((s||t.find(e=>e.n)||{}).id):s?Ye(s.id):n&&!st(n)?n:null}let ct=e=>N.practice?d.backToShift:Re(e)?e.title:m(d.night,{n:Ue(e)}),dt=e=>{let t=Ue(e),n=e.next&&h&&h.serial&&t&&s.serialDate(h.serial,t);return n?m(e.next,{date:w()>=n?d.openNow:s.formatDate(n,c)}):""};function pt(e){R&&R.stop(),Y&&Y.end("g"),clearTimeout(Q),e.practice&&N&&!N.practice&&(A=N),N=e,L.e=e.id,O=L.b[e.id]=L.b[e.id]||{o:[]};let t=p.indexOf(e),n=s.load(e,t<0?[2,u.casebook.tier]:s.band(p,t),c);if(!n.ok)throw Error("CONFIG.episodes["+t+"] "+n.message);q=n.puz,
+Z=q.N,I=q.M,pe.style.setProperty("--n",Z),G=S&&t>=0?at(e):null,M=-1,G&&!e.practice&&k(Z).forEach(t=>{let n=tt(e,t);n&&!n.who&&(M=t)}),F&&F(),j=PZ.state.history(s.apply,s.newState(q)),j.replay(O.m||[],O.r||[]),B=j.state,D=!!O.d&&s.isSolved(q,B),H=null,te.clear(),ne.clear(),Ee.hidden=!0,V=$=0,P.restore(O.t||null),ee.forEach(e=>e.destroy()),ee=[],oe.clear(),se.length=0,ue.replaceChildren(...k(Z).map(e=>{let t={hl:b("i","hl"),it:b("span"),ow:b("span"),rg:b("i","rg")};return t.tg=b("div","tag",b("b","",""+(e+1)),t.it,t.ow,t.rg),se.push(t),g(b("div","col",b("b","lmp",t.hl),t.tg))})),[he,ke,we].forEach(e=>e.classList.remove("is-on","is-out")),xe.hidden=!(e.beats||[]).some(e=>e.sealed),ge.replaceChildren(...e.lines.map((e,t)=>{let n=v(b("button","ln",b("span","no",b("span","pz-sr",De(t+1)+": "),g(b("span","",""+(t+1)))),b("span","tx",...o.prose(e.says).firstChild.childNodes)),{type:"button","aria-expanded":!1});return n.onclick=()=>$e(t),b("li","",n)}));let l=p[t-1],r=G&&l&&!l.practice&&"full"==G.mode()&&L.ln[l.id];if(ve.replaceChildren(r?b("p","carry",b("span","pz-sr",m(d.carried,{yourLine:d.yourLine,line:r.replace(/[.!?]+$/,""),noted:d.noted})),g(b("span","hd",r)),g(b("span","nt",d.noted))):""),ye.replaceChildren(...k(I).map(e=>{let t=Ge(e),[n,s]=Ve(t),o=c.rows[q.keys[e]];return s.id="g"+e,Xe(s,t,o,!e),b("div","blk",b("h2","",o),n)})),ie.header.querySelector(".pz-sub").textContent=(c.subtitle?c.subtitle+" · ":"")+et(e),ae.setHook(e.hook||(Re(e)?c.casebook.subtitle:"")),F=j.subscribe(bt),ae.bindHistory(D?null:j),ht(),Ae(0),$e(0),We(),Ze(),ae.setStatus(D?dt(e):j.moves?"":d.goal),U=null,D){let e=rt();e&&Ie(null,ct(e),()=>mt(e),1)}else j.moves||e.practice||!T||st(T)||(U=Ie(null,d.practise,()=>mt(T),1));D?(a.still(e=>zt(e,lt())),St()):(P.start(),vt()),i.qa(Object.assign({puzzleId:e.id,size:{rows:I*Z,cols:Z},moves:j.moves},i.qa().ready?{state:D?"solved":"playing"}:{}))}let ht=()=>{ae.setEnabled("hint",!D),D&&["undo","redo"].forEach(e=>ae.setEnabled(e,!1))},ut=()=>(j&&Object.assign(O,{m:j.log(),r:j.redoLog(),t:P.toJSON()}),L),ft=()=>E.save(ut()),mt=e=>{e&&(pt(e),ft(),n.scrollTo(0,0))};function bt(e,l){let r=B;if(B=e,te.clear(),(ne.size||_)&&ae.setStatus(""),_&&Ze(),_=0,ne.clear(),H=null,We(),vt(),"do"==l||"redo"==l){P.input(),U&&(U.remove(),U=null),e.marks.forEach((e,t)=>{r.marks[t]>1&&e<2&&(O.x=1+(0|O.x))});let l=[],u=K;for(let t of s.events(q,r,e)){if("unit"==t.on){let e=t.key.slice(5)-1;if(O.o.includes(e)||O.o.push(e),u)continue}"mistake"==t.on&&(Oe()?Ie(c.windowEmpty,c.rungs.check,()=>{Ee.hidden=!1,Pt()}):qe(c.windowEmpty)),"solved"!=t.on&&l.push(it(t.on,t.key))}V||yt(),s.isSolved(q,e)&&Promise.all(l).then(()=>(async e=>{if(D)return;D=1,Ee.hidden=!0,clearTimeout(Q),Ze(),ae.bindHistory(null),ht(),i.qa({moves:j.moves}),Object.assign(O,{d:1,ms:P.complete(),e:w(),k:s.sealKey(q,j.state)});let l=lt(),r=e?"revealed":"solved",u=(N.beats||[]).find(e=>e.on==r);let f=0;let x=Promise.resolve(u&&(u.sealed?o.open(u.sealed,O.k):u)).catch(()=>null).finally(()=>f=1);it(r,null,{unlock:O.k}),ft(),qe(c.sceneAlt.dawn+(M>=0&&"off"!=l?" "+c.sceneAlt.keep:""));let C=setTimeout(()=>f||qe(c.sealedWait),810);
+/*! CORE-WORKAROUND: feel.solve caps cardAt at 800; the card is due at 860 */e?a.still(e=>zt(e,l)):await a.solve(e=>zt(e,l),{breath:120,cardAt:800,hold:420})||PZ.theme.reducedMotion()||await new Promise(e=>setTimeout(e,60));let E=await x,z="off"!=l&&E&&E.sign,S=!L.sk&&G&&("full"==l?E&&E.text.split(/\n\s*\n/):"short"==l&&N.short&&[N.short]);if(clearTimeout(C),z&&z.name&&(O.sn=z.name),S){n.scrollTo(0,ie.header.offsetHeight);for(let e=0;e<S.length;e++){let t=o.chapter(S[e]),n=e==S.length-1,s=n&&z&&z.player;n&&z&&t.append(b("p","sg"+(s?" bl":""),b("small","",d.receivedBy),b("span","hd",s?"":z.name)));let a=0;let i=await wt(d.lastPage,t,n?s?[[d.notYet,0],[d.sign,1,1]]:[[d.closeBook,"c",1]]:[[d.turnPage,"t",1]],"lpg",s&&(e=>e.addEventListener("click",e=>{let n=e.target.closest(".is-primary"),s=t.lastChild;n&&!a&&(a=1,e.stopPropagation(),s.className="sg",s.lastChild.append(b("span","w",d.you)),re(d.receivedBy+" "+d.you),n.previousElementSibling.remove(),n.textContent=d.closeBook)},!0)));if(s&&(O.sg=+(1===i||a)),null==i)break}}St(1),ft(),(e=>{let n=(()=>{let e=s.newState(q);let t=[0],n=(e,t)=>"batch"==t.type?t.actions.reduce(n,e):"restart"==t.type?s.newState(q):s.apply(e,t)||e;for(let s of j.log())e=n(e,s),t.push(e.marks.filter(e=>e).length);let o=Math.max(...t)||1;return t.map(e=>e/o)})(),o=g(b("div","lr")),i=p.indexOf(N),l=rt(),r=dt(N),u=s.shareLine(c,{label:et(),ms:O.ms,hints:0|O.h,revealed:!!O.rv,home:Z,total:Z});o.style.setProperty("--n",Z),k(Z).forEach(t=>{let n=tt(N,t);o.append(b("span","ml"+("off"==e||!n||n.who||O.sn?" out":""),b("i"),b("span","",n?n.who?nt(n.who):1==O.sg?d.you:O.sn:Ke(1,t))))}),ae.win({kicker:m(d.endKicker,{label:et()}),title:c.winTitle,line:O.hp||O.rv?c.helpedLine:c.winLine,body:b("div","",o,G&&L.sk&&"off"!=e&&!N.practice&&b("p","pz-note",d.lastPageKept)),curve:n,stats:[[d.time,a.formatTime(O.ms)],[d.hints,0|O.h],[d.crossings,0|O.x]].map(([e,t])=>({label:e,value:""+t})),share:{text:u+"\n"+PZ.shell.shareCurve(n,{width:10}),alt:u}});let f=t.body.lastElementChild,w=f.querySelector(".pz-share"),x=f.querySelector(".pz-acts");if(f.querySelector("[data-pz-action=copy]").classList.add("is-primary"),"full"==e&&h.after&&p[i+1]&&!N.practice){let e=Math.min(h.after.max||90,90),t=v(b("input"),{id:"lv",maxlength:e,autocomplete:"off"}),n=b("div","lv",v(b("label","",h.after.prompt),{for:"lv"}),b("div","",t,y(d.leave,"",()=>{L.ln[N.id]=t.value.trim().slice(0,e),ft(),n.replaceChildren(b("p","pz-note",d.lineLeft))})));t.value=L.ln[N.id]||"",w.before(n)}r&&w.before(b("p","nx",r)),x.append(y(c.journal,"",Tt)),l&&x.append(y(ct(l),"",()=>{f.close(),mt(l)}))})(l)})(u))}ft()}function yt(){$=1,clearTimeout(W),W=setTimeout(()=>{$=0,V=1,D||it("start")},700)}n.addEventListener("pointerdown",()=>$&&clearTimeout(W),!0),n.addEventListener("pointerup",()=>$&&yt(),!0);let gt=-1e9;function vt(){clearTimeout(Q),!D&&Oe()&&(0|O.so)<3&&(Q=setTimeout(()=>{if(D||!Ee.hidden||Y)return vt();gt=Date.now(),_=1,O.so=1+(0|O.so),ft(),Ie(d.stuck,f.actions.hint,Et)},Math.max(9e4,gt+12e4-Date.now())))}function kt(e){if(/^(solved|revealed)$/.test(e.on))return;if("inline"==e.kind)return"hint"==e.on?void(ze.textContent=e.text):"mistake"==e.on?qe(c.windowEmpty,e.text):qe(e.text);if(L.sk)return;let t="unit"==e.on?e.key.slice(5)-1:-1,n=nt(e.who),s=b("div","cf"),a=p[p.indexOf(N)-1],i=a&&L.b[a.id],l=t<0?"":n?m(c.sceneAlt.window,{name:n}):c.sceneAlt.empty;t>=0?s.append(b("p","sc pz-sr",l),b("dl","",b("dt","",c.rows.item),b("dd","",Ke(0,t)),I>2&&b("dt","",d.found),I>2&&b("dd","",Ke(2,t))),b("p","sg"+(n?"":" bl"),b("small","",d.receivedBy),b("span","hd",n)),n?b("b","stp",d.returned):""):i&&a.recap&&!a.practice&&i.e<w()&&s.append(b("p","rc",a.recap)),s.append(o.prose(e.text));let r=t>=0?m(d.counterfoil,{n:t+1}):n||N.title;return((e,t,n)=>new Promise(s=>{Ee.hidden=!0;let o=v(b("section","hs cd"),{"aria-label":e});o.end=e=>{o.remove(),Y==o&&(Y=null),s(e)},o.append(b("h2","k",e),t,b("div","pz-acts",y(c.skipStory,"",()=>o.end("s")),y(c.continue,"is-primary",()=>o.end("g")))),o.onkeydown=e=>"Escape"==e.key&&o.end("g"),Y=o,ie.toolbar.append(o),PZ.input.announce(n)}).then(e=>"s"==e&&xt(1)))(r,s,[r,l,e.text.replace(/~~/g,"")].filter(Boolean).join(". "))}function wt(e,n,s,o,a){let i=le({title:e,body:n,sheet:1,actions:s.map(([e,t,n])=>({label:e,value:t,primary:n}))}),l=t.body.lastElementChild,r=l.querySelector("h2");return l.classList.add(o),r.className="k",r.tabIndex=-1,r.focus(),a&&a(l),i}function xt(e){L.sk=e,ft(),e&&Ie(d.skipToast,d.turnBackOn,()=>xt(0))}let Ct=["where","why","which","what"];function Et(){if(D||!Oe())return;if(Y&&Y.end("g"),Ee.hidden&&H)return void(Ee.hidden=!1);if(Ee.hidden=!1,!H||X>3){if(H=s.hint(q,j.state,c),X=0,ze.textContent="","solved"==H.kind)return;O.h=1+(0|O.h),it("hint")}let e=Ct[X++],t=H;"where"==e&&t.line&&(Ae(0),$e(t.line-1,1),ge.children[t.line-1].scrollIntoView({block:"nearest"})),"which"==e&&(t.which.cells.forEach(e=>te.add(Me(e))),He()),Pe.textContent=t[e].text||t[e],"what"==e&&(O.hp=1,j.dispatch({type:"batch",actions:t.what.actions}),H=t),Se.textContent=c.rungs[Ct[X]||"where"],re(Pe.textContent),ft()}function Pt(){let e=s.check(q,j.state,c);e.cells.forEach(e=>ne.add(Me(e))),He(),re(Pe.textContent=e.text)}function zt(e,t){e.expose([he],{dur:700}),e.douse(O.o.concat(k(Z)).filter((e,n,s)=>s.indexOf(e)==n&&("off"==t||e!=M)).map(e=>se[e].hl),{step:110,dur:300,delay:60}),M>=0&&"off"!=t&&e.ignite([se[M].rg],{from:"scale(.9)",dur:260,delay:400}),e.douse([ke],{dur:240,delay:440}),e.ignite([we],{from:"none",dur:200,delay:480})}function St(e){let t=M>=0&&O.sn&&se[M].hl;t&&!t.classList.contains("is-out")&&(e?(a.light.douse([t],{dur:300}),qe(c.sceneAlt.out)):t.classList.add("is-out")),We()}async function Tt(){let e=b("div","jn");for(let t of p){let n=L.b[t.id]||{},s=S?at(t).seen():[],a=n.d&&(t.beats||[]).find(e=>e.on==(n.rv?"revealed":"solved"));if(a&&!s.includes(a.id)&&s.push(a.id),s.length){e.append(b("h3","k",t.practice?t.title:_e(t))),n.d&&t.recap&&e.append(b("p","rc",t.recap));for(let a of s){let s=(t.beats||[]).find(e=>e.id==a),i=s&&(s.sealed?await o.open(s.sealed,n.k).catch(()=>null):s),l=i&&i.sign;if(i&&(e.append(s.sealed?o.prose(i.text):b("p","",i.log||i.text)),l&&l.player)){let s=n.sg?b("p","hd",l.log):b("p","sg bl",b("small","",d.receivedBy),b("span","hd"),y(d.sign,"",()=>{n.sg=1,ft(),s.replaceWith(b("p","hd",l.log)),t==N&&We()}));e.append(s)}}L.ln[t.id]&&e.append(b("p","hd",L.ln[t.id]))}}e.firstChild||e.append(b("p","pz-note",c.story.empty||o.TEXT.empty));let t=b("fieldset","",b("legend","",c.storyMenu));return["full","short","off"].forEach(e=>{let n=v(b("input"),{type:"radio",name:"sm"});n.checked=!L.sk&&C.get("story")==e,n.onchange=()=>{C.set("story",e),L.sk&&xt(0)},t.append(b("label","pz-opt",n,c.storyModes[e]))}),e.append(t,L.sk?y(d.turnBackOn,"",e=>{xt(0),e.target.remove()}):""),le({title:c.journal,body:e})}i.qa({answer:()=>q&&!D?s.reveal(q,j.state).map(e=>["#g"+e.a+" [role=row]:nth-child("+(e.v+1)+") [role=gridcell]:nth-child("+(e.h+1)+")",(e.mark-je(e.a*Z+e.v,e.h)+3)%3]):[]}),PZ.state.boot({store:E,start:e=>{L=e&&e.b?e:{b:{}},L.ln=L.ln||{};let t=Qe().find(e=>e.id==L.e&&"waiting"!=e.state),n=Je();pt(t?Ye(t.id):n&&L.e==n.id?n:p.find(e=>!e.practice)||p[0]);let o=q.lines[0].clues.map(e=>q.clues[e]).find(e=>"at"==e.t);!e&&o&&(R=a.demo(e=>{let t=oe.get(0),n=g(b("i","gh"));return t?(t.cellEl(s.lineValues(q,0).indexOf(o.x),o.p).append(n),e.ignite([n],{from:"scale(.6)",dur:700}),()=>n.remove()):()=>{}},{after:5e3,times:2}))},snapshot:ut}),i.ready(D?"solved":"playing"),setTimeout(()=>{let e=i.qa().warnings;e.push(...s.lint(r)),p.forEach((t,n)=>{let a=s.load(t,s.band(p,n),c);a.ok&&(t.beats||[]).forEach((t,i)=>t.sealed&&o.open(t.sealed,s.solutionKey(a.puz,a.puz.solution)).catch(()=>e.push("CONFIG.episodes["+n+"].beats["+i+'].sealed no longer opens with this shift\'s answer (a label in sets changed). Fix: put the old words back, or replace sealed: "…" with text: "…".')))})},1500)}),(()=>{
+let e=document.querySelector('[data-pz-fail="overlay"]');if(!e||e.querySelector(".pz-copy-claude"))return;let t="Please fix these problems in my puzzle page (they are in CONFIG at the top of the file):\n"+[...e.querySelectorAll("li")].map(e=>"- "+e.textContent.trim()).join("\n"),n=document.createElement("button"),s=document.createElement("pre");n.type="button",n.className="pz-copy-claude",n.textContent="Copy for Claude",s.className="pz-copy-text",s.hidden=!0,s.textContent=t,n.addEventListener("click",()=>{let e=()=>{s.hidden=!1,n.textContent="Select the text below and copy it"};try{navigator.clipboard.writeText(t).then(()=>{n.textContent="Copied"},e)}catch(t){e()}}),(e.querySelector("ul")||e).after(n,s)})();
 </script>
 </body>
 </html>
