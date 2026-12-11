@@ -1,8 +1,8 @@
 /*! == GAME == Marrowby Lost Property: the page (canopy, logbook, Hooks, story cards, last page, result). Words live in
  * CONFIG. CORE-WORKAROUNDs for core 0.2.0 (file each as a core bug), by where they sit: `sign` on a plain-text ending
- * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode and
- * feel.solve's cardAt cap; result: story.after.max; journal: the sign line; contents: the Story so far count (0.2.0
- * only); the styles: .is-out, the kicker and How to play h3 sizes. Also for core: Y.chapter takes no words. */
+ * (SG, at the top); the toolbar landmark (after PZ.shell.init); finale: the sealed ending opened in Short mode,
+ * feel.solve's cardAt cap and Y.chapter taking no words; result: story.after.max; journal: the sign line; contents:
+ * the Story so far count (0.2.0 only); the styles: .is-out, the kicker and How to play h3 sizes. */
 PZ.config.guard(function main() {
   'use strict';
   const APP = 'marrowby', D = document, W = window, En = Engine, Y = PZ.story, F = PZ.feel, P = PZ.config, C = PZ.shell.TEXT;
@@ -330,7 +330,8 @@ PZ.config.guard(function main() {
     if (pages) {
       W.scrollTo(0, E.header.offsetHeight); // the band goes; the canopy stays over the page
       for (let i = 0; i < pages.length; i++) {
-        const body = Y.chapter(pages[i]), end = i == pages.length - 1, me = end && sg && sg.player;
+        const body = Y.chapter(''), end = i == pages.length - 1, me = end && sg && sg.player; // CORE-WORKAROUND: chapter takes no words
+        body.replaceChildren(...Y.prose(pages[i], YT).childNodes); // so the page fills it with prose in CONFIG's words
         if (end && sg) body.append(h('p', 'sg' + (me ? ' bl' : ''), h('small', '', U.receivedBy), h('span', 'hd', me ? '' : sg.name)));
         let signed = 0; // Sign for it: "you" is written on the line and the page stays open, with Close the logbook
         const v = await sheet(U.lastPage, body, !end ? [[U.turnPage, 't', 1]] : me ? [[U.notYet, 0], [U.sign, 1, 1]] : [[U.closeBook, 'c', 1]], 'lpg', me && ((d) => d.addEventListener('click', (ev) => {
