@@ -2663,6 +2663,49 @@ const MUSIC = (() => {
   }
   return { tick };
 })();
+/* ---------- iPhone and iPad: play through the silent switch ----------
+   On iPhone, sound made with Web Audio alone follows the ring/silent switch, so it can go quiet even with the volume up.
+   A silent looping <audio> started by a tap moves the page onto the media channel, where the game's sounds and music play.
+   It pauses while the game is muted or hidden. */
+(() => {
+  const ua = navigator.userAgent || '';
+  if (!(/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) return;
+  let tag = null;
+  function silentWav() {
+    const rate = (ac && ac.sampleRate) || 48000, n = Math.floor(rate / 2), size = n * 4;
+    const b = new Uint8Array(44 + size), v = new DataView(b.buffer);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + size, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, size, true);
+    let s = '';
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return 'data:audio/wav;base64,' + btoa(s);
+  }
+  function wake() { if (ac && ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } }
+  function sync() {
+    if (!tag) return;
+    if (document.hidden || muted) { if (!tag.paused) tag.pause(); return; }
+    if (tag.paused) { try { const p = tag.play(); if (p && p.then) p.then(wake, () => {}); } catch (e) { /* ignore */ } }
+  }
+  function tap() {
+    if (!tag) {
+      try {
+        tag = document.createElement('audio');
+        tag.setAttribute('x-webkit-airplay', 'deny'); tag.setAttribute('playsinline', '');
+        tag.disableRemotePlayback = true; tag.controls = false; tag.loop = true; tag.preload = 'auto';
+        tag.src = silentWav();
+      } catch (e) { tag = null; return; }
+    }
+    if (tag.paused && !document.hidden) { try { const p = tag.play(); if (p && p.then) p.then(wake, () => {}); } catch (e) { /* ignore */ } }
+    wake();
+  }
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, tap, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', () => { if (tag && !tag.paused) tag.pause(); });
+  setInterval(sync, 400);
+  if (location.hash === '#test') window.__unmute = () => (tag ? { paused: tag.paused, len: tag.src.length } : null);
+})();
 /* MUSIC:END */
 })();
 </script>
