@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06121a">
+<title>Spanwise — An island bridge puzzle</title>
+<!--
+  REMIX GUIDE
+  - Everything you are likely to change is in CONFIG at the top of the script: title, the three places and all 24 levels.
+  - The rules: link every island with bridges. The number on an island is how many bridges end there.
+    Bridges run straight across or down, never cross, and two islands share at most two bridges.
+    In the end every island must be reachable from every other one.
+  - Each level: w and h = size, g = the islands row by row (0 water, 1 to 8 the number), s = the answer: one digit per link,
+    in the order the script lists links (each island to the first island to its right, then to the first island below).
+  - Every level has exactly one answer and can be solved by reasoning alone (checked by the solver in the script).
+    Check a new level in the browser console with window.__checkLevel(level) (available when the page address ends in #test).
+  - Stars: three with no hints, two with one hint, one otherwise. Your best time is kept for each level.
+  - Progress is saved in this browser under the key "spanwise.save".
+-->
+<style>
+  :root { --ink: #e9edf5; --dim: #8b95a8; --line: rgba(255,255,255,.1); --panel: rgba(20, 25, 36, .86); --accent: #f4b740; --accent-ink: #14171f; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: #0a0d15; color: var(--ink);
+    font-family: "Inter", "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #bg { z-index: 0; }
+  #game { z-index: 1; touch-action: none; outline: none; }
+  .ui { position: fixed; z-index: 2; box-sizing: border-box; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .title { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+  .kicker { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--accent); }
+  .logo { margin: 0; font-weight: 800; line-height: .95; letter-spacing: .04em; text-transform: uppercase; color: #f4f6fa; }
+  .logo em { font-style: normal; color: var(--accent); }
+  .rule { width: 56px; height: 3px; border-radius: 2px; background: var(--accent); margin: 18px 0 14px; }
+  .tag { margin: 0; font-weight: 500; font-size: 15px; letter-spacing: .08em; color: var(--dim); }
+  .title-bottom { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+  .how { margin: 0; font-weight: 500; font-size: 14px; line-height: 1.5; color: var(--dim); padding: 0 20px; max-width: 30em; }
+  .big {
+    font: inherit; font-weight: 700; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink);
+    background: var(--accent); border: 0; border-radius: 14px;
+    padding: 15px 40px; min-height: 52px; min-width: 200px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244, 183, 64, .22), inset 0 -2px 0 rgba(0,0,0,.18);
+    transition: transform .12s, filter .12s;
+  }
+  .big:hover { filter: brightness(1.06); }
+  .big:active { transform: translateY(1px) scale(.99); }
+  .ghost { font: inherit; font-weight: 600; font-size: 14px; letter-spacing: .04em; color: var(--ink); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 12px; padding: 11px 20px; min-height: 44px; cursor: pointer; }
+  .ghost:hover { background: rgba(255,255,255,.08); }
+  .big:focus-visible, .ghost:focus-visible, .icon:focus-visible, .x:focus-visible, .tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .icon {
+    position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+    width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .icon svg { width: 20px; height: 20px; }
+  .icon .off { display: none; }
+  .icon[aria-pressed="true"] .on { display: none; }
+  .icon[aria-pressed="true"] .off { display: block; }
+  #home { left: calc(max(12px, env(safe-area-inset-left)) + 52px); right: auto; }
+  .mapstars { top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 12px;
+    font-weight: 600; font-size: 14px; letter-spacing: .04em; background: var(--panel); border: 1px solid var(--line); pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .mapstars b { color: var(--accent); font-weight: 700; }
+
+  .hud { left: calc(max(12px, env(safe-area-inset-left)) + 104px); right: calc(max(12px, env(safe-area-inset-right)) + 52px); max-width: 320px; margin: 0 auto; top: max(12px, env(safe-area-inset-top)); height: 44px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 10px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; white-space: nowrap; }
+  .hud .lvl { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .hud .lvl b { color: var(--ink); font-weight: 700; font-size: 15px; letter-spacing: .02em; margin-left: 3px; }
+  @media (max-width: 440px) { .hud { gap: 8px; padding: 0 8px; } #lvl, #lvl + .sep { display: none; } }
+  .hud .sep { width: 1px; height: 20px; background: var(--line); }
+  .hstars i { font-style: normal; color: var(--accent); display: inline-block; transition: color .3s, opacity .3s; }
+  .hstars i.off { color: rgba(255,255,255,.18); }
+  .left { display: flex; align-items: center; gap: 6px; }
+  .left canvas { position: static; width: 16px; height: 16px; }
+  .left b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .tools { left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 6px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .tools.side { left: auto; right: max(16px, env(safe-area-inset-right)); bottom: auto; top: 50%; transform: translateY(-50%); flex-direction: column; }
+  .tool { position: relative; width: 52px; height: 48px; border-radius: 11px; border: 0; cursor: pointer; padding: 0; display: grid; place-items: center;
+    background: rgba(255,255,255,.05); color: var(--ink); transition: background .15s; }
+  .tool:hover { background: rgba(255,255,255,.1); }
+  .tool svg { width: 22px; height: 22px; }
+  .tool:active { background: rgba(255,255,255,.14); }
+  .tool:disabled { opacity: .35; cursor: default; }
+  .tool .n { position: absolute; top: 4px; right: 5px; min-width: 15px; height: 15px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 10px; line-height: 15px; text-align: center; }
+
+  .overlay { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: rgba(6, 8, 12, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .card { position: relative; background: #171c27; color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 26px 28px 24px; text-align: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55); width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
+    animation: popin .28s cubic-bezier(.2, .9, .3, 1); }
+  @keyframes popin { from { transform: translateY(10px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  .card h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .01em; color: #f4f6fa; }
+  .card p { margin: 10px 0 18px; font-weight: 500; font-size: 14px; line-height: 1.5; color: var(--dim); }
+  .zone { font-weight: 600; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--dim); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+  .prev { display: block; margin: 16px auto 0; width: 200px; height: 166px; position: static; }
+  .cast { display: flex; gap: 10px; align-items: flex-start; justify-content: center; margin: 14px 0 0; flex-wrap: wrap; }
+  .cast div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; font-size: 11px; letter-spacing: .04em; color: var(--dim); max-width: 86px; }
+  .cast canvas { position: static; width: 44px; height: 44px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px; }
+  .tags { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 14px 0 0; }
+  .tags span { font-weight: 600; font-size: 12px; color: var(--ink); background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
+  .tip { font-size: 13px !important; text-align: left; border-left: 2px solid var(--accent); background: rgba(244,183,64,.07); border-radius: 0 10px 10px 0; padding: 9px 12px; margin: 0 0 18px !important; color: var(--ink) !important; }
+  .tip b, .card b { color: var(--accent); font-weight: 700; }
+  .stars { font-size: 34px; letter-spacing: 8px; margin: 12px 0 0; line-height: 1.1; }
+  .stars span { display: inline-block; color: rgba(255,255,255,.14); }
+  .stars span.on { color: var(--accent); animation: starin .45s cubic-bezier(.2, .9, .3, 1) backwards; }
+  .stars.small { font-size: 16px; letter-spacing: 4px; margin-top: 6px; }
+  .stars.small span.on { animation: none; }
+  @keyframes starin { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .btns { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .lives { display: flex; gap: 4px; align-items: center; }
+  .lives i { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); display: block; transition: background .3s, transform .3s; }
+  .lives i.off { background: rgba(255,255,255,.16); }
+  .lives.hit i { animation: hit .4s; }
+  @keyframes hit { 30% { transform: scale(1.5); } }
+  .fl { display: flex; align-items: center; gap: 6px; }
+  .fl canvas { position: static; width: 16px; height: 16px; }
+  .fl b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fl span { font-size: 12px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .mapbar { left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+  .mapbar button { pointer-events: auto; }
+  .ghost b { color: var(--accent); font-weight: 700; }
+  .card p.bld { margin: 4px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--ink); opacity: .8; }
+  .thr { display: flex; gap: 8px; justify-content: center; margin: 12px 0 0; }
+  .thr span { font-size: 12px; font-weight: 600; color: var(--dim); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .thr span em { font-style: normal; color: var(--accent); letter-spacing: 1px; margin-right: 4px; }
+  .hud .best { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .hud .best b { color: var(--ink); font-weight: 700; font-size: 15px; letter-spacing: .02em; margin-left: 3px; font-variant-numeric: tabular-nums; }
+  .tool.on { background: rgba(244,183,64,.22); box-shadow: inset 0 0 0 1px var(--accent); }
+  .card p.goal { margin: 6px 0 0; font-size: 14px; font-weight: 600; letter-spacing: .01em; color: var(--ink); }
+  .prev.sq { width: 184px; height: 184px; }
+  .logo { font-weight: 800; letter-spacing: .08em; }
+  .timer b { font-variant-numeric: tabular-nums; }
+  .dailyBtn { display: inline-flex; align-items: center; gap: 8px; }
+  .dailyBtn .fire { font-weight: 700; color: var(--accent); }
+  .card .size { margin: 6px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--dim); }
+
+  .coach { position: fixed; z-index: 3; transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 28px)); box-sizing: border-box;
+    background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 18px; font-weight: 800; font-size: 18px; line-height: 1.3; text-align: center;
+    box-shadow: 0 6px 0 rgba(0,0,0,.18), 0 16px 34px rgba(0,0,0,.35); pointer-events: none; }
+  .coach.in { animation: coachIn .35s cubic-bezier(.3,1.6,.5,1); }
+  .coach b, .steps b { color: #db2777; }
+  @keyframes coachIn { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+  .icon.help { left: max(12px, env(safe-area-inset-left)); right: auto; font: inherit; font-weight: 900; font-size: 24px; line-height: 1; }
+  .steps { text-align: left; margin: 14px 0 22px; padding-left: 1.4em; font-weight: 700; font-size: 17px; line-height: 1.35; color: var(--ink); max-width: 22em; }
+  .steps li { margin: 8px 0; }
+  .prev.wide { width: 260px; height: 170px; }
+  .coach { background: rgba(16, 21, 32, .96); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-weight: 500; font-size: 15px; line-height: 1.45;
+    box-shadow: 0 16px 40px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .coach.in { animation: coachIn .25s ease-out; }
+  @keyframes coachIn { from { transform: translateX(-50%) translateY(8px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+  .coach b, .steps b { color: var(--accent); font-weight: 700; }
+  .coach i.sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 4px 0 1px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+  .icon.help { font-weight: 600; font-size: 18px; }
+  .steps { font-weight: 500; font-size: 14px; line-height: 1.5; color: var(--ink); margin: 16px 0 22px; }
+  .steps li { margin: 10px 0; }
+  .steps li::marker { color: var(--accent); font-weight: 700; }
+  .hud svg.hi { width: 14px; height: 14px; vertical-align: -2px; color: var(--dim); }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .coach.in, .stars span.on { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="game" tabindex="0" aria-label="Islands in the sea, each with a number. Link them with bridges: the number tells how many bridges end at that island. Bridges run straight across or down, never cross, at most two between the same islands, and all islands must join up. Drag from an island toward a neighbour to build a bridge; do it again for a second, and once more to take them away. With a keyboard: the arrow keys move between islands; hold Shift with an arrow, or press Space and then an arrow, to build toward that side."></canvas>
+
+<div id="titleTop" class="ui title">
+  <p class="kicker">An island bridge puzzle</p>
+  <h1 id="logo" class="logo"></h1>
+  <div class="rule" aria-hidden="true"></div>
+  <p id="tagline" class="tag"></p>
+</div>
+<div id="titleBottom" class="ui title-bottom">
+  <button id="play" class="big" type="button">Play</button>
+  <button id="cont" class="ghost dailyBtn" type="button">Continue</button>
+  <p id="how" class="how">Link the islands with bridges. Each number says how many bridges it takes.</p>
+</div>
+<div id="mapStars" class="ui mapstars" hidden></div>
+<div id="mapBar" class="ui mapbar" hidden></div>
+
+<div id="hud" class="ui hud" hidden>
+  <div id="lvl" class="lvl">Level <b>01</b></div>
+  <div class="sep" aria-hidden="true"></div>
+  <div class="lvl timer" aria-label="Time"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><b id="timN">0:00</b></div>
+  <div class="sep" aria-hidden="true"></div>
+  <div class="lvl timer" aria-label="Islands done"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M8 10.5h8M8 13.5h8"/></svg><b id="fillN">0</b></div>
+  <div class="sep" aria-hidden="true"></div>
+  <div id="hstars" class="hstars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
+</div>
+
+<div id="tools" class="ui tools" hidden>
+  <button id="tUndo" class="tool" type="button" aria-label="Undo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </button>
+  <button id="tReset" class="tool" type="button" aria-label="Start again">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg>
+  </button>
+  <button id="tHint" class="tool" type="button" aria-label="Hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>
+  </button>
+</div>
+
+<button id="home" class="icon" type="button" aria-label="Map" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+</button>
+<button id="mute" class="icon" type="button" aria-pressed="false" aria-label="Sound on">
+  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+</button>
+
+<div id="lvCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="lvTitle">
+  <div class="card">
+    <button id="lvClose" class="x" type="button" aria-label="Close">×</button>
+    <div id="lvZone" class="zone"></div>
+    <h2 id="lvTitle">Level 1</h2>
+    <p id="lvSize" class="size"></p>
+    <div id="lvStars" class="stars small"></div>
+    <canvas id="lvPrev" class="prev sq" width="368" height="368" aria-hidden="true"></canvas>
+    <div id="lvThr" class="thr"></div>
+    <p id="lvTip" class="tip" hidden></p>
+    <button id="lvPlay" class="big" type="button" style="margin-top:16px">Start</button>
+  </div>
+</div>
+
+<div id="endCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="card">
+    <div id="endZone" class="zone"></div>
+    <h2 id="endTitle"></h2>
+    <div id="endStars" class="stars"></div>
+    <p id="endText"></p>
+    <div id="endTags" class="tags"></div>
+    <div class="btns" style="margin-top:18px"><button id="endMain" class="big" type="button"></button></div>
+    <div class="btns"><button id="endAlt" class="ghost" type="button"></button><button id="endMap" class="ghost" type="button">Map</button></div>
+  </div>
+</div>
+<button id="help" class="icon help" type="button" aria-label="How to play">?</button>
+<div id="helpCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <h2 id="helpTitle">How to play</h2>
+    <ol id="steps" class="steps"></ol>
+    <button id="helpOk" class="big" type="button">Got it!</button>
+  </div>
+</div>
+<div id="coach" class="coach" hidden></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>
+/* ============================== CONFIG (safe to remix) ============================== */
+const CONFIG = {
+  title: 'Spanwise',
+  tagline: 'Every island counts its bridges.',
+  /* the three places: each has its own sea */
+  zones: [
+    { name: 'Sheltered Bay', from: 1, tint: [0.3, 0.85, 0.8] },
+    { name: 'Open Water', from: 9, tint: [0.4, 0.6, 1.0] },
+    { name: 'Storm Reach', from: 17, tint: [0.75, 0.55, 1.0] }
+  ],
+  bridge: '#ffd27a', done: '#5ee0c2', over: '#ff6b7d',
+  /* each level: w, h = size; g = islands (0 water, 1..8 the number); s = the answer, one digit per link */
+  levels: [
+    {"w":5,"h":5,"g":"0000020030000000000001020","s":"211","tip":"tut"},
+    {"w":5,"h":5,"g":"0000010020010000000003030","s":"1112","tip":"double"},
+    {"w":6,"h":6,"g":"000020300200000000000100000000300030","s":"21211","tip":"ones"},
+    {"w":6,"h":6,"g":"300502000000000000010401000000200000","s":"1222011","tip":"full"},
+    {"w":6,"h":7,"g":"000000030003002010000000000000003003020100","s":"2111121"},
+    {"w":7,"h":7,"g":"0000000204000200000000000302000000010002000030003","s":"1121012102","tip":"cross"},
+    {"w":7,"h":7,"g":"0203001000000020040000000000000400300000001002002","s":"201111211101","tip":"cut"},
+    {"w":7,"h":8,"g":"20003030000000000000400104000000002000000000002003040020","s":"11112210222"},
+    {"w":8,"h":8,"g":"0002000330002020000000003050004000000000300000000000000030400002","s":"2121021122211","tip":"open"},
+    {"w":8,"h":8,"g":"3000400200200010000000010000000040400000000000000020302030000001","s":"211110210121111"},
+    {"w":8,"h":9,"g":"020504010000000000000000000400020000000004060602000000000001000003000301","s":"1122021021122111011"},
+    {"w":8,"h":9,"g":"100200030000000030100103000000000204002000000000020301000000000030000030","s":"011121101011111112"},
+    {"w":8,"h":10,"g":"01000000003000030003030003000002000000000001000000200303000200000000000003040404","s":"1211211021010122112"},
+    {"w":9,"h":9,"g":"300300003020003020000000000030030003000000000000010010040200000200000000030004004","s":"12201111112001202212"},
+    {"w":9,"h":10,"g":"030000002002030100200000000000000000040050404000000000002040000010000000002020100400000004","s":"1212001121112112111102"},
+    {"w":9,"h":10,"g":"100200003000000000000404004020000000000002030040400202000000020010000001300400200000000000","s":"01112211112121111011021"},
+    {"w":9,"h":11,"g":"200403003010000000000002000030400000000000000020000010000000000030300000001004020020010000100003003","s":"20111121111201111111111","tip":"storm"},
+    {"w":9,"h":11,"g":"305000003010000000203000010040040003002000020000000000000030040004000002020000000002000001030000200","s":"1222110100211110222110112"},
+    {"w":9,"h":12,"g":"300300002002000030000010000200000000000030050000000002305030100000000000000000002004000020100000000003040402","s":"21111121111211112011102121"},
+    {"w":9,"h":12,"g":"010000000100305030020000002300000100000300000000000200300000000000403000000000020020400305000000000300400304","s":"1012112201202121111111102212"},
+    {"w":9,"h":12,"g":"300000020020400003000000000010000000400500200020010004000000000040000000000030200200002005000030020030400403","s":"210111220121110201221100212122"},
+    {"w":9,"h":13,"g":"020300002000000000302003003020100000002004010000000000040000005400030100020100000000000000030050003200000000030000020","s":"2010112101111102102120212102112"},
+    {"w":9,"h":13,"g":"102000302000010000000100000002000003000000000200030505001000010000010000500600300000000004020600020200000000030500304","s":"0111111110120111122012212021112212"},
+    {"w":9,"h":13,"g":"000010002300400020000002003010000000300403000000010020000000000000030103000001020040400000100030403000201000030000301","s":"10112121022101110011110011021102111120","tip":"last"}
+  ],
+  messages: {
+    level: 'Level', next: 'Next level', replay: 'Play again', map: 'Map', cont: 'Continue',
+    won: 'All linked', last: 'Every island linked', lastText: 'All 24 seas are bridged. Go back for three stars on every one.',
+    tut1: '<b>Drag</b> from an island toward a neighbour to build a bridge. The number says how many bridges it needs.',
+    tut2: 'Drag again for a <b>second bridge</b>. A third time takes them away.',
+    apart: 'Every number is met, but the islands must all join into <b>one network</b>.',
+    tip_tut: 'Drag from an island to a neighbour to build a bridge.',
+    tip_double: 'Two islands can share up to two bridges. Drag again for the second.',
+    tip_ones: 'Two 1s can never link to each other: they would be cut off from the rest.',
+    tip_full: 'An island whose number fills all its neighbours takes two bridges to each.',
+    tip_cross: 'Bridges never cross. One bridge can block another.',
+    tip_cut: 'Harder seas: everything must join up. A bridge that is the only way to reach a group must be built.',
+    tip_open: 'Open water. More islands, longer reaches.',
+    tip_storm: 'Storm Reach. The biggest seas of all.',
+    tip_last: 'The last sea.'
+  },
+  help: [
+    'Link the islands with <b>bridges</b>. The number on an island is how many bridges end there.',
+    'Bridges run straight <b>across or down</b> and never cross each other or an island.',
+    'Two islands share <b>at most two</b> bridges. Drag from an island toward a neighbour to build; again for a second; again to take them away.',
+    'In the end <b>every island</b> must be reachable from every other one.',
+    'Every sea has one answer and needs no guessing. Finish with no hints for <b>three stars</b>.'
+  ]
+};
+/* ==================================================================================== */
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const cv = $('game');
+let ctx = cv.getContext('2d');
+function ctxSwap(g) { ctx = g; }
+const M = CONFIG.messages, LV = CONFIG.levels, YS = CONFIG.zones;
+const INK = '#0a0f1a';
+const FONT = '"Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let RM = motionQuery.matches;
+if (motionQuery.addEventListener) motionQuery.addEventListener('change', (e) => { RM = e.matches; });
+
+/* ---------- maths ---------- */
+function hash(n) { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+const fx = Math.random;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+const easeInOut = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+function roomOf(n) { let z = 0; YS.forEach((o, i) => { if (n >= o.from) z = i; }); return z; }
+const pad2 = (n) => (n < 10 ? '0' : '') + n;
+
+/* ---------- state ---------- */
+let W = 0, H = 0, dpr = 1, time = 0;
+let state = 'title', level = 1;
+let save = { unlocked: 1, stars: {}, best: {}, seen: {} };
+let muted = false;
+try {
+  const s = JSON.parse(localStorage.getItem('spanwise.save') || 'null');
+  if (s && typeof s.unlocked === 'number') { save.unlocked = clamp(s.unlocked | 0, 1, LV.length); save.stars = s.stars || {}; save.best = s.best || {}; save.seen = s.seen || {}; }
+  muted = localStorage.getItem('spanwise.muted') === '1';
+} catch (e) { /* storage blocked */ }
+function persist() { try { localStorage.setItem('spanwise.save', JSON.stringify(save)); } catch (e) { /* ignore */ } }
+function announce(t) { const el = $('live'); el.textContent = ''; setTimeout(() => { el.textContent = t; }, 30); }
+
+/* ---------- audio ---------- */
+let ac = null, master = null, noiseBuf = null;
+function audioInit() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+  if (ac) { if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0.4; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, ac.sampleRate); s.connect(ac.destination); s.start(0);
+    if (ac.state !== 'running') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) { ac = null; }
+}
+['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, () => audioInit(), { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } });
+function tone(freq, dur, type, vol, slideTo, when) {
+  if (!ac || muted) return;
+  const t = ac.currentTime + (when || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+}
+function noise(dur, vol, freq, when, type) {
+  if (!ac || muted || !noiseBuf) return;
+  const t = ac.currentTime + (when || 0);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = type || 'lowpass'; f.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+}
+const ST = (n) => Math.pow(2, n / 12);
+function bell(f, vol, when, dur) { tone(f, dur || 1, 'sine', vol, null, when); tone(f * 2.76, (dur || 1) * 0.4, 'sine', vol * 0.25, null, when); }
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+const SND = {
+  move() { tone(1180, 0.025, 'sine', 0.02); },
+  /* a plank laid: a soft wooden knock and a note that climbs with the island's progress */
+  build(n, two) { const f = 392 * ST(PENTA[n % PENTA.length]); noise(0.05, 0.05, 900, 0, 'bandpass'); tone(170, 0.08, 'sine', 0.07, 120); bell(f, 0.04, 0.02, 0.7); if (two) bell(f * 1.5, 0.03, 0.08, 0.6); },
+  remove() { noise(0.12, 0.04, 1800, 0, 'highpass'); tone(520, 0.12, 'triangle', 0.025, 260); },
+  full(n) { const r = 523 * ST(PENTA[n % 5]); [0, 7, 12].forEach((s, i) => bell(r * ST(s), 0.03, i * 0.05, 1.0)); },
+  bad() { tone(150, 0.16, 'triangle', 0.06, 104); tone(156, 0.16, 'square', 0.01, 108); },
+  undo() { tone(700, 0.08, 'triangle', 0.04, 480); },
+  hint() { [0, 7, 12].forEach((s, i) => bell(880 * ST(s), 0.03, i * 0.05, 0.7)); },
+  apart() { tone(330, 0.3, 'sine', 0.04, 300); tone(247, 0.4, 'sine', 0.04, null, 0.12); },
+  win() {
+    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(349 * ST(s), 0.06, i * 0.08, 1.6));
+    [0, 7, 12].forEach((s) => tone(87 * ST(s), 2.4, 'triangle', 0.045, null, 0.3));
+    for (let i = 0; i < 10; i++) bell(1397 * ST(PENTA[i % PENTA.length]), 0.012, 0.6 + i * 0.09, 0.6);
+  },
+  pulse(i) { bell(698 * ST(PENTA[i % PENTA.length]), 0.018, 0, 0.5); },
+  locked() { tone(300, 0.07, 'square', 0.04); tone(260, 0.09, 'square', 0.04, null, 0.08); },
+  tap() { tone(1400, 0.04, 'triangle', 0.035); },
+  node() { tone(220, 0.14, 'sine', 0.1, 120); noise(0.1, 0.05, 900, 0, 'lowpass'); bell(1046, 0.03, 0.05, 0.5); }
+};
+function buzz(p) { try { if (navigator.vibrate && !muted) navigator.vibrate(p); } catch (e) { /* ignore */ } }
+
+/* ---------- drawing helpers ---------- */
+function rr(g, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function dot(g, x, y, r) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, Math.PI * 2); g.fill(); }
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16), f = (c) => Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k);
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+}
+const scache = new Map();
+
+/* ---------- coach bubble, hand pointer and help card ---------- */
+const coachEl = $('coach');
+let coachTimer = 0;
+function coach(html, ms) {
+  coachEl.innerHTML = html;
+  coachEl.hidden = false;
+  coachEl.classList.remove('in'); void coachEl.offsetWidth; coachEl.classList.add('in');
+  placeCoach();
+  clearTimeout(coachTimer);
+  if (ms) coachTimer = setTimeout(hideCoach, ms);
+  announce(coachEl.textContent);
+  onCoach();
+}
+function hideCoach() { clearTimeout(coachTimer); if (!coachEl.hidden) { coachEl.hidden = true; onCoach(); } }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function drawHand(x, y, press, alpha, size) {
+  const s = size / 60;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (press > 0.6) {
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, size * (0.22 + (press - 0.6) * 0.9), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.translate(x, y + size * 0.05 * press);
+  ctx.rotate(-0.3);
+  ctx.scale(s * (1 - press * 0.08), s * (1 - press * 0.08));
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  rr(ctx, -15, 28, 42, 42, 15); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-17, 46, 8, 14, -0.55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  rr(ctx, -9, 0, 18, 48, 9); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, 38); ctx.lineTo(9, 48); ctx.moveTo(18, 40); ctx.lineTo(18, 50); ctx.stroke();
+  ctx.restore();
+}
+(function buildHelp() {
+  const ol = $('steps');
+  CONFIG.help.forEach((line) => { const li = document.createElement('li'); li.innerHTML = line; ol.appendChild(li); });
+})();
+function openHelp() { $('helpCard').hidden = false; $('helpOk').focus(); }
+function closeHelp() { $('helpCard').hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
+$('help').addEventListener('click', () => { audioInit(); openHelp(); });
+$('helpOk').addEventListener('click', closeHelp);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('helpCard').hidden) { closeHelp(); e.preventDefault(); } });
+/* ---------- islands and bridges: the links each island can see, a counter of answers and a step-by-step reasoner ---------- */
+function brand(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* g: the number on each square (0 = open water). Links run right and down to the first island in line. */
+function bLinks(w, h, g) {
+  const isl = [], idx = new Int16Array(w * h).fill(-1);
+  for (let k = 0; k < w * h; k++) if (g[k] > 0) { idx[k] = isl.length; isl.push(k); }
+  const E = [];
+  for (let i = 0; i < isl.length; i++) {
+    const k = isl[i], x = k % w, y = (k / w) | 0;
+    for (let X = x + 1; X < w; X++) { const q = y * w + X; if (g[q] > 0) { const cells = []; for (let c = x + 1; c < X; c++) cells.push(y * w + c); E.push({ a: i, b: idx[q], h: 1, cells }); break; } }
+    for (let Y = y + 1; Y < h; Y++) { const q = Y * w + x; if (g[q] > 0) { const cells = []; for (let r = y + 1; r < Y; r++) cells.push(r * w + x); E.push({ a: i, b: idx[q], h: 0, cells }); break; } }
+  }
+  const inc = isl.map(() => []);
+  E.forEach((e, j) => { inc[e.a].push(j); inc[e.b].push(j); });
+  const hv = new Int32Array(w * h).fill(-1), X = E.map(() => []);
+  E.forEach((e, j) => { if (e.h) for (const c of e.cells) hv[c] = j; });
+  E.forEach((e, j) => { if (!e.h) for (const c of e.cells) if (hv[c] >= 0) { X[j].push(hv[c]); X[hv[c]].push(j); } });
+  return { w, h, isl, idx, E, inc, X, nums: isl.map((k) => +g[k]) };
+}
+const bOther = (P, j, i) => (P.E[j].a === i ? P.E[j].b : P.E[j].a);
+/* the islands reachable from island s using links with v > 0 */
+function bGroup(P, v, s) {
+  const seen = new Uint8Array(P.isl.length), st = [s], out = [s]; seen[s] = 1;
+  while (st.length) { const i = st.pop(); for (const j of P.inc[i]) if (v[j] > 0) { const o = bOther(P, j, i); if (!seen[o]) { seen[o] = 1; out.push(o); st.push(o); } } }
+  return out;
+}
+const bConnected = (P, v) => !P.isl.length || bGroup(P, v, 0).length === P.isl.length;
+/* count answers (stops at limit) */
+function bCount(P, limit) {
+  const n = P.isl.length, m = P.E.length, v = new Int8Array(m).fill(-1), N = P.nums;
+  const hi0 = P.E.map((e) => Math.min(2, N[e.a], N[e.b]));
+  let count = 0, first = null;
+  const cap = (j) => { for (const x of P.X[j]) if (v[x] > 0) return 0; return hi0[j]; };
+  function ok(i) { let s = 0, f = 0; for (const j of P.inc[i]) { if (v[j] >= 0) s += v[j]; else f += cap(j); } return s <= N[i] && s + f >= N[i]; }
+  function closedSmall(i) {
+    const grp = bGroup(P, v, i);
+    if (grp.length === n) return false;
+    for (const q of grp) { let s = 0; for (const j of P.inc[q]) { if (v[j] > 0) s += v[j]; else if (v[j] < 0 && cap(j) > 0) return false; } if (s !== N[q]) return false; }
+    return true;
+  }
+  function rec() {
+    if (count >= limit) return;
+    let best = -1, bs = 1e9;
+    for (let j = 0; j < m; j++) if (v[j] < 0) { let s = 0; for (const q of P.inc[P.E[j].a]) if (v[q] < 0) s++; for (const q of P.inc[P.E[j].b]) if (v[q] < 0) s++; if (s < bs) { bs = s; best = j; } }
+    if (best < 0) {
+      for (let i = 0; i < n; i++) { let s = 0; for (const j of P.inc[i]) s += v[j]; if (s !== N[i]) return; }
+      if (!bConnected(P, v)) return;
+      count++; if (!first) first = Array.from(v); return;
+    }
+    const e = P.E[best], c = cap(best);
+    for (let val = 0; val <= c; val++) {
+      v[best] = val;
+      let good = ok(e.a) && ok(e.b);
+      if (good && val > 0) for (const x of P.X[best]) if (v[x] < 0 && !(ok(P.E[x].a) && ok(P.E[x].b))) { good = false; break; }
+      if (good && val > 0 && closedSmall(e.a)) good = false;
+      if (good) rec();
+      if (count >= limit) break;
+    }
+    v[best] = -1;
+  }
+  rec();
+  return { count, first };
+}
+/* one deduction, from the bridges known for sure (lo) and the most each link can still take (hi) */
+function bStep(P, lo, hi, tech) {
+  const n = P.isl.length, m = P.E.length, N = P.nums;
+  if (n > 2) for (let j = 0; j < m; j++) {
+    const e = P.E[j];
+    if (N[e.a] === 1 && N[e.b] === 1 && hi[j] > 0) return { e: j, hi: 0, why: 'ones', isl: [e.a, e.b] };
+    if (N[e.a] === 2 && N[e.b] === 2 && hi[j] > 1) return { e: j, hi: 1, why: 'twos', isl: [e.a, e.b] };
+  }
+  for (let j = 0; j < m; j++) if (lo[j] > 0) for (const x of P.X[j]) if (hi[x] > 0) return { e: x, hi: 0, why: 'cross', by: j, isl: [P.E[x].a, P.E[x].b] };
+  for (let i = 0; i < n; i++) {
+    let sLo = 0, sHi = 0;
+    for (const j of P.inc[i]) { sLo += lo[j]; sHi += hi[j]; }
+    for (const j of P.inc[i]) {
+      const mn = N[i] - (sHi - hi[j]);
+      if (mn > lo[j]) return { e: j, lo: mn, why: sHi === N[i] ? 'full' : 'need', isl: [i] };
+      const mx = N[i] - (sLo - lo[j]);
+      if (mx < hi[j]) return { e: j, hi: mx, why: 'done', isl: [i] };
+    }
+  }
+  if (tech < 2) return null;
+  for (let j = 0; j < m; j++) if (lo[j] === 0 && hi[j] > 0) { const v = Array.from(hi); v[j] = 0; if (!bConnected(P, v)) return { e: j, lo: 1, why: 'cut', isl: [P.E[j].a, P.E[j].b] }; }
+  for (let j = 0; j < m; j++) if (lo[j] < hi[j]) {
+    const v = Array.from(lo); v[j]++;
+    const grp = bGroup(P, v, P.E[j].a);
+    if (grp.length === n) continue;
+    let closed = true;
+    for (const q of grp) { let s = 0; for (const t of P.inc[q]) s += v[t]; if (s !== N[q]) { closed = false; break; } }
+    if (closed) return { e: j, hi: lo[j], why: 'closed', isl: grp };
+  }
+  return null;
+}
+const B_HARD = { ones: 1, twos: 1, cross: 1, full: 1, need: 1, done: 1, cut: 2, closed: 2 };
+function bApply(lo, hi, s) { if (s.lo != null) lo[s.e] = Math.max(lo[s.e], s.lo); if (s.hi != null) hi[s.e] = Math.min(hi[s.e], s.hi); }
+function bLogic(P, tech, lo0) {
+  const m = P.E.length, lo = lo0 ? Array.from(lo0) : new Array(m).fill(0), hi = P.E.map((e) => Math.min(2, P.nums[e.a], P.nums[e.b]));
+  let hard = 0, steps = 0, adv = 0, t2 = 0, s;
+  while ((s = bStep(P, lo, hi, tech))) {
+    bApply(lo, hi, s); steps++;
+    hard = Math.max(hard, B_HARD[s.why]); if (B_HARD[s.why] > 1 || s.why === 'need') adv++; if (B_HARD[s.why] > 1) t2++;
+    for (let j = 0; j < m; j++) if (lo[j] > hi[j]) return { solved: false, broken: true, hard, steps, adv, t2, lo, hi };
+  }
+  let solved = true;
+  for (let j = 0; j < m; j++) if (lo[j] !== hi[j]) solved = false;
+  return { solved, hard, steps, adv, t2, lo, hi };
+}
+/* grow a field: islands spread out from one, each new one linked to an old one; then a few extra links close loops */
+function makeBridges(w, h, n, seed, o) {
+  o = o || {};
+  const R = brand(seed), D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let t = 0; t < (o.tries || 300); t++) {
+    const g = new Int8Array(w * h), used = new Int8Array(w * h), isl = [], br = [];
+    const k0 = ((R() * h) | 0) * w + ((R() * w) | 0); g[k0] = 1; isl.push(k0);
+    const adjOk = (k) => { const x = k % w, y = (k / w) | 0; for (const [dx, dy] of D) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && g[Y * w + X]) return false; } return true; };
+    let guard = 0;
+    while (isl.length < n && guard++ < 3000) {
+      const a = isl[(R() * isl.length) | 0], d = D[(R() * 4) | 0], L = 2 + ((R() * ((o.maxLen || Math.max(w, h)) - 1)) | 0);
+      let x = a % w, y = (a / w) | 0, okp = true; const path = [];
+      for (let s = 1; s <= L; s++) {
+        x += d[0]; y += d[1];
+        if (x < 0 || y < 0 || x >= w || y >= h) { okp = false; break; }
+        const c = y * w + x;
+        if (g[c] || used[c]) { okp = false; break; }
+        if (s < L) path.push(c); else if (!adjOk(c)) okp = false;
+      }
+      if (!okp) continue;
+      const tk = y * w + x; g[tk] = 1; isl.push(tk);
+      for (const c of path) used[c] = 1;
+      br.push([a, tk, R() < (o.dbl == null ? 0.35 : o.dbl) ? 2 : 1]);
+    }
+    if (isl.length < n) continue;
+    const xs = isl.map((k) => k % w), ys = isl.map((k) => (k / w) | 0);
+    if (Math.max(...xs) - Math.min(...xs) < w - 1 - (o.slack || 1) || Math.max(...ys) - Math.min(...ys) < h - 1 - (o.slack || 1)) continue;
+    const P0 = bLinks(w, h, g), has = new Set(br.map(([a, b]) => Math.min(a, b) + ',' + Math.max(a, b)));
+    for (const e of P0.E) {
+      const a = P0.isl[e.a], b = P0.isl[e.b], key = Math.min(a, b) + ',' + Math.max(a, b);
+      if (has.has(key) || R() > (o.loops == null ? 0.3 : o.loops) || e.cells.some((c) => used[c])) continue;
+      for (const c of e.cells) used[c] = 1;
+      has.add(key); br.push([a, b, R() < 0.3 ? 2 : 1]);
+    }
+    const num = new Int8Array(w * h);
+    for (const [a, b, v] of br) { num[a] += v; num[b] += v; }
+    const P = bLinks(w, h, num);
+    const lg = bLogic(P, o.tech || 2);
+    if (!lg.solved) continue;
+    if (o.needTech && lg.hard < o.needTech) continue;
+    if ((o.minAdv || 0) > lg.adv) continue;
+    const cnt = bCount(P, 2);
+    if (cnt.count !== 1) continue;
+    return { w, h, g: Array.from(num).join(''), s: lg.lo.join(''), hard: lg.hard, adv: lg.adv, t2: lg.t2, steps: lg.steps, links: P.E.length, tries: t };
+  }
+  return null;
+}
+/* ---------- the sea: islands, links, bridges ---------- */
+let LVL = null, GW = 0, GH = 0, NC = 0, P = null, NI = 0, V = null, SOL = null, hist = [];
+let builtAt = null, prevV = null, builtFrom = null, doneAt = null, pulseAt = null;
+let hints = 0, ended = false, wonAt = 0, startT = -9, playT = 0, started = false;
+let tut = 0, tutAt = 0, winInfo = null, cur = 0, sel = -1, anchor = false, lastI = -1;
+let hintE = -1, hintAt = -9, hintIsl = [], shakeI = -1, shakeT = -9, blockE = -1, blockT = -9, apartAt = -9;
+function loadLevel(lv) {
+  LVL = lv; GW = lv.w; GH = lv.h; NC = GW * GH;
+  P = bLinks(GW, GH, Array.from(lv.g, Number)); NI = P.isl.length;
+  V = new Int8Array(P.E.length); SOL = Array.from(lv.s, Number); hist = [];
+  builtAt = new Float32Array(P.E.length).fill(-9); prevV = new Int8Array(P.E.length); builtFrom = new Int16Array(P.E.length).fill(-1);
+  doneAt = new Float32Array(NI).fill(-9); pulseAt = new Float32Array(NI).fill(-9);
+  hints = 0; ended = false; wonAt = 0; playT = 0; started = false; lastI = -1;
+  hintE = -1; hintAt = -9; hintIsl = []; shakeI = -1; blockE = -1; apartAt = -9; sel = -1; anchor = false;
+  /* the keyboard starts on the island nearest the top left */
+  cur = 0;
+}
+const ix = (i) => P.isl[i] % GW, iy = (i) => (P.isl[i] / GW) | 0;
+const where = (i) => 'the ' + P.nums[i] + ' at row ' + (iy(i) + 1) + ', column ' + (ix(i) + 1);
+function sumAt(i) { let s = 0; for (const j of P.inc[i]) s += V[j]; return s; }
+const doneN = () => { let n = 0; for (let i = 0; i < NI; i++) if (sumAt(i) === P.nums[i]) n++; return n; };
+const otherEnd = (j, i) => (P.E[j].a === i ? P.E[j].b : P.E[j].a);
+/* the link leaving island i toward grid direction (dx, dy), or -1 */
+function linkToward(i, dx, dy) {
+  for (const j of P.inc[i]) {
+    const e = P.E[j], fwd = e.a === i;
+    if (e.h && dy === 0 && dx === (fwd ? 1 : -1)) return j;
+    if (!e.h && dx === 0 && dy === (fwd ? 1 : -1)) return j;
+  }
+  return -1;
+}
+const linkBetween = (i, k) => { for (const j of P.inc[i]) if (otherEnd(j, i) === k) return j; return -1; };
+function blocker(j) { for (const x of P.X[j]) if (V[x] > 0) return x; return -1; }
+function describe(i) {
+  const s = sumAt(i), n = P.nums[i];
+  return where(i) + ', ' + (s === n ? 'complete' : s > n ? s + ' bridges, too many' : s + ' of ' + n + ' bridges');
+}
+function moveCur(i) { if (state !== 'play' || ended || i < 0) return; cur = i; SND.move(); announce(describe(i) + (anchor ? '. Building: press an arrow.' : '.')); }
+/* build on link j: none, one, two, none again */
+function cycle(j, from) {
+  if (state !== 'play' || ended || j < 0) return false;
+  if (V[j] === 0) {
+    const b = blocker(j);
+    if (b >= 0) { blockE = b; blockT = time; shakeI = from == null ? P.E[j].a : from; shakeT = time; SND.bad(); buzz(30); announce('A bridge is in the way.'); return false; }
+  }
+  setLink(j, (V[j] + 1) % 3, from, true);
+  return true;
+}
+function setLink(j, v, from, record) {
+  const e = P.E[j], old = V[j];
+  if (old === v) return;
+  if (record) hist.push([j, old]);
+  started = true;
+  const before = [sumAt(e.a) === P.nums[e.a], sumAt(e.b) === P.nums[e.b]];
+  V[j] = v; prevV[j] = old; builtAt[j] = time; builtFrom[j] = from == null ? e.a : from;
+  lastI = from == null ? e.a : from;
+  if (hintE === j) hintE = -1;
+  let full = -1;
+  [e.a, e.b].forEach((i, n) => { const now = sumAt(i) === P.nums[i]; if (now && !before[n]) { doneAt[i] = time; full = i; } if (!now) doneAt[i] = -9; });
+  if (v > old) { SND.build(sumAt(lastI), v === 2); buzz(10); } else SND.remove();
+  if (full >= 0) { SND.full(P.nums[full]); islandFx(full); }
+  const msg = (v === 0 ? 'Bridges removed' : v === 1 ? 'One bridge' : 'Two bridges') + ' between ' + where(e.a) + ' and ' + where(e.b) + '.';
+  announce(msg + ' ' + describe(e.a) + '. ' + describe(e.b) + '.');
+  after();
+}
+function after() { updateHUD(); tutorialStep(); checkWin(); }
+function undo() {
+  if (state !== 'play' || ended || !hist.length) { if (state === 'play' && !ended) SND.locked(); return; }
+  const [j, old] = hist.pop(), e = P.E[j];
+  V[j] = old; prevV[j] = V[j]; builtAt[j] = time - 1; doneAt[e.a] = sumAt(e.a) === P.nums[e.a] ? time - 1 : -9; doneAt[e.b] = sumAt(e.b) === P.nums[e.b] ? time - 1 : -9;
+  SND.undo(); announce('Undone. ' + describe(e.a) + '. ' + describe(e.b) + '.');
+  updateHUD();
+}
+function restart() {
+  if (state !== 'play') return;
+  if (!hist.length && !V.some((v) => v)) return;
+  for (let j = 0; j < V.length; j++) if (V[j]) { prevV[j] = V[j]; V[j] = 0; builtAt[j] = time; }
+  hist = []; doneAt.fill(-9); hintE = -1; ended = false; sel = -1; anchor = false;
+  SND.remove(); announce('All bridges taken away.'); updateHUD();
+}
+/* a hint: take back a wrong bridge first; otherwise build the next bridge the numbers prove, and say why */
+const WHY = {
+  ones: 'Two 1s can never link: together they would be cut off from the rest.',
+  twos: 'Two 2s share at most one bridge: a double would cut them off from the rest.',
+  cross: 'A bridge already runs across here, so these two cannot link.',
+  full: 'This island needs every bridge its neighbours can still give it.',
+  cut: 'Without a bridge here, some islands would be cut off from the rest.',
+  closed: 'More bridges here would close off a group from the rest.'
+};
+function hint() {
+  if (state !== 'play' || ended) return;
+  hints++; started = true;
+  let j = -1, text = '';
+  for (let q = 0; q < V.length; q++) if (V[q] > SOL[q]) { j = q; break; }
+  if (j >= 0) {
+    const e = P.E[j];
+    text = SOL[j] ? 'One bridge too many between these two.' : 'These two islands are not linked in the answer.';
+    hist.push([j, V[j]]); setLink(j, SOL[j], e.a, false);
+    hintE = j; hintAt = time; hintIsl = [e.a, e.b];
+    SND.hint(); coach(text, 3200); announce(text); updateHUD(); return;
+  }
+  const lo = Array.from(V), hi = P.E.map((e) => Math.min(2, P.nums[e.a], P.nums[e.b]));
+  let s = null;
+  for (let guard = 0; guard < 400; guard++) {
+    s = bStep(P, lo, hi, 2);
+    if (!s) break;
+    if (s.lo != null && s.lo > V[s.e]) break;
+    bApply(lo, hi, s); s = null;
+  }
+  if (s) {
+    j = s.e;
+    if (s.why === 'need') { const i = s.isl[0], n = P.nums[i]; text = 'This ' + n + ' needs ' + n + ' bridges, and its other links can give at most ' + (n - s.lo) + ': so this link takes ' + (s.lo === 2 ? 'two.' : 'at least one.'); }
+    else text = WHY[s.why] || 'This bridge belongs to the answer.';
+    hintIsl = s.isl ? s.isl.slice(0, 6) : [];
+  } else {
+    for (let q = 0; q < V.length; q++) if (V[q] < SOL[q]) { j = q; break; }
+    text = 'This bridge belongs to the answer.'; hintIsl = [];
+  }
+  if (j < 0) { hints--; return; }
+  const e = P.E[j];
+  hist.push([j, V[j]]);
+  setLink(j, V[j] + 1, e.a, false);
+  if (!ended) { hintE = j; hintAt = time; if (!hintIsl.length) hintIsl = [e.a, e.b]; cur = e.a; SND.hint(); coach(text, 3600); }
+  announce(text);
+  if (tut) { tut = 0; save.seen.tut1 = 1; persist(); layout(); }
+}
+function checkWin() {
+  if (ended) return;
+  for (let i = 0; i < NI; i++) if (sumAt(i) !== P.nums[i]) return;
+  if (!bConnected(P, V)) {
+    if (time - apartAt > 1.5) { apartAt = time; SND.apart(); coach(M.apart, 3600); announce(M.apart.replace(/<[^>]+>/g, '')); }
+    return;
+  }
+  ended = true;
+  setTimeout(win, RM ? 80 : 350);
+}
+function starsFor() { return hints === 0 ? 3 : hints === 1 ? 2 : 1; }
+const fmtT = (s) => { s = Math.floor(s); return Math.floor(s / 60) + ':' + pad2(s % 60); };
+
+/* ---------- all linked: a wave of light runs over every bridge ---------- */
+function win() {
+  if (state !== 'play') return;
+  state = 'won'; wonAt = time; hideCoach(); hintE = -1; sel = -1; anchor = false;
+  const st = starsFor(), t = Math.max(1, Math.round(playT));
+  save.stars[level] = Math.max(save.stars[level] | 0, st);
+  const prev = save.best[level];
+  save.best[level] = Math.min(prev || 99999, t);
+  if (level === save.unlocked && level < LV.length) save.unlocked = level + 1;
+  if (tut) save.seen.tut1 = 1;
+  tut = 0;
+  persist();
+  winInfo = { st, t, best: save.best[level], newBest: !prev || t < prev };
+  /* the wave starts where the last bridge was laid and spreads island by island */
+  const dist = new Int16Array(NI).fill(-1), q = [lastI >= 0 ? lastI : 0]; dist[q[0]] = 0;
+  while (q.length) { const i = q.shift(); for (const j of P.inc[i]) if (V[j] > 0) { const o = otherEnd(j, i); if (dist[o] < 0) { dist[o] = dist[i] + 1; q.push(o); } } }
+  let far = 0;
+  for (let i = 0; i < NI; i++) { pulseAt[i] = time + 0.15 + dist[i] * 0.1; far = Math.max(far, dist[i]); }
+  if (!RM) for (let d = 0; d <= Math.min(far, 14); d++) setTimeout(() => { if (state === 'won') SND.pulse(d); }, 150 + d * 100);
+  SND.win(); buzz([30, 60, 30, 60, 80]);
+  announce(M.won + '. Time ' + fmtT(t) + '. ' + st + (st === 1 ? ' star.' : ' stars.'));
+  setTimeout(winFx, RM ? 0 : 200 + far * 100);
+  setTimeout(showEnd, RM ? 700 : 2300 + Math.min(far, 14) * 60);
+}
+function tutorialStep() {
+  if (!tut) return;
+  if (tut === 1 && V.some((v) => v > 0)) { tut = 2; tutAt = time; coach(M.tut2, 6000); save.seen.tut1 = 1; persist(); layout(); }
+  else if (tut === 2 && V.some((v) => v > 1)) { tut = 0; hideCoach(); layout(); }
+}
+/* ---------- layout ---------- */
+let boardX = 0, boardY = 0, cs = 50, BW = 0, BH = 0, land = false, TR = false;
+let NODES = [], HEADS = [], mapSel = 1, kbMap = false, mapIn = -9;
+let kbOn = false, drag = null;
+function layout() {
+  W = window.innerWidth; H = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  land = W > H * 1.15;
+  if (LVL) {
+    TR = land && GH > GW;
+    const DW = TR ? GH : GW, DH = TR ? GW : GH;
+    const top = 72 + (level === 1 && !land ? 64 : 0), bottom = land ? 22 : 100, side = land ? 100 : 0;
+    const availW = W - 20 - side, availH = H - top - bottom;
+    cs = Math.floor(Math.min(availW / (DW + 0.3), availH / (DH + 0.3), 76));
+    BW = cs * DW; BH = cs * DH;
+    boardX = Math.round((W - side - BW) / 2); boardY = Math.round(top + (availH - BH) / 2);
+  }
+  $('tools').classList.toggle('side', land);
+  const tt = $('titleTop'), tb = $('titleBottom');
+  if (land) {
+    tt.style.left = '0'; tt.style.right = '50%'; tt.style.top = Math.round(H * 0.16) + 'px';
+    tb.style.left = '0'; tb.style.right = '50%'; tb.style.top = Math.round(H * 0.58) + 'px';
+  } else {
+    tt.style.left = '0'; tt.style.right = '0'; tt.style.top = Math.round(Math.max(40, H * 0.08)) + 'px';
+    tb.style.left = '0'; tb.style.right = '0'; tb.style.top = Math.round(H * 0.7) + 'px';
+  }
+  $('logo').style.fontSize = Math.round(clamp((land ? W / 2 : W) * 0.115, 34, 72)) + 'px';
+  scache.clear();
+  layoutMap();
+  bgResize();
+  placeCoach();
+}
+function layoutMap() {
+  const cols = land ? 8 : 4, rows = 8 / cols, top = 76, bottom = 36, headH = 30;
+  const availW = Math.min(W - 40, land ? 980 : 420), availH = H - top - bottom;
+  const cellW = availW / cols, cellH = Math.min((availH - headH * 3) / (rows * 3), cellW * 1.05);
+  const used = headH * 3 + cellH * rows * 3, x0 = (W - availW) / 2;
+  let y = top + Math.max(0, (availH - used) / 2);
+  const r = Math.min(cellW * 0.26, cellH * 0.26, 24);
+  NODES = []; HEADS = [];
+  for (let z = 0; z < YS.length; z++) {
+    HEADS.push({ y: y + headH * 0.55, x0: x0 + 8, x1: x0 + availW - 8, z });
+    y += headH;
+    for (let k = 0; k < 8; k++) {
+      const lv = z * 8 + k + 1, rw = Math.floor(k / cols);
+      const cc = rw % 2 ? cols - 1 - (k % cols) : k % cols;
+      NODES[lv] = { x: x0 + cellW * (cc + 0.5), y: y + cellH * (rw + 0.4), r, z };
+    }
+    y += cellH * rows;
+  }
+}
+function placeCoach() {
+  if (coachEl.hidden) return;
+  coachEl.style.maxWidth = '';
+  const h = coachEl.offsetHeight;
+  let left = W / 2, top;
+  const sideL = boardX - 20, sideR = W - 100 - (boardX + BW) - 10;
+  if (land && Math.max(sideL, sideR) > 170) {
+    const right = sideR > sideL, room = right ? sideR : sideL;
+    coachEl.style.maxWidth = Math.min(320, room - 24) + 'px';
+    left = right ? boardX + BW + 10 + room / 2 : 10 + room / 2; top = boardY + 10;
+  } else {
+    top = boardY - h - 14;
+    if (top < 62) {
+      if (H - (boardY + BH) > h + 24) top = boardY + BH + 12;
+      else {
+        top = 62;
+        if (hintIsl.some((i) => islandXY(i)[1] < 62 + h + cs)) top = H - h - 14;
+      }
+    }
+  }
+  coachEl.style.left = Math.round(left) + 'px';
+  coachEl.style.top = Math.round(top) + 'px';
+}
+function onCoach() { /* nothing else moves with the coach */ }
+
+/* ---------- squares on screen (a tall sea lies on its side on a wide screen) ---------- */
+function cellXY(B, k) { const x = k % B.w, y = (k / B.w) | 0; return B.tr ? [B.ox + (y + 0.5) * B.s, B.oy + (x + 0.5) * B.s] : [B.ox + (x + 0.5) * B.s, B.oy + (y + 0.5) * B.s]; }
+const boardB = () => ({ w: GW, h: GH, tr: TR, ox: boardX, oy: boardY, s: cs });
+function islandXY(i) { return cellXY(boardB(), P.isl[i]); }
+function islandAt(px, py, reach) {
+  if (!LVL) return -1;
+  let best = -1, bd = cs * (reach || 0.62);
+  for (let i = 0; i < NI; i++) { const [x, y] = islandXY(i), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+/* a bridge under the finger: the link whose path holds this point */
+function linkAt(px, py) {
+  for (let j = 0; j < P.E.length; j++) {
+    if (!V[j]) continue;
+    const e = P.E[j], [ax, ay] = islandXY(e.a), [bx, by] = islandXY(e.b);
+    const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy, t = ((px - ax) * vx + (py - ay) * vy) / L2;
+    if (t < 0.15 || t > 0.85) continue;
+    if (Math.hypot(ax + vx * t - px, ay + vy * t - py) < cs * 0.32) return j;
+  }
+  return -1;
+}
+/* screen directions to sea directions */
+const gridDir = (dx, dy) => (TR ? [dy, dx] : [dx, dy]);
+/* the next island the arrow keys reach from island i, going (dx, dy) on screen */
+function islandToward(i, dx, dy) {
+  const [gx, gy] = gridDir(dx, dy), j = linkToward(i, gx, gy);
+  if (j >= 0) return otherEnd(j, i);
+  const [x0, y0] = islandXY(i);
+  let best = -1, bd = 1e9;
+  for (let q = 0; q < NI; q++) {
+    if (q === i) continue;
+    const [x, y] = islandXY(q), ax = (x - x0) * dx + (y - y0) * dy, off = Math.abs((x - x0) * dy) + Math.abs((y - y0) * dx);
+    if (ax <= cs * 0.4) continue;
+    const d = ax + off * 2.2;
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+
+/* ---------- the sea plate ---------- */
+function sprite(key, w, h, draw) {
+  let c = scache.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+    const g = c.getContext('2d'); g.scale(dpr, dpr); draw(g); scache.set(key, c);
+  }
+  return c;
+}
+function plate(g, B, tag) {
+  const pad = Math.max(6, B.s * 0.18), DW = B.tr ? B.h : B.w, DH = B.tr ? B.w : B.h, w = DW * B.s + pad * 2, h = DH * B.s + pad * 2;
+  const c = sprite('plate' + tag + ':' + B.s + ':' + DW + 'x' + DH, w + 30, h + 30, (q) => {
+    q.translate(15, 15);
+    q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 24; q.shadowOffsetY = 8;
+    rr(q, 0, 0, w, h, Math.max(10, B.s * 0.3)); q.fillStyle = 'rgba(5,16,24,.62)'; q.fill();
+    q.shadowColor = 'transparent';
+    q.strokeStyle = 'rgba(130,210,225,.13)'; q.lineWidth = 1; q.stroke();
+    q.fillStyle = 'rgba(160,220,235,.09)';
+    for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) dot(q, pad + (x + 0.5) * B.s, pad + (y + 0.5) * B.s, Math.max(1, B.s * 0.03));
+  });
+  g.drawImage(c, B.ox - pad - 15, B.oy - pad - 15, w + 30, h + 30);
+}
+
+/* ---------- bridges and islands ---------- */
+function bridgeLine(g, ax, ay, bx, by, off, from0, to1, w, col, glow) {
+  const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy * off, ny = ux * off;
+  const x0 = ax + (bx - ax) * from0 + nx, y0 = ay + (by - ay) * from0 + ny, x1 = ax + (bx - ax) * to1 + nx, y1 = ay + (by - ay) * to1 + ny;
+  if (glow) { g.globalCompositeOperation = 'lighter'; g.strokeStyle = glow; g.lineWidth = w * 3.2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalCompositeOperation = 'source-over'; }
+  g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = w + 2.5; g.beginPath(); g.moveTo(x0, y0 + 1.5); g.lineTo(x1, y1 + 1.5); g.stroke();
+  g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(0.8, w * 0.28); g.beginPath(); g.moveTo(x0 - ny * 0, y0 - w * 0.18); g.lineTo(x1, y1 - w * 0.18); g.stroke();
+}
+function drawSea(g, B) {
+  const s = B.s, R = s * 0.37, t = B.t, PP = B.P, N = PP.nums, VV = B.V;
+  const pos = PP.isl.map((k) => cellXY(B, k));
+  const sums = PP.isl.map((_, i) => { let a = 0; for (const j of PP.inc[i]) a += VV[j]; return a; });
+  g.lineCap = 'round';
+  /* the dragged bridge, still a promise */
+  if (B.drag && B.drag.i >= 0) {
+    const [ax, ay] = pos[B.drag.i];
+    let ex = B.drag.x, ey = B.drag.y;
+    if (B.drag.j >= 0) { const [bx, by] = pos[otherEnd(B.drag.j, B.drag.i)]; ex = bx; ey = by; }
+    else if (Math.abs(ex - ax) > Math.abs(ey - ay)) ey = ay; else ex = ax;
+    g.save(); g.setLineDash([s * 0.12, s * 0.12]); g.lineDashOffset = -t * s * 0.8;
+    g.strokeStyle = B.drag.j >= 0 ? (B.drag.blocked ? 'rgba(255,107,125,.8)' : 'rgba(255,225,160,.85)') : 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(2, s * 0.06);
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.stroke(); g.restore();
+  }
+  /* bridges */
+  for (let j = 0; j < PP.E.length; j++) {
+    const e = PP.E[j], v = VV[j], old = B.prevV ? B.prevV[j] : 0, age = B.builtAt ? t - B.builtAt[j] : 9;
+    if (!v && !(old && age < 0.3)) continue;
+    let [ax, ay] = pos[e.a], [bx, by] = pos[e.b];
+    const L = Math.hypot(bx - ax, by - ay), cut = (R * 0.92) / L;
+    const p = RM ? 1 : easeOutCubic(clamp(age / 0.22, 0, 1)), d = s * 0.1, w = Math.max(2, s * 0.075);
+    const fromB = B.builtFrom && B.builtFrom[j] === e.b;
+    const grow = (k) => (fromB ? [1 - cut - (1 - 2 * cut) * k, 1 - cut] : [cut, cut + (1 - 2 * cut) * k]);
+    let col = '#ffd27a', glow = 'rgba(255,190,90,.10)';
+    if (B.pulseAt) { const pa = Math.min(B.pulseAt[e.a], B.pulseAt[e.b]), k = Math.exp(-Math.pow((t - pa - 0.05) * 5, 2)); if (t > pa) { col = 'rgb(255,' + Math.round(222 + 33 * k) + ',' + Math.round(150 + 90 * k) + ')'; glow = 'rgba(255,210,120,' + (0.14 + 0.4 * k) + ')'; } }
+    if (B.hint && B.hint.e === j && t - B.hint.t0 < 2.4) glow = 'rgba(255,240,180,' + (0.25 + 0.2 * Math.sin((t - B.hint.t0) * 9)) + ')';
+    if (!v) { g.globalAlpha = 1 - p; const offs = old === 2 ? [-d, d] : [0]; for (const o of offs) bridgeLine(g, ax, ay, bx, by, o, cut, 1 - cut, w, col, null); g.globalAlpha = 1; continue; }
+    if (v === 1) { const [f0, f1] = old === 0 ? grow(p) : [cut, 1 - cut]; const o = old === 2 ? d * (1 - p) : 0; bridgeLine(g, ax, ay, bx, by, o, f0, f1, w, col, glow); if (old === 2) { g.globalAlpha = 1 - p; bridgeLine(g, ax, ay, bx, by, -d, cut, 1 - cut, w, col, null); g.globalAlpha = 1; } }
+    else {
+      const sep = old === 1 ? p : 1;
+      if (old === 0) { const [f0, f1] = grow(p); bridgeLine(g, ax, ay, bx, by, -d, f0, f1, w, col, glow); bridgeLine(g, ax, ay, bx, by, d, f0, f1, w, col, glow); }
+      else { bridgeLine(g, ax, ay, bx, by, -d * sep, cut, 1 - cut, w, col, glow); const [f0, f1] = old === 1 ? grow(p) : [cut, 1 - cut]; bridgeLine(g, ax, ay, bx, by, d * sep, f0, f1, w, col, glow); }
+    }
+  }
+  /* a bridge in the way flashes red */
+  if (B.block && t - B.block.t < 0.6 && VV[B.block.e]) {
+    const e = PP.E[B.block.e], [ax, ay] = pos[e.a], [bx, by] = pos[e.b], a = 0.6 * (1 - (t - B.block.t) / 0.6);
+    g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,90,110,' + a + ')'; g.lineWidth = s * 0.3; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.globalCompositeOperation = 'source-over';
+  }
+  /* guides from the chosen island to the islands it can reach */
+  if (B.sel >= 0) {
+    const i = B.sel, [ax, ay] = pos[i];
+    g.save(); g.setLineDash([2, s * 0.14]);
+    for (const j of PP.inc[i]) { const o = otherEnd(j, i), [bx, by] = pos[o], blocked = !VV[j] && PP.X[j].some((x) => VV[x] > 0); g.strokeStyle = blocked ? 'rgba(255,107,125,.35)' : 'rgba(255,230,170,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+    g.restore();
+  }
+  /* islands */
+  for (let i = 0; i < PP.isl.length; i++) {
+    let [x, y] = pos[i];
+    const n = N[i], sm = sums[i], full = sm === n, over = sm > n;
+    if (B.shake && B.shake.i === i && t - B.shake.t < 0.35) x += Math.sin((t - B.shake.t) * 60) * s * 0.06 * (1 - (t - B.shake.t) / 0.35);
+    const da = B.doneAt ? t - B.doneAt[i] : 9, pop = full && da < 0.35 && !RM ? 1 + 0.16 * Math.sin(clamp(da / 0.35, 0, 1) * Math.PI) : 1;
+    const pa = B.pulseAt ? t - B.pulseAt[i] : -9, pk = pa > 0 ? Math.exp(-pa * 3.5) : 0;
+    const r = R * pop * (1 + pk * 0.12);
+    g.fillStyle = 'rgba(0,0,0,.45)'; dot(g, x, y + r * 0.14, r * 1.02);
+    if (pk > 0.02) { g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(x, y, r * 0.5, x, y, r * 2.4); gr.addColorStop(0, 'rgba(255,220,150,' + 0.5 * pk + ')'); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; dot(g, x, y, r * 2.4); g.globalCompositeOperation = 'source-over'; }
+    let gr = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+    if (full) { gr.addColorStop(0, '#a6f7e4'); gr.addColorStop(1, '#22a58c'); } else { gr.addColorStop(0, '#24404f'); gr.addColorStop(1, '#0d1c26'); }
+    g.fillStyle = gr; dot(g, x, y, r);
+    g.strokeStyle = over ? '#ff6b7d' : full ? 'rgba(200,255,240,.9)' : 'rgba(150,200,220,.5)'; g.lineWidth = Math.max(1.5, s * 0.04);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+    /* the pips: one per bridge the island takes, lit as they are laid */
+    if (!full) {
+      const pr = Math.max(1.3, s * 0.03), rad = r + Math.max(3.5, s * 0.085);
+      for (let q = 0; q < n; q++) {
+        const a = -Math.PI / 2 + (q - (n - 1) / 2) * Math.min(0.62, (Math.PI * 1.6) / Math.max(1, n));
+        g.fillStyle = over ? '#ff6b7d' : q < sm ? '#ffd27a' : 'rgba(180,215,230,.28)';
+        dot(g, x + Math.cos(a) * rad, y + Math.sin(a) * rad, pr);
+      }
+    }
+    g.font = '800 ' + Math.round(r * 1.08) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = full ? '#04241d' : over ? '#ff8f9c' : '#f2f6fa'; g.fillText(String(n), x, y + r * 0.06);
+    if (B.hint && B.hint.isl.includes(i) && t - B.hint.t0 < 2.6) { g.strokeStyle = 'rgba(255,214,120,' + (0.55 + 0.35 * Math.sin((t - B.hint.t0) * 8)) + ')'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, r + s * 0.13, 0, Math.PI * 2); g.stroke(); }
+    if (B.cur === i || B.sel === i) { g.save(); g.shadowColor = 'rgba(255,210,120,.8)'; g.shadowBlur = 10; g.strokeStyle = B.anchor && B.cur === i ? '#ffd27a' : '#bfefff'; g.lineWidth = 2.2; g.setLineDash(B.anchor && B.cur === i ? [] : [4, 3]); g.beginPath(); g.arc(x, y, r + s * 0.16, 0, Math.PI * 2); g.stroke(); g.restore(); }
+  }
+}
+
+/* ---------- effects: sparks, rings, lanterns ---------- */
+let sparks = [], rings = [];
+function burstAt(px, py, col, n, big) {
+  if (RM) return;
+  rings.push({ x: px, y: py, r0: cs * 0.3, r1: cs * (big ? 3 : 1.4), t: 0, max: big ? 0.9 : 0.6, col });
+  for (let k = 0; k < n; k++) {
+    const a = fx() * Math.PI * 2, v = cs * (1 + fx() * 3);
+    sparks.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.5 + fx() * 0.5, s: 1 + fx() * 1.8, col: fx() < 0.6 ? col : '255,255,255' });
+  }
+}
+function islandFx(i) { const [x, y] = islandXY(i); burstAt(x, y, '120,240,210', 10, false); }
+function winFx() {
+  if (RM || state !== 'won') return;
+  burstAt(boardX + BW / 2, boardY + BH / 2, '255,215,140', 30, true);
+  for (let i = 0; i < NI; i++) { const [x, y] = islandXY(i); for (let q = 0; q < 2; q++) sparks.push({ x: x + (fx() - 0.5) * cs * 0.4, y, vx: (fx() - 0.5) * cs * 0.6, vy: -cs * (0.9 + fx() * 1.6), life: -fx() * 0.8, max: 1.6 + fx(), s: 1.6 + fx() * 1.6, col: fx() < 0.5 ? '255,205,120' : '140,240,215', fly: fx() * 6 }); }
+}
+function stepFx(dt) {
+  sparks = sparks.filter((p) => { p.life += dt; if (p.life < 0) return true; p.x += p.vx * dt + (p.fly != null ? Math.sin(time * 4 + p.fly) * cs * 0.4 * dt : 0); p.y += p.vy * dt; if (p.fly == null) { p.vx *= 0.94; p.vy *= 0.94; } return p.life < p.max; });
+  rings = rings.filter((r) => (r.t += dt) < r.max);
+}
+function drawFx() {
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of rings) {
+    const k = r.t / r.max;
+    ctx.strokeStyle = 'rgba(' + r.col + ',' + 0.5 * (1 - k) + ')'; ctx.lineWidth = 2.5 * (1 - k) + 0.5;
+    ctx.beginPath(); ctx.arc(r.x, r.y, lerp(r.r0, r.r1, easeOutCubic(k)), 0, Math.PI * 2); ctx.stroke();
+  }
+  for (const p of sparks) { if (p.life < 0) continue; const a = 1 - p.life / p.max; ctx.fillStyle = 'rgba(' + p.col + ',' + a + ')'; dot(ctx, p.x, p.y, p.s * (p.fly != null ? 1 : a + 0.3)); }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- the play screen ---------- */
+function drawPlay() {
+  const introA = RM ? 1 : clamp((time - startT) / 0.4, 0, 1);
+  ctx.globalAlpha = introA;
+  const B = Object.assign(boardB(), { t: time, P, V, prevV, builtAt, builtFrom, doneAt, pulseAt: state === 'won' ? pulseAt : null,
+    cur: state === 'play' && kbOn ? cur : -1, anchor, sel: state === 'play' ? sel : -1, drag: state === 'play' ? drag : null,
+    hint: hintE >= 0 ? { e: hintE, isl: hintIsl, t0: hintAt } : hintIsl.length && time - hintAt < 2.6 ? { e: -1, isl: hintIsl, t0: hintAt } : null,
+    shake: shakeI >= 0 ? { i: shakeI, t: shakeT } : null, block: blockE >= 0 ? { e: blockE, t: blockT } : null });
+  plate(ctx, B, 'L' + level);
+  drawSea(ctx, B);
+  ctx.globalAlpha = 1;
+  drawTutorial();
+  if (state === 'won') drawBanner(time - wonAt);
+}
+function drawBanner(t) {
+  if (t < 1.0) return;
+  t -= 1.0;
+  const k = RM ? 1 : easeOutBack(clamp(t / 0.45, 0, 1)), a = clamp(t / 0.25, 0, 1);
+  const cx = boardX + BW / 2, cy = boardY + BH / 2, w = Math.min(W - 24, 300), h = 56;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.globalAlpha = a;
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+  rr(ctx, -w / 2, -h / 2, w, h, 14); ctx.fillStyle = 'rgba(6,16,22,.95)'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#f4f6fa'; ctx.font = '800 17px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(M.won.toUpperCase().split('').join(' '), 0, 1);
+  ctx.restore();
+}
+/* the first level: a hand drags from an island to its neighbour along a bridge of the answer */
+function drawTutorial() {
+  if (!tut || state !== 'play' || drag) return;
+  let j = -1;
+  for (let q = 0; q < V.length; q++) if (V[q] < SOL[q] && (tut === 1 || V[q] > 0)) { j = q; break; }
+  if (j < 0) return;
+  const e = P.E[j], [ax, ay] = islandXY(e.a), [bx, by] = islandXY(e.b);
+  const ph = ((time - tutAt) % 2.2) / 2.2, k = easeInOut(clamp((ph - 0.15) / 0.55, 0, 1)), press = ph > 0.1 && ph < 0.75 ? 1 : 0;
+  const x = lerp(ax, bx, k), y = lerp(ay, by, k);
+  if (press) { ctx.save(); ctx.setLineDash([cs * 0.1, cs * 0.1]); ctx.strokeStyle = 'rgba(255,225,160,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
+  drawHand(x + cs * 0.05, y + cs * 0.1, press, ph > 0.85 ? 1 - (ph - 0.85) / 0.15 : 1, clamp(cs * 0.75, 40, 64));
+}
+
+/* ---------- the title: a small sea is bridged, then lights up ---------- */
+const DEMO = { w: 5, h: 5, g: '1020000000406030000020002', s: '01221211' };
+let demoP = null;
+function drawTitle() {
+  if (!demoP) demoP = bLinks(5, 5, Array.from(DEMO.g, Number));
+  const s = Math.round(land ? Math.min(H * 0.13, W * 0.075) : Math.min(W * 0.15, H * 0.08));
+  const cx = land ? W * 0.72 : W / 2, cy = land ? H * 0.5 : H * 0.45, ox = Math.round(cx - s * 2.5), oy = Math.round(cy - s * 2.5);
+  const sol = Array.from(DEMO.s, Number), order = [];
+  sol.forEach((v, j) => { for (let q = 0; q < v; q++) order.push(j); });
+  const T = RM ? 99 : (time % (order.length * 0.5 + 4.2)), n = Math.min(order.length, Math.floor(T / 0.5));
+  const VV = new Int8Array(sol.length), bAt = new Float32Array(sol.length).fill(-9), pv = new Int8Array(sol.length);
+  for (let q = 0; q < n; q++) { const j = order[q]; pv[j] = VV[j]; VV[j]++; bAt[j] = q * 0.5; }
+  const done = n === order.length, t0 = order.length * 0.5;
+  const pulse = done && !RM ? demoP.isl.map((k) => t0 + 0.2 + (((k % 5) + ((k / 5) | 0)) * 0.08)) : null;
+  const dAt = new Float32Array(demoP.isl.length).fill(-9);
+  demoP.isl.forEach((k, i) => { let a = 0, last = -9; for (const j of demoP.inc[i]) { a += VV[j]; last = Math.max(last, bAt[j]); } if (a === demoP.nums[i]) dAt[i] = last; });
+  const B = { w: 5, h: 5, tr: false, ox, oy, s, t: T, P: demoP, V: VV, prevV: pv, builtAt: bAt, builtFrom: null, doneAt: dAt, pulseAt: pulse, cur: -1, sel: -1 };
+  const a = RM ? 1 : clamp(time / 0.6, 0, 1);
+  ctx.save(); ctx.globalAlpha = a;
+  plate(ctx, B, 'demo');
+  drawSea(ctx, B);
+  ctx.restore();
+}
+
+/* ---------- the map: three stretches of sea, eight levels each, linked island to island ---------- */
+function drawMap() {
+  ctx.lineCap = 'round';
+  for (let z = 0; z < 3; z++) {
+    const open = z * 8 + 1 <= save.unlocked;
+    for (let k = z * 8 + 1; k < z * 8 + 8; k++) {
+      const a = NODES[k], b = NODES[k + 1], done = (save.stars[k] | 0) > 0;
+      const L = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / L * 3, ny = (b.x - a.x) / L * 3;
+      ctx.strokeStyle = open ? (done ? 'rgba(255,210,122,.75)' : 'rgba(255,255,255,.14)') : 'rgba(255,255,255,.06)';
+      ctx.lineWidth = done ? 2.2 : 1.5; ctx.setLineDash(done ? [] : [2, 6]);
+      for (const sgn of done ? [-1, 1] : [0]) { ctx.beginPath(); ctx.moveTo(a.x + nx * sgn, a.y + ny * sgn); ctx.lineTo(b.x + nx * sgn, b.y + ny * sgn); ctx.stroke(); }
+    }
+  }
+  ctx.setLineDash([]);
+  for (const hd of HEADS) {
+    const z = hd.z, got = [...Array(8).keys()].reduce((a, k) => a + (save.stars[z * 8 + k + 1] | 0), 0);
+    const open = z * 8 + 1 <= save.unlocked, cx = (hd.x0 + hd.x1) / 2;
+    ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const label = YS[z].name.toUpperCase().split('').join(' ') + '   ' + got + '/24 ★';
+    const tw = ctx.measureText(label).width, gx = cx - tw / 2 - 20;
+    ctx.fillStyle = open ? 'rgb(' + YS[z].tint.map((v) => Math.round(v * 255)).join(',') + ')' : 'rgba(255,255,255,.15)';
+    dot(ctx, gx, hd.y, 5);
+    ctx.fillStyle = open ? '#e9edf5' : 'rgba(139,149,168,.7)'; ctx.fillText(label, cx + 8, hd.y);
+  }
+  for (let k = 1; k <= LV.length; k++) {
+    const n = NODES[k], open = k <= save.unlocked, st = save.stars[k] | 0, cur2 = k === save.unlocked && !st, tint = YS[roomOf(k)].tint.map((v) => Math.round(v * 255)).join(',');
+    const intro = RM ? 1 : easeOutBack(clamp((time - mapIn - k * 0.02) / 0.4, 0, 1));
+    if (intro <= 0) continue;
+    const r = n.r;
+    ctx.save(); ctx.translate(n.x, n.y); ctx.scale(intro, intro);
+    if (open && (st || cur2)) {
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 2.1); gr.addColorStop(0, 'rgba(' + tint + ',' + (st ? 0.25 : 0.16 + 0.12 * Math.sin(time * 3)) + ')'); gr.addColorStop(1, 'rgba(' + tint + ',0)');
+      ctx.fillStyle = gr; dot(ctx, 0, 0, r * 2.1); ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; dot(ctx, 0, r * 0.12, r);
+    if (open && st) { const gr = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r); gr.addColorStop(0, '#a6f7e4'); gr.addColorStop(1, 'rgb(' + tint + ')'); ctx.fillStyle = gr; }
+    else ctx.fillStyle = open ? '#173040' : '#0e1a22';
+    dot(ctx, 0, 0, r);
+    ctx.strokeStyle = open ? 'rgba(190,240,235,.8)' : 'rgba(255,255,255,.14)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    if (open) {
+      ctx.font = '800 ' + Math.round(r * 0.8) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = st ? '#04241d' : '#f2f5fa'; ctx.fillText(String(k), 0, 1);
+    } else { ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -r * 0.12, r * 0.2, Math.PI, 0); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.3)'; rr(ctx, -r * 0.28, -r * 0.12, r * 0.56, r * 0.42, 2); ctx.fill(); }
+    if (kbMap && mapSel === k) { ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, r + 7, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+    if (open && intro > 0.9) {
+      ctx.font = '700 ' + Math.round(clamp(n.r * 0.46, 9, 12)) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = i < st ? '#ffd27a' : 'rgba(255,255,255,.16)'; ctx.fillText('★', n.x + (i - 1) * n.r * 0.55, n.y + n.r + 12); }
+    }
+  }
+}
+function nodeAt(x, y) { for (let k = 1; k <= LV.length; k++) { const n = NODES[k]; if (Math.hypot(x - n.x, y - n.y) < n.r * 1.5) return k; } return 0; }
+function tapMap(x, y) {
+  const k = nodeAt(x, y);
+  if (!k) return;
+  if (k > save.unlocked) { SND.locked(); announce('Level ' + k + ' is locked.'); return; }
+  SND.node(); openLevelCard(k);
+}
+
+/* ---------- HUD and cards ---------- */
+let shownSec = -1;
+function updateHUD() {
+  if (!LVL) return;
+  $('lvl').innerHTML = esc(M.level) + ' <b>' + pad2(level) + '</b>';
+  $('fillN').textContent = doneN() + '/' + NI;
+  shownSec = Math.floor(playT); $('timN').textContent = fmtT(playT);
+  const st = starsFor();
+  [...$('hstars').children].forEach((el, i) => el.classList.toggle('off', i >= st));
+}
+function drawPreview(cnv, lv, k) {
+  const g = cnv.getContext('2d'), S = cnv.width;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S);
+  const s = Math.floor((S - 30) / (Math.max(lv.w, lv.h) + 0.4)), ox = Math.round((S - s * lv.w) / 2), oy = Math.round((S - s * lv.h) / 2);
+  const keep = dpr, solved = (save.stars[k] | 0) > 0;
+  dpr = 1;
+  const PP = bLinks(lv.w, lv.h, Array.from(lv.g, Number)), VV = solved ? Int8Array.from(lv.s, Number) : new Int8Array(PP.E.length);
+  const B = { w: lv.w, h: lv.h, tr: false, ox, oy, s, t: 99, P: PP, V: VV, prevV: null, builtAt: null, builtFrom: null, doneAt: null, pulseAt: null, cur: -1, sel: -1 };
+  plate(g, B, 'prev' + k);
+  drawSea(g, B);
+  dpr = keep;
+  scache.clear();
+}
+function starsHTML(n) { let h = ''; for (let i = 0; i < 3; i++) h += '<span class="' + (i < n ? 'on' : '') + '" style="animation-delay:' + (0.15 + i * 0.18) + 's">★</span>'; return h; }
+function openLevelCard(k) {
+  const lv = LV[k - 1], n = lv.g.replace(/0/g, '').length;
+  $('lvZone').textContent = YS[roomOf(k)].name;
+  $('lvTitle').textContent = M.level + ' ' + k;
+  $('lvSize').textContent = lv.w + ' × ' + lv.h + ' · ' + n + ' islands';
+  $('lvStars').innerHTML = starsHTML(save.stars[k] | 0);
+  drawPreview($('lvPrev'), lv, k);
+  $('lvThr').innerHTML = '<span><em>★★★</em>No hints</span><span><em>★★</em>One hint</span>' + (save.best[k] ? '<span><em>Best</em>' + fmtT(save.best[k]) + '</span>' : '');
+  const tip = lv.tip ? M['tip_' + lv.tip] : '';
+  $('lvTip').hidden = !tip; $('lvTip').innerHTML = tip || '';
+  $('lvCard').hidden = false; mapSel = k;
+  $('lvPlay').focus();
+}
+function closeLevelCard() { $('lvCard').hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
+function showEnd() {
+  if (state !== 'won') return;
+  const w = winInfo, last = level === LV.length;
+  $('endZone').textContent = YS[roomOf(level)].name + ' · ' + M.level + ' ' + level;
+  $('endTitle').textContent = last ? M.last : M.won;
+  $('endStars').innerHTML = starsHTML(w.st);
+  $('endText').textContent = last ? M.lastText : 'Time ' + fmtT(w.t) + '.' + (hints ? ' Hints used: ' + hints + '.' : '');
+  const tags = [];
+  if (w.st < 3) tags.push('No hints for three stars');
+  tags.push((w.newBest ? 'New best: ' : 'Best: ') + fmtT(w.best));
+  $('endTags').innerHTML = tags.map((t) => '<span>' + esc(t) + '</span>').join('');
+  const hasNext = level < LV.length;
+  $('endMain').textContent = hasNext ? M.next : M.map;
+  $('endAlt').textContent = M.replay;
+  $('endMap').hidden = !hasNext;
+  $('endCard').hidden = false;
+  $('endMain').focus();
+}
+/* ---------- a night sea: long swells and a path of moonlight (WebGL, CSS fallback) ---------- */
+const bg = $('bg');
+let gl = null, uRes = null, uT = null, uTint = null, uGlow = null, uC = null;
+const tintC = YS[0].tint.slice();
+let glowNow = 0, tintZ = 0;
+function initBG() {
+  try { gl = bg.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); } catch (e) { gl = null; }
+  if (!gl) { bg.style.display = 'none'; return; }
+  const vs = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}';
+  const fs = [
+    'precision mediump float;',
+    'uniform vec2 uRes; uniform float uT; uniform vec3 uTint; uniform float uGlow; uniform vec2 uC;',
+    'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+    'float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}',
+    'float fbm(vec2 p){float a=0.5,s=0.0;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}return s;}',
+    'void main(){',
+    ' vec2 uv=gl_FragCoord.xy/uRes;',
+    ' vec2 p=gl_FragCoord.xy/uRes.y;',
+    ' vec3 col=mix(vec3(0.014,0.05,0.064),vec3(0.006,0.02,0.034),smoothstep(0.0,1.0,uv.y));',
+    /* long low swells, two layers drifting against each other */
+    ' vec2 q=vec2(p.x*2.0,p.y*7.5);',
+    ' float w1=fbm(q+vec2(uT*0.04,uT*0.10)), w2=fbm(q*1.9-vec2(uT*0.07,uT*0.045)+3.0);',
+    ' float wv=w1*0.6+w2*0.4;',
+    ' col+=vec3(0.04,0.15,0.17)*smoothstep(0.42,0.8,wv)*0.7;',
+    ' col-=vec3(0.01,0.02,0.02)*smoothstep(0.5,0.25,wv);',
+    /* a path of moonlight on the water, glinting */
+    ' float mx=0.8*uRes.x/uRes.y;',
+    ' float path=exp(-pow((p.x-mx)*2.6,2.0));',
+    ' float gl=smoothstep(0.6,0.8,w2)*path*(0.55+0.45*sin(uT*1.7+p.x*37.0+p.y*11.0));',
+    ' col+=vec3(0.7,0.86,0.82)*gl*0.16*(1.0-uv.y*0.4);',
+    ' float dm=length(p-vec2(mx,1.02)); col+=vec3(0.45,0.62,0.66)*exp(-dm*4.0)*0.14;',
+    ' col+=uTint*0.025*fbm(p*1.3+vec2(uT*0.015,0.0));',
+    ' float dc=length(p-uC);',
+    ' col+=uTint*(0.035+0.15*uGlow)*exp(-dc*2.2);',
+    ' col*=1.0-0.55*dot(uv-0.5,uv-0.5);',
+    ' gl_FragColor=vec4(col,1.0);',
+    '}'
+  ].join('\n');
+  try {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uRes = gl.getUniformLocation(prog, 'uRes'); uT = gl.getUniformLocation(prog, 'uT');
+    uTint = gl.getUniformLocation(prog, 'uTint'); uGlow = gl.getUniformLocation(prog, 'uGlow'); uC = gl.getUniformLocation(prog, 'uC');
+  } catch (e) { gl = null; bg.style.display = 'none'; return; }
+  bg.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; bg.style.display = 'none'; });
+}
+function bgResize() {
+  if (!gl) return;
+  bg.width = Math.max(1, Math.round(W * dpr * 0.5));
+  bg.height = Math.max(1, Math.round(H * dpr * 0.5));
+  gl.viewport(0, 0, bg.width, bg.height);
+}
+function bgRender(dt) {
+  const z = YS[tintZ] || YS[0], k = Math.min(1, (dt || 0) * 2);
+  for (let i = 0; i < 3; i++) tintC[i] += (z.tint[i] - tintC[i]) * k;
+  glowNow += ((state === 'won' ? 1 : 0) - glowNow) * k;
+  if (!gl) { document.body.style.background = 'radial-gradient(circle at 50% 45%, rgb(' + tintC.map((v) => Math.round(8 + v * 22)).join(',') + '), #04060b 72%)'; return; }
+  let cx = W / 2, cy = H / 2;
+  if (state === 'title') { cx = land ? W * 0.72 : W / 2; cy = land ? H * 0.5 : H * 0.45; } else if (LVL && state !== 'map') { cx = boardX + BW / 2; cy = boardY + BH / 2; }
+  gl.uniform2f(uRes, bg.width, bg.height);
+  gl.uniform1f(uT, RM ? 20.0 : time + 20.0);
+  gl.uniform3f(uTint, tintC[0], tintC[1], tintC[2]);
+  gl.uniform1f(uGlow, glowNow);
+  gl.uniform2f(uC, cx / H, (H - cy) / H);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- title wordmark ---------- */
+(function buildLogo() {
+  $('logo').innerHTML = 'Span<em>wise</em>';
+  $('tagline').textContent = CONFIG.tagline;
+  document.title = CONFIG.title + ' — ' + CONFIG.tagline;
+})();
+
+/* ---------- screens ---------- */
+const anyCard = () => !$('lvCard').hidden || !$('endCard').hidden || !$('helpCard').hidden;
+function showUI(which) {
+  $('titleTop').hidden = $('titleBottom').hidden = which !== 'title';
+  $('mapStars').hidden = which !== 'map';
+  $('mapBar').hidden = true;
+  $('hud').hidden = $('tools').hidden = which !== 'play';
+  $('home').hidden = which === 'title';
+  $('home').setAttribute('aria-label', which === 'play' ? 'Map' : 'Title');
+}
+function contLabel() {
+  const k = Math.min(save.unlocked, LV.length), fresh = save.unlocked === 1 && !save.stars[1];
+  $('cont').hidden = fresh;
+  $('cont').innerHTML = esc(M.cont) + ' <span class="fire">· ' + esc(M.level) + ' ' + k + '</span>';
+}
+function goTitle() {
+  state = 'title'; hideCoach(); showUI('title'); contLabel(); tintZ = 0;
+  $('lvCard').hidden = $('endCard').hidden = true;
+  layout();
+  announce(CONFIG.title + '. ' + CONFIG.tagline);
+}
+function goMap() {
+  state = 'map'; hideCoach(); showUI('map'); mapIn = time;
+  $('lvCard').hidden = $('endCard').hidden = true;
+  const got = Object.values(save.stars).reduce((a, v) => a + (v | 0), 0);
+  $('mapStars').innerHTML = '<b>★</b> ' + got + ' / ' + LV.length * 3;
+  mapSel = Math.min(save.unlocked, LV.length); tintZ = roomOf(mapSel);
+  layout();
+  announce('Map. ' + got + ' stars. Level ' + mapSel + ' is next.');
+  try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); }
+}
+function startLevel(k) {
+  level = k; tintZ = roomOf(k);
+  state = 'play'; startT = time;
+  sparks = []; rings = [];
+  tut = 0; press = null; drag = null;
+  loadLevel(LV[k - 1]);
+  showUI('play'); hideCoach();
+  $('lvCard').hidden = $('endCard').hidden = true;
+  if (k === 1 && !save.seen.tut1) { tut = 1; tutAt = time; }
+  kbOn = false;
+  layout(); updateHUD();
+  if (tut) coach(M.tut1, 0);
+  else announce(M.level + ' ' + k + '. ' + GW + ' by ' + GH + ', ' + NI + ' islands. Drag from an island toward a neighbour to build a bridge.');
+  try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); }
+}
+
+/* ---------- input: drag from an island toward a neighbour; or tap one island, then another; tap a bridge to change it ---------- */
+let press = null, mapPress = null;
+cv.addEventListener('pointerdown', (e) => {
+  audioInit();
+  if (state === 'play' && !ended && !anyCard()) {
+    kbOn = false; anchor = false;
+    const x = e.clientX, y = e.clientY, i = islandAt(x, y);
+    if (i >= 0) { press = { i, x, y, id: e.pointerId, moved: false }; drag = { i, x, y, j: -1, blocked: false }; return; }
+    const j = linkAt(x, y);
+    if (j >= 0) { press = { link: j, x, y, id: e.pointerId }; return; }
+    sel = -1;
+  } else if (state === 'map') { mapPress = { x: e.clientX, y: e.clientY }; kbMap = false; }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!press || press.id !== e.pointerId || press.i == null || !drag) return;
+  const dx = e.clientX - press.x, dy = e.clientY - press.y;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (Math.hypot(dx, dy) < cs * 0.3) { drag.j = -1; return; }
+  press.moved = true;
+  const d = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)], [gx, gy] = gridDir(d[0], d[1]), j = linkToward(press.i, gx, gy);
+  if (j !== drag.j && j >= 0) SND.move();
+  drag.j = j; drag.blocked = j >= 0 && !V[j] && blocker(j) >= 0;
+});
+function endPointer(e, cancel) {
+  if (press && press.id === e.pointerId) {
+    const pr = press; press = null;
+    const dj = drag ? drag.j : -1; drag = null;
+    if (!cancel && state === 'play' && !ended && !anyCard()) {
+      if (pr.i != null) {
+        if (pr.moved) { if (dj >= 0) { cycle(dj, pr.i); sel = -1; } }
+        else if (sel >= 0 && sel !== pr.i) {
+          const j = linkBetween(sel, pr.i);
+          if (j >= 0) { cycle(j, sel); sel = -1; } else { sel = pr.i; SND.move(); announce(describe(sel) + '. Tap a neighbour to build.'); }
+        } else if (sel === pr.i) sel = -1;
+        else { sel = pr.i; SND.move(); announce(describe(sel) + '. Tap a neighbour to build.'); }
+      } else if (pr.link != null && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) < 14) { cycle(pr.link); sel = -1; }
+    }
+  }
+  if (state === 'map' && mapPress) {
+    const m = mapPress; mapPress = null;
+    if (!cancel && Math.hypot(e.clientX - m.x, e.clientY - m.y) < 12 && !anyCard()) tapMap(e.clientX, e.clientY);
+  }
+}
+cv.addEventListener('pointerup', (e) => endPointer(e, false));
+cv.addEventListener('pointercancel', (e) => endPointer(e, true));
+/* keyboard: arrows move between islands; Shift with an arrow, or Space and then arrows, builds toward that side */
+cv.addEventListener('keydown', (e) => {
+  const key = e.key;
+  if (state === 'map') {
+    const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: land ? -8 : -4, ArrowDown: land ? 8 : 4 }[key];
+    if (mv) { e.preventDefault(); kbMap = true; mapSel = clamp(mapSel + mv, 1, LV.length); tintZ = roomOf(mapSel); announce(M.level + ' ' + mapSel + (mapSel > save.unlocked ? ', locked' : ', ' + (save.stars[mapSel] | 0) + ' stars')); }
+    else if (key === 'Enter' || key === ' ') { e.preventDefault(); if (mapSel <= save.unlocked) { SND.node(); openLevelCard(mapSel); } else SND.locked(); }
+    return;
+  }
+  if (state !== 'play' || ended) return;
+  const d = { ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLeft: [-1, 0] }[key];
+  if (d) {
+    e.preventDefault(); kbOn = true; sel = -1;
+    if (e.shiftKey || anchor) {
+      const [gx, gy] = gridDir(d[0], d[1]), j = linkToward(cur, gx, gy);
+      if (j < 0) { SND.locked(); announce('No island that way.'); } else cycle(j, cur);
+    } else { const i = islandToward(cur, d[0], d[1]); if (i < 0) SND.locked(); else moveCur(i); }
+    return;
+  }
+  if (key === ' ' || key === 'Enter') { e.preventDefault(); kbOn = true; anchor = !anchor; SND.tap(); announce(anchor ? 'Building from ' + where(cur) + ': press an arrow toward a neighbour. Space again to stop.' : 'Moving.'); return; }
+  if (key === 'Escape') { if (anchor || sel >= 0) { anchor = false; sel = -1; e.preventDefault(); announce('Moving.'); } return; }
+  if (key === 'z' || key === 'Z' || key === 'u' || key === 'U') { e.preventDefault(); undo(); }
+  else if (key === 'h' || key === 'H') { e.preventDefault(); hint(); }
+  else if (key === 'r' || key === 'R') { e.preventDefault(); restart(); }
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('lvCard').hidden) { closeLevelCard(); e.preventDefault(); }
+});
+
+/* ---------- buttons ---------- */
+$('play').addEventListener('click', () => { SND.tap(); goMap(); if (save.unlocked === 1 && !save.stars[1]) openLevelCard(1); });
+$('cont').addEventListener('click', () => { SND.tap(); startLevel(Math.min(save.unlocked, LV.length)); });
+$('home').addEventListener('click', () => { SND.tap(); if (state === 'play' || state === 'won') goMap(); else goTitle(); });
+$('mute').addEventListener('click', () => {
+  muted = !muted;
+  try { localStorage.setItem('spanwise.muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
+  $('mute').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  $('mute').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
+  if (!muted) SND.tap();
+});
+$('mute').setAttribute('aria-pressed', muted ? 'true' : 'false');
+$('mute').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
+$('lvClose').addEventListener('click', closeLevelCard);
+$('lvCard').addEventListener('click', (e) => { if (e.target === $('lvCard')) closeLevelCard(); });
+$('lvPlay').addEventListener('click', () => { const k = mapSel; $('lvCard').hidden = true; startLevel(k); });
+[...document.querySelectorAll('.tool')].forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
+$('tUndo').addEventListener('click', undo);
+$('tReset').addEventListener('click', restart);
+$('tHint').addEventListener('click', hint);
+$('endMain').addEventListener('click', () => { $('endCard').hidden = true; if (level < LV.length) startLevel(level + 1); else goMap(); });
+$('endAlt').addEventListener('click', () => { $('endCard').hidden = true; startLevel(level); });
+$('endMap').addEventListener('click', () => { $('endCard').hidden = true; goMap(); });
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  time += dt;
+  if (state === 'play' && started && !ended && !anyCard() && !document.hidden) { playT += dt; if (Math.floor(playT) !== shownSec) updateHUD(); }
+  stepFx(dt);
+  bgRender(dt);
+  ctx.clearRect(0, 0, W, H);
+  if (state === 'title') drawTitle();
+  else if (state === 'map') drawMap();
+  else if (state === 'play' || state === 'won') drawPlay();
+  drawFx();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize', layout);
+initBG();
+layout();
+goTitle();
+requestAnimationFrame(frame);
+
+/* ---------- test hook (only with #test in the address) ---------- */
+if (location.hash === '#test') {
+  window.__checkLevel = (lv) => {
+    const PP = bLinks(lv.w, lv.h, Array.from(lv.g, Number)), c = bCount(PP, 2), lg = bLogic(PP, 2);
+    return { ok: c.count === 1 && lg.solved && lg.lo.join('') === lv.s && PP.E.length === lv.s.length, count: c.count, logic: lg.solved, hardest: lg.hard };
+  };
+  window.__sw = {
+    get state() { return state; }, get hints() { return hints; }, get save() { return JSON.parse(JSON.stringify(save)); },
+    get coach() { return coachEl.hidden ? '' : coachEl.textContent; }, get tut() { return tut; }, get lv() { return LVL; }, get time() { return playT; },
+    get cur() { return cur; }, get sel() { return sel; }, get anchor() { return anchor; }, get done() { return doneN(); }, get n() { return NI; },
+    get v() { return Array.from(V).join(''); }, get sol() { return SOL.join(''); }, get links() { return P.E.map((e) => [e.a, e.b, e.h]); },
+    view() { return { boardX, boardY, cs, W, H, land, TR, GW, GH }; },
+    at(i) { const [x, y] = islandXY(i); return { x, y }; },
+    hint, undo, restart, start: startLevel, map: goMap, title: goTitle, card: openLevelCard, cycle,
+    solveNow(leave) { for (let j = 0; j < V.length && !ended; j++) if (V[j] !== SOL[j] && !(leave && leave-- > 0)) setLink(j, SOL[j], null, true); return ended; },
+    unlockTo(k) { save.unlocked = k; for (let i = 1; i < k; i++) save.stars[i] = save.stars[i] || 1 + (i % 3); persist(); }
+  };
+}
+/* MUSIC:BEGIN */
+const MUSIC_THEME = { seed: 157, root: 50, mode: 'mixolydian', bpm: 76, prog: [0, 6, 3, 4], bpc: 2, sevenths: true, padWave: 'triangle', padCut: 1300, padVel: 0.028, padAtk: 1.6, bass: 'r.....f.....r...', bassVel: 0.1, arp: '0.4.7.4.0.4.9.7.', arpInst: 'marimba', arpVel: 0.032, melInst: 'bell', melVel: 0.042, durs: [2, 3, 4, 6], dens: 0.4, drums: { k: 'x.....x.........' }, drumVel: 0.2, rev: 3.4, wet: 0.62, echoSteps: 3, echoFb: 0.38, vol: 0.55 };
+/* ---------- background music: composed live in the browser in this game's own mood (no audio files) ----------
+   MUSIC_THEME sets the key, the mode, the chords, the tempo, the instruments and the drum patterns.
+   It follows the sound button, goes quiet on end screens and pauses when the page is hidden. */
+const MUSIC = (() => {
+  const T = MUSIC_THEME, BAR = T.bar || 16, SPB = 60 / T.bpm / 4, BPC = T.bpc || 1;
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10] };
+  const SC = SCALES[T.mode] || SCALES.major;
+  const deg = (d) => Math.floor(d / 7) * 12 + SC[((d % 7) + 7) % 7];
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  let ms = T.seed || 11;
+  const mr = () => { ms = (ms + 0x6D2B79F5) | 0; let t = Math.imul(ms ^ (ms >>> 15), 1 | ms); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = (a) => a[(mr() * a.length) | 0];
+  const SECBARS = Math.max(8, T.prog.length * BPC);
+  const MIX = {
+    calm: { pad: 1, bass: 0.65, arp: 0.5, mel: 1, stab: 0.45, drum: 0 },
+    play: { pad: 0.85, bass: 1, arp: 1, mel: 0.8, stab: 1, drum: 1 },
+    end: { pad: 0.45, bass: 0.25, arp: 0.2, mel: 0.15, stab: 0.25, drum: 0 }
+  };
+  const SEND = { pad: [0.55, 0], bass: [0.04, 0], arp: [0.35, 0.4], mel: [0.45, 0.28], stab: [0.3, 0.1], drum: [0.12, 0] };
+  let bus = null, verb = null, echo = null, ana = null, built = false, on = false, nextT = 0, step = 0, mood = '', secN = -1, brk = false, testN = 0;
+  const L = {};
+  let voicing = null, chordDeg = 0, melNotes = null, motifA = null, arpPat = '';
+
+  function impulse(sec) {
+    const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+    return b;
+  }
+  function build() {
+    built = true;
+    bus = ac.createGain(); bus.gain.value = 0;
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -22; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
+    bus.connect(comp); comp.connect(master);
+    if (location.hash === '#test') { ana = ac.createAnalyser(); ana.fftSize = 2048; comp.connect(ana); }
+    verb = ac.createConvolver(); verb.buffer = impulse(T.rev || 2.8);
+    const vlp = ac.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 3400;
+    const vg = ac.createGain(); vg.gain.value = T.wet == null ? 0.55 : T.wet;
+    verb.connect(vlp); vlp.connect(vg); vg.connect(bus);
+    echo = ac.createDelay(1.5); echo.delayTime.value = SPB * (T.echoSteps || 3);
+    const fb = ac.createGain(); fb.gain.value = T.echoFb == null ? 0.33 : T.echoFb;
+    const elp = ac.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 2600;
+    const eg = ac.createGain(); eg.gain.value = T.echo == null ? 0.8 : T.echo;
+    echo.connect(elp); elp.connect(fb); fb.connect(echo); elp.connect(eg); eg.connect(bus);
+    Object.keys(SEND).forEach((k) => {
+      const g = ac.createGain(); g.gain.value = 0; g.connect(bus); L[k] = g;
+      const sv = ac.createGain(); sv.gain.value = SEND[k][0]; g.connect(sv); sv.connect(verb);
+      if (SEND[k][1]) { const se = ac.createGain(); se.gain.value = SEND[k][1]; g.connect(se); se.connect(echo); }
+    });
+    motifA = phrase(T.dens || 0.7, 2 + ((mr() * 3) | 0));
+  }
+
+  /* ---------- instruments ---------- */
+  function osc(type, f, t, end, out, det) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (det) o.detune.setValueAtTime(det, t);
+    o.connect(out); o.start(t); o.stop(end + 0.05); return o;
+  }
+  function env(g, t, a, peak, hold, rel) {
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel);
+    return t + a + hold + rel;
+  }
+  function panned(out, p) { if (!p || !ac.createStereoPanner) return out; const s = ac.createStereoPanner(); s.pan.value = p; s.connect(out); return s; }
+  /* additive voices: [ratio, level, decay share, wave] */
+  const PARTS = {
+    bell: [[1, 1, 1], [2.76, 0.26, 0.45], [5.4, 0.09, 0.22], [2, 0.16, 0.7]],
+    glass: [[1, 1, 1], [2.32, 0.2, 0.5], [4.1, 0.1, 0.3], [6.8, 0.04, 0.15]],
+    marimba: [[1, 1, 1], [4, 0.2, 0.16], [10, 0.04, 0.06]],
+    steel: [[1, 1, 1], [2, 0.42, 0.7], [3.01, 0.2, 0.5], [4.2, 0.08, 0.3]],
+    musicbox: [[1, 1, 1], [3, 0.14, 0.4], [6.2, 0.05, 0.18]],
+    keys: [[1, 1, 1], [2, 0.22, 0.55], [3, 0.07, 0.3], [14, 0.02, 0.04]],
+    pluck: [[1, 1, 1, 'triangle'], [2, 0.28, 0.5], [3, 0.12, 0.3], [4, 0.05, 0.18]],
+    harp: [[1, 1, 1, 'triangle'], [2, 0.2, 0.6], [3, 0.06, 0.4]]
+  };
+  const DEC = { bell: 1.9, glass: 2.2, marimba: 0.55, steel: 0.75, musicbox: 1.4, keys: 1.1, pluck: 0.55, harp: 1.3 };
+  function additive(kind, t, m, d, v, out) {
+    const f0 = mtof(m), dec = (DEC[kind] || 1) * (kind === 'keys' ? 0.6 + Math.min(2, d) * 0.7 : 1) * (m < 60 ? 1.3 : 1);
+    for (const p of PARTS[kind]) {
+      if (f0 * p[0] > 12000) continue;
+      const g = ac.createGain(); g.connect(out);
+      const dd = dec * (p[2] || 1);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * p[1], t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.004 + dd);
+      osc(p[3] || 'sine', f0 * p[0], t, t + 0.01 + dd, g);
+    }
+  }
+  function play(kind, t, m, d, v, out) {
+    testN++;
+    v *= 0.88 + Math.random() * 0.24;
+    if (PARTS[kind]) { additive(kind, t, m, d, v, out); return; }
+    const f0 = mtof(m), g = ac.createGain();
+    if (kind === 'pad') {
+      const atk = T.padAtk || 0.9, f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.5;
+      f.frequency.setValueAtTime((T.padCut || 1200) * 0.55, t); f.frequency.linearRampToValueAtTime(T.padCut || 1200, t + atk);
+      f.connect(g); g.connect(out);
+      const end = env(g, t, atk, v, Math.max(0, d - atk), 1.7), w = T.padWave || 'sawtooth';
+      osc(w, f0, t, end, f, -7); osc(w, f0, t, end, f, 6);
+    } else if (kind === 'bass') {
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(T.bassCut || 520, t);
+      f.connect(g); g.connect(out);
+      const end = env(g, t, 0.015, v, Math.max(0.02, d * 0.6), d * 0.45 + 0.1);
+      osc(T.bassWave || 'triangle', f0, t, end, f); osc('sine', f0, t, end, f);
+    } else if (kind === 'flute') {
+      g.connect(out);
+      const end = env(g, t, 0.08, v, Math.max(0.05, d - 0.08), 0.3), o = osc('sine', f0, t, end, g);
+      const h = ac.createGain(); h.gain.value = 0.1; h.connect(g); osc('triangle', f0 * 2, t, end, h);
+      if (d > 0.3) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f0 * 0.005, t + 0.35); lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(end); }
+    } else if (kind === 'synth') {
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2;
+      f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2400, t + 0.2); f.frequency.exponentialRampToValueAtTime(800, t + d + 0.4);
+      f.connect(g); g.connect(out);
+      const end = env(g, t, 0.05, v, Math.max(0.05, d - 0.05), 0.6);
+      osc('sawtooth', f0, t, end, f, -8); osc('sawtooth', f0, t, end, f, 8);
+    } else if (kind === 'choir') {
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7;
+      f.connect(g); g.connect(out);
+      const end = env(g, t, 1.1, v, Math.max(0, d - 1.1), 2);
+      osc('sawtooth', f0, t, end, f, -9); osc('sawtooth', f0, t, end, f, 9); osc('triangle', f0, t, end, g);
+    }
+  }
+  function nz(t, v, dur, type, fq, q, out) {
+    if (!noiseBuf) return;
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; fl.type = type; fl.frequency.value = fq; fl.Q.value = q || 0.7;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+  }
+  const DRUM = {
+    k(t, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(125, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.13); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.42 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g); g.connect(L.drum); o.start(t); o.stop(t + 0.34); },
+    s(t, v) { nz(t, 0.16 * v, 0.13, 'bandpass', 1700, 0.9, L.drum); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.06); g.gain.setValueAtTime(0.05 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); o.connect(g); g.connect(L.drum); o.start(t); o.stop(t + 0.1); },
+    c(t, v) { for (let i = 0; i < 3; i++) nz(t + i * 0.011, 0.11 * v, 0.06 + i * 0.03, 'bandpass', 1300, 1.1, L.drum); },
+    h(t, v) { nz(t, 0.07 * v, 0.035, 'highpass', 7800, 0.7, panned(L.drum, 0.25)); },
+    o(t, v) { nz(t, 0.06 * v, 0.2, 'highpass', 7000, 0.7, panned(L.drum, 0.25)); },
+    x(t, v) { nz(t, 0.075 * v, 0.07, 'bandpass', 5200, 1.3, panned(L.drum, -0.3)); },
+    b(t, v) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(820, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.05); g.gain.setValueAtTime(0.06 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(g); g.connect(panned(L.drum, 0.35)); o.start(t); o.stop(t + 0.1); }
+  };
+
+  /* ---------- harmony and melody ---------- */
+  function chordAt(bar) { return T.prog[Math.floor(bar / BPC) % T.prog.length]; }
+  function tonesOf(c) { const n = T.sevenths ? 4 : 3, out = []; for (let i = 0; i < n; i++) out.push(((c + i * 2) % 7 + 7) % 7); return out; }
+  function voiceLead(c) {
+    const pcs = tonesOf(c).map((d) => ((deg(d) % 12) + 12) % 12), lo = T.root - 7, hi = T.root + 15;
+    let best = null, bc = 1e9;
+    const rec = (i, acc) => {
+      if (i === pcs.length) {
+        const s = acc.slice().sort((a, b) => a - b);
+        if (s[s.length - 1] - s[0] > 15) return;
+        for (let j = 1; j < s.length; j++) if (s[j] - s[j - 1] < 2) return;
+        let cost = Math.abs(s.reduce((a, b) => a + b, 0) / s.length - (T.root + 5)) * 0.35;
+        if (voicing && voicing.length === s.length) for (let j = 0; j < s.length; j++) cost += Math.abs(s[j] - voicing[j]);
+        if (cost < bc) { bc = cost; best = s; }
+        return;
+      }
+      for (let o = -1; o <= 1; o++) { const m = T.root + pcs[i] + o * 12; if (m >= lo && m <= hi) { acc.push(m); rec(i + 1, acc); acc.pop(); } }
+    };
+    rec(0, []);
+    return best || pcs.map((p) => T.root + p);
+  }
+  function snap(d, c) {
+    const set = tonesOf(c);
+    for (const k of [0, -1, 1, -2, 2, 3]) if (set.indexOf((((d + k) % 7) + 7) % 7) >= 0) return d + k;
+    return d;
+  }
+  function phrase(dens, start) {
+    const out = [], end = BAR * 2 - 4, durs = T.durs || [2, 2, 4, 4, 4, 6, 8], rg = T.melRange || [-1, 9];
+    let p = mr() < 0.3 ? 2 : 0, d = start;
+    while (p < end) {
+      let n = pick(durs);
+      if (p + n > end + 2) n = Math.max(2, end + 2 - p);
+      if (out.length && mr() > dens) { p += 2; continue; }
+      d = lim(d + pick([-2, -1, -1, 0, 1, 1, 2, -3, 3]), rg[0], rg[1]);
+      if (T.avoid && T.avoid.indexOf(((d % 7) + 7) % 7) >= 0) d -= 1;
+      out.push({ p, n, d });
+      p += n;
+    }
+    return out;
+  }
+  /* a section is eight bars: the phrase, its echo, an answer, and the phrase again ending home */
+  function buildSection(k) {
+    const kind = k % 4, A = kind === 2 ? phrase(T.dens || 0.7, 1 + ((mr() * 5) | 0)) : motifA;
+    melNotes = {};
+    if (kind === 1 && !T.melAlways) return;
+    const B = kind === 2 ? A.map((x) => ({ p: x.p, n: x.n, d: x.d + 2 })) : phrase((T.dens || 0.7) * 0.9, 3 + ((mr() * 3) | 0));
+    const parts = [A, A, B, A];
+    parts.forEach((ph, i) => {
+      if (i === 1 && kind === 3) return;
+      ph.forEach((x, j) => {
+        const pos = i * BAR * 2 + x.p, bar = Math.floor(pos / BAR), c = chordAt(bar);
+        let d = x.d;
+        if (x.p % 4 === 0 || x.n >= 4) d = snap(d, c);
+        if (i === 1 && j === ph.length - 1) d = snap(d + 1, c);
+        let n = x.n;
+        if (i === 3 && j === ph.length - 1) { d = Math.round(d / 7) * 7; n = Math.max(n, 6); }
+        melNotes[pos] = { d, n };
+      });
+    });
+  }
+  const val = (ch) => (ch === 'x' ? 1 : ch === 'o' ? 0.55 : ch === 'X' ? 1.3 : 0);
+  function patAt(p, bar, pos) {
+    if (!p) return '.';
+    const s = Array.isArray(p) ? p[secN % p.length] : p;
+    return s[(bar * BAR + pos) % s.length];
+  }
+
+  function stepAt(t, s) {
+    const bar = Math.floor(s / BAR), pos = s % BAR, sb = bar % SECBARS;
+    if (pos === 0 && sb === 0) {
+      secN = Math.floor(bar / SECBARS);
+      buildSection(secN);
+      brk = secN % 4 === 3;
+      applyMix(t);
+    }
+    const c = chordAt(bar);
+    if (pos === 0 && bar % BPC === 0) {
+      chordDeg = c; voicing = voiceLead(c);
+      if (T.pad !== false) voicing.forEach((m, i) => play(T.padInst || 'pad', t, m + (T.padOct || 0) * 12, BPC * BAR * SPB + 0.2, (T.padVel || 0.04) * (i === 0 ? 0.9 : 1), L.pad));
+    }
+    if (!voicing) { chordDeg = c; voicing = voiceLead(c); }
+    /* bass */
+    const bc = patAt(T.bass || 'r.......r.......', bar, pos);
+    if (bc !== '.') {
+      let len = 1; while (len < BAR && patAt(T.bass || 'r.......r.......', bar, pos + len) === '.' && pos + len < BAR) len++;
+      let root = T.root - 24 + deg(c); if (root > T.root - 24 + 7) root -= 12;
+      const m = bc === 'f' ? root + deg(c + 4) - deg(c) : bc === 'o' ? root + 12 : bc === 't' ? root + deg(c + 2) - deg(c) : root;
+      play('bass', t, m, Math.min(len, T.bassMax || 8) * SPB, T.bassVel || 0.15, L.bass);
+    }
+    /* arpeggio */
+    const ac2 = patAt(T.arp, bar, pos);
+    if (ac2 !== '.' && voicing) {
+      const i = parseInt(ac2, 10);
+      if (!isNaN(i)) {
+        const m = voicing[i % 4 % voicing.length] + (i >= 4 ? 12 : 0) + (T.arpOct == null ? 12 : T.arpOct * 12);
+        play(T.arpInst || 'pluck', t, m, (T.arpLen || 2) * SPB, T.arpVel || 0.05, panned(L.arp, (s % 4 < 2 ? -1 : 1) * 0.28));
+      }
+    }
+    /* chord stabs */
+    const sc = patAt(T.stab, bar, pos);
+    if (sc !== '.' && voicing) voicing.forEach((m) => play(T.stabInst || 'keys', t, m + (T.stabOct || 0) * 12, (T.stabLen || 2) * SPB, (T.stabVel || 0.035) * val(sc), L.stab));
+    /* melody */
+    const mn = melNotes && melNotes[(sb * BAR + pos)];
+    if (mn) play(T.melInst || 'bell', t, T.root + 12 * (T.melOct == null ? 1 : T.melOct) + deg(mn.d), mn.n * SPB, T.melVel || 0.08, panned(L.mel, 0.08));
+    /* drums */
+    if (T.drums) for (const k in T.drums) { const ch = patAt(T.drums[k], bar, pos); if (ch !== '.' && DRUM[k]) DRUM[k](t, val(ch) * (T.drumVel || 1)); }
+  }
+
+  function moodOf(s) {
+    if (s === 'title' || s === 'map' || s === 'menu' || s === 'intro') return 'calm';
+    if (s === 'won' || s === 'lost' || s === 'over' || s === 'winning' || s === 'ending') return 'end';
+    return 'play';
+  }
+  function applyMix(t) {
+    if (!built) return;
+    const mx = MIX[mood] || MIX.calm, base = T.mix || {};
+    for (const k in L) {
+      let v = mx[k] * (base[k] == null ? 1 : base[k]);
+      if (brk && mood === 'play') { if (k === 'drum') v *= 0.25; if (k === 'bass') v *= 0.6; if (k === 'arp') v *= 1.15; }
+      L[k].gain.cancelScheduledValues(t);
+      L[k].gain.setTargetAtTime(v, t, mood === 'end' ? 0.2 : 0.9);
+    }
+  }
+  function tick() {
+    if (!ac || ac.state !== 'running') return;
+    if (!built) build();
+    const now = ac.currentTime, want = !muted && !document.hidden;
+    if (want !== on) {
+      on = want;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(on ? (T.vol || 0.6) * 0.62 : 0, now, on ? 1.4 : 0.08);
+      if (on) nextT = now + 0.12;
+    }
+    const md = moodOf(state);
+    if (md !== mood) { mood = md; applyMix(now); }
+    if (!on) return;
+    if (nextT < now - 0.25) nextT = now + 0.05;
+    while (nextT < now + 0.3) {
+      const sw = step % 2 ? (T.swing || 0) * SPB : 0;
+      stepAt(nextT + sw, step);
+      step++; nextT += SPB;
+    }
+  }
+  setInterval(tick, 50);
+  document.addEventListener('visibilitychange', tick);
+  if (location.hash === '#test') {
+    window.__music = {
+      notes: () => testN, on: () => on, mood: () => mood, section: () => secN,
+      level: () => { if (!ana) return null; const a = new Float32Array(ana.fftSize); ana.getFloatTimeDomainData(a); let s = 0, pk = 0; for (const x of a) { s += x * x; pk = Math.max(pk, Math.abs(x)); } return { rms: Math.sqrt(s / a.length), peak: pk }; }
+    };
+  }
+  return { tick };
+})();
+/* ---------- iPhone and iPad: play through the silent switch ----------
+   On iPhone, sound made with Web Audio alone follows the ring/silent switch, so it can go quiet even with the volume up.
+   A silent looping <audio> started by a tap moves the page onto the media channel, where the game's sounds and music play.
+   It pauses while the game is muted or hidden. */
+(() => {
+  const ua = navigator.userAgent || '';
+  if (!(/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) return;
+  let tag = null;
+  function silentWav() {
+    const rate = (ac && ac.sampleRate) || 48000, n = Math.floor(rate / 2), size = n * 4;
+    const b = new Uint8Array(44 + size), v = new DataView(b.buffer);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + size, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, size, true);
+    let s = '';
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return 'data:audio/wav;base64,' + btoa(s);
+  }
+  function wake() { if (ac && ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } }
+  function sync() {
+    if (!tag) return;
+    if (document.hidden || muted) { if (!tag.paused) tag.pause(); return; }
+    if (tag.paused) { try { const p = tag.play(); if (p && p.then) p.then(wake, () => {}); } catch (e) { /* ignore */ } }
+  }
+  function tap() {
+    if (!tag) {
+      try {
+        tag = document.createElement('audio');
+        tag.setAttribute('x-webkit-airplay', 'deny'); tag.setAttribute('playsinline', '');
+        tag.disableRemotePlayback = true; tag.controls = false; tag.loop = true; tag.preload = 'auto';
+        tag.src = silentWav();
+      } catch (e) { tag = null; return; }
+    }
+    if (tag.paused && !document.hidden) { try { const p = tag.play(); if (p && p.then) p.then(wake, () => {}); } catch (e) { /* ignore */ } }
+    wake();
+  }
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, tap, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', () => { if (tag && !tag.paused) tag.pause(); });
+  setInterval(sync, 400);
+  if (location.hash === '#test') window.__unmute = () => (tag ? { paused: tag.paused, len: tag.src.length } : null);
+})();
+/* MUSIC:END */
+})();
+</script>
+</body>
+</html>
