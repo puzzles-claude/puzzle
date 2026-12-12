@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0910">
+<title>Crownmark — A royal logic puzzle</title>
+<!--
+  REMIX GUIDE
+  - Everything you are likely to change is in CONFIG at the top of the script:
+    title, the three realms (chapters), the realm colours and names, and all 24 levels.
+  - The rule: one crown in every row, every column and every coloured realm, and no two crowns may touch,
+    not even at a corner.
+  - A level is a square of letters, one row per string: a is the first realm, b the second, and so on.
+    Each level must have exactly one answer. Check a new one in the browser console with
+    window.__checkLevel(['aab..', ...]) (available when the page address ends in #test).
+  - Hints follow the same reasoning a person uses, and say why in words. Stars: three with no hints,
+    two with one or two hints, one with more.
+  - The daily puzzle is made in the browser from the date, so everyone gets the same one each day.
+  - Progress is saved in this browser under the key "crownmark.save".
+-->
+<style>
+  :root { --ink: #e9edf5; --dim: #8b95a8; --line: rgba(255,255,255,.1); --panel: rgba(20, 25, 36, .86); --accent: #f4b740; --accent-ink: #14171f; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: #0a0d15; color: var(--ink);
+    font-family: "Inter", "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #bg { z-index: 0; }
+  #game { z-index: 1; touch-action: none; outline: none; }
+  .ui { position: fixed; z-index: 2; box-sizing: border-box; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .title { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+  .kicker { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--accent); }
+  .logo { margin: 0; font-weight: 800; line-height: .95; letter-spacing: .04em; text-transform: uppercase; color: #f4f6fa; }
+  .logo em { font-style: normal; color: var(--accent); }
+  .rule { width: 56px; height: 3px; border-radius: 2px; background: var(--accent); margin: 18px 0 14px; }
+  .tag { margin: 0; font-weight: 500; font-size: 15px; letter-spacing: .08em; color: var(--dim); }
+  .title-bottom { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+  .how { margin: 0; font-weight: 500; font-size: 14px; line-height: 1.5; color: var(--dim); padding: 0 20px; max-width: 30em; }
+  .big {
+    font: inherit; font-weight: 700; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink);
+    background: var(--accent); border: 0; border-radius: 14px;
+    padding: 15px 40px; min-height: 52px; min-width: 200px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244, 183, 64, .22), inset 0 -2px 0 rgba(0,0,0,.18);
+    transition: transform .12s, filter .12s;
+  }
+  .big:hover { filter: brightness(1.06); }
+  .big:active { transform: translateY(1px) scale(.99); }
+  .ghost { font: inherit; font-weight: 600; font-size: 14px; letter-spacing: .04em; color: var(--ink); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 12px; padding: 11px 20px; min-height: 44px; cursor: pointer; }
+  .ghost:hover { background: rgba(255,255,255,.08); }
+  .big:focus-visible, .ghost:focus-visible, .icon:focus-visible, .x:focus-visible, .tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .icon {
+    position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+    width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .icon svg { width: 20px; height: 20px; }
+  .icon .off { display: none; }
+  .icon[aria-pressed="true"] .on { display: none; }
+  .icon[aria-pressed="true"] .off { display: block; }
+  #home { left: calc(max(12px, env(safe-area-inset-left)) + 52px); right: auto; }
+  .mapstars { top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 12px;
+    font-weight: 600; font-size: 14px; letter-spacing: .04em; background: var(--panel); border: 1px solid var(--line); pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .mapstars b { color: var(--accent); font-weight: 700; }
+
+  .hud { left: calc(max(12px, env(safe-area-inset-left)) + 104px); right: calc(max(12px, env(safe-area-inset-right)) + 52px); max-width: 320px; margin: 0 auto; top: max(12px, env(safe-area-inset-top)); height: 44px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 10px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; white-space: nowrap; }
+  .hud .lvl { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .hud .lvl b { color: var(--ink); font-weight: 700; font-size: 15px; letter-spacing: .02em; margin-left: 3px; }
+  .hud .sep { width: 1px; height: 20px; background: var(--line); }
+  .hstars i { font-style: normal; color: var(--accent); display: inline-block; transition: color .3s, opacity .3s; }
+  .hstars i.off { color: rgba(255,255,255,.18); }
+  .left { display: flex; align-items: center; gap: 6px; }
+  .left canvas { position: static; width: 16px; height: 16px; }
+  .left b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .tools { left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 6px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .tools.side { left: auto; right: max(16px, env(safe-area-inset-right)); bottom: auto; top: 50%; transform: translateY(-50%); flex-direction: column; }
+  .tool { position: relative; width: 52px; height: 48px; border-radius: 11px; border: 0; cursor: pointer; padding: 0; display: grid; place-items: center;
+    background: rgba(255,255,255,.05); color: var(--ink); transition: background .15s; }
+  .tool:hover { background: rgba(255,255,255,.1); }
+  .tool svg { width: 22px; height: 22px; }
+  .tool:active { background: rgba(255,255,255,.14); }
+  .tool:disabled { opacity: .35; cursor: default; }
+  .tool .n { position: absolute; top: 4px; right: 5px; min-width: 15px; height: 15px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 10px; line-height: 15px; text-align: center; }
+
+  .overlay { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: rgba(6, 8, 12, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .card { position: relative; background: #171c27; color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 26px 28px 24px; text-align: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55); width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
+    animation: popin .28s cubic-bezier(.2, .9, .3, 1); }
+  @keyframes popin { from { transform: translateY(10px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  .card h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .01em; color: #f4f6fa; }
+  .card p { margin: 10px 0 18px; font-weight: 500; font-size: 14px; line-height: 1.5; color: var(--dim); }
+  .zone { font-weight: 600; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--dim); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+  .prev { display: block; margin: 16px auto 0; width: 200px; height: 166px; position: static; }
+  .cast { display: flex; gap: 10px; align-items: flex-start; justify-content: center; margin: 14px 0 0; flex-wrap: wrap; }
+  .cast div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; font-size: 11px; letter-spacing: .04em; color: var(--dim); max-width: 86px; }
+  .cast canvas { position: static; width: 44px; height: 44px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px; }
+  .tags { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 14px 0 0; }
+  .tags span { font-weight: 600; font-size: 12px; color: var(--ink); background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
+  .tip { font-size: 13px !important; text-align: left; border-left: 2px solid var(--accent); background: rgba(244,183,64,.07); border-radius: 0 10px 10px 0; padding: 9px 12px; margin: 0 0 18px !important; color: var(--ink) !important; }
+  .tip b, .card b { color: var(--accent); font-weight: 700; }
+  .stars { font-size: 34px; letter-spacing: 8px; margin: 12px 0 0; line-height: 1.1; }
+  .stars span { display: inline-block; color: rgba(255,255,255,.14); }
+  .stars span.on { color: var(--accent); animation: starin .45s cubic-bezier(.2, .9, .3, 1) backwards; }
+  .stars.small { font-size: 16px; letter-spacing: 4px; margin-top: 6px; }
+  .stars.small span.on { animation: none; }
+  @keyframes starin { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .btns { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .lives { display: flex; gap: 4px; align-items: center; }
+  .lives i { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); display: block; transition: background .3s, transform .3s; }
+  .lives i.off { background: rgba(255,255,255,.16); }
+  .lives.hit i { animation: hit .4s; }
+  @keyframes hit { 30% { transform: scale(1.5); } }
+  .fl { display: flex; align-items: center; gap: 6px; }
+  .fl canvas { position: static; width: 16px; height: 16px; }
+  .fl b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fl span { font-size: 12px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .mapbar { left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+  .mapbar button { pointer-events: auto; }
+  .ghost b { color: var(--accent); font-weight: 700; }
+  .card p.bld { margin: 4px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--ink); opacity: .8; }
+  .thr { display: flex; gap: 8px; justify-content: center; margin: 12px 0 0; }
+  .thr span { font-size: 12px; font-weight: 600; color: var(--dim); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .thr span em { font-style: normal; color: var(--accent); letter-spacing: 1px; margin-right: 4px; }
+  .hud .best { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .hud .best b { color: var(--ink); font-weight: 700; font-size: 15px; letter-spacing: .02em; margin-left: 3px; font-variant-numeric: tabular-nums; }
+  .tool.on { background: rgba(244,183,64,.22); box-shadow: inset 0 0 0 1px var(--accent); }
+  .card p.goal { margin: 6px 0 0; font-size: 14px; font-weight: 600; letter-spacing: .01em; color: var(--ink); }
+  .prev.sq { width: 184px; height: 184px; }
+  .logo { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-weight: 700; letter-spacing: .06em; }
+  .timer b { font-variant-numeric: tabular-nums; }
+  .dailyBtn { display: inline-flex; align-items: center; gap: 8px; }
+  .dailyBtn .fire { font-weight: 700; color: var(--accent); }
+  .card .size { margin: 6px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--dim); }
+
+  .coach { position: fixed; z-index: 3; transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 28px)); box-sizing: border-box;
+    background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 18px; font-weight: 800; font-size: 18px; line-height: 1.3; text-align: center;
+    box-shadow: 0 6px 0 rgba(0,0,0,.18), 0 16px 34px rgba(0,0,0,.35); pointer-events: none; }
+  .coach.in { animation: coachIn .35s cubic-bezier(.3,1.6,.5,1); }
+  .coach b, .steps b { color: #db2777; }
+  @keyframes coachIn { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+  .icon.help { left: max(12px, env(safe-area-inset-left)); right: auto; font: inherit; font-weight: 900; font-size: 24px; line-height: 1; }
+  .steps { text-align: left; margin: 14px 0 22px; padding-left: 1.4em; font-weight: 700; font-size: 17px; line-height: 1.35; color: var(--ink); max-width: 22em; }
+  .steps li { margin: 8px 0; }
+  .coach { background: rgba(23, 20, 30, .96); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-weight: 500; font-size: 15px; line-height: 1.45;
+    box-shadow: 0 16px 40px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .coach.in { animation: coachIn .25s ease-out; }
+  @keyframes coachIn { from { transform: translateX(-50%) translateY(8px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+  .coach b, .steps b { color: var(--accent); font-weight: 700; }
+  .coach i.sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 4px 0 1px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+  .icon.help { font-weight: 600; font-size: 18px; }
+  .steps { font-weight: 500; font-size: 14px; line-height: 1.5; color: var(--ink); margin: 16px 0 22px; }
+  .steps li { margin: 10px 0; }
+  .steps li::marker { color: var(--accent); font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .coach.in, .stars span.on { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="game" tabindex="0" aria-label="A square board split into coloured realms. Put one crown in every row, every column and every realm; crowns may not touch, not even at a corner. Tap a square once for an X, twice for a crown, three times to clear it. Drag to mark many X's. With a keyboard: the arrow keys move, Space cycles a square, C sets a crown, X marks, Z undoes and H gives a hint."></canvas>
+
+<div id="titleTop" class="ui title">
+  <p class="kicker">A royal logic puzzle</p>
+  <h1 id="logo" class="logo"></h1>
+  <div class="rule" aria-hidden="true"></div>
+  <p id="tagline" class="tag"></p>
+</div>
+<div id="titleBottom" class="ui title-bottom">
+  <button id="play" class="big" type="button">Play</button>
+  <button id="daily" class="ghost dailyBtn" type="button">Daily puzzle</button>
+  <p id="how" class="how">One crown in every row, column and realm. Crowns never touch.</p>
+</div>
+<div id="mapStars" class="ui mapstars" hidden></div>
+<div id="mapBar" class="ui mapbar" hidden><button id="mapDaily" class="ghost dailyBtn" type="button">Daily puzzle</button></div>
+
+<div id="hud" class="ui hud" hidden>
+  <div id="lvl" class="lvl">Level <b>01</b></div>
+  <div class="sep" aria-hidden="true"></div>
+  <div class="lvl timer">Time <b id="timeN">0:00</b></div>
+  <div class="sep" aria-hidden="true"></div>
+  <div id="hstars" class="hstars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
+</div>
+
+<div id="tools" class="ui tools" hidden>
+  <button id="tUndo" class="tool" type="button" aria-label="Undo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </button>
+  <button id="tClear" class="tool" type="button" aria-label="Clear the board">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+  </button>
+  <button id="tAuto" class="tool" type="button" aria-label="Auto X: mark the squares a crown rules out" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l6 6M11 5l-6 6"/><path d="M13 13l6 6M19 13l-6 6"/><path d="M15 4.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg>
+  </button>
+  <button id="tHint" class="tool" type="button" aria-label="Hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>
+  </button>
+</div>
+
+<button id="home" class="icon" type="button" aria-label="Map" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+</button>
+<button id="mute" class="icon" type="button" aria-pressed="false" aria-label="Sound on">
+  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+</button>
+
+<div id="lvCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="lvTitle">
+  <div class="card">
+    <button id="lvClose" class="x" type="button" aria-label="Close">×</button>
+    <div id="lvZone" class="zone"></div>
+    <h2 id="lvTitle">Level 1</h2>
+    <p id="lvSize" class="size"></p>
+    <div id="lvStars" class="stars small"></div>
+    <canvas id="lvPrev" class="prev sq" width="368" height="368" aria-hidden="true"></canvas>
+    <div id="lvThr" class="thr"></div>
+    <p id="lvTip" class="tip" hidden></p>
+    <button id="lvPlay" class="big" type="button" style="margin-top:16px">Start</button>
+  </div>
+</div>
+
+<div id="endCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="card">
+    <div id="endZone" class="zone"></div>
+    <h2 id="endTitle"></h2>
+    <div id="endStars" class="stars"></div>
+    <p id="endText"></p>
+    <div id="endTags" class="tags"></div>
+    <div class="btns" style="margin-top:18px"><button id="endMain" class="big" type="button"></button></div>
+    <div class="btns"><button id="endAlt" class="ghost" type="button"></button><button id="endMap" class="ghost" type="button">Map</button></div>
+  </div>
+</div>
+<button id="help" class="icon help" type="button" aria-label="How to play">?</button>
+<div id="helpCard" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <h2 id="helpTitle">How to play</h2>
+    <ol id="steps" class="steps"></ol>
+    <button id="helpOk" class="big" type="button">Got it!</button>
+  </div>
+</div>
+<div id="coach" class="coach" hidden></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>
+/* ============================== CONFIG (safe to remix) ============================== */
+const CONFIG = {
+  title: 'Crownmark',
+  tagline: 'One crown for every realm.',
+  /* realm colours and the names the hints use for them */
+  colours: [
+    { c: '#a8475f', name: 'wine' }, { c: '#2f8a8f', name: 'teal' }, { c: '#7259b8', name: 'violet' },
+    { c: '#b8902f', name: 'ochre' }, { c: '#4f9a5a', name: 'moss' }, { c: '#3f6fb0', name: 'blue' },
+    { c: '#c0653a', name: 'rust' }, { c: '#8f9440', name: 'olive' }, { c: '#6b7a90', name: 'slate' },
+    { c: '#a5479a', name: 'plum' }
+  ],
+  /* the three chapters of the map: each has its own wax and its own light */
+  realms: [
+    { name: 'Meadowmarch', from: 1, wax: '#9b2d3a', tint: [0.62, 0.22, 0.3] },
+    { name: 'Highfold', from: 9, wax: '#2b6a7e', tint: [0.2, 0.5, 0.6] },
+    { name: 'Crownlands', from: 17, wax: '#6b3c9a', tint: [0.46, 0.3, 0.68] }
+  ],
+  /* every level has exactly one answer; a, b, c ... are the realms */
+  levels: [
+    { rows: ['aaaaa', 'bdaaa', 'ddcca', 'dddcc', 'dddce'], tip: 'tut' },
+    { rows: ['aaaaa', 'aabba', 'cbbbb', 'ccbbd', 'cceee'], tip: 'paint' },
+    { rows: ['acccbb', 'acccbb', 'ccccbb', 'ffcdee', 'fffeee', 'fffffe'], tip: 'confine' },
+    { rows: ['bbaaaa', 'bddaac', 'bddccc', 'bddece', 'bbdeee', 'bddfee'], tip: 'hint' },
+    { rows: ['bbbaaa', 'bbbbbc', 'bbfbec', 'dbfeec', 'ffffee', 'fffffe'] },
+    { rows: ['aabbbb', 'dabbbb', 'ddcebb', 'dddeee', 'fffeee', 'ffffee'], tip: 'auto' },
+    { rows: ['aabbccc', 'bbbdddc', 'eeedddc', 'eeedddd', 'eeeffgd', 'ffffggg', 'ffggggg'] },
+    { rows: ['accccdb', 'accdddb', 'cccdddd', 'cgedddd', 'ggegfff', 'ggggfff', 'ggggfff'], tip: 'group' },
+    { rows: ['abbcccc', 'aabbccc', 'dbbeecf', 'ddbeeff', 'dddeeef', 'ddeefff', 'gggefff'], tip: 'realm2' },
+    { rows: ['accbbbb', 'accbbbb', 'ccddebb', 'cfddeee', 'cfffgge', 'cffffgg', 'cffffgg'] },
+    { rows: ['aaaaaad', 'eaabbdd', 'eccggdd', 'eeeggdd', 'eefggdd', 'fefgddg', 'fffgggg'], tip: 'clash' },
+    { rows: ['fcccaaaa', 'fceaabbb', 'fceeeddd', 'ffeeeedh', 'fffeeeeh', 'ffgggghh', 'fggggghh', 'fgggghhh'] },
+    { rows: ['aaaabbbb', 'acaabbbb', 'ccacbbbd', 'ccccbbdd', 'ecccdddf', 'eeehfddf', 'ggehffff', 'ggghhfff'] },
+    { rows: ['caaaabbb', 'cceeddbd', 'ceefdddd', 'ccefffdd', 'eeeeffdh', 'gffffhhh', 'ggffhhhh', 'gffhhhhh'] },
+    { rows: ['acbbbbbb', 'acbbbcbb', 'ccccccbb', 'cccddbbb', 'cceeffff', 'ggggfhhf', 'ggggghhh', 'ggghhhhh'] },
+    { rows: ['ccccbaaa', 'cccbbbdd', 'ccffbbdd', 'ffffbbde', 'ffffeeee', 'gffffeee', 'gggggeee', 'gggggehh'] },
+    { rows: ['bbbaaaaa', 'bbbafaaa', 'bbcffffd', 'bbcffffd', 'bbeeeeff', 'bbeeffff', 'bgeeeehh', 'gggeeehh'], tip: 'big' },
+    { rows: ['aaeeedbbb', 'aaeeedddb', 'ccceedddd', 'cceefffdd', 'eeeeffffd', 'eeeffffff', 'hheggifff', 'hiiiiiiii', 'hiiiiiiii'] },
+    { rows: ['aabbccccc', 'bbbbbcecc', 'bbbbbbecc', 'hdbebeecc', 'hdeeeeeff', 'hheeeefff', 'hheefffgg', 'hhehfffgg', 'hhhhhiigg'] },
+    { rows: ['bbbaacccc', 'bbbbbbccc', 'bbbbccccc', 'bebecccdc', 'beeeecddd', 'beeefdddd', 'eeeffggdd', 'eheffggid', 'hhefffgii'] },
+    { rows: ['ccccccffa', 'ccccbbfaa', 'dccccffff', 'dghecffff', 'dgheffffi', 'gghhhhfii', 'gghhhhhii', 'ghhhhihii', 'hhhhiiiii'] },
+    { rows: ['bbbbbaaac', 'bbbbaaaac', 'bbbbaeacc', 'dbdeaeccc', 'dddeeeccc', 'fdgeeeecc', 'fgggeeeec', 'gggghheei', 'gggggeeei'] },
+    { rows: ['aaaaaaabbb', 'aaacaaaabb', 'aaccaaabbb', 'ddccaeebfb', 'dcccaeeefb', 'eeecaeffff', 'eeeeeeefgg', 'heejeegggg', 'hjejeiiiii', 'hjjjiiiiii'] },
+    { rows: ['bbbcccccaa', 'bbbcccccdd', 'ebbecccddd', 'eebecedddd', 'eeeecedddd', 'eeeeeefddd', 'egheeefddd', 'gghhhehddd', 'hhhhhehddi', 'hjjhhhhiii'], tip: 'last' }
+  ],
+  /* daily puzzle size by weekday, Sunday first */
+  dailySize: [9, 6, 7, 7, 8, 8, 9],
+  messages: {
+    level: 'Level', next: 'Next level', replay: 'Play again', map: 'Map', daily: 'Daily puzzle',
+    won: 'Realm united', last: 'Every realm is united',
+    lastText: 'All 24 crowns of the kingdom are set. A new daily puzzle waits every day.',
+    tut1: 'Each colour is a <b>realm</b>. Every row, every column and every realm needs <b>one crown</b>.',
+    tut2: 'This realm has <b>one square</b>, so its crown goes here. <b>Tap it twice</b> for a crown.',
+    tut3: 'Crowns rule out their row, column and realm, and the squares that <b>touch</b> them. Those get an <b>X</b>.',
+    tut4: 'Now look for a row, column or realm with <b>one square left</b>.',
+    tut5: 'Tap once for an <b>X</b>, twice for a crown. <b>Drag</b> to mark many X’s.',
+    tip_tut: 'One crown in every row, column and realm. Crowns may not touch, not even at a corner.',
+    tip_paint: '<b>Drag</b> across squares to mark many X’s at once. Start a drag on an X to rub X’s out.',
+    tip_confine: 'If a realm fits inside <b>one row</b>, its crown is in that row: every other square of the row gets an X.',
+    tip_hint: 'Stuck? <b>Hint</b> shows the next step and says why. No hints means <b>three stars</b>.',
+    tip_auto: '<b>Auto X</b> marks every square a crown rules out. Turn it off in the tool bar for a purer game.',
+    tip_realm2: 'The Highfold: bigger boards. Look for realms that sit inside a <b>single row or column</b>.',
+    tip_group: 'If <b>two realms</b> fit inside the same <b>two rows</b>, those rows’ crowns are theirs: X the rest of both rows.',
+    tip_clash: 'Test a square in your head: if a crown there would leave a realm with <b>no room</b>, mark it X.',
+    tip_big: 'The Crownlands: the largest boards and every rule you know.',
+    tip_last: 'Ten realms on a ten-by-ten board. The final crown of the kingdom.',
+    clash: 'Those crowns clash.'
+  },
+  help: [
+    'Put <b>one crown</b> in every row, every column and every coloured realm.',
+    'Two crowns may <b>never touch</b>, not even at a corner.',
+    'Tap a square once for an <b>X</b> (no crown here), twice for a <b>crown</b>, three times to clear it. Drag to mark many X’s.',
+    '<b>Hint</b> shows the next step and says why. Solve with no hints for <b>three stars</b>.'
+  ]
+};
+/* ==================================================================================== */
+
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const cv = $('game');
+const ctx = cv.getContext('2d');
+const M = CONFIG.messages, LV = CONFIG.levels, RS = CONFIG.realms, COL = CONFIG.colours;
+const INK = '#120d18';
+const FONT = '"Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
+const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let RM = motionQuery.matches;
+if (motionQuery.addEventListener) motionQuery.addEventListener('change', (e) => { RM = e.matches; });
+
+/* ---------- maths ---------- */
+function hash(n) { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+const fx = Math.random;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+function realmOf(n) { let z = 0; RS.forEach((o, i) => { if (n >= o.from) z = i; }); return z; }
+const pad2 = (n) => (n < 10 ? '0' : '') + n;
+const fmtTime = (s) => { s = Math.floor(s); return Math.floor(s / 60) + ':' + pad2(s % 60); };
+
+/* ---------- state ---------- */
+let W = 0, H = 0, dpr = 1, time = 0;
+let state = 'title', level = 1, daily = false;
+let save = { unlocked: 1, stars: {}, best: {}, seen: {}, autoX: true, daily: { last: '', streak: 0, done: {} } };
+let muted = false;
+try {
+  const s = JSON.parse(localStorage.getItem('crownmark.save') || 'null');
+  if (s && typeof s.unlocked === 'number') {
+    save.unlocked = clamp(s.unlocked | 0, 1, LV.length);
+    save.stars = s.stars || {}; save.best = s.best || {}; save.seen = s.seen || {};
+    save.autoX = s.autoX !== false;
+    if (s.daily && typeof s.daily === 'object') save.daily = { last: String(s.daily.last || ''), streak: s.daily.streak | 0, done: s.daily.done || {} };
+  }
+  muted = localStorage.getItem('crownmark.muted') === '1';
+} catch (e) { /* storage blocked */ }
+function persist() { try { localStorage.setItem('crownmark.save', JSON.stringify(save)); } catch (e) { /* ignore */ } }
+function announce(t) { const el = $('live'); el.textContent = ''; setTimeout(() => { el.textContent = t; }, 30); }
+
+/* ---------- audio ---------- */
+let ac = null, master = null, noiseBuf = null;
+function audioInit() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+  if (ac) { if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0.4; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, ac.sampleRate); s.connect(ac.destination); s.start(0);
+    if (ac.state !== 'running') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) { ac = null; }
+}
+/* phones only allow sound after a finished tap: wake the audio on every tap, click or key */
+['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, () => audioInit(), { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } });
+function tone(freq, dur, type, vol, slideTo, when) {
+  if (!ac || muted) return;
+  const t = ac.currentTime + (when || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+}
+function noise(dur, vol, freq, when, type) {
+  if (!ac || muted || !noiseBuf) return;
+  const t = ac.currentTime + (when || 0);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = type || 'lowpass'; f.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+}
+const ST = (n) => Math.pow(2, n / 12);
+/* a plucked harp string: a bright attack that settles to the fundamental */
+function harp(f, vol, when) { tone(f, 1.1, 'triangle', vol, null, when); tone(f * 2, 0.5, 'sine', vol * 0.35, null, when); tone(f * 3, 0.18, 'sine', vol * 0.15, null, when); }
+function bell(f, vol, when, dur) { tone(f, dur || 1.2, 'sine', vol, null, when); tone(f * 2.4, (dur || 1.2) * 0.4, 'sine', vol * 0.25, null, when); tone(f * 4.1, (dur || 1.2) * 0.18, 'sine', vol * 0.1, null, when); }
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
+const SND = {
+  mark() { noise(0.035, 0.05, 5200, 0, 'highpass'); tone(1700, 0.03, 'triangle', 0.025); },
+  erase() { noise(0.06, 0.035, 2200, 0, 'bandpass'); },
+  crown(k) { const f = 392 * ST(SCALE[k % SCALE.length]); harp(f, 0.11); bell(f * 4, 0.025, 0.02, 0.6); tone(120, 0.12, 'sine', 0.1, 70); },
+  remove() { tone(520, 0.12, 'triangle', 0.05, 300); noise(0.05, 0.03, 1800, 0, 'bandpass'); },
+  clash() { tone(196, 0.3, 'sawtooth', 0.04); tone(207.6, 0.3, 'sawtooth', 0.04); tone(98, 0.25, 'sine', 0.12); },
+  hint() { [0, 7, 12, 16].forEach((s, i) => bell(1046 * ST(s), 0.03, i * 0.05, 0.7)); noise(0.4, 0.02, 6000, 0, 'highpass'); },
+  realm() { bell(1568, 0.035, 0, 0.9); bell(2093, 0.025, 0.06, 0.8); },
+  undo() { tone(700, 0.08, 'triangle', 0.04, 480); },
+  clear() { noise(0.3, 0.05, 1400, 0, 'bandpass'); tone(600, 0.25, 'sine', 0.04, 240); },
+  win() {
+    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => harp(392 * ST(s), 0.09, i * 0.07));
+    [0, 4, 7, 12].forEach((s) => tone(196 * ST(s), 2.2, 'triangle', 0.04, null, 0.5));
+    [24, 28, 31].forEach((s, i) => bell(392 * ST(s), 0.035, 0.6 + i * 0.12, 1.6));
+  },
+  locked() { tone(300, 0.07, 'square', 0.04); tone(260, 0.09, 'square', 0.04, null, 0.08); },
+  tap() { tone(1400, 0.04, 'triangle', 0.035); },
+  page() { noise(0.18, 0.04, 3000, 0, 'bandpass'); },
+  seal() { tone(180, 0.18, 'sine', 0.14, 90); noise(0.12, 0.05, 900, 0, 'lowpass'); bell(1318, 0.03, 0.05, 0.7); }
+};
+function buzz(p) { try { if (navigator.vibrate && !muted) navigator.vibrate(p); } catch (e) { /* ignore */ } }
+
+/* ---------- drawing helpers ---------- */
+function rr(g, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function dot(g, x, y, r) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, Math.PI * 2); g.fill(); }
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16), f = (c) => Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k);
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+}
+const rgbArr = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/* ---------- sprites: a gold crown, and a velvet square for each realm colour (cached by size) ---------- */
+const scache = new Map();
+function crownSprite(s, kind) {
+  const key = 'c' + kind + '|' + s;
+  let c = scache.get(key);
+  if (c) return c;
+  const S = Math.ceil(s * dpr);
+  c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.scale(S / 100, S / 100);
+  const red = kind === 'bad', ghost = kind === 'ghost';
+  const G1 = red ? '#ff8a7a' : '#fff1b8', G2 = red ? '#e0453a' : '#f2c14e', G3 = red ? '#8a1f1a' : '#9a6a12';
+  const gr = g.createLinearGradient(0, 18, 0, 86);
+  gr.addColorStop(0, G1); gr.addColorStop(0.45, G2); gr.addColorStop(1, G3);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  if (!ghost) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(50, 86, 34, 6, 0, 0, Math.PI * 2); g.fill(); }
+  /* the crown body: five points, a band below */
+  const body = () => {
+    g.beginPath();
+    g.moveTo(18, 72); g.lineTo(13, 34); g.lineTo(31, 50); g.lineTo(40, 26); g.lineTo(50, 44);
+    g.lineTo(60, 26); g.lineTo(69, 50); g.lineTo(87, 34); g.lineTo(82, 72); g.closePath();
+  };
+  body();
+  g.fillStyle = ghost ? 'rgba(255,230,160,.4)' : gr; g.fill();
+  g.strokeStyle = ghost ? 'rgba(255,240,200,.6)' : (red ? '#4a0d0a' : '#4a3006'); g.lineWidth = 3.2; g.stroke();
+  if (!ghost) {
+    /* a soft shine down the left of every point */
+    g.save(); body(); g.clip();
+    const sh = g.createLinearGradient(10, 0, 90, 0);
+    sh.addColorStop(0, 'rgba(255,255,255,.45)'); sh.addColorStop(0.35, 'rgba(255,255,255,0)'); sh.addColorStop(0.7, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.22)');
+    g.fillStyle = sh; g.fillRect(0, 0, 100, 100);
+    g.restore();
+  }
+  /* the band */
+  rr(g, 15, 66, 70, 15, 4);
+  const bg2 = g.createLinearGradient(0, 66, 0, 81);
+  bg2.addColorStop(0, ghost ? 'rgba(255,230,160,.45)' : G1); bg2.addColorStop(0.5, ghost ? 'rgba(255,230,160,.35)' : G2); bg2.addColorStop(1, ghost ? 'rgba(255,230,160,.25)' : G3);
+  g.fillStyle = bg2; g.fill(); g.stroke();
+  /* pearls on the points */
+  [[13, 32], [40, 23], [60, 23], [87, 32]].forEach(([x, y]) => {
+    g.fillStyle = ghost ? 'rgba(255,250,230,.6)' : '#fffaf0'; dot(g, x, y, 5.2);
+    g.strokeStyle = ghost ? 'rgba(255,240,200,.6)' : (red ? '#4a0d0a' : '#4a3006'); g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, 5.2, 0, Math.PI * 2); g.stroke();
+    if (!ghost) { g.fillStyle = 'rgba(255,255,255,.9)'; dot(g, x - 1.6, y - 1.8, 1.6); }
+  });
+  /* jewels in the band */
+  if (!ghost) {
+    [[32, 73.5, '#3a7bd5'], [50, 73.5, red ? '#ffd2c8' : '#d6334a'], [68, 73.5, '#2fa36b']].forEach(([x, y, col], i) => {
+      g.fillStyle = col; g.beginPath();
+      if (i === 1) { g.moveTo(x, y - 6); g.lineTo(x + 5.5, y); g.lineTo(x, y + 6); g.lineTo(x - 5.5, y); g.closePath(); } else g.arc(x, y, 4.3, 0, Math.PI * 2);
+      g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.4; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.75)'; dot(g, x - 1.3, y - 1.6, 1.3);
+    });
+    /* centre jewel on the middle point */
+    g.fillStyle = red ? '#fff' : '#d6334a'; g.beginPath(); g.ellipse(50, 52, 4.4, 5.6, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.8)'; dot(g, 48.7, 50.2, 1.4);
+  }
+  scache.set(key, c);
+  return c;
+}
+/* a realm square: deep jewel colour, a soft top light, faint woven grain */
+function cellSprite(ci, s) {
+  const key = 'v' + ci + '|' + s;
+  let c = scache.get(key);
+  if (c) return c;
+  const S = Math.max(2, Math.ceil(s * dpr));
+  c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  const col = COL[ci % COL.length].c;
+  const gr = g.createLinearGradient(0, 0, S * 0.3, S);
+  gr.addColorStop(0, shade(col, 0.14)); gr.addColorStop(0.55, col); gr.addColorStop(1, shade(col, -0.22));
+  g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  /* woven grain */
+  const id = g.getImageData(0, 0, S, S), d = id.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = (y * S + x) * 4;
+    const v = (hash(x * 7919 + y * 104729 + ci * 13) - 0.5) * 14 + (((x + y) & 3) === 0 ? 4 : 0) + (((x - y) & 3) === 0 ? -3 : 0);
+    d[k] = clamp(d[k] + v, 0, 255); d[k + 1] = clamp(d[k + 1] + v, 0, 255); d[k + 2] = clamp(d[k + 2] + v, 0, 255);
+  }
+  g.putImageData(id, 0, 0);
+  /* bevel */
+  const b = Math.max(1, S * 0.05);
+  g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(0, 0, S, b); g.fillRect(0, 0, b, S);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, S - b, S, b); g.fillRect(S - b, 0, b, S);
+  scache.set(key, c);
+  return c;
+}
+
+/* ---------- coach bubble, hand pointer and help card ---------- */
+const coachEl = $('coach');
+let coachTimer = 0;
+function coach(html, ms) {
+  coachEl.innerHTML = html;
+  coachEl.hidden = false;
+  coachEl.classList.remove('in'); void coachEl.offsetWidth; coachEl.classList.add('in');
+  placeCoach();
+  clearTimeout(coachTimer);
+  if (ms) coachTimer = setTimeout(hideCoach, ms);
+  announce(coachEl.textContent);
+  onCoach();
+}
+function hideCoach() { clearTimeout(coachTimer); if (!coachEl.hidden) { coachEl.hidden = true; onCoach(); } }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function drawHand(x, y, press, alpha, size) {
+  const s = size / 60;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (press > 0.6) {
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, size * (0.22 + (press - 0.6) * 0.9), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.translate(x, y + size * 0.05 * press);
+  ctx.rotate(-0.3);
+  ctx.scale(s * (1 - press * 0.08), s * (1 - press * 0.08));
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  rr(ctx, -15, 28, 42, 42, 15); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-17, 46, 8, 14, -0.55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  rr(ctx, -9, 0, 18, 48, 9); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, 38); ctx.lineTo(9, 48); ctx.moveTo(18, 40); ctx.lineTo(18, 50); ctx.stroke();
+  ctx.restore();
+}
+(function buildHelp() {
+  const ol = $('steps');
+  CONFIG.help.forEach((line) => { const li = document.createElement('li'); li.innerHTML = line; ol.appendChild(li); });
+})();
+function openHelp() { $('helpCard').hidden = false; $('helpOk').focus(); }
+function closeHelp() { $('helpCard').hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
+$('help').addEventListener('click', () => { audioInit(); openHelp(); });
+$('helpOk').addEventListener('click', closeHelp);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('helpCard').hidden) { closeHelp(); e.preventDefault(); } });
+
+/* ---------- the puzzle: one crown in every row, column and region, and no two crowns touching ---------- */
+function prng(s) {
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffled(a, R) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function randomCrowns(n, R) {
+  const cols = [], used = [];
+  const rec = (r) => {
+    if (r === n) return true;
+    for (const c of shuffled([...Array(n).keys()], R)) {
+      if (used[c] || (r && Math.abs(cols[r - 1] - c) <= 1)) continue;
+      used[c] = true; cols[r] = c;
+      if (rec(r + 1)) return true;
+      used[c] = false;
+    }
+    return false;
+  };
+  return rec(0) ? cols : null;
+}
+const nbr4 = (n, i) => { const r = Math.floor(i / n), c = i % n, o = []; if (r) o.push(i - n); if (r < n - 1) o.push(i + n); if (c) o.push(i - 1); if (c < n - 1) o.push(i + 1); return o; };
+function growRegions(n, cols, R) {
+  const reg = new Array(n * n).fill(-1), wt = [];
+  cols.forEach((c, r) => { reg[r * n + c] = r; wt[r] = 0.25 + R() * 2.2; });
+  let left = n * n - n;
+  while (left > 0) {
+    const cand = [];
+    for (let i = 0; i < n * n; i++) {
+      if (reg[i] >= 0) continue;
+      for (const j of nbr4(n, i)) if (reg[j] >= 0) cand.push([i, reg[j]]);
+    }
+    let tot = 0; for (const c of cand) tot += wt[c[1]];
+    let x = R() * tot, pick = cand[0];
+    for (const c of cand) { x -= wt[c[1]]; if (x <= 0) { pick = c; break; } }
+    reg[pick[0]] = pick[1]; left--;
+  }
+  return reg;
+}
+/* count solutions (stops at lim) */
+function solveAll(n, reg, lim) {
+  const out = [], cols = [], usedC = [], usedR = [];
+  const rec = (r) => {
+    if (out.length >= lim) return;
+    if (r === n) { out.push(cols.slice()); return; }
+    for (let c = 0; c < n; c++) {
+      const g = reg[r * n + c];
+      if (usedC[c] || usedR[g] || (r && Math.abs(cols[r - 1] - c) <= 1)) continue;
+      usedC[c] = usedR[g] = true; cols[r] = c;
+      rec(r + 1);
+      usedC[c] = usedR[g] = false;
+    }
+  };
+  rec(0);
+  return out;
+}
+function connected(n, reg, g) {
+  const cells = []; for (let i = 0; i < n * n; i++) if (reg[i] === g) cells.push(i);
+  if (!cells.length) return false;
+  const seen = new Set([cells[0]]), st = [cells[0]];
+  while (st.length) { const i = st.pop(); for (const j of nbr4(n, i)) if (reg[j] === g && !seen.has(j)) { seen.add(j); st.push(j); } }
+  return seen.size === cells.length;
+}
+/* nudge region borders until only the planted solution is left */
+function makeUnique(n, reg, sol, R) {
+  const solSet = new Set(sol.map((c, r) => r * n + c));
+  for (let it = 0; it < 60; it++) {
+    const s = solveAll(n, reg, 2);
+    if (s.length === 1) return true;
+    const other = s.find((x) => x.some((c, r) => c !== sol[r]));
+    if (!other) return false;
+    const bad = shuffled(other.map((c, r) => r * n + c).filter((i) => !solSet.has(i)), R);
+    let moved = false;
+    for (const i of bad) {
+      const old = reg[i];
+      for (const j of shuffled(nbr4(n, i), R)) {
+        if (reg[j] === old) continue;
+        reg[i] = reg[j];
+        if (connected(n, reg, old)) { moved = true; break; }
+        reg[i] = old;
+      }
+      if (moved) break;
+    }
+    if (!moved) return false;
+  }
+  return solveAll(n, reg, 2).length === 1;
+}
+
+/* ---------- reasoning: the same steps a person takes; each step says why ---------- */
+const RULE = { place: 1, attack: 1, single: 1, confine: 2, group: 3, clash: 4 };
+function units(n, reg) {
+  const u = [];
+  for (let r = 0; r < n; r++) u.push({ t: 'row', k: r, cells: [...Array(n).keys()].map((c) => r * n + c) });
+  for (let c = 0; c < n; c++) u.push({ t: 'col', k: c, cells: [...Array(n).keys()].map((r) => r * n + c) });
+  for (let g = 0; g < n; g++) { const cells = []; for (let i = 0; i < n * n; i++) if (reg[i] === g) cells.push(i); u.push({ t: 'reg', k: g, cells }); }
+  return u;
+}
+/* cells a crown at i rules out */
+function attacked(n, reg, i) {
+  const r = Math.floor(i / n), c = i % n, out = [];
+  for (let j = 0; j < n * n; j++) {
+    if (j === i) continue;
+    const rj = Math.floor(j / n), cj = j % n;
+    if (rj === r || cj === c || reg[j] === reg[i] || (Math.abs(rj - r) <= 1 && Math.abs(cj - c) <= 1)) out.push(j);
+  }
+  return out;
+}
+/* st: { crown: bool[], dead: bool[] }; returns the next step or null */
+function nextStep(n, reg, U, st, maxRule) {
+  const live = (i) => !st.crown[i] && !st.dead[i];
+  const has = (u) => u.cells.some((i) => st.crown[i]);
+  /* 1: everything a crown rules out */
+  for (let i = 0; i < n * n; i++) if (st.crown[i]) {
+    const kill = attacked(n, reg, i).filter(live);
+    if (kill.length) return { rule: 'attack', kill, at: [i], why: { i } };
+  }
+  /* 1: a row, column or region with one place left */
+  for (const u of U) {
+    if (has(u)) continue;
+    const l = u.cells.filter(live);
+    if (l.length === 1) return { rule: 'single', crown: l[0], at: u.cells, why: { u } };
+    if (l.length === 0) return { rule: 'stuck', at: u.cells, why: { u } };
+  }
+  if (maxRule < 2) return null;
+  /* 2: a region that fits inside one row (or column): the rest of that row is out; and the other way round */
+  for (const a of U) {
+    if (has(a)) continue;
+    const l = a.cells.filter(live);
+    for (const b of U) {
+      if (b === a || b.t === a.t || (a.t !== 'reg' && b.t !== 'reg') || has(b)) continue;
+      if (!l.every((i) => b.cells.indexOf(i) >= 0)) continue;
+      const kill = b.cells.filter((i) => live(i) && a.cells.indexOf(i) < 0);
+      if (kill.length) return { rule: 'confine', kill, at: l, why: { a, b } };
+    }
+  }
+  if (maxRule < 3) return null;
+  /* 3: k regions that fit inside k rows (or columns), or k rows inside k regions */
+  const open = U.filter((u) => !has(u));
+  for (const k of [2, 3]) {
+    for (const ta of ['reg', 'row', 'col']) {
+      const A = open.filter((u) => u.t === ta);
+      const tbs = ta === 'reg' ? ['row', 'col'] : ['reg'];
+      for (const tb of tbs) {
+        const B = open.filter((u) => u.t === tb);
+        const combos = (arr, k2, s = 0, acc = [], out = []) => { if (acc.length === k2) { out.push(acc.slice()); return out; } for (let i = s; i < arr.length; i++) { acc.push(arr[i]); combos(arr, k2, i + 1, acc, out); acc.pop(); } return out; };
+        for (const set of combos(A, k)) {
+          const cells = []; set.forEach((u) => u.cells.forEach((i) => { if (live(i)) cells.push(i); }));
+          const hit = B.filter((b) => cells.some((i) => b.cells.indexOf(i) >= 0));
+          if (hit.length !== k || !cells.every((i) => hit.some((b) => b.cells.indexOf(i) >= 0))) continue;
+          const kill = [];
+          hit.forEach((b) => b.cells.forEach((i) => { if (live(i) && !set.some((u) => u.cells.indexOf(i) >= 0) && kill.indexOf(i) < 0) kill.push(i); }));
+          if (kill.length) return { rule: 'group', kill, at: cells, why: { set, hit } };
+        }
+      }
+    }
+  }
+  if (maxRule < 4) return null;
+  /* 4: a crown here would leave a row, column or region with nowhere to go */
+  for (let i = 0; i < n * n; i++) {
+    if (!live(i)) continue;
+    const att = new Set(attacked(n, reg, i));
+    for (const u of U) {
+      if (has(u) || u.cells.indexOf(i) >= 0) continue;
+      if (u.cells.filter(live).every((j) => att.has(j))) return { rule: 'clash', kill: [i], at: [i].concat(u.cells.filter(live)), why: { i, u } };
+    }
+  }
+  return null;
+}
+function applyStep(st, s) {
+  if (s.crown != null) st.crown[s.crown] = true;
+  if (s.kill) s.kill.forEach((i) => { st.dead[i] = true; });
+}
+/* solve with reasoning alone: how hard was it? */
+function rate(n, reg, maxRule) {
+  const U = units(n, reg), st = { crown: new Array(n * n).fill(false), dead: new Array(n * n).fill(false) };
+  let hard = 0, steps = 0, uses = { confine: 0, group: 0, clash: 0 };
+  for (;;) {
+    const s = nextStep(n, reg, U, st, maxRule || 4);
+    if (!s || s.rule === 'stuck') break;
+    steps++;
+    if (uses[s.rule] != null) uses[s.rule]++;
+    hard = Math.max(hard, RULE[s.rule]);
+    applyStep(st, s);
+    if (st.crown.filter(Boolean).length === n) return { ok: true, hard, steps, uses };
+  }
+  return { ok: false, hard, steps, uses };
+}
+/* make a puzzle of size n whose hardest step is between lo and hi */
+function generate(n, seed, lo, hi, tries) {
+  const R = prng(seed);
+  for (let t = 0; t < (tries || 400); t++) {
+    const sol = randomCrowns(n, R);
+    if (!sol) continue;
+    const reg = growRegions(n, sol, R);
+    if (!makeUnique(n, reg, sol, R)) continue;
+    let ok = true; for (let g = 0; g < n; g++) if (!connected(n, reg, g)) { ok = false; break; }
+    if (!ok) continue;
+    const rt = rate(n, reg, 4);
+    if (!rt.ok || rt.hard < lo || rt.hard > hi) continue;
+    return { n, reg, sol, rate: rt, tries: t + 1 };
+  }
+  return null;
+}
+
+/* ---------- the board in play ---------- */
+let N = 5, REG = [], SOL = [], SOLSET = new Set(), CMAP = [], U = null;
+let mark = [];            /* 0 empty, 1 an X, 2 a crown, 3 an X made by Auto X */
+let born = [];            /* when each square last changed, for its animation */
+let undoStack = [], hints = 0, elapsed = 0, ended = false, solvedAt = 0;
+let conflicts = new Set(), shakeT = -9, hintFx = null, regionFx = {}, kbCur = null;
+let tut = 0, tutCell = -1, tutAt = 0, dailyKey = '';
+
+function parseRows(rows) {
+  const n = rows.length, reg = [];
+  rows.forEach((r) => { for (let c = 0; c < n; c++) reg.push(r.charCodeAt(c) - 97); });
+  return { n, reg };
+}
+/* colour the realms so that neighbours never look alike */
+function assignColours(n, reg, seedN) {
+  const adj = [];
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n;
+    if (c < n - 1 && reg[i] !== reg[i + 1]) adj.push([reg[i], reg[i + 1]]);
+    if (r < n - 1 && reg[i] !== reg[i + n]) adj.push([reg[i], reg[i + n]]);
+  }
+  const rgb = COL.map((o) => rgbArr(o.c));
+  const dist = (a, b) => { const x = rgb[a], y = rgb[b]; return Math.hypot((x[0] - y[0]) * 0.8, (x[1] - y[1]) * 1.1, (x[2] - y[2]) * 0.9); };
+  const R = prng(seedN * 7 + 3);
+  let best = null, bestS = Infinity;
+  for (let t = 0; t < 400; t++) {
+    const perm = shuffled([...Array(COL.length).keys()], R).slice(0, n);
+    let s = 0;
+    for (const [a, b] of adj) s += 1 / Math.max(8, dist(perm[a], perm[b]));
+    if (s < bestS) { bestS = s; best = perm; }
+  }
+  return best;
+}
+function loadPuzzle(n, reg, seedN) {
+  N = n; REG = reg;
+  const s = solveAll(n, reg, 2);
+  SOL = s[0] || [];
+  SOLSET = new Set(SOL.map((c, r) => r * n + c));
+  U = units(n, reg);
+  CMAP = assignColours(n, reg, seedN);
+  mark = new Array(n * n).fill(0); born = new Array(n * n).fill(-9);
+  undoStack = []; hints = 0; elapsed = 0; ended = false; solvedAt = 0;
+  conflicts = new Set(); hintFx = null; regionFx = {}; kbCur = null;
+}
+const rc = (i) => [Math.floor(i / N), i % N];
+const cellName = (i) => { const [r, c] = rc(i); return 'row ' + (r + 1) + ', column ' + (c + 1); };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function realmName(g, html) {
+  const o = COL[CMAP[g]];
+  return html ? '<i class="sw" style="background:' + o.c + '"></i><b>' + cap(o.name) + '</b> realm' : cap(o.name) + ' realm';
+}
+function unitName(u, html) { return u.t === 'row' ? 'row ' + (u.k + 1) : u.t === 'col' ? 'column ' + (u.k + 1) : 'the ' + realmName(u.k, html); }
+function listUnits(arr, html) {
+  const and = (xs) => xs.length < 2 ? xs[0] : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+  if (arr[0].t === 'reg') return 'the ' + and(arr.map((u) => { const o = COL[CMAP[u.k]]; return html ? '<i class="sw" style="background:' + o.c + '"></i><b>' + cap(o.name) + '</b>' : cap(o.name); })) + ' realms';
+  return (arr[0].t === 'row' ? 'rows ' : 'columns ') + and(arr.map((u) => String(u.k + 1)));
+}
+
+/* ---------- changing squares ---------- */
+const crownCount = () => mark.reduce((a, v) => a + (v === 2 ? 1 : 0), 0);
+function pushUndo() { undoStack.push(mark.slice()); if (undoStack.length > 300) undoStack.shift(); }
+/* Auto X: every empty square a crown rules out gets a light X; it goes again when the crown goes */
+function refreshAuto() {
+  const hit = new Array(N * N).fill(false);
+  if (save.autoX) for (let i = 0; i < N * N; i++) if (mark[i] === 2) attacked(N, REG, i).forEach((j) => { hit[j] = true; });
+  for (let i = 0; i < N * N; i++) {
+    if (mark[i] === 0 && hit[i]) { mark[i] = 3; born[i] = time + (RM ? 0 : 0.012 * autoOrder(i)); }
+    else if (mark[i] === 3 && !hit[i]) { mark[i] = 0; born[i] = time; }
+  }
+}
+let lastCrownAt = -1;
+function autoOrder(i) { if (lastCrownAt < 0) return 0; const [r, c] = rc(i), [r0, c0] = rc(lastCrownAt); return Math.max(Math.abs(r - r0), Math.abs(c - c0)); }
+function findConflicts() {
+  const cr = []; for (let i = 0; i < N * N; i++) if (mark[i] === 2) cr.push(i);
+  const out = new Set();
+  for (let a = 0; a < cr.length; a++) for (let b = a + 1; b < cr.length; b++) {
+    const [r1, c1] = rc(cr[a]), [r2, c2] = rc(cr[b]);
+    if (r1 === r2 || c1 === c2 || REG[cr[a]] === REG[cr[b]] || (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1)) { out.add(cr[a]); out.add(cr[b]); }
+  }
+  return out;
+}
+function afterChange(placed) {
+  refreshAuto();
+  const before = conflicts.size;
+  conflicts = findConflicts();
+  if (conflicts.size > before) { shakeT = time; SND.clash(); buzz([20, 40, 20]); announce(M.clash); }
+  else if (placed != null && mark[placed] === 2 && !conflicts.has(placed)) {
+    SND.crown(crownCount() - 1);
+    regionFx[REG[placed]] = time;
+    burstCrown(placed);
+  }
+  updateHUD();
+  checkWin();
+  tutorialStep(placed);
+}
+function setCell(i, v) {
+  const old = mark[i];
+  if (old === v) return false;
+  mark[i] = v; born[i] = time;
+  if (v === 2) lastCrownAt = i;
+  return true;
+}
+/* tap: empty, then X, then crown, then empty */
+function cycle(i) {
+  if (state !== 'play' || ended) return;
+  pushUndo();
+  const v = mark[i], nv = v === 0 ? 1 : (v === 1 || v === 3) ? 2 : 0;
+  setCell(i, nv);
+  if (nv === 1) SND.mark(); else if (nv === 0) { SND.remove(); poof(i); }
+  announce((nv === 2 ? 'Crown at ' : nv === 1 ? 'X at ' : 'Cleared ') + cellName(i));
+  afterChange(nv === 2 ? i : null);
+}
+function setTo(i, nv) {
+  if (state !== 'play' || ended) return;
+  const v = mark[i] === 3 ? 0 : mark[i];
+  if (v === nv) return;
+  pushUndo();
+  setCell(i, nv);
+  if (nv === 1) SND.mark(); else if (nv === 0) SND.erase();
+  announce((nv === 2 ? 'Crown at ' : nv === 1 ? 'X at ' : 'Cleared ') + cellName(i));
+  afterChange(nv === 2 ? i : null);
+}
+/* drag: paint X's over empty squares, or rub out X's if the drag began on one */
+let paint = null;
+function paintStart(i) {
+  const v = mark[i];
+  if (v === 2) return null;
+  pushUndo();
+  return { mode: v === 1 ? 'erase' : 'x', from: i, last: -1, changed: 0, first: true };
+}
+function paintAt(i) {
+  if (!paint || i === paint.last) return;
+  paint.last = i;
+  const v = mark[i];
+  if (paint.mode === 'x' && (v === 0 || v === 3)) { setCell(i, 1); paint.changed++; SND.mark(); }
+  else if (paint.mode === 'erase' && v === 1) { setCell(i, 0); paint.changed++; SND.erase(); }
+}
+function paintEnd() {
+  if (!paint) return;
+  if (!paint.changed) undoStack.pop();
+  else { afterChange(null); announce(paint.changed + (paint.mode === 'x' ? ' X’s marked' : ' X’s rubbed out')); }
+  paint = null;
+}
+function undo() {
+  if (state !== 'play' || ended || !undoStack.length) { SND.locked(); return; }
+  const prev = undoStack.pop();
+  for (let i = 0; i < N * N; i++) if (prev[i] !== mark[i]) born[i] = time;
+  mark = prev;
+  conflicts = findConflicts();
+  refreshAuto();
+  SND.undo(); announce('Undone');
+  updateHUD();
+}
+function clearBoard() {
+  if (state !== 'play' || ended || !mark.some((v) => v === 1 || v === 2)) { SND.locked(); return; }
+  pushUndo();
+  for (let i = 0; i < N * N; i++) if (mark[i]) { mark[i] = 0; born[i] = time; }
+  conflicts = new Set(); hintFx = null;
+  SND.clear(); announce('Board cleared. Undo brings it back.');
+  updateHUD();
+}
+function setAuto(on) {
+  save.autoX = on; persist();
+  $('tAuto').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('tAuto').classList.toggle('on', on);
+  if (state === 'play') { lastCrownAt = -1; refreshAuto(); }
+  announce(on ? 'Auto X on' : 'Auto X off');
+}
+
+/* ---------- hints: the next step a person would take, and why ---------- */
+function hint() {
+  if (state !== 'play' || ended) return;
+  pushUndo();
+  let text = '', at = [], kill = [], crownAt = -1;
+  const crowns = []; for (let i = 0; i < N * N; i++) if (mark[i] === 2) crowns.push(i);
+  const wrong = crowns.filter((i) => !SOLSET.has(i));
+  const badX = []; for (const i of SOLSET) if (mark[i] === 1) badX.push(i);
+  if (conflicts.size || wrong.length) {
+    const i = wrong[0];
+    text = conflicts.has(i) ? 'These crowns clash. The one in ' + cellName(i) + ' has to go.' : 'The crown in ' + cellName(i) + ' leads to a dead end, so it goes.';
+    at = [i]; setCell(i, 0); poof(i);
+  } else if (badX.length) {
+    const i = badX[0];
+    text = 'The X in ' + cellName(i) + ' hides a crown’s place, so it goes.';
+    at = [i]; setCell(i, 0);
+  } else {
+    const st = { crown: mark.map((v) => v === 2), dead: mark.map((v) => v === 1 || v === 3) };
+    const s = nextStep(N, REG, U, st, 4);
+    if (s && s.rule !== 'stuck') {
+      at = s.at.slice(); kill = (s.kill || []).slice();
+      const w = s.why;
+      if (s.rule === 'attack') text = 'The crown in ' + cellName(w.i) + ' rules out its row, its column, its realm and every square that touches it.';
+      else if (s.rule === 'single') text = 'Only one square is left in ' + unitName(w.u, true) + ', so its crown goes there.';
+      else if (s.rule === 'confine') {
+        if (w.a.t === 'reg') text = cap(unitName(w.a, true)) + ' lies inside ' + unitName(w.b) + ' alone, so the crown of ' + unitName(w.b) + ' is in that realm: no crown in the rest of ' + unitName(w.b) + '.';
+        else text = 'Every open square of ' + unitName(w.a) + ' is in ' + unitName(w.b, true) + ', so that realm’s crown is in ' + unitName(w.a) + ': no crown in the rest of the realm.';
+        at = w.a.cells.filter((i) => !st.dead[i]);
+      } else if (s.rule === 'group') {
+        if (w.set[0].t === 'reg') text = cap(listUnits(w.set, true)) + ' fit inside ' + listUnits(w.hit) + ' together, so those crowns are theirs: no crown in the other squares of ' + listUnits(w.hit) + '.';
+        else text = 'The open squares of ' + listUnits(w.set) + ' all lie in ' + listUnits(w.hit, true) + ', so those realms’ crowns are in ' + listUnits(w.set) + ': no crown in the rest of those realms.';
+      } else if (s.rule === 'clash') text = 'A crown in ' + cellName(w.i) + ' would rule out every open square of ' + unitName(w.u, true) + '. So no crown there.';
+      if (s.crown != null) { crownAt = s.crown; setCell(s.crown, 2); }
+      kill.forEach((i) => { if (mark[i] === 0 || mark[i] === 3) setCell(i, 1); });
+    } else {
+      for (let r = 0; r < N; r++) { const i = r * N + SOL[r]; if (mark[i] !== 2) { crownAt = i; break; } }
+      if (crownAt >= 0) { text = 'A crown belongs in ' + cellName(crownAt) + '.'; at = [crownAt]; setCell(crownAt, 2); }
+    }
+  }
+  hints++;
+  hintFx = { at, kill, t0: time };
+  SND.hint();
+  coach(text, 7000);
+  if (tut) { tut = 0; tutCell = -1; save.seen.tut = 1; persist(); }
+  afterChange(crownAt >= 0 ? crownAt : null);
+}
+const starsFor = (h) => (h === 0 ? 3 : h <= 2 ? 2 : 1);
+
+/* ---------- winning ---------- */
+function checkWin() {
+  if (ended || conflicts.size || crownCount() !== N) return;
+  ended = true; solvedAt = time; state = 'won';
+  hideCoach(); tut = 0; tutCell = -1; kbCur = null;
+  if (!daily && level === 1) save.seen.tut = 1;
+  const st = starsFor(hints), secs = Math.max(1, Math.round(elapsed));
+  let newBest = false;
+  if (daily) {
+    const d = save.daily;
+    if (!d.done[dailyKey]) {
+      d.streak = d.last === dayKey(-1) ? d.streak + 1 : (d.last === dailyKey ? d.streak : 1);
+      d.last = dailyKey;
+    }
+    if (!d.done[dailyKey] || secs < d.done[dailyKey]) { newBest = !!d.done[dailyKey]; d.done[dailyKey] = secs; }
+    const keys = Object.keys(d.done).sort();
+    while (keys.length > 60) delete d.done[keys.shift()];
+  } else {
+    save.stars[level] = Math.max(save.stars[level] | 0, st);
+    if (!save.best[level] || secs < save.best[level]) { newBest = !!save.best[level]; save.best[level] = secs; }
+    if (level === save.unlocked && level < LV.length) save.unlocked = level + 1;
+  }
+  persist();
+  winInfo = { st, secs, newBest };
+  SND.win(); buzz([30, 60, 30, 60, 80]);
+  startWinFx();
+  announce(M.won + '. Solved in ' + fmtTime(secs) + (hints ? ' with ' + hints + (hints === 1 ? ' hint' : ' hints') : ' with no hints') + '.');
+  setTimeout(showEnd, RM ? 600 : 2300);
+}
+let winInfo = null;
+function dayKey(off) {
+  const d = new Date(); d.setDate(d.getDate() + (off || 0));
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+/* ---------- tutorial on the first level ---------- */
+function tutorialStep(placed) {
+  if (!tut) return;
+  if (tut === 2 && placed === tutCell && mark[placed] === 2) {
+    tut = 3; tutCell = -1; tutAt = time;
+    coach(M.tut3, 0);
+  } else if (tut === 4 && placed != null && mark[placed] === 2) {
+    tut = 0; save.seen.tut = 1; persist();
+    coach(M.tut5, 6500);
+  }
+}
+function tutorialTick() {
+  if (state !== 'play' || ended) return;
+  if (tut === 1 && time - tutAt > 3.2) {
+    const st = { crown: mark.map((v) => v === 2), dead: mark.map((v) => v === 1 || v === 3) };
+    const s = nextStep(N, REG, U, st, 1);
+    if (s && s.rule === 'single') { tut = 2; tutCell = s.crown; tutAt = time; coach(M.tut2, 0); }
+    else { tut = 4; coach(M.tut4, 0); }
+  } else if (tut === 3 && time - tutAt > 4) { tut = 4; tutAt = time; coach(M.tut4, 0); }
+}
+
+/* ---------- layout ---------- */
+let boardX = 0, boardY = 0, BS = 300, cs = 60, land = false, startT = -9;
+let SEALS = [], HEADS = [], mapSel = 1, kbMap = false, mapIn = -9;
+const TITLE = (() => { const p = parseRows(LV[3].rows); const s = solveAll(p.n, p.reg, 1)[0]; return { n: p.n, reg: p.reg, sol: s, cmap: assignColours(p.n, p.reg, 4) }; })();
+function layout() {
+  W = window.innerWidth; H = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  land = W > H * 1.15;
+  const top = 68, bottom = land ? 18 : 90, pips = 34;
+  const availW = W - 28 - (land ? 150 : 0), availH = H - top - bottom - pips;
+  cs = Math.max(16, Math.floor(Math.min(availW, availH, 620) / N));
+  BS = cs * N;
+  boardX = Math.round((W - BS) / 2);
+  boardY = Math.round(top + Math.max(6, (H - top - bottom - pips - BS) / 2));
+  $('tools').classList.toggle('side', land);
+  /* title: words at the top and buttons below on a phone; words left, board right when wide */
+  const tt = $('titleTop'), tb = $('titleBottom');
+  if (land) {
+    tt.style.left = '0'; tt.style.right = '50%'; tt.style.top = Math.round(H * 0.16) + 'px';
+    tb.style.left = '0'; tb.style.right = '50%'; tb.style.top = Math.round(H * 0.6) + 'px';
+  } else {
+    tt.style.left = '0'; tt.style.right = '0'; tt.style.top = Math.round(Math.max(40, H * 0.08)) + 'px';
+    tb.style.left = '0'; tb.style.right = '0'; tb.style.top = Math.round(H * 0.7) + 'px';
+  }
+  $('logo').style.fontSize = Math.round(clamp((land ? W / 2 : W) * 0.105, 34, 72)) + 'px';
+  layoutMap();
+  bgResize();
+  placeCoach();
+}
+function layoutMap() {
+  const cols = land ? 8 : 4, rows = 8 / cols, top = 70, bottom = 84, headH = 34;
+  const availW = Math.min(W - 24, land ? 980 : 480), availH = H - top - bottom;
+  const cellW = availW / cols, cellH = Math.min((availH - headH * 3) / (rows * 3), cellW * 1.15);
+  const used = headH * 3 + cellH * rows * 3, x0 = (W - availW) / 2;
+  let y = top + Math.max(0, (availH - used) / 2);
+  const r = Math.min(cellW * 0.36, cellH * 0.32, 46);
+  SEALS = []; HEADS = [];
+  for (let z = 0; z < RS.length; z++) {
+    HEADS.push({ y: y + headH * 0.55, x0: x0 + 8, x1: x0 + availW - 8, z });
+    y += headH;
+    for (let k = 0; k < 8; k++) {
+      const lv = z * 8 + k + 1, rr2 = Math.floor(k / cols), cc = k % cols;
+      SEALS[lv] = { x: x0 + cellW * (cc + 0.5), y: y + cellH * (rr2 + 0.42), r, z };
+    }
+    y += cellH * rows;
+  }
+}
+function placeCoach() {
+  if (coachEl.hidden) return;
+  coachEl.style.maxWidth = '';
+  const h = coachEl.offsetHeight;
+  let left = W / 2, top;
+  if (land && boardX > 240) {
+    left = boardX / 2; coachEl.style.maxWidth = (boardX - 28) + 'px';
+    top = boardY + 24;
+  } else {
+    top = boardY - h - 14;
+    if (top < 64) top = boardY + BS + 40;
+    if (top + h > H - 84) top = Math.max(64, H - 92 - h);
+  }
+  coachEl.style.left = Math.round(left) + 'px';
+  coachEl.style.top = Math.round(top) + 'px';
+}
+function onCoach() { /* nothing else moves with the coach */ }
+
+/* ---------- effects ---------- */
+let sparks = [], rings = [], leaves = [], twinkles = [];
+function cellXY(i) { const [r, c] = rc(i); return [boardX + c * cs + cs / 2, boardY + r * cs + cs / 2]; }
+function burstCrown(i) {
+  if (RM) return;
+  const [x, y] = cellXY(i);
+  rings.push({ x, y, r0: cs * 0.2, r1: cs * 0.95, t: 0, max: 0.55, col: '255,214,120' });
+  for (let k = 0; k < 16; k++) {
+    const a = fx() * Math.PI * 2, v = cs * (1.4 + fx() * 2.6);
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - cs * 0.8, life: 0, max: 0.45 + fx() * 0.4, s: 1 + fx() * 2.2, col: fx() < 0.7 ? '255,220,130' : '255,250,235', g: cs * 3 });
+  }
+  for (let k = 0; k < 3; k++) twinkles.push({ x: x + (fx() - 0.5) * cs * 0.9, y: y + (fx() - 0.5) * cs * 0.7, t: -k * 0.08, max: 0.6, s: cs * (0.12 + fx() * 0.08) });
+}
+function poof(i) {
+  if (RM) return;
+  const [x, y] = cellXY(i);
+  for (let k = 0; k < 8; k++) {
+    const a = fx() * Math.PI * 2, v = cs * (0.6 + fx());
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.35, s: 1.5 + fx() * 1.5, col: '200,190,210', g: 0 });
+  }
+}
+function startWinFx() {
+  if (RM) return;
+  for (let k = 0; k < 110; k++) {
+    leaves.push({ x: fx() * W, y: -20 - fx() * H * 0.7, vx: (fx() - 0.5) * 40, vy: 60 + fx() * 90, ph: fx() * 6, vph: 4 + fx() * 6, rot: fx() * 6, vr: (fx() - 0.5) * 4, w: 5 + fx() * 7, h: 8 + fx() * 9, sh: fx() });
+  }
+  for (let i = 0; i < N * N; i++) if (mark[i] === 2) setTimeout(() => burstCrown(i), 120 * (Math.floor(i / N)));
+}
+function stepFx(dt) {
+  sparks = sparks.filter((p) => { p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= 0.97; return p.life < p.max; });
+  rings = rings.filter((r) => (r.t += dt) < r.max);
+  twinkles = twinkles.filter((t) => (t.t += dt) < t.max);
+  leaves = leaves.filter((l) => { l.x += (l.vx + Math.sin(l.ph) * 30) * dt; l.y += l.vy * dt; l.ph += l.vph * dt; l.rot += l.vr * dt; return l.y < H + 30; });
+}
+function drawFx() {
+  for (const r of rings) {
+    const k = r.t / r.max;
+    ctx.strokeStyle = 'rgba(' + r.col + ',' + (0.7 * (1 - k)) + ')'; ctx.lineWidth = Math.max(1, cs * 0.06 * (1 - k));
+    ctx.beginPath(); ctx.arc(r.x, r.y, lerp(r.r0, r.r1, easeOutCubic(k)), 0, Math.PI * 2); ctx.stroke();
+  }
+  for (const p of sparks) { ctx.fillStyle = 'rgba(' + p.col + ',' + (1 - p.life / p.max) + ')'; dot(ctx, p.x, p.y, p.s * (1 - p.life / p.max * 0.5)); }
+  for (const t of twinkles) {
+    if (t.t < 0) continue;
+    const k = t.t / t.max, s = t.s * Math.sin(k * Math.PI);
+    ctx.fillStyle = 'rgba(255,248,220,' + (1 - k * 0.5) + ')';
+    ctx.beginPath(); ctx.moveTo(t.x, t.y - s); ctx.quadraticCurveTo(t.x, t.y, t.x + s, t.y); ctx.quadraticCurveTo(t.x, t.y, t.x, t.y + s);
+    ctx.quadraticCurveTo(t.x, t.y, t.x - s, t.y); ctx.quadraticCurveTo(t.x, t.y, t.x, t.y - s); ctx.fill();
+  }
+  for (const l of leaves) {
+    ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(l.rot); ctx.scale(Math.cos(l.ph), 1);
+    const b = 0.75 + 0.25 * Math.sin(l.ph * 2);
+    ctx.fillStyle = 'rgb(' + Math.round(235 * b + 20 * l.sh) + ',' + Math.round(190 * b + 20 * l.sh) + ',' + Math.round(90 * b) + ')';
+    ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h);
+    ctx.restore();
+  }
+}
+
+/* ---------- the board ---------- */
+function drawBase(g, x0, y0, s, n, reg, cmap, frame, intro) {
+  const B = s * n;
+  if (frame) {
+    const f = Math.max(5, s * 0.2);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 34; g.shadowOffsetY = 14;
+    rr(g, x0 - f, y0 - f, B + 2 * f, B + 2 * f, f * 0.9); g.fillStyle = '#16111c'; g.fill(); g.restore();
+    const gg = g.createLinearGradient(x0 - f, y0 - f, x0 + B + f, y0 + B + f);
+    gg.addColorStop(0, '#f3d58a'); gg.addColorStop(0.3, '#a8792a'); gg.addColorStop(0.55, '#f0cf7a'); gg.addColorStop(1, '#7a5418');
+    rr(g, x0 - f + 1.5, y0 - f + 1.5, B + 2 * f - 3, B + 2 * f - 3, f * 0.8); g.strokeStyle = gg; g.lineWidth = 1.6; g.stroke();
+  }
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n;
+    const k = intro ? intro(r, c) : 1;
+    if (k <= 0) continue;
+    if (k < 1) {
+      const q = s * (1 - k) / 2;
+      g.globalAlpha = k; g.drawImage(cellSprite(cmap[reg[i]], s), x0 + c * s + q, y0 + r * s + q, s * k, s * k); g.globalAlpha = 1;
+    } else g.drawImage(cellSprite(cmap[reg[i]], s), x0 + c * s, y0 + r * s, s, s);
+  }
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(8,5,12,.3)'; g.lineWidth = 1; g.beginPath();
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n, x = x0 + c * s, y = y0 + r * s;
+    if (c < n - 1 && reg[i] === reg[i + 1]) { g.moveTo(x + s, y + 2); g.lineTo(x + s, y + s - 2); }
+    if (r < n - 1 && reg[i] === reg[i + n]) { g.moveTo(x + 2, y + s); g.lineTo(x + s - 2, y + s); }
+  }
+  g.stroke();
+  g.strokeStyle = '#0b0810'; g.lineWidth = Math.max(2, s * 0.08); g.beginPath();
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n, x = x0 + c * s, y = y0 + r * s;
+    if (c < n - 1 && reg[i] !== reg[i + 1]) { g.moveTo(x + s, y); g.lineTo(x + s, y + s); }
+    if (r < n - 1 && reg[i] !== reg[i + n]) { g.moveTo(x, y + s); g.lineTo(x + s, y + s); }
+  }
+  g.stroke();
+  g.lineWidth = Math.max(2.5, s * 0.1); g.strokeRect(x0, y0, B, B);
+}
+function drawX(cx, cy, s, a, k) {
+  const d = s * 0.15 * k;
+  ctx.strokeStyle = 'rgba(16,10,22,' + a + ')'; ctx.lineWidth = Math.max(1.5, s * 0.075); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d); ctx.moveTo(cx + d, cy - d); ctx.lineTo(cx - d, cy + d); ctx.stroke();
+}
+function drawCrown(cx, cy, s, kind, k, alpha) {
+  const spr = crownSprite(Math.round(s), kind), sz = s * k;
+  if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.drawImage(spr, cx - sz / 2, cy - sz / 2 - s * 0.02, sz, sz);
+  ctx.globalAlpha = 1;
+}
+function drawPlay() {
+  const introK = RM ? null : (r, c) => clamp((time - startT - (r + c) * 0.03) / 0.3, 0, 1);
+  drawBase(ctx, boardX, boardY, cs, N, REG, CMAP, true, time - startT < 1.2 ? (r, c) => easeOutBack(introK ? introK(r, c) : 1) : null);
+  const crowned = {};
+  for (let i = 0; i < N * N; i++) if (mark[i] === 2 && !conflicts.has(i)) crowned[REG[i]] = i;
+  /* realms with a crown take on a gold sheen; a fresh crown sends a wave across its realm */
+  for (let i = 0; i < N * N; i++) {
+    const g = REG[i], ci = crowned[g];
+    if (ci == null) continue;
+    const [r, c] = rc(i), x = boardX + c * cs, y = boardY + r * cs;
+    ctx.fillStyle = 'rgba(255,214,130,.09)'; ctx.fillRect(x, y, cs, cs);
+    const age = time - (regionFx[g] || -9);
+    if (age < 1 && !RM) {
+      const [r0, c0] = rc(ci), d = Math.max(Math.abs(r - r0), Math.abs(c - c0));
+      const a = Math.max(0, 1 - Math.abs(age * 9 - d)) * 0.38;
+      if (a > 0) { ctx.fillStyle = 'rgba(255,236,180,' + a + ')'; ctx.fillRect(x, y, cs, cs); }
+    }
+  }
+  /* clashing crowns */
+  for (const i of conflicts) {
+    const [r, c] = rc(i);
+    ctx.fillStyle = 'rgba(255,60,60,' + (0.26 + 0.12 * Math.sin(time * 7)) + ')';
+    ctx.fillRect(boardX + c * cs, boardY + r * cs, cs, cs);
+  }
+  /* hint glow */
+  if (hintFx) {
+    const age = time - hintFx.t0, fade = clamp(1 - (age - 3) / 0.8, 0, 1);
+    if (fade <= 0) hintFx = null;
+    else {
+      const pulse = 0.55 + 0.45 * Math.sin(time * 7);
+      for (const i of hintFx.at) {
+        const [r, c] = rc(i), x = boardX + c * cs, y = boardY + r * cs;
+        ctx.fillStyle = 'rgba(255,220,140,' + (0.16 * fade) + ')'; ctx.fillRect(x, y, cs, cs);
+        ctx.strokeStyle = 'rgba(255,214,120,' + (0.85 * pulse * fade) + ')'; ctx.lineWidth = Math.max(2, cs * 0.06);
+        rr(ctx, x + 3, y + 3, cs - 6, cs - 6, cs * 0.12); ctx.stroke();
+      }
+    }
+  }
+  /* tutorial target */
+  if (tut === 2 && tutCell >= 0) {
+    const [r, c] = rc(tutCell), x = boardX + c * cs, y = boardY + r * cs, p = 0.5 + 0.5 * Math.sin(time * 5);
+    ctx.strokeStyle = 'rgba(255,214,120,' + (0.5 + 0.5 * p) + ')'; ctx.lineWidth = 3;
+    rr(ctx, x + 2, y + 2, cs - 4, cs - 4, cs * 0.12); ctx.stroke();
+  }
+  /* X's and crowns */
+  const sh = Math.max(0, 1 - (time - shakeT) / 0.45), win = ended ? time - solvedAt : -1;
+  for (let i = 0; i < N * N; i++) {
+    const v = mark[i];
+    if (!v) continue;
+    const [r, c] = rc(i);
+    let cx = boardX + c * cs + cs / 2, cy = boardY + r * cs + cs / 2;
+    const age = time - born[i];
+    if (age < 0) continue;
+    if (v === 1 || v === 3) drawX(cx, cy, cs, v === 1 ? 0.62 : 0.3, RM ? 1 : 0.5 + 0.5 * easeOutBack(clamp(age / 0.16, 0, 1)));
+    else {
+      const k = RM ? 1 : clamp(age / 0.38, 0, 1);
+      cy -= (1 - easeOutCubic(k)) * cs * 0.3;
+      const bad = conflicts.has(i);
+      if (bad && sh > 0) cx += Math.sin(time * 70) * cs * 0.05 * sh;
+      if (win >= 0 && !RM) { const w = clamp((win - r * 0.12) / 0.5, 0, 1); cy -= Math.sin(w * Math.PI) * cs * 0.22; }
+      drawCrown(cx, cy, cs * 0.84, bad ? 'bad' : 'gold', RM ? 1 : easeOutBack(k));
+    }
+  }
+  /* the board flashes from every crown when solved */
+  if (win >= 0 && win < 1.6 && !RM) {
+    for (let i = 0; i < N * N; i++) {
+      const [r, c] = rc(i);
+      let d = 99; for (let rr2 = 0; rr2 < N; rr2++) d = Math.min(d, Math.max(Math.abs(r - rr2), Math.abs(c - SOL[rr2])));
+      const a = Math.max(0, 1 - Math.abs(win * 8 - d - 1)) * 0.3;
+      if (a > 0) { ctx.fillStyle = 'rgba(255,240,200,' + a + ')'; ctx.fillRect(boardX + c * cs, boardY + r * cs, cs, cs); }
+    }
+  }
+  /* keyboard cursor */
+  if (kbCur && !ended) {
+    ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 3;
+    rr(ctx, boardX + kbCur.c * cs + 2, boardY + kbCur.r * cs + 2, cs - 4, cs - 4, cs * 0.14); ctx.stroke();
+  }
+  /* crowns placed so far */
+  const room = H - (boardY + BS);
+  if (room > 44) {
+    const ps = 18, gap = 5, tw = N * ps + (N - 1) * gap, done = crownCount() - conflicts.size;
+    for (let k = 0; k < N; k++) drawCrown(W / 2 - tw / 2 + k * (ps + gap) + ps / 2, boardY + BS + 24, ps, k < done ? 'gold' : 'ghost', 1, k < done ? 1 : 0.5);
+  }
+  if (tut === 2 && tutCell >= 0) {
+    const [x, y] = cellXY(tutCell), ph = (time - tutAt) % 1.6;
+    const press = ph < 0.15 ? ph / 0.15 : ph < 0.3 ? 1 - (ph - 0.15) / 0.15 : ph < 0.45 ? (ph - 0.3) / 0.15 : ph < 0.6 ? 1 - (ph - 0.45) / 0.15 : 0;
+    drawHand(x + cs * 0.12, y + cs * 0.08, press, 1, clamp(cs * 0.9, 40, 64));
+  }
+  if (win >= 0.3) drawBanner(win - 0.3);
+}
+function drawBanner(t) {
+  const k = RM ? 1 : easeOutBack(clamp(t / 0.45, 0, 1)), a = clamp(t / 0.25, 0, 1);
+  const cx = boardX + BS / 2, cy = boardY + BS / 2, w = Math.min(W - 24, Math.max(BS * 0.92, 280)), h = 62;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.globalAlpha = a;
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  const n = 16;
+  ctx.beginPath(); ctx.moveTo(-w / 2 - n, -h / 2); ctx.lineTo(w / 2 + n, -h / 2); ctx.lineTo(w / 2, 0); ctx.lineTo(w / 2 + n, h / 2); ctx.lineTo(-w / 2 - n, h / 2); ctx.lineTo(-w / 2, 0); ctx.closePath();
+  ctx.fillStyle = '#5c1a26'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  rr(ctx, -w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 4); ctx.fillStyle = '#1a1220'; ctx.fill();
+  ctx.strokeStyle = '#e2b85c'; ctx.lineWidth = 1.5; ctx.stroke();
+  const gg = ctx.createLinearGradient(0, -16, 0, 16); gg.addColorStop(0, '#fff3c4'); gg.addColorStop(0.5, '#f2c14e'); gg.addColorStop(1, '#b9831e');
+  ctx.fillStyle = gg; ctx.font = '700 ' + Math.round(Math.min(28, w / 10)) + 'px ' + SERIF; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(M.won.toUpperCase().split('').join(' '), 0, 1);
+  ctx.restore();
+}
+
+/* ---------- the title: a small board fills itself with crowns, over and over ---------- */
+function drawTitle() {
+  const n = TITLE.n, size = land ? Math.min(H * 0.6, W * 0.4) : Math.min(W * 0.66, H * 0.34, 340);
+  const s = size / n, cx = land ? W * 0.72 : W / 2, cy = land ? H * 0.52 : H * 0.47;
+  const cycle = n * 0.55 + 3.6, t = RM ? n * 0.55 + 1 : (time % cycle);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(RM ? 0 : -0.05 + Math.sin(time * 0.4) * 0.012);
+  const x0 = -size / 2, y0 = -size / 2;
+  drawBase(ctx, x0, y0, s, n, TITLE.reg, TITLE.cmap, true, null);
+  const out = RM ? 1 : clamp((cycle - t) / 0.5, 0, 1);
+  TITLE.sol.forEach((c, r) => {
+    const at = 0.5 + r * 0.55, k = clamp((t - at) / 0.38, 0, 1);
+    if (k <= 0) return;
+    const x = x0 + c * s + s / 2, y = y0 + r * s + s / 2 - (1 - easeOutCubic(k)) * s * 0.3;
+    ctx.fillStyle = 'rgba(255,214,130,' + 0.1 * out + ')';
+    for (let i = 0; i < n * n; i++) if (TITLE.reg[i] === TITLE.reg[r * n + c]) ctx.fillRect(x0 + (i % n) * s, y0 + Math.floor(i / n) * s, s, s);
+    drawCrown(x, y, s * 0.84, 'gold', easeOutBack(k), out);
+  });
+  ctx.restore();
+}
+
+/* ---------- the map: a book of wax seals ---------- */
+function sealShape(x, y, R, k) {
+  ctx.beginPath();
+  for (let a = 0; a <= 24; a++) {
+    const th = a / 24 * Math.PI * 2, rr2 = R * (1 + 0.055 * Math.sin(th * 5 + k * 1.7) + 0.035 * Math.sin(th * 9 + k * 3.1));
+    const px = x + Math.cos(th) * rr2, py = y + Math.sin(th) * rr2;
+    if (a) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+function drawSeal(k) {
+  const s = SEALS[k], open = k <= save.unlocked, st = save.stars[k] | 0, cur = k === save.unlocked && !st;
+  const intro = RM ? 1 : easeOutBack(clamp((time - mapIn - k * 0.025) / 0.4, 0, 1));
+  if (intro <= 0) return;
+  const R = s.r * intro * (kbMap && mapSel === k ? 1.08 : 1) * (cur && !RM ? 1 + Math.sin(time * 3) * 0.025 : 1);
+  const wax = open ? RS[s.z].wax : '#3a3542';
+  if (cur && !RM) {
+    const ph = (time * 0.7) % 1;
+    ctx.strokeStyle = 'rgba(244,183,64,' + 0.55 * (1 - ph) + ')'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(s.x, s.y, R * (1.12 + ph * 0.35), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(s.x + 2, s.y + R * 0.18, R * 1.02, R * 0.98, 0, 0, Math.PI * 2); ctx.fill();
+  sealShape(s.x, s.y, R, k);
+  const g = ctx.createRadialGradient(s.x - R * 0.35, s.y - R * 0.4, R * 0.1, s.x, s.y, R * 1.1);
+  g.addColorStop(0, shade(wax, 0.3)); g.addColorStop(0.5, wax); g.addColorStop(1, shade(wax, -0.4));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = Math.max(1.5, R * 0.07);
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(s.x + 0.8, s.y + 0.8, R * 0.72, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = shade(wax, -0.45); ctx.beginPath(); ctx.arc(s.x, s.y, R * 0.72, 0, Math.PI * 2); ctx.stroke();
+  if (st === 3) { ctx.strokeStyle = 'rgba(242,193,78,.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(s.x, s.y, R * 0.86, 0, Math.PI * 2); ctx.stroke(); }
+  if (open) {
+    ctx.font = '700 ' + Math.round(R * 0.66) + 'px ' + SERIF; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = shade(wax, -0.6); ctx.fillText(String(k), s.x + 0.6, s.y + 1.8);
+    ctx.fillStyle = shade(wax, 0.58); ctx.fillText(String(k), s.x - 0.4, s.y - 0.2);
+  } else {
+    const u = R * 0.2;
+    ctx.fillStyle = 'rgba(10,8,14,.55)'; rr(ctx, s.x - u * 1.2, s.y - u * 0.3, u * 2.4, u * 1.9, u * 0.35); ctx.fill();
+    ctx.strokeStyle = 'rgba(10,8,14,.55)'; ctx.lineWidth = u * 0.45; ctx.beginPath(); ctx.arc(s.x, s.y - u * 0.35, u * 0.75, Math.PI, 0); ctx.stroke();
+  }
+  if (open) {
+    ctx.font = '700 ' + Math.round(clamp(R * 0.36, 10, 15)) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < st ? '#f4b740' : 'rgba(255,255,255,.16)'; ctx.fillText('★', s.x + (i - 1) * R * 0.42, s.y + R * 1.28); }
+  }
+  if (kbMap && mapSel === k) { ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(s.x, s.y, R * 1.18, 0, Math.PI * 2); ctx.stroke(); }
+}
+function drawMap() {
+  for (const h of HEADS) {
+    const z = h.z, got = [...Array(8).keys()].reduce((a, k) => a + (save.stars[z * 8 + k + 1] | 0), 0);
+    const open = z * 8 + 1 <= save.unlocked, cx = (h.x0 + h.x1) / 2;
+    ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const label = RS[z].name.toUpperCase().split('').join(' ') + '   ' + got + '/24 ★';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = open ? '#f4b740' : 'rgba(139,149,168,.7)'; ctx.fillText(label, cx, h.y);
+    ctx.strokeStyle = open ? 'rgba(244,183,64,.35)' : 'rgba(255,255,255,.1)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(h.x0, h.y); ctx.lineTo(cx - tw / 2 - 14, h.y); ctx.moveTo(cx + tw / 2 + 14, h.y); ctx.lineTo(h.x1, h.y); ctx.stroke();
+  }
+  for (let k = 1; k <= LV.length; k++) drawSeal(k);
+}
+function sealAt(x, y) {
+  for (let k = 1; k <= LV.length; k++) { const s = SEALS[k]; if (Math.hypot(x - s.x, y - s.y) < s.r * 1.25) return k; }
+  return 0;
+}
+function tapMap(x, y) {
+  const k = sealAt(x, y);
+  if (!k) return;
+  if (k > save.unlocked) { SND.locked(); announce('Level ' + k + ' is locked'); return; }
+  mapSel = k; SND.seal(); openLevelCard(k);
+}
+
+/* ---------- HUD and cards ---------- */
+let lastTimeTxt = '';
+function updateHUD() {
+  $('lvl').innerHTML = daily ? '<b>' + esc(M.daily.split(' ')[0]) + '</b>' : esc(M.level) + ' <b>' + pad2(level) + '</b>';
+  const st = starsFor(hints);
+  [...$('hstars').children].forEach((el, i) => el.classList.toggle('off', i >= st));
+  $('tUndo').disabled = !undoStack.length || ended;
+}
+function updateTimer() {
+  const t = fmtTime(elapsed);
+  if (t !== lastTimeTxt) { lastTimeTxt = t; $('timeN').textContent = t; }
+}
+function drawPreview(cnv, n, reg, cmap) {
+  const g = cnv.getContext('2d'), S = cnv.width;
+  g.clearRect(0, 0, S, S);
+  const s = Math.floor((S - 36) / n), x0 = Math.round((S - s * n) / 2);
+  drawBase(g, x0, x0, s, n, reg, cmap, true, null);
+}
+function starsHTML(n) { let h = ''; for (let i = 0; i < 3; i++) h += '<span class="' + (i < n ? 'on' : '') + '" style="animation-delay:' + (0.15 + i * 0.18) + 's">★</span>'; return h; }
+function openLevelCard(k) {
+  const p = parseRows(LV[k - 1].rows), lv = LV[k - 1];
+  $('lvZone').textContent = RS[realmOf(k)].name;
+  $('lvTitle').textContent = M.level + ' ' + k;
+  $('lvSize').textContent = p.n + ' × ' + p.n + ' · ' + p.n + ' realms' + (save.best[k] ? ' · best ' + fmtTime(save.best[k]) : '');
+  $('lvStars').innerHTML = starsHTML(save.stars[k] | 0);
+  drawPreview($('lvPrev'), p.n, p.reg, assignColours(p.n, p.reg, k));
+  $('lvThr').innerHTML = '<span><em>★★★</em>no hints</span><span><em>★★</em>1–2 hints</span>';
+  const tip = lv.tip ? M['tip_' + lv.tip] : '';
+  $('lvTip').hidden = !tip; $('lvTip').innerHTML = tip || '';
+  $('lvCard').hidden = false; mapSel = k;
+  $('lvPlay').focus();
+}
+function closeLevelCard() { $('lvCard').hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
+function showEnd() {
+  if (state !== 'won') return;
+  const w = winInfo, last = !daily && level === LV.length;
+  $('endZone').textContent = daily ? M.daily + ' · ' + dailyKey : RS[realmOf(level)].name + ' · ' + M.level + ' ' + level;
+  $('endTitle').textContent = last ? M.last : M.won;
+  $('endStars').innerHTML = starsHTML(w.st);
+  $('endText').textContent = last ? M.lastText : 'Solved in ' + fmtTime(w.secs) + (hints ? ' with ' + hints + (hints === 1 ? ' hint.' : ' hints.') : ' with no hints.');
+  const tags = [];
+  if (w.newBest) tags.push('New best time');
+  else if (!daily && save.best[level]) tags.push('Best ' + fmtTime(save.best[level]));
+  if (daily) tags.push(save.daily.streak + (save.daily.streak === 1 ? ' day' : ' days') + ' in a row');
+  $('endTags').innerHTML = tags.map((t) => '<span>' + esc(t) + '</span>').join('');
+  const hasNext = !daily && level < LV.length;
+  $('endMain').textContent = hasNext ? M.next : M.map;
+  $('endAlt').textContent = M.replay;
+  $('endMap').hidden = !hasNext;
+  $('endCard').hidden = false;
+  $('endMain').focus();
+}
+
+/* ---------- the throne room: dark velvet, a faint damask, gold dust in the air (WebGL, CSS fallback) ---------- */
+const bg = $('bg');
+let gl = null, uRes = null, uT = null, uTint = null, uGlow = null, uC = null;
+const tintC = RS[0].tint.slice();
+let glowNow = 0, tintZ = 0;
+function initBG() {
+  try { gl = bg.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); } catch (e) { gl = null; }
+  if (!gl) { bg.style.display = 'none'; return; }
+  const vs = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}';
+  const fs = [
+    'precision mediump float;',
+    'uniform vec2 uRes; uniform float uT; uniform vec3 uTint; uniform float uGlow; uniform vec2 uC;',
+    'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+    'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1.0,0.0)),f.x),mix(h(i+vec2(0.0,1.0)),h(i+vec2(1.0,1.0)),f.x),f.y);}',
+    'void main(){',
+    ' vec2 uv=gl_FragCoord.xy/uRes;',
+    ' vec2 p=gl_FragCoord.xy/uRes.y;',
+    ' vec3 col=mix(vec3(0.022,0.016,0.03),vec3(0.05,0.035,0.06),uv.y);',
+    ' float fold=n(vec2(p.x*3.0+sin(p.y*2.0+uT*0.05)*0.6,p.y*0.7));',
+    ' col+=uTint*0.07*fold*fold;',
+    ' col+=vec3(0.02)*n(p*vec2(60.0,8.0));',
+    ' vec2 q=p*3.2+vec2(0.0,uT*0.004); vec2 g=fract(q)-0.5; g.x=abs(g.x);',
+    ' float r=length(g), a=atan(g.y,g.x);',
+    ' float m=smoothstep(0.016,0.0,abs(r-(0.26+0.06*cos(a*4.0))));',
+    ' m+=smoothstep(0.014,0.0,abs(r-0.1-0.03*cos(a*6.0)));',
+    ' vec2 g2=fract(q+0.5)-0.5; m+=smoothstep(0.014,0.0,abs(abs(g2.x)*1.3+abs(g2.y)-0.17));',
+    ' m+=smoothstep(0.012,0.0,abs(length(vec2(g.x-0.17,g.y+0.2))-0.06));',
+    ' float sheen=pow(0.5+0.5*sin((p.x+p.y*0.6)*1.4-uT*0.12),5.0);',
+    ' col+=vec3(0.95,0.72,0.36)*m*(0.022+0.05*sheen);',
+    ' vec2 gd=p*30.0+vec2(uT*0.25,-uT*0.4); vec2 gi=floor(gd); float rr=h(gi);',
+    ' vec2 o=vec2(h(gi+1.7),h(gi+9.2))*0.7+0.15+0.12*vec2(sin(uT*0.7+rr*30.0),cos(uT*0.6+rr*20.0));',
+    ' float mote=smoothstep(0.08,0.0,length(fract(gd)-o))*step(0.86,rr);',
+    ' col+=vec3(1.0,0.82,0.45)*mote*(0.1+0.25*sheen)*(0.5+0.5*sin(uT*2.0+rr*40.0));',
+    ' float dc=length(p-uC);',
+    ' col+=uTint*(0.06+0.16*uGlow)*exp(-dc*2.4);',
+    ' col+=vec3(1.0,0.8,0.4)*uGlow*0.08*exp(-dc*1.5);',
+    ' col*=1.0-0.5*dot(uv-0.5,uv-0.5);',
+    ' gl_FragColor=vec4(col,1.0);',
+    '}'
+  ].join('\n');
+  try {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uRes = gl.getUniformLocation(prog, 'uRes'); uT = gl.getUniformLocation(prog, 'uT');
+    uTint = gl.getUniformLocation(prog, 'uTint'); uGlow = gl.getUniformLocation(prog, 'uGlow'); uC = gl.getUniformLocation(prog, 'uC');
+  } catch (e) { gl = null; bg.style.display = 'none'; return; }
+  bg.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; bg.style.display = 'none'; });
+}
+function bgResize() {
+  if (!gl) return;
+  bg.width = Math.max(1, Math.round(W * dpr * 0.5));
+  bg.height = Math.max(1, Math.round(H * dpr * 0.5));
+  gl.viewport(0, 0, bg.width, bg.height);
+}
+function bgRender(dt) {
+  const z = RS[tintZ] || RS[0], k = Math.min(1, (dt || 0) * 2);
+  for (let i = 0; i < 3; i++) tintC[i] += (z.tint[i] - tintC[i]) * k;
+  const want = state === 'won' ? 1 : 0;
+  glowNow += (want - glowNow) * k;
+  if (!gl) { document.body.style.background = 'radial-gradient(circle at 50% 45%, rgb(' + tintC.map((v) => Math.round(14 + v * 26)).join(',') + '), #07050a 72%)'; return; }
+  let cx = W / 2, cy = H / 2;
+  if (state === 'title') { cx = land ? W * 0.72 : W / 2; cy = land ? H * 0.52 : H * 0.47; } else if (state === 'play' || state === 'won') { cx = boardX + BS / 2; cy = boardY + BS / 2; }
+  gl.uniform2f(uRes, bg.width, bg.height);
+  gl.uniform1f(uT, RM ? time * 0.15 + 20.0 : time + 20.0);
+  gl.uniform3f(uTint, tintC[0], tintC[1], tintC[2]);
+  gl.uniform1f(uGlow, glowNow);
+  gl.uniform2f(uC, cx / H, (H - cy) / H);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- title wordmark ---------- */
+(function buildLogo() {
+  const logo = $('logo'), w = CONFIG.title;
+  logo.innerHTML = esc(w.slice(0, 5)) + '<em>' + esc(w.slice(5)) + '</em>';
+  $('tagline').textContent = CONFIG.tagline;
+  document.title = CONFIG.title + ' — ' + CONFIG.tagline;
+})();
+
+/* ---------- screens ---------- */
+const anyCard = () => !$('lvCard').hidden || !$('endCard').hidden || !$('helpCard').hidden;
+function showUI(which) {
+  $('titleTop').hidden = $('titleBottom').hidden = which !== 'title';
+  $('mapStars').hidden = $('mapBar').hidden = which !== 'map';
+  $('hud').hidden = $('tools').hidden = which !== 'play';
+  $('home').hidden = which === 'title';
+  $('home').setAttribute('aria-label', which === 'play' ? 'Map' : 'Title');
+}
+function dailyLabel() {
+  const d = save.daily, today = dayKey(0), live = d.last === today || d.last === dayKey(-1);
+  let h = esc(M.daily);
+  if (d.done[today]) h += ' <span class="fire">✓</span>';
+  if (live && d.streak > 0) h += ' <span class="fire">· ' + d.streak + (d.streak === 1 ? ' day' : ' days') + '</span>';
+  $('daily').innerHTML = h; $('mapDaily').innerHTML = h;
+}
+function goTitle() {
+  state = 'title'; hideCoach(); showUI('title'); dailyLabel(); tintZ = 0;
+  $('lvCard').hidden = $('endCard').hidden = true;
+  announce(CONFIG.title + '. ' + CONFIG.tagline);
+}
+function goMap() {
+  state = 'map'; hideCoach(); showUI('map'); dailyLabel(); mapIn = time;
+  $('lvCard').hidden = $('endCard').hidden = true;
+  const got = Object.values(save.stars).reduce((a, v) => a + (v | 0), 0);
+  $('mapStars').innerHTML = '<b>★</b> ' + got + ' / ' + LV.length * 3;
+  mapSel = Math.min(save.unlocked, LV.length); tintZ = realmOf(mapSel);
+  announce('Map. ' + got + ' stars. Level ' + mapSel + ' is next.');
+  try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); }
+}
+function enterPlay() {
+  state = 'play'; startT = time; showUI('play'); hideCoach();
+  $('lvCard').hidden = $('endCard').hidden = true;
+  sparks = []; rings = []; leaves = []; twinkles = []; lastCrownAt = -1;
+  layout(); updateHUD(); updateTimer();
+  $('tAuto').setAttribute('aria-pressed', save.autoX ? 'true' : 'false'); $('tAuto').classList.toggle('on', save.autoX);
+  try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); }
+}
+function startLevel(k) {
+  daily = false; level = k; tintZ = realmOf(k);
+  const p = parseRows(LV[k - 1].rows);
+  loadPuzzle(p.n, p.reg, k);
+  enterPlay();
+  SND.page();
+  if (k === 1 && !save.seen.tut) { tut = 1; tutAt = time; coach(M.tut1, 0); }
+  else { tut = 0; announce(M.level + ' ' + k + ': ' + N + ' by ' + N + ', ' + N + ' realms.'); }
+}
+function makeDaily() {
+  const d = new Date(), key = dayKey(0), n = CONFIG.dailySize[d.getDay()];
+  let seedN = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), p = null;
+  const capR = Math.ceil(n * n * (n <= 6 ? 0.34 : 0.24));
+  for (let t = 0; t < 80 && !p; t++) {
+    const q = generate(n, seedN * 31 + t, n >= 8 ? 3 : 2, 4, 200);
+    if (!q) continue;
+    const cnt = new Array(n).fill(0); q.reg.forEach((g) => cnt[g]++);
+    if (Math.max(...cnt) <= capR || t > 60) p = q;
+  }
+  if (!p) { const q = parseRows(LV[LV.length - 1].rows); p = { n: q.n, reg: q.reg }; }
+  return { key, n: p.n, reg: p.reg, seedN };
+}
+function startDaily() {
+  const p = makeDaily();
+  daily = true; dailyKey = p.key; tintZ = 2; tut = 0;
+  loadPuzzle(p.n, p.reg, p.seedN);
+  enterPlay(); SND.page();
+  announce(M.daily + ': ' + N + ' by ' + N + '.');
+}
+
+/* ---------- input ---------- */
+let press = null;
+function cellAt(x, y) {
+  const c = Math.floor((x - boardX) / cs), r = Math.floor((y - boardY) / cs);
+  return r >= 0 && r < N && c >= 0 && c < N ? r * N + c : -1;
+}
+let mapPress = null;
+cv.addEventListener('pointerdown', (e) => {
+  audioInit();
+  if (state === 'play' && !ended && !anyCard()) {
+    const i = cellAt(e.clientX, e.clientY);
+    if (i < 0) return;
+    kbCur = null;
+    press = { i, x: e.clientX, y: e.clientY, moved: false };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  } else if (state === 'map') { mapPress = { x: e.clientX, y: e.clientY }; kbMap = false; }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!press) return;
+  const i = cellAt(e.clientX, e.clientY);
+  if (!press.moved && i >= 0 && i !== press.i) {
+    paint = paintStart(press.i);
+    if (!paint) { press = null; return; }
+    press.moved = true;
+    paintAt(press.i);
+  }
+  if (press.moved && i >= 0) paintAt(i);
+});
+function endPointer(e, cancel) {
+  if (press) {
+    const p = press; press = null;
+    if (p.moved) paintEnd();
+    else if (!cancel) cycle(p.i);
+  }
+  if (state === 'map' && mapPress) {
+    const m = mapPress; mapPress = null;
+    if (!cancel && Math.hypot(e.clientX - m.x, e.clientY - m.y) < 12 && !anyCard()) tapMap(e.clientX, e.clientY);
+  }
+}
+cv.addEventListener('pointerup', (e) => endPointer(e, false));
+cv.addEventListener('pointercancel', (e) => endPointer(e, true));
+cv.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (state === 'map') {
+    const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: land ? -8 : -4, ArrowDown: land ? 8 : 4 }[k];
+    if (mv) { e.preventDefault(); kbMap = true; mapSel = clamp(mapSel + mv, 1, LV.length); tintZ = realmOf(mapSel); announce(M.level + ' ' + mapSel + (mapSel > save.unlocked ? ', locked' : ', ' + (save.stars[mapSel] | 0) + ' stars')); }
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (mapSel <= save.unlocked) { SND.seal(); openLevelCard(mapSel); } else SND.locked(); }
+    return;
+  }
+  if (state !== 'play' || ended) return;
+  const mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[k];
+  if (mv) {
+    e.preventDefault();
+    if (!kbCur) kbCur = { r: Math.floor(N / 2), c: Math.floor(N / 2) };
+    else { kbCur.r = clamp(kbCur.r + mv[0], 0, N - 1); kbCur.c = clamp(kbCur.c + mv[1], 0, N - 1); }
+    const i = kbCur.r * N + kbCur.c, v = mark[i];
+    announce(cellName(i) + ', ' + realmName(REG[i]) + (v === 2 ? ', crown' : v ? ', X' : ''));
+    SND.tap();
+    return;
+  }
+  const at = kbCur ? kbCur.r * N + kbCur.c : -1;
+  if ((k === ' ' || k === 'Enter') && at >= 0) { e.preventDefault(); cycle(at); }
+  else if ((k === 'c' || k === 'C') && at >= 0) { e.preventDefault(); setTo(at, mark[at] === 2 ? 0 : 2); }
+  else if ((k === 'x' || k === 'X') && at >= 0) { e.preventDefault(); setTo(at, mark[at] === 1 ? 0 : 1); }
+  else if ((k === 'Backspace' || k === 'Delete') && at >= 0) { e.preventDefault(); setTo(at, 0); }
+  else if (k === 'z' || k === 'Z' || k === 'u' || k === 'U') { e.preventDefault(); undo(); }
+  else if (k === 'h' || k === 'H') { e.preventDefault(); hint(); }
+  else if (k === 'a' || k === 'A') { e.preventDefault(); setAuto(!save.autoX); }
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('lvCard').hidden) { closeLevelCard(); e.preventDefault(); }
+  else if (state === 'play' && kbCur) { kbCur = null; e.preventDefault(); }
+});
+
+/* ---------- buttons ---------- */
+$('play').addEventListener('click', () => { SND.tap(); goMap(); if (save.unlocked === 1 && !save.stars[1]) openLevelCard(1); });
+$('daily').addEventListener('click', () => { SND.tap(); startDaily(); });
+$('mapDaily').addEventListener('click', () => { SND.tap(); startDaily(); });
+$('home').addEventListener('click', () => { SND.tap(); if (state === 'play' || state === 'won') { if (daily) goTitle(); else goMap(); } else goTitle(); });
+$('mute').addEventListener('click', () => {
+  muted = !muted;
+  try { localStorage.setItem('crownmark.muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
+  $('mute').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  $('mute').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
+  if (!muted) SND.tap();
+});
+$('mute').setAttribute('aria-pressed', muted ? 'true' : 'false');
+$('mute').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
+$('lvClose').addEventListener('click', closeLevelCard);
+$('lvCard').addEventListener('click', (e) => { if (e.target === $('lvCard')) closeLevelCard(); });
+$('lvPlay').addEventListener('click', () => { const k = mapSel; $('lvCard').hidden = true; startLevel(k); });
+$('tUndo').addEventListener('click', undo);
+$('tClear').addEventListener('click', clearBoard);
+$('tAuto').addEventListener('click', () => { SND.tap(); setAuto(!save.autoX); });
+$('tHint').addEventListener('click', hint);
+$('endMain').addEventListener('click', () => {
+  $('endCard').hidden = true;
+  if (!daily && level < LV.length) startLevel(level + 1); else if (daily) goTitle(); else goMap();
+});
+$('endAlt').addEventListener('click', () => { $('endCard').hidden = true; if (daily) startDaily(); else startLevel(level); });
+$('endMap').addEventListener('click', () => { $('endCard').hidden = true; goMap(); });
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  time += dt;
+  if (state === 'play' && !ended && !anyCard() && !document.hidden) { elapsed += dt; updateTimer(); tutorialTick(); }
+  stepFx(dt);
+  bgRender(dt);
+  ctx.clearRect(0, 0, W, H);
+  if (state === 'title') drawTitle();
+  else if (state === 'map') drawMap();
+  else if (state === 'play' || state === 'won') drawPlay();
+  drawFx();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize', layout);
+initBG();
+layout();
+goTitle();
+requestAnimationFrame(frame);
+
+/* ---------- test hook (only with #test in the address) ---------- */
+if (location.hash === '#test') {
+  window.__checkLevel = (rows) => { const p = parseRows(rows); return { solutions: solveAll(p.n, p.reg, 3).length, rate: rate(p.n, p.reg, 4) }; };
+  window.__cr = {
+    get state() { return state; }, get n() { return N; }, get marks() { return mark.slice(); }, get sol() { return SOL.slice(); },
+    get hints() { return hints; }, get conflicts() { return [...conflicts]; }, get save() { return JSON.parse(JSON.stringify(save)); },
+    get coach() { return coachEl.hidden ? '' : coachEl.textContent; }, get tut() { return tut; }, get elapsed() { return elapsed; },
+    view() { return { boardX, boardY, cs, BS, W, H, land }; },
+    tap(r, c) { cycle(r * N + c); }, set(r, c, v) { setTo(r * N + c, v); }, hint, undo, clear: clearBoard, auto: setAuto,
+    solve() { for (let r = 0; r < N; r++) { const i = r * N + SOL[r]; if (mark[i] !== 2) { pushUndo(); setCell(i, 2); afterChange(i); } } },
+    start: startLevel, daily: startDaily, map: goMap, title: goTitle, card: openLevelCard,
+    unlockTo(k) { save.unlocked = k; for (let i = 1; i < k; i++) save.stars[i] = save.stars[i] || 1 + (i % 3); persist(); },
+    makeDaily
+  };
+}
+/* MUSIC:BEGIN */
+const MUSIC_THEME = { seed: 47, root: 57, mode: 'dorian', bpm: 68, prog: [0, 5, 3, 4], bpc: 2, sevenths: true, padInst: 'choir', padVel: 0.03, padAtk: 1.8, bass: 'r.......o.......', bassMax: 16, bassWave: 'sine', bassVel: 0.1, arp: '0.1.2.4.2.1.0.1.', arpInst: 'harp', arpVel: 0.036, melInst: 'flute', melVel: 0.05, durs: [2, 4, 4, 6, 8], dens: 0.5, rev: 4, wet: 0.7, echoSteps: 6, echoFb: 0.35, vol: 0.6 };
+/* ---------- background music: composed live in the browser in this game's own mood (no audio files) ----------
+   MUSIC_THEME sets the key, the mode, the chords, the tempo, the instruments and the drum patterns.
+   It follows the sound button, goes quiet on end screens and pauses when the page is hidden. */
+const MUSIC = (() => {
+  const T = MUSIC_THEME, BAR = T.bar || 16, SPB = 60 / T.bpm / 4, BPC = T.bpc || 1;
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10] };
+  const SC = SCALES[T.mode] || SCALES.major;
+  const deg = (d) => Math.floor(d / 7) * 12 + SC[((d % 7) + 7) % 7];
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  let ms = T.seed || 11;
+  const mr = () => { ms = (ms + 0x6D2B79F5) | 0; let t = Math.imul(ms ^ (ms >>> 15), 1 | ms); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = (a) => a[(mr() * a.length) | 0];
+  const SECBARS = Math.max(8, T.prog.length * BPC);
+  const MIX = {
+    calm: { pad: 1, bass: 0.65, arp: 0.5, mel: 1, stab: 0.45, drum: 0 },
+    play: { pad: 0.85, bass: 1, arp: 1, mel: 0.8, stab: 1, drum: 1 },
+    end: { pad: 0.45, bass: 0.25, arp: 0.2, mel: 0.15, stab: 0.25, drum: 0 }
+  };
+  const SEND = { pad: [0.55, 0], bass: [0.04, 0], arp: [0.35, 0.4], mel: [0.45, 0.28], stab: [0.3, 0.1], drum: [0.12, 0] };
+  let bus = null, verb = null, echo = null, ana = null, built = false, on = false, nextT = 0, step = 0, mood = '', secN = -1, brk = false, testN = 0;
+  const L = {};
+  let voicing = null, chordDeg = 0, melNotes = null, motifA = null, arpPat = '';
+
+  function impulse(sec) {
+    const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+    return b;
+  }
+  function build() {
+    built = true;
+    bus = ac.createGain(); bus.gain.value = 0;
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -22; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
+    bus.connect(comp); comp.connect(master);
+    if (location.hash === '#test') { ana = ac.createAnalyser(); ana.fftSize = 2048; comp.connect(ana); }
+    verb = ac.createConvolver(); verb.buffer = impulse(T.rev || 2.8);
+    const vlp = ac.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 3400;
+    const vg = ac.createGain(); vg.gain.value = T.wet == null ? 0.55 : T.wet;
+    verb.connect(vlp); vlp.connect(vg); vg.connect(bus);
+    echo = ac.createDelay(1.5); echo.delayTime.value = SPB * (T.echoSteps || 3);
+    const fb = ac.createGain(); fb.gain.value = T.echoFb == null ? 0.33 : T.echoFb;
+    const elp = ac.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 2600;
+    const eg = ac.createGain(); eg.gain.value = T.echo == null ? 0.8 : T.echo;
+    echo.connect(elp); elp.connect(fb); fb.connect(echo); elp.connect(eg); eg.connect(bus);
+    Object.keys(SEND).forEach((k) => {
+      const g = ac.createGain(); g.gain.value = 0; g.connect(bus); L[k] = g;
+      const sv = ac.createGain(); sv.gain.value = SEND[k][0]; g.connect(sv); sv.connect(verb);
+      if (SEND[k][1]) { const se = ac.createGain(); se.gain.value = SEND[k][1]; g.connect(se); se.connect(echo); }
+    });
+    motifA = phrase(T.dens || 0.7, 2 + ((mr() * 3) | 0));
+  }
+
+  /* ---------- instruments ---------- */
+  function osc(type, f, t, end, out, det) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (det) o.detune.setValueAtTime(det, t);
+    o.connect(out); o.start(t); o.stop(end + 0.05); return o;
+  }
+  function env(g, t, a, peak, hold, rel) {
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel);
+    return t + a + hold + rel;
+  }
+  function panned(out, p) { if (!p || !ac.createStereoPanner) return out; const s = ac.createStereoPanner(); s.pan.value = p; s.connect(out); return s; }
+  /* additive voices: [ratio, level, decay share, wave] */
+  const PARTS = {
+    bell: [[1, 1, 1], [2.76, 0.26, 0.45], [5.4, 0.09, 0.22], [2, 0.16, 0.7]],
+    glass: [[1, 1, 1], [2.32, 0.2, 0.5], [4.1, 0.1, 0.3], [6.8, 0.04, 0.15]],
+    marimba: [[1, 1, 1], [4, 0.2, 0.16], [10, 0.04, 0.06]],
+    steel: [[1, 1, 1], [2, 0.42, 0.7], [3.01, 0.2, 0.5], [4.2, 0.08, 0.3]],
+    musicbox: [[1, 1, 1], [3, 0.14, 0.4], [6.2, 0.05, 0.18]],
+    keys: [[1, 1, 1], [2, 0.22, 0.55], [3, 0.07, 0.3], [14, 0.02, 0.04]],
+    pluck: [[1, 1, 1, 'triangle'], [2, 0.28, 0.5], [3, 0.12, 0.3], [4, 0.05, 0.18]],
+    harp: [[1, 1, 1, 'triangle'], [2, 0.2, 0.6], [3, 0.06, 0.4]]
+  };
+  const DEC = { bell: 1.9, glass: 2.2, marimba: 0.55, steel: 0.75, musicbox: 1.4, keys: 1.1, pluck: 0.55, harp: 1.3 };
+  function additive(kind, t, m, d, v, out) {
+    const f0 = mtof(m), dec = (DEC[kind] || 1) * (kind === 'keys' ? 0.6 + Math.min(2, d) * 0.7 : 1) * (m < 60 ? 1.3 : 1);
+    for (const p of PARTS[kind]) {
+      if (f0 * p[0] > 12000) continue;
+      const g = ac.createGain(); g.connect(out);
+      const dd = dec * (p[2] || 1);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * p[1], t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.004 + dd);
+      osc(p[3] || 'sine', f0 * p[0], t, t + 0.01 + dd, g);
+    }
+  }
+  function play(kind, t, m, d, v, out) {
+    testN++;
+    v *= 0.88 + Math.random() * 0.24;
+    if (PARTS[kind]) { additive(kind, t, m, d, v, out); return; }
+    const f0 = mtof(m), g = ac.createGain();
+    if (kind === 'pad') {
+      const atk = T.padAtk || 0.9, f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.5;
+      f.frequency.setValueAtTime((T.padCut || 1200) * 0.55, t); f.frequency.linearRampToValueAtTime(T.padCut || 1200, t + atk);
+      f.connect(g); g.connect(out);
+      const end = env(g, t, atk, v, Math.max(0, d - atk), 1.7), w = T.padWave || 'sawtooth';
+      osc(w, f0, t, end, f, -7); osc(w, f0, t, end, f, 6);
+    } else if (kind === 'bass') {
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(T.bassCut || 520, t);
+      f.connect(g); g.connect(out);
+      const end = env(g, t, 0.015, v, Math.max(0.02, d * 0.6), d * 0.45 + 0.1);
+      osc(T.bassWave || 'triangle', f0, t, end, f); osc('sine', f0, t, end, f);
+    } else if (kind === 'flute') {
+      g.connect(out);
+      const end = env(g, t, 0.08, v, Math.max(0.05, d - 0.08), 0.3), o = osc('sine', f0, t, end, g);
+      const h = ac.createGain(); h.gain.value = 0.1; h.connect(g); osc('triangle', f0 * 2, t, end, h);
+      if (d > 0.3) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f0 * 0.005, t + 0.35); lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(end); }
+    } else if (kind === 'synth') {
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2;
+      f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2400, t + 0.2); f.frequency.exponentialRampToValueAtTime(800, t + d + 0.4);
+      f.connect(g); g.connect(out);
+      const end = env(g, t, 0.05, v, Math.max(0.05, d - 0.05), 0.6);
+      osc('sawtooth', f0, t, end, f, -8); osc('sawtooth', f0, t, end, f, 8);
+    } else if (kind === 'choir') {
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7;
+      f.connect(g); g.connect(out);
+      const end = env(g, t, 1.1, v, Math.max(0, d - 1.1), 2);
+      osc('sawtooth', f0, t, end, f, -9); osc('sawtooth', f0, t, end, f, 9); osc('triangle', f0, t, end, g);
+    }
+  }
+  function nz(t, v, dur, type, fq, q, out) {
+    if (!noiseBuf) return;
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; fl.type = type; fl.frequency.value = fq; fl.Q.value = q || 0.7;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+  }
+  const DRUM = {
+    k(t, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(125, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.13); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.42 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g); g.connect(L.drum); o.start(t); o.stop(t + 0.34); },
+    s(t, v) { nz(t, 0.16 * v, 0.13, 'bandpass', 1700, 0.9, L.drum); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.06); g.gain.setValueAtTime(0.05 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); o.connect(g); g.connect(L.drum); o.start(t); o.stop(t + 0.1); },
+    c(t, v) { for (let i = 0; i < 3; i++) nz(t + i * 0.011, 0.11 * v, 0.06 + i * 0.03, 'bandpass', 1300, 1.1, L.drum); },
+    h(t, v) { nz(t, 0.07 * v, 0.035, 'highpass', 7800, 0.7, panned(L.drum, 0.25)); },
+    o(t, v) { nz(t, 0.06 * v, 0.2, 'highpass', 7000, 0.7, panned(L.drum, 0.25)); },
+    x(t, v) { nz(t, 0.075 * v, 0.07, 'bandpass', 5200, 1.3, panned(L.drum, -0.3)); },
+    b(t, v) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(820, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.05); g.gain.setValueAtTime(0.06 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(g); g.connect(panned(L.drum, 0.35)); o.start(t); o.stop(t + 0.1); }
+  };
+
+  /* ---------- harmony and melody ---------- */
+  function chordAt(bar) { return T.prog[Math.floor(bar / BPC) % T.prog.length]; }
+  function tonesOf(c) { const n = T.sevenths ? 4 : 3, out = []; for (let i = 0; i < n; i++) out.push(((c + i * 2) % 7 + 7) % 7); return out; }
+  function voiceLead(c) {
+    const pcs = tonesOf(c).map((d) => ((deg(d) % 12) + 12) % 12), lo = T.root - 7, hi = T.root + 15;
+    let best = null, bc = 1e9;
+    const rec = (i, acc) => {
+      if (i === pcs.length) {
+        const s = acc.slice().sort((a, b) => a - b);
+        if (s[s.length - 1] - s[0] > 15) return;
+        for (let j = 1; j < s.length; j++) if (s[j] - s[j - 1] < 2) return;
+        let cost = Math.abs(s.reduce((a, b) => a + b, 0) / s.length - (T.root + 5)) * 0.35;
+        if (voicing && voicing.length === s.length) for (let j = 0; j < s.length; j++) cost += Math.abs(s[j] - voicing[j]);
+        if (cost < bc) { bc = cost; best = s; }
+        return;
+      }
+      for (let o = -1; o <= 1; o++) { const m = T.root + pcs[i] + o * 12; if (m >= lo && m <= hi) { acc.push(m); rec(i + 1, acc); acc.pop(); } }
+    };
+    rec(0, []);
+    return best || pcs.map((p) => T.root + p);
+  }
+  function snap(d, c) {
+    const set = tonesOf(c);
+    for (const k of [0, -1, 1, -2, 2, 3]) if (set.indexOf((((d + k) % 7) + 7) % 7) >= 0) return d + k;
+    return d;
+  }
+  function phrase(dens, start) {
+    const out = [], end = BAR * 2 - 4, durs = T.durs || [2, 2, 4, 4, 4, 6, 8], rg = T.melRange || [-1, 9];
+    let p = mr() < 0.3 ? 2 : 0, d = start;
+    while (p < end) {
+      let n = pick(durs);
+      if (p + n > end + 2) n = Math.max(2, end + 2 - p);
+      if (out.length && mr() > dens) { p += 2; continue; }
+      d = lim(d + pick([-2, -1, -1, 0, 1, 1, 2, -3, 3]), rg[0], rg[1]);
+      if (T.avoid && T.avoid.indexOf(((d % 7) + 7) % 7) >= 0) d -= 1;
+      out.push({ p, n, d });
+      p += n;
+    }
+    return out;
+  }
+  /* a section is eight bars: the phrase, its echo, an answer, and the phrase again ending home */
+  function buildSection(k) {
+    const kind = k % 4, A = kind === 2 ? phrase(T.dens || 0.7, 1 + ((mr() * 5) | 0)) : motifA;
+    melNotes = {};
+    if (kind === 1 && !T.melAlways) return;
+    const B = kind === 2 ? A.map((x) => ({ p: x.p, n: x.n, d: x.d + 2 })) : phrase((T.dens || 0.7) * 0.9, 3 + ((mr() * 3) | 0));
+    const parts = [A, A, B, A];
+    parts.forEach((ph, i) => {
+      if (i === 1 && kind === 3) return;
+      ph.forEach((x, j) => {
+        const pos = i * BAR * 2 + x.p, bar = Math.floor(pos / BAR), c = chordAt(bar);
+        let d = x.d;
+        if (x.p % 4 === 0 || x.n >= 4) d = snap(d, c);
+        if (i === 1 && j === ph.length - 1) d = snap(d + 1, c);
+        let n = x.n;
+        if (i === 3 && j === ph.length - 1) { d = Math.round(d / 7) * 7; n = Math.max(n, 6); }
+        melNotes[pos] = { d, n };
+      });
+    });
+  }
+  const val = (ch) => (ch === 'x' ? 1 : ch === 'o' ? 0.55 : ch === 'X' ? 1.3 : 0);
+  function patAt(p, bar, pos) {
+    if (!p) return '.';
+    const s = Array.isArray(p) ? p[secN % p.length] : p;
+    return s[(bar * BAR + pos) % s.length];
+  }
+
+  function stepAt(t, s) {
+    const bar = Math.floor(s / BAR), pos = s % BAR, sb = bar % SECBARS;
+    if (pos === 0 && sb === 0) {
+      secN = Math.floor(bar / SECBARS);
+      buildSection(secN);
+      brk = secN % 4 === 3;
+      applyMix(t);
+    }
+    const c = chordAt(bar);
+    if (pos === 0 && bar % BPC === 0) {
+      chordDeg = c; voicing = voiceLead(c);
+      if (T.pad !== false) voicing.forEach((m, i) => play(T.padInst || 'pad', t, m + (T.padOct || 0) * 12, BPC * BAR * SPB + 0.2, (T.padVel || 0.04) * (i === 0 ? 0.9 : 1), L.pad));
+    }
+    if (!voicing) { chordDeg = c; voicing = voiceLead(c); }
+    /* bass */
+    const bc = patAt(T.bass || 'r.......r.......', bar, pos);
+    if (bc !== '.') {
+      let len = 1; while (len < BAR && patAt(T.bass || 'r.......r.......', bar, pos + len) === '.' && pos + len < BAR) len++;
+      let root = T.root - 24 + deg(c); if (root > T.root - 24 + 7) root -= 12;
+      const m = bc === 'f' ? root + deg(c + 4) - deg(c) : bc === 'o' ? root + 12 : bc === 't' ? root + deg(c + 2) - deg(c) : root;
+      play('bass', t, m, Math.min(len, T.bassMax || 8) * SPB, T.bassVel || 0.15, L.bass);
+    }
+    /* arpeggio */
+    const ac2 = patAt(T.arp, bar, pos);
+    if (ac2 !== '.' && voicing) {
+      const i = parseInt(ac2, 10);
+      if (!isNaN(i)) {
+        const m = voicing[i % 4 % voicing.length] + (i >= 4 ? 12 : 0) + (T.arpOct == null ? 12 : T.arpOct * 12);
+        play(T.arpInst || 'pluck', t, m, (T.arpLen || 2) * SPB, T.arpVel || 0.05, panned(L.arp, (s % 4 < 2 ? -1 : 1) * 0.28));
+      }
+    }
+    /* chord stabs */
+    const sc = patAt(T.stab, bar, pos);
+    if (sc !== '.' && voicing) voicing.forEach((m) => play(T.stabInst || 'keys', t, m + (T.stabOct || 0) * 12, (T.stabLen || 2) * SPB, (T.stabVel || 0.035) * val(sc), L.stab));
+    /* melody */
+    const mn = melNotes && melNotes[(sb * BAR + pos)];
+    if (mn) play(T.melInst || 'bell', t, T.root + 12 * (T.melOct == null ? 1 : T.melOct) + deg(mn.d), mn.n * SPB, T.melVel || 0.08, panned(L.mel, 0.08));
+    /* drums */
+    if (T.drums) for (const k in T.drums) { const ch = patAt(T.drums[k], bar, pos); if (ch !== '.' && DRUM[k]) DRUM[k](t, val(ch) * (T.drumVel || 1)); }
+  }
+
+  function moodOf(s) {
+    if (s === 'title' || s === 'map' || s === 'menu' || s === 'intro') return 'calm';
+    if (s === 'won' || s === 'lost' || s === 'over' || s === 'winning' || s === 'ending') return 'end';
+    return 'play';
+  }
+  function applyMix(t) {
+    if (!built) return;
+    const mx = MIX[mood] || MIX.calm, base = T.mix || {};
+    for (const k in L) {
+      let v = mx[k] * (base[k] == null ? 1 : base[k]);
+      if (brk && mood === 'play') { if (k === 'drum') v *= 0.25; if (k === 'bass') v *= 0.6; if (k === 'arp') v *= 1.15; }
+      L[k].gain.cancelScheduledValues(t);
+      L[k].gain.setTargetAtTime(v, t, mood === 'end' ? 0.2 : 0.9);
+    }
+  }
+  function tick() {
+    if (!ac || ac.state !== 'running') return;
+    if (!built) build();
+    const now = ac.currentTime, want = !muted && !document.hidden;
+    if (want !== on) {
+      on = want;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(on ? (T.vol || 0.6) * 0.62 : 0, now, on ? 1.4 : 0.08);
+      if (on) nextT = now + 0.12;
+    }
+    const md = moodOf(state);
+    if (md !== mood) { mood = md; applyMix(now); }
+    if (!on) return;
+    if (nextT < now - 0.25) nextT = now + 0.05;
+    while (nextT < now + 0.3) {
+      const sw = step % 2 ? (T.swing || 0) * SPB : 0;
+      stepAt(nextT + sw, step);
+      step++; nextT += SPB;
+    }
+  }
+  setInterval(tick, 50);
+  document.addEventListener('visibilitychange', tick);
+  if (location.hash === '#test') {
+    window.__music = {
+      notes: () => testN, on: () => on, mood: () => mood, section: () => secN,
+      level: () => { if (!ana) return null; const a = new Float32Array(ana.fftSize); ana.getFloatTimeDomainData(a); let s = 0, pk = 0; for (const x of a) { s += x * x; pk = Math.max(pk, Math.abs(x)); } return { rms: Math.sqrt(s / a.length), peak: pk }; }
+    };
+  }
+  return { tick };
+})();
+/* MUSIC:END */
+})();
+</script>
+</body>
+</html>
